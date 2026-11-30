@@ -273,6 +273,30 @@ main > .section:empty {
   display: none;
 }
 
+/* section style `side-by-side` (Section Metadata): the section's text and its box (the block
+   after it) next to each other, 2/3 and 1/3, from 900px; stacked below */
+@media (width >= 900px) {
+  main > .section.side-by-side {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--gutter);
+    width: var(--inner-width);
+    max-width: 100%;
+    margin-inline: auto;
+  }
+
+  main > .section.side-by-side > div {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    margin: 0;
+  }
+
+  main > .section.side-by-side > .default-content-wrapper {
+    flex-grow: 2;
+  }
+}
+
 main .default-content-wrapper h1 {
   max-width: 1060px;
   margin: 30px 0 0;

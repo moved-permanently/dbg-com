@@ -13,6 +13,7 @@ import {
   getMetadata,
 } from './aem.js';
 import { pageLanguage } from './lang.js';
+import { sectionMetadata } from './section-metadata.js';
 
 if (window.trustedTypes && window.trustedTypes.createPolicy) {
   const innerTT = window.trustedTypes.createPolicy('tt-inner', {
@@ -145,6 +146,22 @@ function decorateButtons(main) {
 }
 
 /**
+ * Applies `Section Metadata` tables (style -> section classes, other rows -> data attributes)
+ * and removes them; the vendored aem.js does not. Runs after decorateSections.
+ * @param {Element} main The main element
+ */
+function decorateSectionMetadata(main) {
+  main.querySelectorAll(':scope > .section > div > .section-metadata').forEach((meta) => {
+    const section = meta.closest('.section');
+    const rows = [...meta.children].map((row) => [...row.children].map((c) => c.textContent));
+    const { classes, data } = sectionMetadata(rows);
+    section.classList.add(...classes);
+    Object.assign(section.dataset, data);
+    meta.parentElement.remove();
+  });
+}
+
+/**
  * Decorates the main element.
  * @param {Element} main The main element
  */
@@ -153,6 +170,7 @@ export function decorateMain(main) {
   decorateIcons(main);
   buildAutoBlocks(main);
   decorateSections(main);
+  decorateSectionMetadata(main);
   decorateBlocks(main);
   decorateButtons(main);
 }
