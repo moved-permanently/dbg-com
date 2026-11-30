@@ -112,3 +112,13 @@ test('offering the first copy rounds up to the minute, so the field is never bef
   assert.ok(frankfurtToIso(inputAtOrAfter('2026-11-30T16:56:39.000Z')) >= '2026-11-30T16:56:39Z');
   assert.equal(inputAtOrAfter('x'), '');
 });
+
+test('a ?path= in the address preselects the page, else the block row, else /dbg-de', async () => {
+  const { initialPath } = await import('../blocks/page-archive/archive-core.js');
+  assert.equal(initialPath('?path=%2Fdbg-de%2Fmedia', '/dbg-de'), '/dbg-de/media');
+  assert.equal(initialPath('?path=/dbg-de/media/', '/dbg-de'), '/dbg-de/media');
+  assert.equal(initialPath('', '/dbg-de/ueber-uns'), '/dbg-de/ueber-uns');
+  assert.equal(initialPath('?path=javascript:alert(1)', '/dbg-de/ueber-uns'), '/dbg-de/ueber-uns', 'an unusable value falls back to the row');
+  assert.equal(initialPath('?path=//evil.example/x', ''), '/dbg-de');
+  assert.equal(initialPath('?other=1', ''), '/dbg-de');
+});
