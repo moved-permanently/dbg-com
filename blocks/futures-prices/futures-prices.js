@@ -5,7 +5,7 @@
 import { loadCSS } from '../../scripts/aem.js';
 import { fetchApi } from '../../scripts/api.js';
 import {
-  el, t, localeFor, pageLang, readRows, renderSource, renderError, trendSpan, decimalsFor,
+  el, t, localeFor, pageLang, readRows, renderSource, renderError, trendSpan, productDecimals,
   formatNumber, formatSigned, formatPercent, formatMonth, formatTime, scrollTable, nextId,
   pollWhileVisible,
 } from '../../scripts/market.js';
@@ -33,9 +33,11 @@ function columns(digits) {
 function render(table, data, lang) {
   const locale = localeFor(lang);
   const expiries = Array.isArray(data.expiries) ? data.expiries : [];
-  const digits = decimalsFor(expiries.flatMap((e) => PRICE_KEYS.map((k) => e[k])));
+  const prices = expiries.flatMap((e) => PRICE_KEYS.map((k) => e[k]));
+  const digits = productDecimals(data.product, prices);
   // the Worker rounds change to 0.1, so it gets its own decimals; rows may come without a time
-  const changeDigits = Math.max(digits, decimalsFor(expiries.map((e) => e.change)));
+  const changes = expiries.map((e) => e.change);
+  const changeDigits = Math.max(digits, productDecimals(data.product, changes));
   const cols = columns(digits)
     .filter((col) => col.key !== 'time' || expiries.some((e) => e.time));
 

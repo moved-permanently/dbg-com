@@ -205,6 +205,15 @@ export function decimalsFor(values) {
   }, 0);
 }
 
+/** products quoted with a fixed number of decimals (Euro-Bund: hundredths) */
+const PRODUCT_DECIMALS = { FGBL: 2 };
+
+/** decimals for one product's prices or changes: its fixed minimum, else what the values show */
+export function productDecimals(product, values) {
+  const fixed = PRODUCT_DECIMALS[String(product || '').toUpperCase()] || 0;
+  return Math.max(fixed, decimalsFor(values || []));
+}
+
 /** up, down or flat */
 export function trend(change) {
   if (missing(change) || Number(change) === 0) return 'flat';
