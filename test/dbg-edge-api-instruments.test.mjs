@@ -22,6 +22,8 @@ function d1(rows) {
   ['type', 'issuer', 'underlying', 'currency', 'venue', 'maturity_year'].forEach((c) => db.exec(
     `INSERT INTO facet_all SELECT '${c}', ${c}, COUNT(*) FROM instruments WHERE ${c} IS NOT NULL GROUP BY ${c}`,
   ));
+  db.exec(`CREATE TABLE facet_cube AS SELECT type, issuer, underlying, currency, venue, maturity, maturity_year, COUNT(*) AS n
+    FROM instruments GROUP BY type, issuer, underlying, currency, venue, maturity`);
   const statement = (sql, args = []) => ({
     bind: (...a) => statement(sql, a),
     all: async () => ({ results: db.prepare(sql).all(...args).map((r) => ({ ...r })) }),
@@ -108,4 +110,20 @@ test('bad input answers 400; a missing database answers 503', async () => {
   assert.equal((await search('?limit=1000')).status, 400);
   assert.equal((await search('?maturityFrom=yesterday')).status, 400);
   assert.equal((await search('', base)).status, 503);
+});
+
+test('cost: filter-only counts come from facet_cube; a word search runs its FTS match at most twice', async () => {
+  const db = d1(ROWS);
+  const seen = [];
+  const { prepare } = db;
+  db.prepare = (sql) => { seen.push(sql); return prepare(sql); };
+  const env = { ...base, INSTRUMENTS: db };
+  const filtered = await search('?type=Knock-out&underlying=DAX&maturityFrom=2027-01-01', env);
+  assert.equal(filtered.body.total, 1);
+  assert.equal(filtered.body.facets.underlying.DAX, 1);
+  assert.equal(seen.filter((s) => /FROM instruments\b/.test(s)).length, 1, 'only the item query reads instruments');
+  seen.length = 0;
+  const words = await search('?q=turbo%20dax&type=Knock-out', env);
+  assert.equal(words.body.total, 2);
+  assert.ok(seen.join('\n').match(/MATCH/g).length <= 2, 'the FTS match runs once for items, once for counts');
 });
