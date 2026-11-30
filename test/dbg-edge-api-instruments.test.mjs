@@ -1,0 +1,111 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import worker from '../tools/workers/dbg-edge/src/index.js';
+import { ftsQuery } from '../tools/workers/dbg-edge/src/api/instruments.js';
+
+// A small database with the schema of tools/instruments/build.py, wrapped like Cloudflare D1.
+function d1(rows) {
+  const db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE instruments (id INTEGER PRIMARY KEY, isin TEXT NOT NULL, wkn TEXT, symbol TEXT, name TEXT NOT NULL,
+    type TEXT NOT NULL, issuer TEXT, underlying TEXT, currency TEXT, venue TEXT NOT NULL, maturity TEXT, maturity_year INTEGER,
+    strike REAL, segment TEXT, synthetic INTEGER NOT NULL DEFAULT 0);
+  CREATE VIRTUAL TABLE instruments_fts USING fts5(name, isin, wkn, symbol, content='instruments', content_rowid='id',
+    tokenize='unicode61 remove_diacritics 2', prefix='2 3 4');
+  CREATE TABLE facet_all (facet TEXT, value TEXT, n INTEGER);`);
+  const insert = db.prepare(`INSERT INTO instruments (id, isin, wkn, symbol, name, type, issuer, underlying, currency, venue, maturity,
+    maturity_year, strike, segment, synthetic) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  rows.forEach((r, i) => insert.run(i + 1, r.isin, r.wkn ?? null, r.symbol ?? null, r.name, r.type, r.issuer ?? null,
+    r.underlying ?? null, r.currency ?? 'EUR', r.venue, r.maturity ?? null, r.maturity ? Number(r.maturity.slice(0, 4)) : null,
+    r.strike ?? null, r.segment ?? null, r.synthetic ? 1 : 0));
+  db.exec("INSERT INTO instruments_fts(instruments_fts) VALUES('rebuild')");
+  ['type', 'issuer', 'underlying', 'currency', 'venue', 'maturity_year'].forEach((c) => db.exec(
+    `INSERT INTO facet_all SELECT '${c}', ${c}, COUNT(*) FROM instruments WHERE ${c} IS NOT NULL GROUP BY ${c}`,
+  ));
+  const statement = (sql, args = []) => ({
+    bind: (...a) => statement(sql, a),
+    all: async () => ({ results: db.prepare(sql).all(...args).map((r) => ({ ...r })) }),
+    first: async () => { const r = db.prepare(sql).get(...args); return r ? { ...r } : null; },
+  });
+  return { prepare: (sql) => statement(sql), batch: async (list) => Promise.all(list.map((s) => s.all())), sql: db };
+}
+
+const ROWS = [
+  { isin: 'DE0007164600', wkn: '716460', symbol: 'SAP', name: 'SAP SE O.N.', type: 'Share', venue: 'Xetra' },
+  { isin: 'DE0007236101', wkn: '723610', symbol: 'SIE', name: 'SIEMENS AG NA O.N.', type: 'Share', venue: 'Xetra' },
+  { isin: 'IE00B4L5Y983', wkn: 'A0RPWH', symbol: 'EUNL', name: 'ISHARES CORE MSCI WORLD', type: 'ETF', issuer: 'iShares', venue: 'Xetra', currency: 'USD' },
+  { isin: 'DE0008469594', symbol: 'FDAX', name: 'Future on DAX Index', type: 'Future', issuer: 'Eurex', underlying: 'DEUTSCHER AKTIENINDEX', venue: 'Eurex' },
+  { isin: 'QZTVXF3Q7L67', wkn: 'QZTVXF', name: 'Turbo Long DAX 24.000', type: 'Knock-out', issuer: 'Mainufer Bank', underlying: 'DAX', venue: 'Frankfurt', strike: 24000, synthetic: true },
+  { isin: 'QZVGNGCXNL20', wkn: 'QZVGNG', name: 'Turbo Short DAX 27.800 06/27', type: 'Knock-out', issuer: 'Taunus Capital', underlying: 'DAX', venue: 'Frankfurt', maturity: '2027-06-18', strike: 27800, synthetic: true },
+  { isin: 'QZAAAAAAAA11', wkn: 'QZAAAA', name: 'Call Siemens 260 12/27', type: 'Optionsschein', issuer: 'Mainufer Bank', underlying: 'Siemens', venue: 'Frankfurt', maturity: '2027-12-17', strike: 260, synthetic: true },
+  { isin: 'QZBBBBBBBB22', wkn: 'QZBBBB', name: 'Discount Münchener Rück 550 03/28', type: 'Discount-Zertifikat', issuer: 'Nordend Bank', underlying: 'Münchener Rück', venue: 'Frankfurt', maturity: '2028-03-17', strike: 550, synthetic: true },
+];
+
+const base = {
+  ORIGINS: 'deutsche-boerse.goeslive.today=main--dbg-com--moved-permanently.aem.live,eurex.goeslive.today=main--dbg-eurex--moved-permanently.aem.live',
+};
+const search = async (query, env = { ...base, INSTRUMENTS: d1(ROWS) }) => {
+  const res = await worker.fetch(new Request(`https://deutsche-boerse.goeslive.today/api/instruments/search${query}`), env);
+  return { status: res.status, body: await res.json(), res };
+};
+
+test('ftsQuery: words as prefix terms, quotes and operators stripped', () => {
+  assert.equal(ftsQuery('Turbo long DAX'), '"turbo"* "long"* "dax"*');
+  assert.equal(ftsQuery('  münchener "rück" OR x-y '), '"münchener"* "rück"* "or"* "x"* "y"*');
+  assert.equal(ftsQuery('***'), null);
+});
+
+test('no query: all instruments, real ones first, facets from the precomputed counts', async () => {
+  const { status, body, res } = await search('');
+  assert.equal(status, 200);
+  assert.equal(body.total, 8);
+  assert.equal(body.items[0].isin, 'DE0007164600');
+  assert.equal(body.items[0].synthetic, false);
+  assert.equal(body.items[4].synthetic, true);
+  assert.equal(body.facets.type['Knock-out'], 2);
+  assert.equal(body.facets.venue.Frankfurt, 4);
+  assert.equal(body.facets.maturityYear['2027'], 2);
+  assert.equal(typeof body.meta.tookMs, 'number');
+  assert.equal(res.headers.get('access-control-allow-origin'), '*');
+});
+
+test('ISIN and WKN find the exact instrument', async () => {
+  assert.deepEqual((await search('?q=DE0007164600')).body.items.map((i) => i.name), ['SAP SE O.N.']);
+  assert.deepEqual((await search('?q=a0rpwh')).body.items.map((i) => i.isin), ['IE00B4L5Y983']);
+});
+
+test('words search the names (prefixes, umlauts optional)', async () => {
+  assert.deepEqual((await search('?q=turbo%20dax')).body.items.map((i) => i.isin), ['QZTVXF3Q7L67', 'QZVGNGCXNL20']);
+  assert.equal((await search('?q=munchener')).body.total, 1);
+  assert.equal((await search('?q=siem')).body.total, 2);
+});
+
+test('filters combine as AND across facets, OR inside one; facets ignore their own filter', async () => {
+  const { body } = await search('?type=Knock-out&type=Optionsschein&issuer=Mainufer%20Bank');
+  assert.deepEqual(body.items.map((i) => i.isin), ['QZTVXF3Q7L67', 'QZAAAAAAAA11']);
+  assert.equal(body.total, 2);
+  assert.equal(body.facets.issuer['Taunus Capital'], 1, 'issuer counts ignore the issuer filter');
+  assert.equal(body.facets.type['Discount-Zertifikat'], undefined, 'type counts respect the issuer filter');
+  assert.equal(body.facets.type.Optionsschein, 1);
+});
+
+test('maturity range, venue and scope=eurex', async () => {
+  assert.equal((await search('?maturityFrom=2027-07-01&maturityTo=2027-12-31')).body.total, 1);
+  assert.equal((await search('?venue=Xetra')).body.total, 3);
+  assert.deepEqual((await search('?scope=eurex')).body.items.map((i) => i.symbol), ['FDAX']);
+});
+
+test('paging and sort by maturity', async () => {
+  const page = await search('?limit=2&offset=2');
+  assert.deepEqual(page.body.items.map((i) => i.isin), ['IE00B4L5Y983', 'DE0008469594']);
+  assert.equal(page.body.offset, 2);
+  assert.equal(page.body.limit, 2);
+  const sorted = await search('?sort=maturity&venue=Frankfurt');
+  assert.deepEqual(sorted.body.items.map((i) => i.maturity), ['2027-06-18', '2027-12-17', '2028-03-17', null]);
+});
+
+test('bad input answers 400; a missing database answers 503', async () => {
+  assert.equal((await search('?limit=1000')).status, 400);
+  assert.equal((await search('?maturityFrom=yesterday')).status, 400);
+  assert.equal((await search('', base)).status, 503);
+});
