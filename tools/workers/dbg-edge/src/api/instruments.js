@@ -2,18 +2,23 @@
  * GET /api/instruments/search: structured instrument search over the D1 database INSTRUMENTS,
  * built by tools/instruments/build.py from public reference data (Xetra tradable instruments,
  * Eurex products) plus synthetic certificates and warrants marked `synthetic`.
+ *
+ * Two statements per search: the items, and one for the total plus all facet counts. Without
+ * search words the counts come from facet_cube (one row per combination of facet values, about
+ * 200k rows instead of 2M); with words the FTS match runs once into a materialized set that every
+ * count reads. Real rows have the lowest ids, so ordering by id lists them first.
  */
 import { ApiError } from './http.js';
 
 const FILTERS = ['type', 'issuer', 'underlying', 'currency', 'venue'];
 const FACETS = [...FILTERS.map((f) => [f, f]), ['maturityYear', 'maturity_year']];
+const DIMS = 'type, issuer, underlying, currency, venue, maturity, maturity_year';
 const ORDER = {
-  relevance: 'synthetic, id',
+  relevance: 'id',
   name: 'name, id',
   maturity: 'maturity IS NULL, maturity, id',
 };
 const ITEM = 'isin, wkn, symbol, name, type, issuer, underlying, currency, venue, maturity, strike, segment, synthetic';
-const FTS = 'id IN (SELECT rowid FROM instruments_fts WHERE instruments_fts MATCH ?)';
 const FACET_SIZE = 20;
 const MAX_VALUES = 10; // per filter; D1 binds at most 100 values per statement
 const MAX_LIMIT = 100;
@@ -36,46 +41,63 @@ function whole(value, fallback, max, name) {
   return Number(value);
 }
 
-/** The search as SQL conditions; `facet` names the facet a condition filters. */
+/**
+ * The search as SQL conditions with numbered parameters (?1, ?2 …), so one statement can use a
+ * condition several times while binding each value once. `facet` names the facet a condition
+ * filters; `words` marks the ISIN, WKN or full-text condition.
+ */
 function conditions(params) {
   const list = [];
+  const args = [];
+  const p = (value) => { args.push(value); return `?${args.length}`; };
   const q = (params.get('q') || '').trim();
   if (q.length > 100) throw bad('q is longer than 100 characters');
   const code = q.toUpperCase();
-  if (ISIN.test(code)) list.push({ sql: 'isin = ?', args: [code] });
-  else if (WKN.test(code)) list.push({ sql: 'wkn = ?', args: [code] });
-  else if (ftsQuery(q)) list.push({ sql: FTS, args: [ftsQuery(q)] });
+  if (ISIN.test(code)) list.push({ words: true, sql: `isin = ${p(code)}` });
+  else if (WKN.test(code)) list.push({ words: true, sql: `wkn = ${p(code)}` });
+  else if (ftsQuery(q)) {
+    const match = `SELECT rowid FROM instruments_fts WHERE instruments_fts MATCH ${p(ftsQuery(q))}`;
+    list.push({ words: true, sql: `id IN (${match})` });
+  }
   FILTERS.forEach((facet) => {
     const values = params.getAll(facet).filter(Boolean).slice(0, MAX_VALUES);
-    if (values.length) {
-      list.push({ facet, sql: `${facet} IN (${values.map(() => '?').join(', ')})`, args: values });
-    }
+    if (values.length) list.push({ facet, sql: `${facet} IN (${values.map(p).join(', ')})` });
   });
   ['maturityFrom', 'maturityTo'].forEach((name, i) => {
     const value = params.get(name);
     if (!value) return;
     if (!DATE.test(value)) throw bad(`${name} must be YYYY-MM-DD`);
-    list.push({ facet: 'maturityYear', sql: `maturity ${i ? '<=' : '>='} ?`, args: [value] });
+    list.push({ facet: 'maturityYear', sql: `maturity ${i ? '<=' : '>='} ${p(value)}` });
   });
   const scope = params.get('scope');
-  if (scope === 'eurex') list.push({ sql: "venue = 'Eurex'", args: [] });
+  if (scope === 'eurex') list.push({ sql: "venue = 'Eurex'" });
   else if (scope && scope !== 'all') throw bad('scope must be eurex or all');
-  return list;
+  return { list, args };
 }
 
 const where = (list) => (list.length ? `WHERE ${list.map((c) => c.sql).join(' AND ')}` : '');
-const args = (list) => list.flatMap((c) => c.args);
 
-/** Counts per value of one facet under all conditions but its own (precomputed when none left). */
-function facetStatement(db, key, column, list) {
-  const rest = list.filter((c) => c.facet !== key);
-  if (!rest.length) {
-    return db.prepare('SELECT value, n FROM facet_all WHERE facet = ? ORDER BY n DESC LIMIT ?')
-      .bind(column, FACET_SIZE);
-  }
-  const cond = [...rest, { sql: `${column} IS NOT NULL`, args: [] }];
-  return db.prepare(`SELECT ${column} AS value, COUNT(*) AS n FROM instruments ${where(cond)}
-    GROUP BY ${column} ORDER BY n DESC LIMIT ?`).bind(...args(cond), FACET_SIZE);
+/**
+ * One statement for the total ('' row) and every facet ignoring its own condition. Without
+ * words, a facet left without conditions reads the precomputed facet_all.
+ */
+function statsSql(list) {
+  const words = list.find((c) => c.words);
+  const rest = list.filter((c) => !c.words);
+  const from = words ? 'm' : 'facet_cube';
+  const total = !words && !rest.length
+    ? "SELECT '' AS facet, NULL AS value, SUM(n) AS n FROM facet_all WHERE facet = 'venue'"
+    : `SELECT '' AS facet, NULL AS value, SUM(n) AS n FROM ${from} ${where(rest)}`;
+  const facets = FACETS.map(([key, column]) => {
+    const own = rest.filter((c) => c.facet !== key);
+    const sql = !words && !own.length
+      ? `SELECT '${column}', value, n FROM facet_all WHERE facet = '${column}'`
+      : `SELECT '${column}', ${column}, SUM(n) AS n FROM ${from}
+        ${where([...own, { sql: `${column} IS NOT NULL` }])} GROUP BY ${column}`;
+    return `SELECT * FROM (${sql} ORDER BY n DESC LIMIT ${FACET_SIZE})`;
+  });
+  const cte = words ? `WITH m AS MATERIALIZED (SELECT ${DIMS}, 1 AS n FROM instruments ${where([words])}) ` : '';
+  return cte + [total, ...facets].join('\nUNION ALL ');
 }
 
 export async function instruments(url, env) {
@@ -86,26 +108,24 @@ export async function instruments(url, env) {
   const offset = whole(params.get('offset'), 0, MAX_OFFSET, 'offset');
   const sort = params.get('sort') || 'relevance';
   if (!ORDER[sort]) throw bad(`sort must be one of ${Object.keys(ORDER).join(', ')}`);
-  const list = conditions(params);
-  const total = list.length
-    ? db.prepare(`SELECT COUNT(*) AS n FROM instruments ${where(list)}`).bind(...args(list))
-    : db.prepare("SELECT SUM(n) AS n FROM facet_all WHERE facet = 'venue'").bind();
-  const [rows, count, ...facets] = await db.batch([
-    db.prepare(`SELECT ${ITEM} FROM instruments ${where(list)} ORDER BY ${ORDER[sort]} LIMIT ? OFFSET ?`)
-      .bind(...args(list), limit, offset),
-    total,
-    ...FACETS.map(([key, column]) => facetStatement(db, key, column, list)),
+  const { list, args } = conditions(params);
+  const [rows, stats] = await db.batch([
+    db.prepare(`SELECT ${ITEM} FROM instruments ${where(list)} ORDER BY ${ORDER[sort]}
+      LIMIT ${limit} OFFSET ${offset}`).bind(...args),
+    db.prepare(statsSql(list)).bind(...args),
   ]);
+  const byColumn = Object.fromEntries(FACETS.map(([key, column]) => [column, key]));
+  const facets = Object.fromEntries(FACETS.map(([key]) => [key, {}]));
+  let total = 0;
+  stats.results.forEach((r) => {
+    const [facet, value, n] = Object.values(r);
+    if (facet === '') total = n ?? 0;
+    else facets[byColumn[facet]][value] = n;
+  });
   const items = rows.results.map((r) => ({ ...r, synthetic: Boolean(r.synthetic) }));
   return {
     body: {
-      total: count.results[0]?.n ?? 0,
-      offset,
-      limit,
-      items,
-      facets: Object.fromEntries(FACETS.map(([key], i) => [
-        key, Object.fromEntries(facets[i].results.map((r) => [r.value, r.n])),
-      ])),
+      total, offset, limit, items, facets,
     },
     meta: {
       source: 'Xetra tradable instruments and Eurex products (public reference data) plus synthetic certificates and warrants',

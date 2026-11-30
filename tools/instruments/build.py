@@ -62,7 +62,10 @@ CREATE VIRTUAL TABLE IF NOT EXISTS instruments_fts USING fts5(
 FACET_COLUMNS = ['type', 'issuer', 'underlying', 'currency', 'venue', 'maturity_year']
 FACETS = 'DROP TABLE IF EXISTS facet_all;\nCREATE TABLE facet_all (facet TEXT, value TEXT, n INTEGER);\n' + ''.join(
     f"INSERT INTO facet_all SELECT '{c}', {c}, COUNT(*) FROM instruments WHERE {c} IS NOT NULL GROUP BY {c};\n"
-    for c in FACET_COLUMNS)
+    for c in FACET_COLUMNS) + (
+    # one row per combination of facet values: the Worker counts filter-only searches here
+    'DROP TABLE IF EXISTS facet_cube;\nCREATE TABLE facet_cube AS SELECT type, issuer, underlying, currency, venue, '
+    'maturity, maturity_year, COUNT(*) AS n FROM instruments GROUP BY type, issuer, underlying, currency, venue, maturity;\n')
 
 XETRA_TYPES = {'CS': 'Share', 'ETF': 'ETF', 'ETN': 'ETN', 'ETC': 'ETC'}
 ETF_ISSUERS = ['iShares', 'Xtrackers', 'Amundi', 'Vanguard', 'SPDR', 'Invesco', 'VanEck', 'WisdomTree',
