@@ -1,0 +1,38 @@
+/**
+ * GET /api/search-index.json: the query indexes of all brand sites, merged, with brand and
+ * host URL.
+ */
+import { brands } from '../origins.js';
+
+export default async function searchIndex(url, env) {
+  const wanted = url.searchParams.get('brand');
+  const sites = brands(env).filter((b) => !wanted || b.brand === wanted);
+  const missing = [];
+  const lists = await Promise.all(sites.map(async ({ brand, host, origin }) => {
+    try {
+      const resp = await fetch(`https://${origin}/query-index.json?limit=10000`, { cf: { cacheTtl: 300, cacheEverything: true } });
+      if (!resp.ok) throw new Error(String(resp.status));
+      const { data = [] } = await resp.json();
+      return data.map((row) => ({
+        ...row,
+        brand,
+        url: `https://${host}${row.path}`,
+        lastModified: Number(row.lastModified) || null,
+      }));
+    } catch {
+      missing.push(brand);
+      return [];
+    }
+  }));
+  return {
+    body: { items: lists.flat() },
+    meta: {
+      source: 'Query indexes of the brand sites',
+      asOf: new Date().toISOString(),
+      delayMinutes: null,
+      mock: false,
+      ...(missing.length ? { missing } : {}),
+    },
+    maxAge: 300,
+  };
+}

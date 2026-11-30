@@ -9,6 +9,9 @@
  */
 import { gate } from './gate.js';
 import api from './api/index.js';
+import { originFor } from './origins.js';
+
+export { originFor };
 
 const MEDIA = /\/media_[0-9a-f]{40,}[/a-zA-Z0-9_-]*\.[0-9a-z]+$/;
 const PAGE_CACHE = 'max-age=60, must-revalidate';
@@ -18,15 +21,6 @@ const extension = (path) => {
   const pos = name.lastIndexOf('.');
   return name === '' || pos < 1 ? '' : name.slice(pos + 1);
 };
-
-/** The aem.live origin of a brand host, or null. */
-export function originFor(host, env) {
-  const wanted = String(host || '').toLowerCase();
-  const entry = String(env.ORIGINS || '').split(',')
-    .map((pair) => pair.split('=').map((s) => s.trim()))
-    .find(([h]) => h && h.toLowerCase() === wanted);
-  return entry ? entry[1] : null;
-}
 
 function originUrl(url, origin) {
   const target = new URL(url);

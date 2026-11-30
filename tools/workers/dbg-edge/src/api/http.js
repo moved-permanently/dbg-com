@@ -32,7 +32,7 @@ export const errorBody = (code, message) => ({ error: code, message: message || 
  * GET an upstream URL with Cloudflare's cache (ttl seconds) and a browser user agent, one retry
  * on failure; throws ApiError 502 'upstream' when the retry fails too.
  */
-export async function upstream(url, ttl, { accept = '*/*', as = 'text' } = {}, tries = 2) {
+export async function upstream(url, ttl, { accept = '*/*', as = 'text', notFound = false } = {}, tries = 2) {
   let resp;
   try {
     resp = await fetch(url, {
@@ -43,13 +43,14 @@ export async function upstream(url, ttl, { accept = '*/*', as = 'text' } = {}, t
       cf: { cacheTtl: tries > 1 ? ttl : 0, cacheEverything: true },
     });
   } catch (e) {
-    if (tries > 1) return upstream(url, ttl, { accept, as }, tries - 1);
+    if (tries > 1) return upstream(url, ttl, { accept, as, notFound }, tries - 1);
     throw new ApiError(502, 'upstream', `upstream not reachable: ${new URL(url).host}`);
   }
+  if (resp.status === 404 && notFound) throw new ApiError(404, 'not-found', `nothing at ${new URL(url).pathname}`);
   if (!resp.ok) {
     // one retry without cache: www.eurex.com answers an occasional 404 for a page that exists
     const retry = tries > 1 && (resp.status === 404 || resp.status >= 500);
-    if (retry) return upstream(url, ttl, { accept, as }, tries - 1);
+    if (retry) return upstream(url, ttl, { accept, as, notFound }, tries - 1);
     const { host, pathname } = new URL(url);
     throw new ApiError(502, 'upstream', `upstream answered ${resp.status}: ${host}${pathname}`);
   }

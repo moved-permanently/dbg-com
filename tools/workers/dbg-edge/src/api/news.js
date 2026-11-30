@@ -1,0 +1,65 @@
+/**
+ * Latest news from public list pages: Eurex circulars and Deutsche Börse press releases (EN/DE).
+ * The pages are server-rendered; the Worker reads them and caches for 10 minutes.
+ */
+import { ApiError, upstream } from './http.js';
+import { decode, isoDate, textOf } from './text.js';
+
+const LISTS = {
+  'eurex-circulars': () => 'https://www.eurex.com/ex-en/find/circulars',
+  'dbg-press': (lang) => (lang === 'de'
+    ? 'https://www.deutsche-boerse.com/dbg-de/media/news-stories/media-releases'
+    : 'https://www.deutsche-boerse.com/dbg-en/media/news-stories/press-releases'),
+};
+
+const absolute = (href, base) => new URL(decode(href), base).href;
+
+/** The items of one list page. */
+export function parseNews(source, html) {
+  if (source === 'eurex-circulars') {
+    const re = /<a class="teasable-search-result-link[^"]*"\s+href="([^"]+)"[\s\S]*?<p class="search-result-date">([\s\S]*?)<\/p>[\s\S]*?<h2 class="search-result-tagline">([\s\S]*?)<\/h2>[\s\S]*?<h1 class="search-result-description[^"]*">([\s\S]*?)<\/h1>/g;
+    return [...html.matchAll(re)].map(([, href, date, tagline, title]) => ({
+      source,
+      date: isoDate(textOf(date).replace(/^Release date:\s*/i, '')),
+      title: textOf(title),
+      url: absolute(href, 'https://www.eurex.com/'),
+      tags: textOf(tagline).split('|').map((t) => t.trim()).filter((t) => t && !['Circulars', 'Eurex'].includes(t)),
+    }));
+  }
+  const hits = html.split('<div class="search-result-hit">').slice(1);
+  return hits.map((hit) => {
+    const date = /<p class="search-hit-teaser-date">([\s\S]*?)<\/p>/.exec(hit);
+    const link = /<a class="search-hit-download-title" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(hit);
+    const tags = [...hit.matchAll(/<p class="tag-list__item__link"[^>]*>([\s\S]*?)<\/p>/g)].map(([, t]) => textOf(t));
+    return link && {
+      source,
+      date: date ? isoDate(textOf(date[1])) : null,
+      title: textOf(link[2]),
+      url: absolute(link[1], 'https://www.deutsche-boerse.com/'),
+      tags,
+    };
+  }).filter(Boolean);
+}
+
+/** GET /api/news?source=eurex-circulars|dbg-press|all&limit=10&lang=en|de */
+export async function news(url) {
+  const source = url.searchParams.get('source') || 'all';
+  const lang = url.searchParams.get('lang') === 'de' ? 'de' : 'en';
+  const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 10, 1), 50);
+  const sources = source === 'all' ? Object.keys(LISTS) : [source];
+  if (!sources.every((s) => LISTS[s])) {
+    throw new ApiError(400, 'unknown-source', `source must be one of ${Object.keys(LISTS).join(', ')}, all`);
+  }
+  const read = async (s) => parseNews(s, await upstream(LISTS[s](lang), 600, { accept: 'text/html' }));
+  const lists = await Promise.all(sources.map(read));
+  const newest = (a, b) => String(b.date).localeCompare(String(a.date));
+  const items = lists.flat().sort(newest).slice(0, limit);
+  const names = { 'eurex-circulars': 'Eurex circulars', 'dbg-press': 'Deutsche Börse press releases' };
+  return {
+    body: { items },
+    meta: {
+      source: sources.map((s) => names[s]).join(', '), asOf: new Date().toISOString(), delayMinutes: null, mock: false,
+    },
+    maxAge: 300,
+  };
+}
