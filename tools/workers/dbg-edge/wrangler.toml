@@ -11,6 +11,9 @@ ORIGINS = "deutsche-boerse.goeslive.today=main--dbg-com--moved-permanently.aem.l
 IMS_CLIENT_ID = "ce377698686641428d34914da90c92cf"
 GATE_ALLOWED_ORGS = "EE9332B3547CC74E0A4C98A1@AdobeOrg,138A07885EE042D20A495CFA@AdobeOrg"
 INSTRUMENTS_AS_OF = "2026-11-30T17:51:00Z"
+# Four-eyes publishing (src/approvals.js): who may approve a request (signed-in emails, comma
+# separated); the person who asked can never approve their own request.
+APPROVERS = "benp@adobe.com,tausendp@adobe.com"
 
 # Instrument search (/api/instruments/search): 2,000,000 rows, built by tools/instruments/build.py
 # (real Xetra and Eurex reference data plus synthetic structured products). EU jurisdiction.

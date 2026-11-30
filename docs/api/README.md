@@ -251,6 +251,31 @@ Same auth as the imports. `since`: `30m`, `24h`, `7d` (at most 7 days); `path`: 
 `purge` or `config`; `limit` up to 1000. Answers `{ "since", "items": [ { "at", "site", "brand",
 "action", "path", "user", "status", "ms" } ] }`, both brands merged, newest first.
 
+### Four-eyes publishing: `/api/import/approvals`
+Same auth as the imports. An editor asks for a previewed group page (`/dbg-de/...`, `/dbg-en/...`)
+to be published; a second person approves it and the Worker publishes the page with the site key.
+Code: `tools/workers/dbg-edge/src/approvals.js`, state in D1 `dbg-import`, table `approvals`.
+
+- `GET /api/import/approvals?status=` (`pending`, `approved`, `rejected`, `stale`, `failed`):
+  `{ "me", "canDecide", "approvers", "items": [ { "id", "path", "url", "note", "requestedBy",
+  "requestedAt", "previewModified", "status", "decidedBy", "decidedAt", "decisionNote",
+  "publishStatus" } ] }`, newest first, at most 100.
+- `POST /api/import/approvals` with `{ "path", "note" }`: 201 `{ "item" }`, a pending request with
+  the time the page was last previewed. 400 `bad-path`, 404 `not-previewed` (preview it first),
+  409 `pending` (one open request per page). With the import token, `requestedBy` may name a demo
+  editor; a signed-in user is always the requester.
+- `POST /api/import/approvals/decide` with `{ "id", "decision": "approve" | "reject", "note" }`:
+  200 `{ "item" }`. Refused with 403 `person-required` (the import token never decides),
+  403 `not-approver` (not in `APPROVERS`, the comma-separated list in `wrangler.toml`; without
+  it any signed-in person), 403 `four-eyes` (the requester), 404 `not-found`, 409 `decided`.
+  Approving checks the preview time again: when the page was previewed after the request, the
+  request turns `stale` and nothing is published (409 `changed`), so what goes live is what was
+  approved. A publish the admin service refuses is kept as `failed` with its status (502).
+
+Editors can still publish directly in DA as long as their role in the site configuration allows
+it; for enforced four-eyes publishing, editors get a role without publish rights and only the
+Worker's site key publishes.
+
 ## Page archive
 
 The same cron copies every new published version of the group site's pages (the live query index

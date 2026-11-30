@@ -101,7 +101,7 @@ test('request: refused for a page without preview, a bad path, or a second pendi
   withAdmin({ preview: null });
   const none = await call(e, '/api/import/approvals', { method: 'POST', body: { path: '/dbg-de/neu' } });
   assert.equal(none.status, 404);
-  assert.equal((await none.json()).error.code, 'not-previewed');
+  assert.equal((await none.json()).error, 'not-previewed');
   withAdmin();
   const bad = await call(e, '/api/import/approvals', { method: 'POST', body: { path: '/library/blocks/cards' } });
   assert.equal(bad.status, 400);
@@ -109,7 +109,7 @@ test('request: refused for a page without preview, a bad path, or a second pendi
   assert.equal(first.status, 201);
   const second = await call(e, '/api/import/approvals', { method: 'POST', body: { path: '/dbg-de/media' } });
   assert.equal(second.status, 409);
-  assert.equal((await second.json()).error.code, 'pending');
+  assert.equal((await second.json()).error, 'pending');
 });
 
 test('request with the token: a demo editor may be named, otherwise it is the token', async () => {
@@ -158,7 +158,7 @@ test('four eyes: the requester cannot approve their own request, even when on th
     method: 'POST', headers: { cookie: await session('Approver@Example.com') }, body: { id, decision: 'approve' },
   });
   assert.equal(resp.status, 403);
-  assert.equal((await resp.json()).error.code, 'four-eyes');
+  assert.equal((await resp.json()).error, 'four-eyes');
   assert.equal(calls.filter((c) => c.method === 'POST').length, 0);
 });
 
@@ -169,12 +169,12 @@ test('decide: only people on the list, never the token', async () => {
   const { id } = (await asked.json()).item;
   const byToken = await call(e, '/api/import/approvals/decide', { method: 'POST', body: { id, decision: 'approve' } });
   assert.equal(byToken.status, 403);
-  assert.equal((await byToken.json()).error.code, 'person-required');
+  assert.equal((await byToken.json()).error, 'person-required');
   const outsider = await call(e, '/api/import/approvals/decide', {
     method: 'POST', headers: { cookie: await session('someone@example.com') }, body: { id, decision: 'approve' },
   });
   assert.equal(outsider.status, 403);
-  assert.equal((await outsider.json()).error.code, 'not-approver');
+  assert.equal((await outsider.json()).error, 'not-approver');
 });
 
 test('decide: without APPROVERS any signed-in person but the requester may decide', async () => {
@@ -199,7 +199,7 @@ test('approve: a page edited after the request is not published (stale)', async 
     method: 'POST', headers: { cookie: await session('lead@example.com') }, body: { id, decision: 'approve' },
   });
   assert.equal(resp.status, 409);
-  assert.equal((await resp.json()).error.code, 'changed');
+  assert.equal((await resp.json()).error, 'changed');
   assert.equal(calls.filter((c) => c.method === 'POST').length, 0);
   const list = await (await call(e, '/api/import/approvals')).json();
   assert.equal(list.items[0].status, 'stale');
@@ -220,7 +220,7 @@ test('reject: nothing is published; a decided request cannot be decided again', 
   assert.equal(calls.filter((c) => c.method === 'POST').length, 0);
   const again = await call(e, '/api/import/approvals/decide', { method: 'POST', headers: { cookie }, body: { id, decision: 'approve' } });
   assert.equal(again.status, 409);
-  assert.equal((await again.json()).error.code, 'decided');
+  assert.equal((await again.json()).error, 'decided');
   const bad = await call(e, '/api/import/approvals/decide', { method: 'POST', headers: { cookie }, body: { id, decision: 'maybe' } });
   assert.equal(bad.status, 400);
   const unknown = await call(e, '/api/import/approvals/decide', { method: 'POST', headers: { cookie }, body: { id: 999, decision: 'approve' } });
