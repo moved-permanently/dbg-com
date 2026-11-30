@@ -11,6 +11,7 @@
  * shows the demo item, POST /api/import/instruments feeds the product search (instruments.js),
  * GET /api/import/schedule lists scheduled publishing (../schedule.js), GET /api/import/plans the
  * import plans and POST /api/import/plans/run?plan= runs one now (../plans.js),
+ * GET /api/import/audit the audit trail of both brands from the admin log (../audit.js),
  * GET /api/import/indexed?path= says whether the published page is in the
  * query index yet (so the site search finds it) and keeps how long that took after the run.
  */
@@ -23,6 +24,7 @@ import { sampleEqs, sampleFiguresCsv } from './samples.js';
 import { importInstruments, sampleInstrumentsCsv } from './instruments.js';
 import { scheduleList } from '../schedule.js';
 import { planList, runPlanNow } from '../plans.js';
+import { auditApi } from '../audit.js';
 
 export const SCHEMA = `CREATE TABLE IF NOT EXISTS docs (path TEXT PRIMARY KEY, feed TEXT NOT NULL, title TEXT,
   html TEXT NOT NULL, created TEXT NOT NULL);
@@ -212,7 +214,7 @@ export async function importApi(request, env) {
       const csv = feed === 'figures' ? sampleFiguresCsv(berlinMonth(now)) : sampleInstrumentsCsv(now);
       return reply({ feed, contentType: 'text/csv', body: csv });
     }
-    const known = ['runs', 'indexed', 'schedule', 'plans'].includes(what) || FEEDS.includes(what);
+    const known = ['runs', 'indexed', 'schedule', 'plans', 'audit'].includes(what) || FEEDS.includes(what);
     const sub = what === 'plans' && feed === 'run';
     if (!known || (feed !== undefined && !sub)) return reply(errorBody('not-found', `no import at ${pathname}`), 404);
     const by = await caller(request, env);
@@ -225,10 +227,11 @@ export async function importApi(request, env) {
       const result = await runPlanNow(env, new URL(request.url).searchParams.get('plan') || '', by);
       return reply(result, result.ok ? 200 : 502);
     }
-    if (['runs', 'indexed', 'schedule', 'plans'].includes(what)) {
+    if (['runs', 'indexed', 'schedule', 'plans', 'audit'].includes(what)) {
       if (request.method !== 'GET') return reply(errorBody('method-not-allowed', 'only GET'), 405);
       if (what === 'schedule') return reply(await scheduleList(env));
       if (what === 'plans') return reply(await planList(env));
+      if (what === 'audit') return reply(await auditApi(new URL(request.url), env));
       return what === 'runs' ? runs(env) : await indexed(new URL(request.url), env);
     }
     if (request.method !== 'POST') return reply(errorBody('method-not-allowed', 'only POST'), 405);

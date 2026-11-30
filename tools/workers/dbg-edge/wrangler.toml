@@ -22,6 +22,7 @@ database_id = "49c8b835-9e11-46a8-ba43-5b7afa3c3349"
 
 # Feed import (/api/import/*, /_overlay/*): imported pages and the run log. EU jurisdiction.
 # Secrets: ADMIN_API_KEY (site API key, role basic_publish), OVERLAY_TOKEN, IMPORT_TOKEN.
+# Audit trail (src/audit.js): LOG_KEY_COM, LOG_KEY_EUREX (site API keys, role author, read the admin log).
 [[d1_databases]]
 binding = "IMPORTS"
 database_name = "dbg-import"

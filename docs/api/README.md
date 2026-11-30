@@ -237,6 +237,20 @@ Runs one plan of the sheet now, also an inactive one (same auth). Answers the ru
 "plan", "feed", "summary", "title", "path", "url", "steps", "totalMs", "at", "by", "error" }`, 200
 or 502 when the source failed or the file was refused; 404 for a plan the sheet does not have.
 
+## Audit trail
+
+Who previewed, published, unpublished, reindexed or synced code, on which page of which brand,
+and when: the admin service's log of each site (`GET https://admin.hlx.page/log/moved-permanently/{site}/main`),
+read with one site key each (role `author`, the lowest role with `log:read`; Worker secrets
+`LOG_KEY_COM`, `LOG_KEY_EUREX`, 30 days). Reads and IP addresses are left out; refused attempts
+stay in. Code: `tools/workers/dbg-edge/src/audit.js`.
+
+### `GET /api/import/audit?since=24h&path=&user=&action=&limit=200`
+Same auth as the imports. `since`: `30m`, `24h`, `7d` (at most 7 days); `path`: a path prefix;
+`action`: `preview`, `delete preview`, `publish`, `unpublish`, `index`, `unindex`, `code`,
+`purge` or `config`; `limit` up to 1000. Answers `{ "since", "items": [ { "at", "site", "brand",
+"action", "path", "user", "status", "ms" } ] }`, both brands merged, newest first.
+
 ## Page archive
 
 The same cron copies every new published version of the group site's pages (the live query index
