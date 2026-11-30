@@ -125,6 +125,10 @@ Example: `examples/news.json`
   "meta": { ... } }
 ```
 
+### `GET /api/news.rss`
+The same items and parameters as `/api/news`, as RSS 2.0 for feed readers (`application/rss+xml`,
+same cache times). Items without a time get midnight Frankfurt time as `pubDate`.
+
 ## Content as JSON (headless)
 
 ### `GET /api/content/{path}`
