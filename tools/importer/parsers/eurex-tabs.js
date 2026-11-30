@@ -10,6 +10,9 @@ import {
   block, convertInner, frag, futuresPrices, heading, hr, link, p, txt,
 } from './eurex-utils.js';
 
+/** products the /api/market/eurex/futures endpoint answers (docs/api/README.md) */
+const QUOTED = ['FDAX', 'FESX'];
+
 export default function parse(element, { document, params }) {
   const labels = [...element.querySelectorAll('.dbx-tabs__tab-list li')].map(txt).filter(Boolean);
   const panels = [...element.querySelectorAll('.dbx-tabs__tab-panel')]
@@ -22,7 +25,9 @@ export default function parse(element, { document, params }) {
   // panels the source fills with its script apps (quotes, statistics, calendars, order book) link to the
   // source; authored panels (rich text, lists, price tables) are kept
   const KEEP = '.dbx-richtext, aside.dbx-news-list, .dbx-prices-table, .dbx-accordion, aside.dbx-linklist, table.richtextTable';
-  const isApp = (el) => !el.querySelector(KEEP);
+  // the source's apps also render tables (order book, calendar): those tabs are always live
+  const LIVE_TABS = /^(statistics|trading hours|trading calendar|order book)$/i;
+  const isApp = (el, tab) => LIVE_TABS.test(tab || '') || !el.querySelector(KEEP);
   const prev = element.previousElementSibling;
   const out = [hr(document)];
   if (prev && prev.matches('h2.dbx-tabs__heading')) { out.push(heading(document, 2, txt(prev))); prev.remove(); }
@@ -33,10 +38,18 @@ export default function parse(element, { document, params }) {
     const content = panel.querySelector('.dbx-tabs__tab-panel__content-wrapper') || panel;
     const quotes = content.querySelector('[class*="_future_prices_container"]');
     if (product && (quotes || /prices|quotes/i.test(labels[i] || ''))) {
-      out.push(...futuresPrices(document, product));
+      // futures (Eurex codes F...) get the futures-prices data block; the quotes API knows FDAX
+      // and FESX, other futures and all options keep a link to the source's live quotes
+      const sourceLink = () => {
+        const a = link(document, source, `${labels[i]} on www.eurex.com`);
+        a.setAttribute('data-eurex-source', '');
+        return p(document, a);
+      };
+      if (/^F/.test(product)) out.push(...futuresPrices(document, product));
+      if (!QUOTED.includes(product)) out.push(sourceLink());
       return;
     }
-    const app = isApp(content);
+    const app = isApp(content, labels[i]);
     if (!app) convertInner(document, content, { asOf: params.pricesAsOf });
     const t = txt(content).replace(/loading\.\.\./gi, '').trim();
     if (!t || app) {

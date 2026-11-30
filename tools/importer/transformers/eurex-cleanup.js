@@ -25,6 +25,13 @@ export const IMPORTED = [
   '/ex-en/find/circulars/circular-5789576',
   '/ex-en/rules-regs',
   '/ex-en/find/about-us',
+  // order 2: level-1 landing pages (Clear has none under /ex-en/), News Center, FGBL, ODAX
+  '/ex-en/trade',
+  '/ex-en/data',
+  '/ex-en/support',
+  '/ex-en/find/news-center',
+  '/ex-en/markets/int/long-term-interest-rates/fix/government-bonds/Euro-Bund-Futures-137298',
+  '/ex-en/markets/idx/dax/DAX-Options-139884',
 ];
 
 export function rewriteHref(href) {
@@ -92,7 +99,7 @@ export default function transform(hookName, element, payload) {
   const { document } = payload;
   if (hookName === 'beforeTransform') {
     WebImporter.DOMUtils.remove(element, [
-      'header.header', '.dbx-footer-main', '.dbx-footer-nav', '.dbx-card--footer-logo', '#cookiescript_injected', '.dbx-toolbar',
+      'header.header', '.dbx-footer-main', '.dbx-footer-nav', '.dbx-card--footer-logo', '#cookiescript_injected', '[id^="cookiescript"]', '.dbx-toolbar',
       '.dbx-eurex-status-box', '.dbx-print-btns', '.dbx-print-share', '.dbx-image-lightbox',
       '.consent-layover', '.accept-cookies-link-container', '.htmlBox',
       '.search-container--product-groups', 'noscript', 'iframe', 'link', 'style',
