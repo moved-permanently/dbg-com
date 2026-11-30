@@ -106,6 +106,7 @@ test('sampleInstrumentsCsv: three new demo products with valid ISINs, different 
   assert.equal(a.length, 3);
   assert.ok(a.every((r) => validIsin(r.isin) && r.isin.startsWith('QZ')));
   assert.equal(new Set(a.map((r) => r.isin)).size, 3);
+  assert.equal(new Set(a.map((r) => r.wkn)).size, 3, 'every product has its own WKN');
   assert.notDeepEqual(a.map((r) => r.isin), b.map((r) => r.isin));
 });
 
