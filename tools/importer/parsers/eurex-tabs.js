@@ -11,7 +11,7 @@ import {
 } from './eurex-utils.js';
 
 /** products the /api/market/eurex/futures endpoint answers (docs/api/README.md) */
-const QUOTED = ['FDAX', 'FESX'];
+const QUOTED = ['FDAX', 'FESX', 'FGBL'];
 
 export default function parse(element, { document, params }) {
   const labels = [...element.querySelectorAll('.dbx-tabs__tab-list li')].map(txt).filter(Boolean);

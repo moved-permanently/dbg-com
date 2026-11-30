@@ -15,3 +15,4 @@ https://www.eurex.com/ex-en/support
 https://www.eurex.com/ex-en/find/news-center
 https://www.eurex.com/ex-en/markets/int/long-term-interest-rates/fix/government-bonds/Euro-Bund-Futures-137298
 https://www.eurex.com/ex-en/markets/idx/dax/DAX-Options-139884
+https://www.eurex.com/ex-en/search/2432!search

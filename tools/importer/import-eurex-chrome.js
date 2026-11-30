@@ -76,8 +76,10 @@ function buildNav(document) {
     const action = f.getAttribute('action');
     if (!input || !action || seen.has(action)) return;
     seen.add(action);
-    const name = input.getAttribute('name') || 'query';
-    const href = `${rewriteHref(action)}?${name}=`;
+    const target = rewriteHref(action);
+    // our search page (site-search block) reads ?q=, the source's search reads ?query=
+    const name = target === '/ex-en/find/search' ? 'q' : (input.getAttribute('name') || 'query');
+    const href = `${target}?${name}=`;
     const link = document.createElement('a');
     link.href = href;
     link.textContent = input.getAttribute('placeholder') || 'Search';

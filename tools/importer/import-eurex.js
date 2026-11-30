@@ -17,10 +17,11 @@ import tabsParser from './parsers/eurex-tabs.js';
 import cardGroupParser from './parsers/eurex-card-group.js';
 import cardRowParser from './parsers/eurex-card-row.js';
 import chartParser from './parsers/eurex-chart.js';
+import textBoxParser from './parsers/eurex-text-box.js';
 import {
   accordions, newsList, linkList, picture, topline,
 } from './parsers/eurex-misc.js';
-import cleanupTransformer from './transformers/eurex-cleanup.js';
+import cleanupTransformer, { PATH_ALIASES } from './transformers/eurex-cleanup.js';
 
 const PAGE_TEMPLATE = {
   name: 'eurex',
@@ -33,6 +34,7 @@ const PAGE_TEMPLATE = {
     { name: 'eurex-circulars', instances: ['.on-site-search'] },
     { name: 'eurex-topline', instances: ['.dbx-tagline-date'] },
     { name: 'eurex-footer-teaser', instances: ['.dbx-footer-teaser'] },
+    { name: 'eurex-text-box', instances: ['.dbx-row-equalized:has(> [class*="dbx-col-xl-8"] .dbx-richtext h1):has(> [class*="dbx-col-xl-4"] :is(aside.dbx-linklist, .dbx-card))'] },
     { name: 'eurex-tabs', instances: ['.dbx-tabs'] },
     { name: 'eurex-card-group', instances: ['section.dbx-card-group'] },
     { name: 'eurex-card-row', instances: ['.dbx-row-equalized:has(.dbx-card):not(:has(.dbx-richtext, .dbx-tabs, .dbx-chart, .dbx-card-group, .dbx-row-equalized .dbx-richtext))'] },
@@ -54,6 +56,7 @@ const parsers = {
   'eurex-circulars': circulars,
   'eurex-topline': topline,
   'eurex-footer-teaser': footerTeaserParser,
+  'eurex-text-box': textBoxParser,
   'eurex-tabs': tabsParser,
   'eurex-card-group': cardGroupParser,
   'eurex-card-row': cardRowParser,
@@ -179,7 +182,7 @@ export default {
     const rawPath = new URL(params.originalURL).pathname
       .replace(/\/$/, '')
       .replace(/\.html?$/, '');
-    const path = WebImporter.FileUtils.sanitizePath(rawPath === '' ? '/index' : rawPath);
+    const path = PATH_ALIASES[rawPath] || WebImporter.FileUtils.sanitizePath(rawPath === '' ? '/index' : rawPath);
 
     return [{
       element: main,

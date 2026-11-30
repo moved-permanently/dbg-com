@@ -34,12 +34,18 @@ export const IMPORTED = [
   '/ex-en/markets/idx/dax/DAX-Options-139884',
 ];
 
+/** source pages imported under another path: the source's site search is /ex-en/find/search */
+export const PATH_ALIASES = {
+  '/ex-en/search/2432!search': '/ex-en/find/search',
+};
+
 export function rewriteHref(href) {
   if (!href || /^(mailto:|tel:|#|javascript:)/i.test(href)) return href;
   let u;
   try { u = new URL(href, SOURCE); } catch (e) { return href; }
   if (u.host !== 'www.eurex.com' && u.host !== 'eurex.com') return href;
   const path = u.pathname.replace(/\/$/, '') || '/';
+  if (PATH_ALIASES[path] && !u.search) return `${PATH_ALIASES[path]}${u.hash}`;
   const hit = IMPORTED.find((p) => p.toLowerCase() === path.toLowerCase());
   if (hit && !u.search) return `${hit.toLowerCase()}${u.hash}`;
   return `${SOURCE}${u.pathname}${u.search}${u.hash}`;
