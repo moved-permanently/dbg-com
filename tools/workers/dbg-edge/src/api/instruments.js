@@ -175,7 +175,7 @@ export async function instruments(url, env) {
     },
     meta: {
       source: 'Xetra tradable instruments and Eurex products (public reference data) plus synthetic certificates and warrants',
-      asOf: null,
+      asOf: env.INSTRUMENTS_AS_OF || null,
       delayMinutes: null,
       mock: items.some((i) => i.synthetic),
     },

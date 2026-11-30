@@ -73,6 +73,11 @@ test('no query: all instruments, real ones first, facets from the precomputed co
   assert.equal(res.headers.get('access-control-allow-origin'), '*');
 });
 
+test('meta.asOf is the build time of the database (INSTRUMENTS_AS_OF)', async () => {
+  const env = { ...base, INSTRUMENTS: d1(ROWS), INSTRUMENTS_AS_OF: '2026-11-30T17:51:00Z' };
+  assert.equal((await search('', env)).body.meta.asOf, '2026-11-30T17:51:00Z');
+});
+
 test('ISIN and WKN find the exact instrument', async () => {
   assert.deepEqual((await search('?q=DE0007164600')).body.items.map((i) => i.name), ['SAP SE O.N.']);
   assert.deepEqual((await search('?q=a0rpwh')).body.items.map((i) => i.isin), ['IE00B4L5Y983']);

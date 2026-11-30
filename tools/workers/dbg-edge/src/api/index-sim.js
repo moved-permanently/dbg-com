@@ -89,12 +89,21 @@ function day(isin) {
   return { s, time, w: walk(s.date, isin, s.minutes) };
 }
 
+/** Minutes 0, r, 2r … of the session so far, plus the current minute. */
+function steps(minutes, resolution) {
+  const out = [];
+  for (let i = 0; i <= minutes; i += resolution) out.push(i);
+  if (out[out.length - 1] !== minutes) out.push(minutes);
+  return out;
+}
+
 /** GET /api/market/index/{isin} */
 export async function snapshot(isin) {
   const { s, time, w } = day(isin);
   const base = await prevClose();
-  const levels = w.map((r) => base * Math.exp(r));
-  const last = round2(levels[s.minutes]);
+  // high and low over the 5-minute points the chart draws, so both always agree
+  const levels = steps(s.minutes, 5).map((i) => round2(base * Math.exp(w[i])));
+  const last = levels[levels.length - 1];
   return {
     body: {
       isin,
@@ -102,8 +111,8 @@ export async function snapshot(isin) {
       last,
       change: round2(last - base),
       changePercent: round2(((last - base) / base) * 100),
-      dayHigh: round2(Math.max(...levels)),
-      dayLow: round2(Math.min(...levels)),
+      dayHigh: Math.max(...levels),
+      dayLow: Math.min(...levels),
       prevClose: base,
       currency: 'PTS',
       time,
@@ -120,15 +129,12 @@ export async function intraday(isin, url) {
   const { s, time, w } = day(isin);
   const base = await prevClose();
   const open = new Date(s.open).getTime();
-  const steps = [];
-  for (let i = 0; i <= s.minutes; i += resolution) steps.push(i);
-  if (steps[steps.length - 1] !== s.minutes) steps.push(s.minutes);
   return {
     body: {
       isin,
       resolution,
       prevClose: base,
-      points: steps.map((i) => ({
+      points: steps(s.minutes, resolution).map((i) => ({
         t: new Date(open + i * 60000).toISOString(),
         v: round2(base * Math.exp(w[i])),
       })),
