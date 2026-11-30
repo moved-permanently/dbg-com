@@ -14,7 +14,9 @@ export function furtherBlock(element, document) {
     ul.append(li);
   });
   cell.append(ul);
-  return WebImporter.Blocks.createBlock(document, { name: 'further-information', cells: [[cell]] });
+  // on explainer and insight articles the box is a band across the page, as the German articles have it
+  const variants = document.body.hasAttribute('data-dbg-article') ? ['band'] : [];
+  return WebImporter.Blocks.createBlock(document, { name: 'further-information', variants, cells: [[cell]] });
 }
 
 export default function parse(element, { document }) {

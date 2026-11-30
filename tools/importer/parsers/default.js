@@ -17,6 +17,8 @@ import { lightboxBlock } from './lightbox-image.js';
 import { calendarBlock } from './financial-calendar.js';
 import { videoBlock } from './video.js';
 import { embeddedTeaserBlock } from './teaser-grid.js';
+import { contactGridBlock } from './contact-grid.js';
+import { chartRows, chartVariant } from '../lib/chart.js';
 
 const CLEAN_ATTRS = ['class', 'style', 'id', 'width', 'height', 'align', 'valign', 'border', 'cellpadding', 'cellspacing'];
 function clean(node) {
@@ -76,6 +78,15 @@ export function flow(root, document, { headings = true } = {}) {
         return;
       }
       if (tag === 'TABLE') { out.push(tableBlock(el, document)); return; }
+      // a chart with its chartbox values (onLoad): block chart (donut | stacked), one row per value
+      if (el.matches('.dbx-chart')) {
+        let data = null;
+        try { data = JSON.parse(el.getAttribute('data-dbg-chart') || 'null'); } catch (e) { /* none */ }
+        const type = el.getAttribute('data-js-type');
+        const rows = chartRows(type, data, document.body.getAttribute('data-dbg-lang') || 'de');
+        if (rows.length) out.push(WebImporter.Blocks.createBlock(document, { name: 'chart', variants: [chartVariant(type)], cells: rows }));
+        return;
+      }
       if (el.matches('[data-module="app02-calendar-app"]')) { out.push(calendarBlock(el, document)); return; }
       if (el.matches('.teaser-media-container') && el.querySelector('video[src]')) { out.push(videoBlock(el, document)); return; }
       // a titled link list in running text (presentations, reports): block further-information (links)
@@ -94,7 +105,14 @@ export function flow(root, document, { headings = true } = {}) {
         return;
       }
       if (el.matches('.teaser-lightbox, .lightbox-container')) { out.push(lightboxBlock(el, document)); return; }
-      if (el.matches('.teaserBox.embeddedTeaser')) { out.push(embeddedTeaserBlock([el], document)); return; }
+      // contact tiles in running text (Hotlines): the text around them stays
+      if (el.matches('.grid-item') && el.querySelector(':scope > .contact-block.normal-contact')) { out.push(contactGridBlock(el, document)); return; }
+      if (isArticle(document) && el.querySelector('.teaser-content.teaserSpecial')
+        && (el.matches('.teaserBox.embeddedTeaser') || (el.matches('.grid-item') && el.querySelector(':scope > .teaser-content.teaserSpecial')))) {
+        out.push(infoBox(el.querySelector('.teaser-content.teaserSpecial'), document, el.matches('.teaserBox')));
+        return;
+      }
+      if (el.matches('.teaserBox.box:not(.furtherInformation)') && el.querySelector('.teaser-content')) { out.push(embeddedTeaserBlock([el], document)); return; }
       // mixed content: a div with its own text (and maybe a floated image) -> lightbox image + paragraph
       // (also text that is all inline elements: the quote of Strategie is <br><em>…</em> beside its image)
       const inline = (n) => (n.nodeType === 3 && n.textContent.trim())
@@ -150,6 +168,50 @@ export function topline(el, document) {
   return WebImporter.Blocks.createBlock(document, { name: 'topline', cells: [[cell]] });
 }
 
+/** a lightbox-image block (the importer's block table, or its div once converted) -> <p><img>, else null */
+export function pictureOf(node, document) {
+  const isBox = node.matches?.('div.lightbox-image')
+    || (node.tagName === 'TABLE' && /^lightbox[\s-]*image$/i.test(text(node.querySelector('tr > th, tr > td'))));
+  if (!isBox) return null;
+  const p = document.createElement('p');
+  const im = node.querySelector('img');
+  if (im) p.append(im);
+  return p;
+}
+
+/** true on an explainer or insight article (set by the import script) */
+export const isArticle = (document) => document.body.hasAttribute('data-dbg-article');
+
+/** the grey box of an article (teaserSpecial card, embedded or not) -> info-box: title, rich text */
+function infoBox(card, document, embedded) {
+  const cell = document.createElement('div');
+  const title = text(card.querySelector('.teaser-title'));
+  if (title) { const h = document.createElement('h2'); h.textContent = title; cell.append(h); }
+  flow(card.querySelector('.teaser-innerContent') || card, document).forEach((n) => {
+    // no block inside the box: a floated image stays a picture paragraph
+    const pic = pictureOf(n, document);
+    if (pic) { if (pic.querySelector('img')) cell.append(pic); return; }
+    cell.append(n);
+  });
+  return WebImporter.Blocks.createBlock(document, { name: 'info-box', variants: embedded ? ['embedded'] : [], cells: [[cell]] });
+}
+
+/** the lead row of an article container: text-highlight (or the bold p--heading-3 lead of an article) */
+export function leadNodes(row, document) {
+  if (!row) return [];
+  const hl = row.querySelector('.text-highlight');
+  if (hl) return [highlight(hl, document)];
+  const ps = [...row.querySelectorAll('p')].filter((p) => text(p));
+  // a single lead paragraph that is a heading-3 or all bold (Fortune 500)
+  const bold = (p) => p.matches('.p--heading-3') || [...p.querySelectorAll('strong, b')].map(text).join(' ') === text(p);
+  if (isArticle(document) && ps.length === 1 && bold(ps[0])) {
+    const p = document.createElement('p'); const s = document.createElement('strong'); s.textContent = text(ps[0]); p.append(s);
+    const cell = document.createElement('div'); cell.append(p);
+    return [WebImporter.Blocks.createBlock(document, { name: 'text-highlight', cells: [[cell]] })];
+  }
+  return flow(row, document, { headings: false });
+}
+
 function highlight(el, document) {
   const cell = document.createElement('div');
   flow(el, document).forEach((n) => cell.append(n));
@@ -161,11 +223,7 @@ export function article(container, document) {
   if (!container) return out;
   const top = container.querySelector('.topline');
   if (top && text(top)) out.push(topline(top, document));
-  container.querySelectorAll('.row-with-description').forEach((row) => {
-    const hl = row.querySelector('.text-highlight');
-    if (hl) out.push(highlight(hl, document));
-    else out.push(...flow(row, document, { headings: false }));
-  });
+  container.querySelectorAll('.row-with-description').forEach((row) => out.push(...leadNodes(row, document)));
   container.querySelectorAll('.row-with-picture .lightbox-container').forEach((l) => { if (!l.closest('.detailText')) out.push(lightboxBlock(l, document)); });
   container.querySelectorAll('.row-with-picture .detailText').forEach((d) => out.push(...flow(d, document)));
   container.querySelectorAll(':scope > .furtherInformation-outer-container').forEach((fi) => out.push(document.createElement('hr'), furtherBlock(fi, document)));

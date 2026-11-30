@@ -44,6 +44,8 @@ export default function parse(element, { document, url }) {
   if (!tiles && ![...element.querySelectorAll('.magazine-item-text')].some((t) => text(t))) variants.push('title-only');
   const tile = element.querySelector('.magazine-item')?.closest('.grid-item');
   if (tile && /gridHalfCol(?!-)/.test(tile.className.replace(/gridHalfCol-md/g, ''))) variants.push('half');
-  const block = WebImporter.Blocks.createBlock(document, { name: 'cards', variants, cells: rows });
+  // the related articles of an explainer or insight article: block magazine (same cells), as the German articles
+  const article = document.body.hasAttribute('data-dbg-article');
+  const block = WebImporter.Blocks.createBlock(document, { name: article ? 'magazine' : 'cards', variants: article ? [] : variants, cells: rows });
   if (heading) { const h = document.createElement('h2'); h.textContent = heading; element.replaceWith(h, block); } else element.replaceWith(block);
 }

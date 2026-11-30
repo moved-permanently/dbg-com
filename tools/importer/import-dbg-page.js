@@ -86,7 +86,16 @@ function metadataBlock(document, path) {
 export default {
   // the calendar app's events are JSON in the page; in a live browser the app may consume it first, so
   // onLoad (awaited by run-bulk-import) re-reads it from the page's own HTML when the script is gone
+  // the charts (dbx-chart) load their values from a chartbox URL: kept on the element as JSON
   onLoad: async ({ document }) => {
+    for (const chart of document.querySelectorAll('.dbx-chart[data-js-chart-path]:not([data-dbg-chart])')) {
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        const resp = await fetch(new URL(chart.getAttribute('data-js-chart-path'), document.location.href));
+        // eslint-disable-next-line no-await-in-loop
+        if (resp.ok) chart.setAttribute('data-dbg-chart', await resp.text());
+      } catch (e) { /* no chart data */ }
+    }
     const app = document.querySelector('[data-module="app02-calendar-app"]');
     if (!app || app.hasAttribute('data-dbg-calendar')) return;
     const json = app.querySelector('script[type="application/json"]');
@@ -117,6 +126,9 @@ export default {
     const source = params?.originalURL || url;
     const path = sanitizePath(new URL(source).pathname);
     const main = document.body;
+    // the explainer and insight articles: their lead and grey boxes are text-highlight and info-box
+    main.setAttribute('data-dbg-lang', path.startsWith('/dbg-en') ? 'en' : 'de');
+    if (/^\/dbg-(de|en)\/media\/news-stories\/(explainers|news-stories-insights)\//.test(path)) main.setAttribute('data-dbg-article', '');
     executeTransformers('beforeTransform', main, payload);
 
     const out = document.createElement('div');

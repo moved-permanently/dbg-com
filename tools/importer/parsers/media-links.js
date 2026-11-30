@@ -2,6 +2,7 @@
 /* www video blobs -> their file in DA (as linked from the German pages) */
 export const VIDEOS = {
   4914966: '/media/landing/stage-video.mp4',
+  2801366: '/media/listing/technology-d7-new-en.mp4',
 };
 
 /* the videos DA has under /media/landing/ (by file name); any other video keeps its www URL */

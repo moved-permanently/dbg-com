@@ -4,7 +4,7 @@
  * zoomable image; the container's .detailText follows as default content in the same section. */
 import { image } from './utils.js';
 // circular on purpose (call time only): the rich text around the lightbox goes through flow()
-import { flow, topline } from './default.js';
+import { flow, topline, leadNodes } from './default.js';
 import { furtherBlock } from './further-information.js';
 import { text } from './utils.js';
 
@@ -18,10 +18,13 @@ export default function parse(element, { document }) {
   // then the container's further-information box (Strategie)
   const top = element.querySelector(':scope > .topline');
   const before = top && text(top) ? [topline(top, document)] : [];
-  const lead = flow(element.querySelector('.row-with-description'), document, { headings: false });
+  const lead = leadNodes(element.querySelector('.row-with-description'), document);
   const block = lightboxBlock(element.querySelector('.teaser-lightbox, .lightbox-container') || element, document);
-  const after = flow(element.querySelector('.row-with-picture .detailText'), document);
+  // an event (xetra-event: AGM archive) has an info box (date, time, place) beside the image and its
+  // text right in the container
+  const info = flow(element.querySelector('.xetra-event-info'), document);
+  const after = [...element.querySelectorAll('.row-with-picture .detailText, :scope > .detailText')].flatMap((d) => flow(d, document));
   const further = [...element.querySelectorAll(':scope > .furtherInformation-outer-container')]
     .flatMap((fi) => [document.createElement('hr'), furtherBlock(fi, document)]);
-  element.replaceWith(...before, ...lead, block, ...after, ...further);
+  element.replaceWith(...before, ...lead, block, ...info, ...after, ...further);
 }

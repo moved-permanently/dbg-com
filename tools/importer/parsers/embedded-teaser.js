@@ -7,7 +7,7 @@ import { embeddedTeaserBlock } from './teaser-grid.js';
 export default function parse(element, { document }) {
   const boxes = [element];
   let next = element.nextElementSibling;
-  while (next?.matches('.teaserBox.embeddedTeaser')) { boxes.push(next); next = next.nextElementSibling; }
+  while (next?.matches('.teaserBox.embeddedTeaser') && element.matches('.embeddedTeaser')) { boxes.push(next); next = next.nextElementSibling; }
   const block = embeddedTeaserBlock(boxes, document);
   boxes.slice(1).forEach((b) => b.remove());
   element.replaceWith(block);

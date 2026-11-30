@@ -37,7 +37,8 @@ function contact(block, document) {
 
 const TILE = ':scope > .contact-block.normal-contact';
 
-export default function parse(element, { document }) {
+/** the teaser-grid of a run of contact tiles: this one and the tiles right after it (emptied) */
+export function contactGridBlock(element, document) {
   // the run: this tile and the contact tiles right after it
   const tiles = [element];
   let next = element.nextElementSibling;
@@ -49,5 +50,9 @@ export default function parse(element, { document }) {
   const variants = [cols];
   if (blocks.some((b) => b.classList.contains('teaserSpecial'))) variants.push('contact'); else variants.push('contact', 'person');
   tiles.slice(1).forEach((t) => t.replaceChildren());
-  element.replaceWith(WebImporter.Blocks.createBlock(document, { name: 'teaser-grid', variants, cells: rows }));
+  return WebImporter.Blocks.createBlock(document, { name: 'teaser-grid', variants, cells: rows });
+}
+
+export default function parse(element, { document }) {
+  element.replaceWith(contactGridBlock(element, document));
 }

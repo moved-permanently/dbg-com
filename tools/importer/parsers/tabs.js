@@ -10,13 +10,26 @@ import { listBlock, ctas } from './news-list.js';
 import defaultParse, { flow } from './default.js';
 import { profileBlock } from './profile.js';
 import { furtherBlock } from './further-information.js';
+import teaserGridParse from './teaser-grid.js';
+
+const CARD = '.dbg-grid-container > div:has(> .teaser-content)';
 
 /* the parts of an active page-tab panel, each a section: headline, profiles, article text */
 function panelParts(panel, document) {
   const parts = [];
-  panel.querySelectorAll('.dbg-headline-container, .contact-big-teaser, .eurex-document-teaser-container, .teaserBox.furtherInformation, .furtherInformation-outer-container').forEach((el) => {
+  panel.querySelectorAll(`.dbg-headline-container, .contact-big-teaser, .eurex-document-teaser-container, .teaserBox.furtherInformation, .furtherInformation-outer-container, ${CARD}`).forEach((el) => {
     if (el.parentElement.closest('.teaserBox.furtherInformation, .furtherInformation-outer-container')) return;
     if (el.matches('.contact-big-teaser')) { parts.push([profileBlock(el, document)]); return; }
+    // teaser cards (Aufsichtsratsmitglieder: "Zusätzliche Mandate"): a run of them is one teaser-grid
+    if (el.matches(CARD)) {
+      if (el.closest('.teaserBox.embeddedTeaser, .eurex-document-teaser-container, .furtherInformation-outer-container') || el.previousElementSibling?.matches(':has(> .teaser-content)')) return;
+      const box = document.createElement('div');
+      let n = el;
+      while (n?.matches(':has(> .teaser-content)')) { box.append(n.cloneNode(true)); n = n.nextElementSibling; }
+      teaserGridParse(box.firstElementChild, { document });
+      if (box.textContent.trim()) parts.push([...box.childNodes]);
+      return;
+    }
     if (el.matches('.teaserBox.furtherInformation, .furtherInformation-outer-container')) { parts.push([furtherBlock(el, document)]); return; }
     const holder = document.createElement('div');
     const clone = el.cloneNode(true);
