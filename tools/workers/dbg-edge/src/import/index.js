@@ -28,7 +28,10 @@ CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY AUTOINCREMENT, feed TEXT
   title TEXT, ok INTEGER NOT NULL, steps TEXT NOT NULL, total_ms INTEGER, at TEXT NOT NULL, by TEXT,
   indexed_ms INTEGER);
 CREATE TABLE IF NOT EXISTS schedule (path TEXT NOT NULL, at TEXT NOT NULL, status INTEGER,
-  attempts INTEGER NOT NULL DEFAULT 0, done_at TEXT, ms INTEGER, PRIMARY KEY (path, at));`;
+  attempts INTEGER NOT NULL DEFAULT 0, done_at TEXT, ms INTEGER, PRIMARY KEY (path, at));
+CREATE TABLE IF NOT EXISTS archive (id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL,
+  last_modified INTEGER NOT NULL, captured_at TEXT NOT NULL, title TEXT, sha TEXT NOT NULL, html TEXT NOT NULL,
+  UNIQUE (path, last_modified));`;
 
 const ADMIN = 'https://admin.hlx.page';
 const SITE = 'moved-permanently/dbg-com/main';

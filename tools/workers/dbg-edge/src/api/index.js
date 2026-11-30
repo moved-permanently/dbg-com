@@ -11,6 +11,7 @@ import searchIndex from './search-index.js';
 import { content } from './content.js';
 import { snapshot, intraday, constituents } from './index-sim.js';
 import { instruments } from './instruments.js';
+import { archiveApi } from '../archive.js';
 
 // D1 refuses work when too many requests queue up; that is temporary, not an internal error
 const BUSY = /overloaded|too many requests/i;
@@ -24,6 +25,7 @@ const ROUTES = [
   [/^\/api\/search-index\.json$/, (m, url, env) => searchIndex(url, env)],
   [/^\/api\/content\/(.+)$/, (m, url, env) => content(m, url, env)],
   [/^\/api\/instruments\/search$/, (m, url, env) => instruments(url, env)],
+  [/^\/api\/archive$/, (m, url, env) => archiveApi(url, env)],
 ];
 
 export default async function api(request, env) {

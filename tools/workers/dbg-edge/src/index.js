@@ -8,13 +8,15 @@
  * live on the group site only, so other brand hosts send them there. /api/* are the
  * showcase's data APIs (api/, docs/api/README.md); /api/import/* and /_overlay/* turn feed items
  * into published pages (import/). A cron trigger publishes the pages of the DA sheet /schedule when
- * they are due (schedule.js).
+ * they are due (schedule.js) and copies new page versions into the archive, /_archive/* shows them
+ * (archive.js).
  */
 import { gate, redirect, GATED_PREFIX } from './gate.js';
 import api from './api/index.js';
 import { overlay, importApi } from './import/index.js';
 import { originFor, brands } from './origins.js';
 import { runSchedule } from './schedule.js';
+import { captureArchive, archivePage } from './archive.js';
 
 export { originFor };
 
@@ -66,6 +68,7 @@ async function handle(request, env) {
     return new Response('Not Found', { status: 404, headers: { 'x-robots-tag': 'noindex, nofollow' } });
   }
   if (url.pathname.startsWith('/_overlay/')) return overlay(request, env);
+  if (url.pathname.startsWith('/_archive/')) return archivePage(request, env);
   if (url.pathname.startsWith('/api/import/')) return importApi(request, env);
   if (url.pathname.startsWith('/api/')) return api(request, env);
   const group = brands(env).find((b) => b.brand === 'dbg');
@@ -75,12 +78,15 @@ async function handle(request, env) {
   return gate(request, env, (req) => proxy(req, origin));
 }
 
-/** Cron (every minute): scheduled publishing. */
+const logged = (name, promise) => promise.catch((e) => {
+  // eslint-disable-next-line no-console
+  console.error(name, e);
+});
+
+/** Cron (every minute): scheduled publishing, then the page archive. */
 function scheduled(event, env, ctx) {
-  ctx.waitUntil(runSchedule(env, new Date(event.scheduledTime)).catch((e) => {
-    // eslint-disable-next-line no-console
-    console.error('schedule', e);
-  }));
+  ctx.waitUntil(logged('schedule', runSchedule(env, new Date(event.scheduledTime)))
+    .then(() => logged('archive', captureArchive(env))));
 }
 
 export default { fetch: handle, scheduled };
