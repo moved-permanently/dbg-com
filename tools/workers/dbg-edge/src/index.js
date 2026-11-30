@@ -1,0 +1,62 @@
+/**
+ * dbg-edge: front door of the Deutsche Börse Group showcase hosts on goeslive.today.
+ * Each brand host goes to its Edge Delivery origin (ORIGINS: "host=origin,host=origin"), as
+ * Adobe's reference Worker (adobe/aem-cloudflare-prod-worker) does: query cleanup, forwarded host,
+ * no push invalidation. Pages, code and sheets get a one-minute browser cache, so a publish shows
+ * within a minute; media keep their immutable headers. Every answer says noindex.
+ */
+const MEDIA = /\/media_[0-9a-f]{40,}[/a-zA-Z0-9_-]*\.[0-9a-z]+$/;
+const PAGE_CACHE = 'max-age=60, must-revalidate';
+
+const extension = (path) => {
+  const name = path.split('/').pop();
+  const pos = name.lastIndexOf('.');
+  return name === '' || pos < 1 ? '' : name.slice(pos + 1);
+};
+
+/** The aem.live origin of a brand host, or null. */
+export function originFor(host, env) {
+  const wanted = String(host || '').toLowerCase();
+  const entry = String(env.ORIGINS || '').split(',')
+    .map((pair) => pair.split('=').map((s) => s.trim()))
+    .find(([h]) => h && h.toLowerCase() === wanted);
+  return entry ? entry[1] : null;
+}
+
+function originUrl(url, origin) {
+  const target = new URL(url);
+  let keep = [];
+  if (MEDIA.test(url.pathname)) keep = ['format', 'height', 'optimize', 'width'];
+  else if (extension(url.pathname) === 'json') keep = ['limit', 'offset', 'sheet'];
+  [...target.searchParams.keys()].forEach((key) => {
+    if (!keep.includes(key)) target.searchParams.delete(key);
+  });
+  target.searchParams.sort();
+  target.hostname = origin;
+  target.port = '';
+  return target;
+}
+
+async function handle(request, env) {
+  const url = new URL(request.url);
+  const origin = originFor(url.hostname, env);
+  if (!origin || url.pathname.startsWith('/drafts/')) {
+    return new Response('Not Found', { status: 404, headers: { 'x-robots-tag': 'noindex, nofollow' } });
+  }
+  const req = new Request(originUrl(url, origin), request);
+  req.headers.set('x-forwarded-host', url.hostname);
+  req.headers.set('x-byo-cdn-type', 'cloudflare');
+  const upstream = await fetch(req, { method: req.method, redirect: 'manual' });
+  const resp = new Response(upstream.body, upstream);
+  if (resp.status === 301 && url.search) {
+    const location = resp.headers.get('location');
+    if (location && !location.includes('?')) resp.headers.set('location', `${location}${url.search}`);
+  }
+  if (resp.status === 304) resp.headers.delete('content-security-policy');
+  if (!MEDIA.test(url.pathname)) resp.headers.set('cache-control', PAGE_CACHE);
+  resp.headers.delete('age');
+  resp.headers.set('x-robots-tag', 'noindex, nofollow');
+  return resp;
+}
+
+export default { fetch: handle };

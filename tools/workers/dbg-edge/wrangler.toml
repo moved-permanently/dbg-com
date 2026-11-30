@@ -1,0 +1,8 @@
+name = "dbg-edge"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+account_id = "fdff9098bf43cc29335eee17a740677c"
+workers_dev = true
+
+[vars]
+ORIGINS = "deutsche-boerse.goeslive.today=main--dbg-com--moved-permanently.aem.live,eurex.goeslive.today=main--dbg-eurex--moved-permanently.aem.live"
