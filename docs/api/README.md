@@ -1,0 +1,121 @@
+# Data APIs of the showcase (`/api/*`)
+
+The front door Worker (`tools/workers/dbg-edge`) answers `/api/*` on every brand host
+(`deutsche-boerse.goeslive.today`, `eurex.goeslive.today`). Blocks never build the URL themselves:
+they call `fetchApi('/api/...')` from `scripts/api.js`. On a brand host that is a same-origin request;
+on `*.aem.page`, `*.aem.live` and `localhost` it goes to the brand host of the site
+(`dbg-eurex` -> eurex.goeslive.today, everything else -> deutsche-boerse.goeslive.today), which
+answers `/api/*` with `Access-Control-Allow-Origin: *`. So previews and local development show
+the same data. The files in `docs/api/examples/` are real answers, saved for unit tests and for
+reading the shapes; blocks do not load them.
+
+Every answer is JSON with a `meta` object:
+
+```json
+{ "meta": { "source": "Eurex (www.eurex.com)", "asOf": "2026-11-30T17:03:00Z", "delayMinutes": 15, "mock": false, "tookMs": 42 } }
+```
+
+- `source`: what to show in the block's source line ("Source: …").
+- `asOf`: time of the data (ISO 8601, UTC). Show it in the visitor's local time.
+- `delayMinutes`: 0 for real time, 15 for delayed quotes, `null` when not a quote.
+- `mock`: `true` when the values are simulated. The block must then say so on screen
+  ("Simulated data for the demo"). Never hide this.
+- `tookMs`: server time for the answer; search blocks show it ("1,234 results in 87 ms").
+
+Errors: HTTP 4xx/5xx with `{ "error": "<code>", "message": "<text>" }`. Blocks show a short
+inline message and keep the rest of the page working.
+
+Caching: the Worker caches upstream data (quotes 20-60 s, lists 10 min, reference data 1 h).
+Blocks that refresh poll at the interval given per endpoint, and only while the tab is visible.
+
+## Market data
+
+### `GET /api/market/index/{isin}`
+Index snapshot. `DE0008469008` = DAX. Poll every 30 s.
+Example: `examples/index-DE0008469008.json`
+
+```json
+{ "isin": "DE0008469008", "name": "DAX", "last": 25373.68, "change": -67.56, "changePercent": -0.27,
+  "dayHigh": 25619.03, "dayLow": 25359.51, "prevClose": 25441.24, "currency": "PTS", "time": "2026-11-30T16:50:00Z",
+  "meta": { ... } }
+```
+
+### `GET /api/market/index/{isin}/constituents?sort=turnover|change|name&order=desc|asc`
+Index table. Poll every 60 s. Example: `examples/index-DE0008469008-constituents.json`
+
+```json
+{ "isin": "DE0008469008", "items": [
+  { "isin": "DE0007164600", "wkn": "716460", "name": "SAP SE", "last": 191.98, "change": -3.66, "changePercent": -1.87,
+    "volume": 7734004, "turnover": 1488418641.08, "time": "2026-11-30T16:52:00Z" } ], "meta": { ... } }
+```
+
+### `GET /api/market/index/{isin}/intraday?resolution=5`
+Intraday series for a chart (minutes per point: 1, 5 or 15). Poll every 60 s.
+Example: `examples/index-DE0008469008-intraday.json`
+
+```json
+{ "isin": "DE0008469008", "resolution": 5, "points": [ { "t": "2026-11-30T08:00:00Z", "v": 25607.65 } ],
+  "prevClose": 25441.24, "meta": { ... } }
+```
+
+### `GET /api/market/eurex/futures/{product}`
+Eurex futures quotes per expiry, 15 minutes delayed. `{product}`: `FDAX`, `FESX`. Poll every 60 s.
+Example: `examples/eurex-futures-FDAX.json`
+
+```json
+{ "product": "FDAX", "name": "DAX Futures", "currency": "EUR", "underlying": "DAX",
+  "expiries": [ { "expiry": "2026-12", "bid": 25390, "bidSize": 3, "ask": 25392, "askSize": 5, "last": 25391,
+    "change": -61, "changePercent": -0.24, "volume": 41234, "openInterest": 98765, "settlement": 25452,
+    "time": "2026-11-30T16:59:00Z" } ], "meta": { ... } }
+```
+
+## Search
+
+### `GET /api/instruments/search`
+Structured instrument search (shares, ETFs, ETPs, Eurex products, certificates and warrants).
+
+Query: `q` (ISIN, WKN or words of the name), `type`, `issuer`, `underlying`, `currency`, `venue`
+(each may repeat for OR inside one facet), `maturityFrom`, `maturityTo` (YYYY-MM-DD),
+`sort` (`relevance`, `name`, `maturity`), `limit` (default 20, max 100), `offset`.
+
+```json
+{ "total": 1834211, "offset": 0, "limit": 20,
+  "items": [ { "isin": "DE000HC0AB12", "wkn": "HC0AB1", "name": "Turbo Long DAX 24000", "type": "Knock-out", "issuer": "HSBC",
+    "underlying": "DAX", "maturity": "2027-06-18", "strike": 24000, "currency": "EUR", "venue": "Frankfurt", "synthetic": true } ],
+  "facets": { "type": { "Knock-out": 812345 }, "issuer": { "HSBC": 120345 }, "underlying": { "DAX": 171211 },
+    "currency": { "EUR": 1700000 }, "venue": { "Xetra": 5565 }, "maturityYear": { "2027": 400000 } },
+  "meta": { ... } }
+```
+
+Rows with `"synthetic": true` are generated for the demo to reach realistic volume (the block shows
+"synthetic" next to them); all other rows are real public reference data (Xetra tradable instruments,
+Eurex products). The URL of a search page carries the filters (`?q=…&type=…`) so a filtered view
+can be shared. Example: `examples/instruments-search.json`
+
+### `GET /api/search-index.json?brand=dbg|eurex`
+All published pages of both brands for full-text search, merged from each site's `query-index.json`:
+
+```json
+{ "items": [ { "brand": "dbg", "path": "/dbg-de/investor-relations", "url": "https://deutsche-boerse.goeslive.today/dbg-de/investor-relations",
+  "title": "…", "description": "…", "image": "…", "lastModified": 1796050000, "lang": "de", "type": "page" } ], "meta": { ... } }
+```
+Example: `examples/search-index.json`
+
+## News
+
+### `GET /api/news?source=eurex-circulars|dbg-press|all&limit=10`
+Latest items from public lists (Eurex circulars, Deutsche Börse press releases). Refresh every 10 min.
+Example: `examples/news.json`
+
+```json
+{ "items": [ { "source": "eurex-circulars", "date": "2026-11-30", "title": "082/2026: Money Market Derivatives: …",
+  "url": "https://www.eurex.com/ex-en/find/circulars/circular-5789404", "tags": ["Market-Making & Liquidity Provisioning"] } ],
+  "meta": { ... } }
+```
+
+## Content as JSON (headless)
+
+### `GET /api/content/{path}`
+The published page at `{path}` as JSON: metadata, then sections with default content and blocks
+(block name, variants, rows and cells as HTML). Lets a separate frontend read the same content the
+site renders. Example: `examples/content.json`
