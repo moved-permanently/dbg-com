@@ -211,6 +211,8 @@ footer .nav-footer .first {
 }
 
 footer .nav-footer a {
+  display: inline-block;
+  padding: 1px 0;
   font-size: 16px;
   line-height: 22px;
 }
@@ -262,13 +264,13 @@ footer .sidebar-element-buttons {
   height: 56px;
   padding: 1px 6px;
   border: none;
-  background-color: var(--secondary-color);
+  background-color: var(--button-color);
   text-align: center;
   cursor: pointer;
 }
 
 footer .sidebar-element-buttons:hover {
-  background-color: var(--secondary-hover-color);
+  background-color: var(--button-hover-color);
 }
 
 footer .sidebar-element-buttons img {

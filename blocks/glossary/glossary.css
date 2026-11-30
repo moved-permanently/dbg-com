@@ -310,7 +310,7 @@ main > .section:has(> .glossary-wrapper) {
     height: 48px;
     border-radius: 100px;
     padding: 13px 26px;
-    background: var(--secondary-color);
+    background: var(--button-color);
     color: #fff;
     font-family: var(--ff-bold);
     font-size: 14px;
@@ -319,7 +319,7 @@ main > .section:has(> .glossary-wrapper) {
   }
 
   .glossary .gl-submit:hover {
-    background: var(--secondary-hover-color);
+    background: var(--button-hover-color);
   }
 
   .glossary .gl-reset {

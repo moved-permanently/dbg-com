@@ -463,7 +463,7 @@ header .fo-teaser .btn {
   gap: 12px;
   border-radius: 100px;
   padding: 13px 26px;
-  background-color: var(--secondary-color);
+  background-color: var(--button-color);
   color: #fff;
   font-family: var(--ff-bold);
   font-size: 14px;
@@ -472,7 +472,7 @@ header .fo-teaser .btn {
 }
 
 header .fo-teaser .btn:hover {
-  background-color: var(--secondary-hover-color);
+  background-color: var(--button-hover-color);
 }
 
 header .fo-close {

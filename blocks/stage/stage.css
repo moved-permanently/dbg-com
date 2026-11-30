@@ -28,8 +28,16 @@ main > .section.stage-container {
   background-color: #f5f5f5;
 }
 
+/* below 769 px the copy sits under the image, on the slide colour: white text needs a grey
+   that passes AA (4.5:1), the nearest darker shade of #bdbdbd; from 769 px it is behind the image */
 .stage .stage-slide.white {
-  background-color: #bdbdbd;
+  background-color: #767676;
+}
+
+@media (width >= 769px) {
+  .stage .stage-slide.white {
+    background-color: #bdbdbd;
+  }
 }
 
 .stage .stage-media {

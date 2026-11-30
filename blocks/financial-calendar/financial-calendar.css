@@ -252,7 +252,7 @@ main > .section:has(> .financial-calendar-wrapper) {
   width: fit-content;
   height: 36px;
   border-radius: 100px;
-  background: var(--secondary-color);
+  background: var(--button-color);
 }
 
 .financial-calendar .fc-more a {
@@ -322,7 +322,7 @@ main > .section:has(> .financial-calendar-wrapper) {
 }
 
 .financial-calendar .fc-more:hover {
-  background: var(--secondary-hover-color);
+  background: var(--button-hover-color);
 }
 
 /* source .icon-bold */

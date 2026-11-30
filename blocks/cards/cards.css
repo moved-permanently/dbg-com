@@ -26,9 +26,11 @@
   width: 100%;
 }
 
+/* the source stretches its 16:9 images a few pixels taller; cover trims those pixels instead of
+   distorting the image (Lighthouse image-aspect-ratio) */
 .cards .card-media img {
   height: calc(var(--inner-width) * 9 / 16 + 6px);
-  object-fit: fill;
+  object-fit: cover;
 }
 
 .cards .card-body {
