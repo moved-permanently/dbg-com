@@ -3,7 +3,7 @@
  * instrument-search): labels in German and English, number and time formatting, sorting and
  * polling while the tab is visible. Data comes from fetchApi() in ./api.js.
  */
-import { sourceLine } from './api.js';
+import { fetchApi, sourceLine } from './api.js';
 
 const DASH = '–';
 const MINUS = '−';
@@ -184,6 +184,15 @@ export function formatMonth(value, locale) {
   return new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(date);
 }
 
+/** The most decimals among the prices (0 to 4), so one product's column lines up. */
+export function decimalsFor(values) {
+  return values.reduce((most, value) => {
+    if (missing(value)) return most;
+    const [, fraction = ''] = String(Number(value)).split('.');
+    return Math.min(4, Math.max(most, fraction.length));
+  }, 0);
+}
+
 /** up, down or flat */
 export function trend(change) {
   if (missing(change) || Number(change) === 0) return 'flat';
@@ -302,6 +311,36 @@ export function renderError(block, error, lang = pageLang(), hasData = false) {
   // eslint-disable-next-line no-console
   console.warn(block.dataset.blockName || 'data block', error.message);
 }
+
+const names = {};
+/** The name of an index (one snapshot request per page and ISIN); the ISIN when it fails. */
+export function indexName(isin) {
+  names[isin] ||= fetchApi(`/api/market/index/${encodeURIComponent(isin)}`)
+    .then((data) => data.name || isin)
+    .catch(() => isin);
+  return names[isin];
+}
+
+/** A table in a keyboard-scrollable region labelled by its caption. */
+export function scrollTable(table, id) {
+  const region = el('div', 'data-scroll');
+  region.setAttribute('role', 'region');
+  region.tabIndex = 0;
+  const caption = table.querySelector('caption');
+  if (caption) {
+    caption.id = id;
+    region.setAttribute('aria-labelledby', id);
+  }
+  region.append(table);
+  return region;
+}
+
+let uid = 0;
+/** A page-unique id with a prefix. */
+export const nextId = (prefix) => {
+  uid += 1;
+  return `${prefix}-${uid}`;
+};
 
 /** A value with its trend colour class, arrow and a screen-reader word. */
 export function trendSpan(text, change, lang = pageLang()) {

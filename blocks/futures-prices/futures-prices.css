@@ -1,0 +1,7 @@
+.futures-prices tbody th {
+  font-family: var(--ff-demi, inherit);
+}
+
+.futures-prices td .data-sub {
+  text-align: right;
+}

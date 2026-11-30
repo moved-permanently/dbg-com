@@ -1,0 +1,102 @@
+/**
+ * futures-prices: Eurex futures quotes per expiry from /api/market/eurex/futures/{product}.
+ * Rows: `product | FDAX`. The source line notes the delay from meta. Polls every 60 s.
+ */
+import { loadCSS } from '../../scripts/aem.js';
+import { fetchApi } from '../../scripts/api.js';
+import {
+  el, t, localeFor, pageLang, readRows, renderSource, renderError, trendSpan, decimalsFor,
+  formatNumber, formatSigned, formatPercent, formatMonth, formatTime, scrollTable, nextId,
+  pollWhileVisible,
+} from '../../scripts/market.js';
+
+const POLL_MS = 60000;
+const PRICE_KEYS = ['bid', 'ask', 'last', 'settlement', 'change'];
+
+function columns(digits) {
+  const price = (v, l) => formatNumber(v, l, digits);
+  const count = (v, l) => formatNumber(v, l, 0);
+  return [
+    { key: 'bidSize', label: 'bidSize', format: count },
+    { key: 'bid', label: 'bid', format: price },
+    { key: 'ask', label: 'ask', format: price },
+    { key: 'askSize', label: 'askSize', format: count },
+    { key: 'last', label: 'last', format: price },
+    { key: 'change', label: 'change', change: true },
+    { key: 'volume', label: 'volume', format: count },
+    { key: 'openInterest', label: 'openInterest', format: count },
+    { key: 'settlement', label: 'settlement', format: price },
+    { key: 'time', label: 'time', format: (v, l) => formatTime(v, l) },
+  ];
+}
+
+function render(table, data, lang) {
+  const locale = localeFor(lang);
+  const expiries = Array.isArray(data.expiries) ? data.expiries : [];
+  const digits = decimalsFor(expiries.flatMap((e) => PRICE_KEYS.map((k) => e[k])));
+  const cols = columns(digits);
+
+  const caption = el('caption', '', t('futuresCaption', lang, {
+    name: data.name || data.product, product: data.product, currency: data.currency || '',
+  }).replace(/ in $/, ''));
+  const thead = el('thead');
+  const headRow = el('tr');
+  const first = el('th', 'is-text', t('expiry', lang));
+  first.scope = 'col';
+  headRow.append(first, ...cols.map((col) => {
+    const th = el('th', '', t(col.label, lang));
+    th.scope = 'col';
+    return th;
+  }));
+  thead.append(headRow);
+
+  const tbody = el('tbody');
+  expiries.forEach((row) => {
+    const tr = el('tr');
+    const th = el('th', 'is-text', formatMonth(row.expiry, locale));
+    th.scope = 'row';
+    tr.append(th, ...cols.map((col) => {
+      const td = el('td');
+      if (col.change) {
+        td.append(trendSpan(formatSigned(row.change, locale, digits), row.change, lang));
+        td.append(el('span', 'data-sub', formatPercent(row.changePercent, locale)));
+      } else {
+        td.textContent = col.format(row[col.key], locale);
+      }
+      return td;
+    }));
+    tbody.append(tr);
+  });
+  table.replaceChildren(caption, thead, tbody);
+}
+
+export default function decorate(block) {
+  loadCSS(`${window.hlx.codeBasePath}/styles/data-blocks.css`);
+  const lang = pageLang();
+  const product = (readRows(block).product || 'FDAX').toUpperCase();
+  const table = el('table');
+  const loading = el('p', 'data-loading', t('loading', lang));
+  block.append(loading);
+  const id = nextId('futures-prices');
+
+  let shown = false;
+  const load = async () => {
+    try {
+      const data = await fetchApi(`/api/market/eurex/futures/${encodeURIComponent(product)}`);
+      render(table, data, lang);
+      if (!shown) {
+        loading.replaceWith(scrollTable(table, id));
+        shown = true;
+      } else {
+        table.querySelector('caption').id = id;
+      }
+      renderSource(block, data.meta, lang);
+      renderError(block, null);
+    } catch (error) {
+      if (!shown) loading.remove();
+      renderError(block, error, lang, shown);
+    }
+  };
+  load();
+  pollWhileVisible(load, POLL_MS);
+}
