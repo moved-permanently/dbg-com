@@ -5,7 +5,8 @@
  *   GET  /api/import/approvals[?status=]   requests, newest first, plus who asks and whether they
  *                                          may decide
  *   POST /api/import/approvals             { path, note } -> 201, a pending request; the page must
- *                                          have a preview, one pending request per page
+ *                                          have a preview, one pending request per page (one for an
+ *                                          older preview turns stale and the new one is taken)
  *   POST /api/import/approvals/decide      { id, decision: approve|reject, note }
  *
  * Rules for a decision: a signed-in person (never the import token), on the APPROVERS list when
@@ -103,15 +104,32 @@ async function list(url, env, by) {
   };
 }
 
+async function settle(env, id, fields) {
+  const at = new Date().toISOString();
+  await env.IMPORTS.prepare(`UPDATE approvals SET status = ?, decided_by = ?, decided_at = ?,
+    decision_note = ?, publish_status = ? WHERE id = ?`)
+    .bind(fields.status, fields.by, at, fields.note, fields.publish ?? null, id)
+    .run();
+  return item(await byId(env, id));
+}
+
 async function ask(request, env, by) {
   const input = await body(request);
   const path = approvalPath(input.path);
   if (!path) throw new ApiError(400, 'bad-path', 'the path must be a group page under /dbg-de or /dbg-en');
-  const pending = await env.IMPORTS.prepare("SELECT id FROM approvals WHERE path = ? AND status = 'pending'")
-    .bind(path).first();
-  if (pending) throw new ApiError(409, 'pending', `${path} already waits for approval (request ${pending.id})`);
   const modified = await previewModified(env, path);
   if (!modified) throw new ApiError(404, 'not-previewed', `${path} has no preview yet: preview it first`);
+  const pending = await env.IMPORTS
+    .prepare("SELECT id, preview_modified FROM approvals WHERE path = ? AND status = 'pending'")
+    .bind(path)
+    .first();
+  if (pending && pending.preview_modified === modified) {
+    throw new ApiError(409, 'pending', `${path} already waits for approval (request ${pending.id})`);
+  }
+  if (pending) {
+    const replaced = 'the page was previewed again: a new request replaces this one';
+    await settle(env, pending.id, { status: 'stale', by: 'system', note: replaced });
+  }
   const requester = by === TOKEN ? (note(input.requestedBy) || TOKEN) : by;
   const at = new Date().toISOString();
   const res = await env.IMPORTS.prepare(`INSERT INTO approvals (path, note, requested_by, requested_at,
@@ -121,15 +139,6 @@ async function ask(request, env, by) {
   const row = id ? await byId(env, id)
     : await env.IMPORTS.prepare('SELECT * FROM approvals WHERE path = ? ORDER BY id DESC LIMIT 1').bind(path).first();
   return { status: 201, body: { item: item(row) } };
-}
-
-async function settle(env, id, fields) {
-  const at = new Date().toISOString();
-  await env.IMPORTS.prepare(`UPDATE approvals SET status = ?, decided_by = ?, decided_at = ?,
-    decision_note = ?, publish_status = ? WHERE id = ?`)
-    .bind(fields.status, fields.by, at, fields.note, fields.publish ?? null, id)
-    .run();
-  return item(await byId(env, id));
 }
 
 async function decide(request, env, by) {

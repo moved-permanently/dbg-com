@@ -262,8 +262,9 @@ Code: `tools/workers/dbg-edge/src/approvals.js`, state in D1 `dbg-import`, table
   "publishStatus" } ] }`, newest first, at most 100.
 - `POST /api/import/approvals` with `{ "path", "note" }`: 201 `{ "item" }`, a pending request with
   the time the page was last previewed. 400 `bad-path`, 404 `not-previewed` (preview it first),
-  409 `pending` (one open request per page). With the import token, `requestedBy` may name a demo
-  editor; a signed-in user is always the requester.
+  409 `pending` (one open request per page). An open request for an older preview of the page
+  turns `stale` (decided by `system`) and the new request is taken. With the import token,
+  `requestedBy` may name a demo editor; a signed-in user is always the requester.
 - `POST /api/import/approvals/decide` with `{ "id", "decision": "approve" | "reject", "note" }`:
   200 `{ "item" }`. Refused with 403 `person-required` (the import token never decides),
   403 `not-approver` (not in `APPROVERS`, the comma-separated list in `wrangler.toml`; without
