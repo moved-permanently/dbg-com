@@ -153,7 +153,7 @@ export default function decorate(block) {
 
   /* columns */
   const jsonCol = el('div', 'content-api-col is-json');
-  const jsonHead = el('h3', '', label('json', lang));
+  const jsonHead = el('h2', '', label('json', lang));
   jsonHead.id = ids.json;
   const tools = el('div', 'content-api-tools');
   const openAll = el('button', 'content-api-tool', label('openAll', lang));
@@ -165,7 +165,7 @@ export default function decorate(block) {
   jsonCol.append(jsonHead, tools, parts);
 
   const pageCol = el('div', 'content-api-col is-page');
-  const pageHead = el('h3', '', label('rendered', lang));
+  const pageHead = el('h2', '', label('rendered', lang));
   pageHead.id = ids.page;
   const frame = el('div', 'content-api-frame');
   frame.setAttribute('role', 'region');
@@ -178,7 +178,7 @@ export default function decorate(block) {
 
   /* code and timing */
   const codeWrap = el('div', 'content-api-code');
-  const codeHead = el('h3', '', label('code', lang));
+  const codeHead = el('h2', '', label('code', lang));
   const codeEl = el('code');
   const codePre = el('pre');
   codePre.append(codeEl);
