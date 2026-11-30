@@ -9,9 +9,13 @@ import { futures } from './eurex.js';
 import { news } from './news.js';
 import searchIndex from './search-index.js';
 import { content } from './content.js';
+import { snapshot, intraday, constituents } from './index-sim.js';
 
 const ROUTES = [
   [/^\/api\/market\/eurex\/futures\/([^/]+)$/, (m) => futures(decodeURIComponent(m[1]))],
+  [/^\/api\/market\/index\/([A-Z0-9]{12})$/, (m) => snapshot(m[1])],
+  [/^\/api\/market\/index\/([A-Z0-9]{12})\/intraday$/, (m, url) => intraday(m[1], url)],
+  [/^\/api\/market\/index\/([A-Z0-9]{12})\/constituents$/, (m, url) => constituents(m[1], url)],
   [/^\/api\/news$/, (m, url) => news(url)],
   [/^\/api\/search-index\.json$/, (m, url, env) => searchIndex(url, env)],
   [/^\/api\/content\/(.+)$/, (m, url, env) => content(m, url, env)],

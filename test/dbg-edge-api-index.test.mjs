@@ -22,7 +22,7 @@ test('session: trading day 09:00-17:30 Frankfurt time; weekends and early mornin
   const during = session(new Date('2026-11-30T12:00:00Z')); // Monday 13:00 CET
   assert.equal(during.date, '2026-11-30');
   assert.equal(during.open, '2026-11-30T08:00:00.000Z');
-  assert.equal(during.minutes, 300);
+  assert.equal(during.minutes, 240);
   const evening = session(new Date('2026-11-30T19:00:00Z'));
   assert.equal(evening.minutes, 510);
   const saturday = session(new Date('2026-12-05T10:00:00Z'));

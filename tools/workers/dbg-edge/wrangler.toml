@@ -10,3 +10,10 @@ ORIGINS = "deutsche-boerse.goeslive.today=main--dbg-com--moved-permanently.aem.l
 # (Sites Internal, OAuth Web). Secrets IMS_CLIENT_SECRET and GATE_COOKIE_KEY are set with wrangler.
 IMS_CLIENT_ID = "ce377698686641428d34914da90c92cf"
 GATE_ALLOWED_ORGS = "EE9332B3547CC74E0A4C98A1@AdobeOrg,138A07885EE042D20A495CFA@AdobeOrg"
+
+# Instrument search (/api/instruments/search): 2,000,000 rows, built by tools/instruments/build.py
+# (real Xetra and Eurex reference data plus synthetic structured products). EU jurisdiction.
+[[d1_databases]]
+binding = "INSTRUMENTS"
+database_name = "dbg-instruments"
+database_id = "49c8b835-9e11-46a8-ba43-5b7afa3c3349"
