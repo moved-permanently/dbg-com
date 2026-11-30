@@ -12,6 +12,9 @@ import { content } from './content.js';
 import { snapshot, intraday, constituents } from './index-sim.js';
 import { instruments } from './instruments.js';
 
+// D1 refuses work when too many requests queue up; that is temporary, not an internal error
+const BUSY = /overloaded|too many requests/i;
+
 const ROUTES = [
   [/^\/api\/market\/eurex\/futures\/([^/]+)$/, (m) => futures(decodeURIComponent(m[1]))],
   [/^\/api\/market\/index\/([A-Z0-9]{12})$/, (m) => snapshot(m[1])],
@@ -37,6 +40,9 @@ export default async function api(request, env) {
     return json({ ...body, meta: { ...meta, tookMs: Date.now() - started } }, { maxAge });
   } catch (e) {
     if (e instanceof ApiError) return json(errorBody(e.code, e.message), { status: e.status });
+    if (BUSY.test(e?.message)) {
+      return json(errorBody('busy', 'the database is busy, try again in a moment'), { status: 503, headers: { 'retry-after': '2' } });
+    }
     // eslint-disable-next-line no-console
     console.error('api', url.pathname, e);
     return json(errorBody('internal', 'internal error'), { status: 500 });

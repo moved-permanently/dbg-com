@@ -108,7 +108,7 @@ export function pageToJson(html, pageUrl) {
 }
 
 export async function content(match, url, env) {
-  const path = `/${match[1]}`.replace(/\/+$/, '') || '/';
+  const path = `/${match[1]}`.replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/';
   if (CLOSED.some((p) => path.startsWith(p)) || path.includes('..')) {
     throw new ApiError(404, 'not-found', `no content at ${path}`);
   }

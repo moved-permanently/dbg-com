@@ -165,8 +165,10 @@ export async function instruments(url, env) {
   const row = stats.results[0] || {};
   const exactWords = hits !== null && list.length === 1;
   const total = exactWords ? hits : (row.total ?? 0);
+  // sampled counts can overshoot: a facet without its own filter never counts more than the total
+  const cap = (key, n) => (list.some((c) => c.facet === key) ? n : Math.min(n, total));
   const facets = Object.fromEntries(FACETS.map(([key, column]) => [
-    key, Object.fromEntries(JSON.parse(row[column] || '[]')),
+    key, Object.fromEntries(JSON.parse(row[column] || '[]').map(([v, n]) => [v, cap(key, n)])),
   ]));
   const items = rows.results.map((r) => ({ ...r, synthetic: Boolean(r.synthetic) }));
   return {

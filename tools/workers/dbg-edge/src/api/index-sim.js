@@ -2,7 +2,8 @@
  * Simulated DAX feed for the demo (snapshot, intraday series, constituents), marked mock in every
  * answer. The previous close is real (published by Eurex with the DAX futures statistics); the
  * moves during the day are a deterministic random walk per trading day, so every visitor sees
- * the same values at the same minute. Xetra trading: 09:00-17:30 Frankfurt time.
+ * the same values at the same minute. Xetra trading: 09:00-17:30 Frankfurt time, weekdays
+ * except Xetra holidays.
  */
 /* eslint-disable no-bitwise -- FNV-1a hash and mulberry32 PRNG need bitwise operations */
 import { ApiError, upstream } from './http.js';
@@ -12,6 +13,11 @@ import SEED from './dax-seed.js';
 export const DAX = 'DE0008469008';
 const OPEN = 9 * 60;
 const LENGTH = 510;
+// Xetra trading calendar: weekdays without trading (extend once a year)
+const HOLIDAYS = new Set([
+  '2026-01-01', '2026-04-03', '2026-04-06', '2026-05-01', '2026-12-24', '2026-12-25', '2026-12-31',
+  '2027-01-01', '2027-03-26', '2027-03-29', '2027-12-24', '2027-12-31',
+]);
 
 function berlin(date) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
@@ -30,7 +36,7 @@ const previousDay = (date) => new Date(new Date(`${date}T12:00:00Z`).getTime() -
 export function session(now = new Date()) {
   let p = berlin(now);
   let minutes = p.minutes - OPEN;
-  while (['Sat', 'Sun'].includes(p.weekday) || minutes < 0) {
+  while (['Sat', 'Sun'].includes(p.weekday) || HOLIDAYS.has(p.date) || minutes < 0) {
     p = berlin(previousDay(p.date));
     minutes = LENGTH;
   }

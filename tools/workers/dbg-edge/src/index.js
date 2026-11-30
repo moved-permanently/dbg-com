@@ -4,14 +4,15 @@
  * Adobe's reference Worker (adobe/aem-cloudflare-prod-worker) does: query cleanup, forwarded host,
  * no push invalidation. Pages, code and sheets get a one-minute browser cache, so a publish shows
  * within a minute; media keep their immutable headers. Every answer says noindex.
- * /migration-status* and /_dbg-auth/* go through the IMS sign-in gate (gate.js); /api/* are the
+ * /migration-status* and /_dbg-auth/* go through the IMS sign-in gate (gate.js); the status pages
+ * live on the group site only, so other brand hosts send them there. /api/* are the
  * showcase's data APIs (api/, docs/api/README.md); /api/import/* and /_overlay/* turn feed items
  * into published pages (import/).
  */
-import { gate } from './gate.js';
+import { gate, redirect, GATED_PREFIX } from './gate.js';
 import api from './api/index.js';
 import { overlay, importApi } from './import/index.js';
-import { originFor } from './origins.js';
+import { originFor, brands } from './origins.js';
 
 export { originFor };
 
@@ -65,6 +66,10 @@ async function handle(request, env) {
   if (url.pathname.startsWith('/_overlay/')) return overlay(request, env);
   if (url.pathname.startsWith('/api/import/')) return importApi(request, env);
   if (url.pathname.startsWith('/api/')) return api(request, env);
+  const group = brands(env).find((b) => b.brand === 'dbg');
+  if (url.pathname.startsWith(GATED_PREFIX) && group && group.host !== url.hostname.toLowerCase()) {
+    return redirect(`https://${group.host}${url.pathname}${url.search}`);
+  }
   return gate(request, env, (req) => proxy(req, origin));
 }
 

@@ -14,7 +14,7 @@ export const CORS = {
   'access-control-max-age': '86400',
 };
 
-export function json(body, { status = 200, maxAge = 30 } = {}) {
+export function json(body, { status = 200, maxAge = 30, headers = {} } = {}) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -22,6 +22,7 @@ export function json(body, { status = 200, maxAge = 30 } = {}) {
       'cache-control': status === 200 ? `public, max-age=${maxAge}` : 'no-store',
       'x-robots-tag': 'noindex, nofollow',
       ...CORS,
+      ...headers,
     },
   });
 }

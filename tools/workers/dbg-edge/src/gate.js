@@ -16,6 +16,16 @@
 export const GATED_PREFIX = '/migration-status';
 export const AUTH_PREFIX = '/_dbg-auth/';
 
+/** A 302 that no search engine follows into the index. */
+export function redirect(location, headers = {}) {
+  return new Response(null, {
+    status: 302,
+    headers: {
+      location, 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', ...headers,
+    },
+  });
+}
+
 const SESSION_COOKIE = 'dbg_gate';
 const STATE_COOKIE = 'dbg_gate_state';
 const SESSION_SECONDS = 8 * 60 * 60;
@@ -88,10 +98,6 @@ export async function verifySession(value, secret, now = Date.now()) {
 export function safeReturn(value) {
   const ok = typeof value === 'string' && value.startsWith(GATED_PREFIX) && !value.startsWith('//');
   return ok ? value : GATED_PREFIX;
-}
-
-function redirect(location, headers = {}) {
-  return new Response(null, { status: 302, headers: { location, 'cache-control': 'no-store', ...headers } });
 }
 
 function page(status, title, body, headers = {}) {
@@ -225,7 +231,7 @@ this account's organizations (${names}) has access.</p>
     orgs: allowed.map((o) => o.id),
     exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS,
   }, cfg.cookieKey);
-  const headers = new Headers({ location: target, 'cache-control': 'no-store' });
+  const headers = new Headers({ location: target, 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' });
   headers.append('set-cookie', cookie(SESSION_COOKIE, value, SESSION_SECONDS));
   headers.append('set-cookie', clearState);
   return new Response(null, { status: 302, headers });
