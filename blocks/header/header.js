@@ -3,6 +3,7 @@ import { loadFragment } from '../fragment/fragment.js';
 import { chromePath } from '../../scripts/lang.js';
 import { languageTargets, activeIndex } from './lang-switch.js';
 import { pageLabel } from '../../scripts/labels.js';
+import { controlLabels } from '../../scripts/a11y-labels.js';
 
 /*
  * Deutsche Börse Group header — template-slotted from the gated prototype chrome
@@ -80,7 +81,7 @@ function buildSearch(li) {
   const label = itemLabel(li) || pageLabel('search');
   const btn = el(
     'button',
-    { type: 'button', 'aria-expanded': 'false' },
+    { type: 'button', 'aria-expanded': 'false', 'aria-label': label },
     el('span', {}, label),
     ' ',
     icon('search'),
@@ -118,9 +119,11 @@ function buildSearch(li) {
   return el('div', { class: 'search' }, btn, pane);
 }
 
-/* icon buttons stay nameless like the source's (header contract pairs controls by name) */
+/* icon-only buttons get their name from controlLabels (the source's had none: WCAG 4.1.2) */
+const names = () => controlLabels(document.documentElement.lang);
+
 function buildAccount(li) {
-  const btn = el('button', { type: 'button', 'aria-expanded': 'false' }, icon('person-circle'));
+  const btn = el('button', { type: 'button', 'aria-expanded': 'false', 'aria-label': names().account }, icon('person-circle'));
   const list = subList(li) || el('ul');
   const pane = el('ul', { class: 'popover', hidden: '' });
   [...list.querySelectorAll(':scope > li')].forEach((item) => {
@@ -131,7 +134,7 @@ function buildAccount(li) {
 }
 
 function buildEyeAble() {
-  const btn = el('button', { type: 'button' }, icon('eye-able'));
+  const btn = el('button', { type: 'button', 'aria-label': names().accessibility }, icon('eye-able'));
   btn.addEventListener('click', () => {
     if (window.EyeAbleAPI && window.EyeAbleAPI.toggleToolbar) window.EyeAbleAPI.toggleToolbar();
   });
@@ -146,6 +149,7 @@ function buildBurger() {
       type: 'button',
       'aria-expanded': 'false',
       'aria-controls': 'burger-drawer',
+      'aria-label': names().menu,
     }, icon('burger-menue')),
   );
 }

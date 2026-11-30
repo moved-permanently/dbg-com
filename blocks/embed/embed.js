@@ -1,4 +1,5 @@
 import { deferFrame } from '../../scripts/deferred-frame.js';
+import { frameTitle } from '../../scripts/a11y-labels.js';
 
 /**
  * embed — third-party iframes with a title (source EQS market-data teasers, walls.io wall).
@@ -44,7 +45,11 @@ export default function decorate(block) {
     if (heading) item.append(wrapNode(heading, 'embed-title'));
     const iframe = document.createElement('iframe');
     iframe.loading = 'lazy';
-    iframe.title = isUrlText(link) ? text(heading) : text(link);
+    iframe.title = frameTitle({
+      heading: heading ? text(heading) : '',
+      linkText: isUrlText(link) ? '' : text(link),
+      href: link.href,
+    }, document.documentElement.lang);
     if (!isUrlText(link)) iframe.setAttribute('aria-label', text(link));
     iframe.setAttribute('allowfullscreen', '');
     const height = sizeCell ? parseInt(text(sizeCell), 10) : 300;

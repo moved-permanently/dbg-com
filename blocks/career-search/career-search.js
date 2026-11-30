@@ -1,3 +1,5 @@
+import { controlLabels } from '../../scripts/a11y-labels.js';
+
 /**
  * career-search — full-bleed career visual with an overlaid job search (source career
  * teaser with the careers-portal search form).
@@ -36,6 +38,7 @@ function buildForm(link) {
   input.setAttribute('aria-label', text(link));
   const button = document.createElement('button');
   button.type = 'submit';
+  button.setAttribute('aria-label', controlLabels(document.documentElement.lang).submitSearch);
   const icon = document.createElement('i');
   icon.className = 'icon icon-search';
   icon.setAttribute('aria-hidden', 'true');
