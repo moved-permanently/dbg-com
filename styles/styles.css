@@ -159,6 +159,18 @@ h6 {
   scroll-margin: 100px;
 }
 
+/* in-page links land below the sticky header, which is 122 px tall from 769 px */
+@media (width >= 769px) {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    scroll-margin: 140px;
+  }
+}
+
 p,
 dl,
 ol,
