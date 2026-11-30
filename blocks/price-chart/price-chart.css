@@ -1,3 +1,15 @@
+/* the height of title, readout, plot (220 px, 300 px from 600 px plot width), values and source,
+   reserved while the data loads: the sections below moved down when it arrived (marktdaten) */
+.price-chart {
+  min-height: 370px;
+}
+
+@media (width >= 769px) {
+  .price-chart {
+    min-height: 413px;
+  }
+}
+
 .price-chart .price-chart-figure {
   margin: 0;
 }

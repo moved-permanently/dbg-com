@@ -1,3 +1,15 @@
+/* the height the block has once the data is there, reserved while it loads: the sections below
+   moved down when it arrived (CLS 0.36 on /dbg-de/marktdaten); measured per site breakpoint */
+.index-snapshot {
+  min-height: 256px;
+}
+
+@media (width >= 769px) {
+  .index-snapshot {
+    min-height: 215px;
+  }
+}
+
 .index-snapshot .index-snapshot-body {
   display: grid;
   grid-template-columns: 1fr;
@@ -58,6 +70,10 @@
 }
 
 @media (width >= 900px) {
+  .index-snapshot {
+    min-height: 186px;
+  }
+
   .index-snapshot .index-snapshot-body {
     grid-template-columns: auto auto 1fr;
   }
@@ -68,5 +84,11 @@
 
   .index-snapshot .index-snapshot-facts {
     grid-column: 1 / -1;
+  }
+}
+
+@media (width >= 1101px) {
+  .index-snapshot {
+    min-height: 167px;
   }
 }
