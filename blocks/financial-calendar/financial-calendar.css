@@ -149,10 +149,10 @@ main > .section:has(> .financial-calendar-wrapper) {
   color: var(--font-color);
 }
 
-/* past days and days of the neighbouring months */
+/* past days and days of the neighbouring months: #767676, the lightest grey with 4.5:1 on white */
 .financial-calendar .fc-day.fc-past abbr,
 .financial-calendar .fc-day.fc-neighbor abbr {
-  color: var(--grey-mid);
+  color: #767676;
 }
 
 .financial-calendar .fc-day.fc-event-day abbr {
