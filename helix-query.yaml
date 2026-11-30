@@ -1,0 +1,40 @@
+version: 1
+# One query index per site (dbg-com and dbg-eurex share this code repo): /query-index.json of the
+# published pages. lang and type come from the path (the page HTML carries neither):
+#   lang  the language folder, /dbg-de -> de, /ex-en -> en
+#   type  detail pages (ending in the source id, -1234567) under media-releases -> press release,
+#         under circulars -> circular, under news-stories or news-center -> news; all else page
+# test/helix-query.test.mjs evaluates these expressions the way the indexer does.
+indices:
+  pages:
+    include:
+      - '/**'
+    exclude:
+      - '/library/**'
+      - '/fragments/**'
+      - '/drafts/**'
+      - '/migration-status/**'
+      - '/nav'
+      - '/footer'
+      - '/**/nav'
+      - '/**/footer'
+    target: /query-index.json
+    properties:
+      title:
+        select: head > meta[property="og:title"]
+        value: 'attribute(el, "content")'
+      description:
+        select: head > meta[name="description"]
+        value: 'attribute(el, "content")'
+      image:
+        select: head > meta[property="og:image"]
+        value: 'match(attribute(el, "content"), "https://[^/]+(/.*)")'
+      lastModified:
+        select: none
+        value: 'parseTimestamp(headers["last-modified"], "ddd, DD MMM YYYY hh:mm:ss GMT")'
+      lang:
+        select: none
+        value: 'match(path, "^/[a-z]+-(de|en)(?:/|$)")'
+      type:
+        select: none
+        value: 'replace(replace(replace(replace(replace(match(path, "^(?:.*/(media-releases)/.*-[0-9]+$|.*/(circulars)/.*-[0-9]+$|.*/(news-stories|news-center)/.*-[0-9]+$|(/))"), "media-releases", "press release"), "circulars", "circular"), "news-stories", "news"), "news-center", "news"), "/", "page")'
