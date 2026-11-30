@@ -28,3 +28,12 @@ test('back (a panel level up) and previous (a slide back) stay two words', () =>
   assert.equal(label('back', 'en'), 'Back');
   assert.equal(label('previous', 'en'), 'Previous');
 });
+
+test('names of the header icon buttons (account, Eye-Able, menu) in the page language', () => {
+  assert.equal(label('account', 'de'), 'Konto');
+  assert.equal(label('accessibility', 'de'), 'Barrierefreiheit (Eye-Able)');
+  assert.equal(label('menu', 'de'), 'Menü');
+  assert.equal(label('account', 'en'), 'Account');
+  assert.equal(label('accessibility', 'en'), 'Accessibility (Eye-Able)');
+  assert.equal(label('menu', 'en'), 'Menu');
+});
