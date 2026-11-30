@@ -74,6 +74,16 @@ async function hmacKey(secret) {
   return crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 
+/** The email of the IMS profile (some id tokens carry none); null when IMS does not say. */
+async function profileEmail(cfg, accessToken) {
+  try {
+    const resp = await fetch(`${cfg.ims}/ims/profile/v1`, { headers: { authorization: `Bearer ${accessToken}` } });
+    return resp.ok ? ((await resp.json()).email || null) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 export async function signSession(payload, secret) {
   const body = b64url(enc.encode(JSON.stringify(payload)));
   const sig = new Uint8Array(await crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(body)));
@@ -216,7 +226,8 @@ async function callback(request, cfg) {
   }));
   const allowed = memberships.filter((o) => cfg.allowedOrgs.includes(o.id));
   const who = claims(token.id_token || '');
-  const user = who.email || who.name || who.sub || 'this account';
+  const email = who.email || await profileEmail(cfg, token.access_token);
+  const user = (email || '').toLowerCase() || who.name || who.sub || 'this account';
   if (!allowed.length) {
     const names = memberships.map((o) => escape(o.name)).join(', ') || 'none';
     const other = `${AUTH_PREFIX}login?prompt=login&amp;return=${encodeURIComponent(target)}`;
