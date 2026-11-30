@@ -186,3 +186,38 @@ the page was listed about 35 s after publishing; `/api/search-index.json` (cache
 ### `GET /api/import/sample/{feed}`
 `{feed}`: `eqs`, `figures` or `instruments`. The demo item an empty import would use, to show the raw feed: `{ "feed", "contentType", "body" }`.
 No sign-in needed.
+
+## Scheduled publishing
+
+Authors list pages and times in the DA sheet `/schedule` of the group site (columns `path` and
+`publish at`, Frankfurt time `YYYY-MM-DD HH:MM`, or ISO with a zone) and preview the sheet. A cron
+trigger of the Worker runs every minute, reads the previewed sheet
+(`https://main--dbg-com--moved-permanently.aem.page/schedule.json`, uncached) and publishes each due
+page once through the admin API with the site key. Publishing takes the page as last previewed, so
+preview the page before its time. A failed publish is tried again on the next runs, five times at
+most. Code: `tools/workers/dbg-edge/src/schedule.js`.
+
+### `GET /api/import/schedule`
+Every row of the sheet with its state (same auth as the imports): `{ "sheet", "items": [ { "path",
+"at", "state", "error", "status", "attempts", "doneAt", "ms" } ] }`. `state`: `planned`, `due`,
+`published`, `retrying`, `failed` (five failed tries) or `invalid` (`error` says why).
+
+## Page archive
+
+The same cron copies every new published version of the group site's pages (the live query index
+decides: a page whose `lastModified` is newer than its last copy), at most 20 per run, oldest first,
+into D1. A version is valid from its `lastModified` until the next version. Status pages, `/drafts/`
+and `/library/` are left out. Code, styles and fragments are not archived: an archived page renders
+with today's code. Code: `tools/workers/dbg-edge/src/archive.js`.
+
+### `GET /api/archive?path={path}`
+The versions of a page, newest first: `{ "path", "items": [ { "id", "title", "validFrom",
+"capturedAt", "sha", "url" } ] }`. `url` shows that version.
+
+### `GET /api/archive?path={path}&at={ISO time}`
+The version valid at that time: `{ "path", "at", "version": { ... } }`; 404 when the archive has no
+version of the page that early, 400 for a time that is not ISO.
+
+### `GET /_archive/{id}{path}`
+The archived page with a yellow notice on top ("Archiv: diese Seite, wie sie ab … veröffentlicht
+war") and a link to the current version. Never indexed.
