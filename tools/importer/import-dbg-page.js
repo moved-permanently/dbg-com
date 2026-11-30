@@ -1,0 +1,115 @@
+/* eslint-disable */
+/* global WebImporter */
+/*
+ * Import script for www.deutsche-boerse.com pages (German /dbg-de and English /dbg-en) into the
+ * content model of the showcase's German pages: one section per block, metadata last.
+ * Blocks come from PAGE_TEMPLATE (tools/importer/page-template.js, mirrored in
+ * page-templates.json): each block's instances are CSS selectors; an element is claimed once, in
+ * page order, never inside one already claimed. Everything not claimed is dropped.
+ * Links into the imported set become site paths, other www links stay absolute; images stay on
+ * their www URLs here and get their DA copies in tools/importer/dev/localize-media.mjs.
+ */
+import cleanupTransformer from './transformers/dbg-cleanup.js';
+import PAGE_TEMPLATE from './page-template.js';
+import parsers from './parsers/index.js';
+import PAGES from './data/dbg-pages.js';
+import DE_PATHS from './data/dbg-de-paths.js';
+import { sanitizePath, localPath, WWW } from './lib/paths.js';
+
+const transformers = [cleanupTransformer];
+
+function executeTransformers(hookName, element, payload) {
+  transformers.forEach((fn) => {
+    try { fn(hookName, element, payload); } catch (e) { console.error(`Transformer failed at ${hookName}:`, e); }
+  });
+}
+
+function findBlocksOnPage(document) {
+  const claimed = [];
+  PAGE_TEMPLATE.blocks.forEach((block) => {
+    (block.instances || []).forEach((selector) => {
+      let found = [];
+      try { found = [...document.querySelectorAll(selector)]; } catch (e) { console.warn(`bad selector ${selector}`); }
+      found.forEach((element) => {
+        if (claimed.some((c) => c.element === element || c.element.contains(element) || element.contains(c.element))) return;
+        claimed.push({ name: block.name, element });
+      });
+    });
+  });
+  return claimed.sort((a, b) => (a.element.compareDocumentPosition(b.element) & 4 ? -1 : 1));
+}
+
+function importedSet(path) {
+  if (path.startsWith('/dbg-de')) return new Set(DE_PATHS);
+  return new Set(PAGES.pages.map((p) => p.en));
+}
+
+function localizeLinks(root, set, url) {
+  root.querySelectorAll('a[href]').forEach((a) => {
+    const href = a.getAttribute('href');
+    if (/^(mailto|tel|javascript):/i.test(href) || href.startsWith('#') || /^\/media(-da)?\//.test(href)) return;
+    const local = localPath(href, set, url);
+    if (local) a.setAttribute('href', local);
+    else {
+      try { a.setAttribute('href', new URL(href, url).href); } catch (e) { /* keep */ }
+    }
+  });
+}
+
+function metadataBlock(document, path) {
+  const meta = {};
+  const og = document.querySelector('meta[property="og:title"]')?.getAttribute('content');
+  const title = og || document.querySelector('title')?.textContent || '';
+  if (title.trim()) meta.Title = title.trim();
+  const desc = document.querySelector('meta[name="description"]')?.getAttribute('content');
+  if (desc) meta.Description = desc.trim();
+  const page = PAGES.pages.find((p) => p.en === path || p.de === path);
+  Object.assign(meta, page?.meta || {});
+  return WebImporter.Blocks.getMetadataBlock(document, meta);
+}
+
+export default {
+  transform: (payload) => {
+    const { document, url, params } = payload;
+    const source = params?.originalURL || url;
+    const path = sanitizePath(new URL(source).pathname);
+    const main = document.body;
+    executeTransformers('beforeTransform', main, payload);
+
+    const out = document.createElement('div');
+    findBlocksOnPage(document).forEach(({ name, element }) => {
+      const parser = parsers[name];
+      if (!parser) { console.warn(`no parser for ${name}`); return; }
+      // a parser earlier in the page may have taken this element's content (siblings it absorbs)
+      if (!element.isConnected || (!element.textContent.trim() && !element.querySelector('img, iframe, video, [data-js-link]'))) return;
+      // parse in place (parsers may read the element's siblings), then collect what it left
+      // between two markers into the block's section
+      const start = document.createComment('dbg-start');
+      const end = document.createComment('dbg-end');
+      element.before(start);
+      element.after(end);
+      try {
+        parser(element, { document, url: source, params });
+      } catch (e) {
+        console.error(`Parser ${name} failed:`, e);
+      }
+      const holder = document.createElement('div');
+      while (start.nextSibling && start.nextSibling !== end) holder.append(start.nextSibling);
+      start.remove();
+      end.remove();
+      if (holder.textContent.trim() || holder.querySelector('img, table')) out.append(holder);
+    });
+
+    localizeLinks(out, importedSet(path), source);
+    const sections = [...out.children];
+    main.replaceChildren();
+    sections.forEach((s, i) => {
+      if (i) main.append(document.createElement('hr'));
+      main.append(...s.childNodes);
+    });
+    main.append(document.createElement('hr'));
+    main.append(metadataBlock(document, path));
+    executeTransformers('afterTransform', main, payload);
+    return [{ element: main, path }];
+  },
+};

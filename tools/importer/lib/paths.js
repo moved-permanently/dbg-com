@@ -31,7 +31,7 @@ export function localPath(href, imported, base = WWW) {
 
 /** the blob id of a www image URL, or null */
 export function blobId(src) {
-  const m = /\/resource\/blob\/(\d+)\//.exec(String(src || ''));
+  const m = /\/resource\/(?:blob|image)\/(\d+)\//.exec(String(src || ''));
   return m ? m[1] : null;
 }
 
