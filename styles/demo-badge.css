@@ -1,12 +1,12 @@
 /* Demo badge (scripts/demo-badge.js, ported from lh-com): "DEMO | Not a <brand> website", fixed in the
-   bottom right corner, lifted above fixed or sticky things there (--demo-badge-lift). The page's
-   own body font, no pointer events: never in the way of a click. Brand-neutral colours: black on
-   yellow (15:1), white on near black (17:1). */
+   bottom left corner, where nothing else is fixed (the tools sidebar sits bottom right). It never
+   moves. The page's own body font, no pointer events: never in the way of a click. Brand-neutral
+   colours: black on yellow (15:1), white on near black (17:1). */
 .demo-badge {
   position: fixed;
   z-index: 999;
-  right: 12px;
-  bottom: calc(12px + var(--demo-badge-lift, 0px));
+  bottom: 12px;
+  left: 12px;
   display: flex;
   max-width: calc(100vw - 24px);
   box-sizing: border-box;
@@ -21,11 +21,6 @@
   text-transform: none;
   pointer-events: none;
   user-select: none;
-  transition: bottom 0.2s ease;
-}
-
-.demo-badge[hidden] {
-  display: none;
 }
 
 .demo-badge-tag {
@@ -54,10 +49,4 @@
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .demo-badge {
-    transition: none;
-  }
 }
