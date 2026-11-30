@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   FACETS, parseState, pageQuery, apiQuery, toggleValue, facetOptions, pagerItems,
-  totalPages, resultSummary, defaultState,
+  totalPages, resultSummary, defaultState, formatCount,
 } from '../blocks/instrument-search/query.js';
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/api/${name}`, import.meta.url)));
@@ -114,4 +114,13 @@ test('result count and server time in the document language', () => {
   assert.equal(resultSummary(total, meta.tookMs, 'de'), '1.834.211 Treffer in 87 ms');
   assert.equal(resultSummary(1, 3, 'en'), '1 result in 3 ms');
   assert.equal(resultSummary(0, null, 'de'), '0 Treffer');
+});
+
+test('estimated totals and facet counts carry "ca." / "about"', () => {
+  assert.equal(resultSummary(896430, 819, 'de', true), 'ca. 896.430 Treffer in 819 ms');
+  assert.equal(resultSummary(896430, 819, 'en', true), 'about 896,430 results in 819 ms');
+  assert.equal(resultSummary(896430, 819, 'de', false), '896.430 Treffer in 819 ms');
+  assert.equal(formatCount(812345, 'de', true), 'ca. 812.345');
+  assert.equal(formatCount(812345, 'en', false), '812,345');
+  assert.equal(formatCount(3, 'en', true), 'about 3');
 });
