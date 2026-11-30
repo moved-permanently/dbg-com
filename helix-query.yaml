@@ -2,7 +2,8 @@ version: 1
 # One query index per site (dbg-com and dbg-eurex share this code repo): /query-index.json of the
 # published pages. lang and type come from the path (the page HTML carries neither):
 #   lang  the language folder, /dbg-de -> de, /ex-en -> en
-#   type  detail pages (ending in the source id, -1234567) under media-releases -> press release,
+#   type  detail pages (ending in the source id, -1234567) under media-releases or press-releases
+#         -> press release,
 #         under circulars -> circular, under news-stories or news-center -> news; all else page
 # test/helix-query.test.mjs evaluates these expressions the way the indexer does.
 indices:
@@ -37,4 +38,4 @@ indices:
         value: 'match(path, "^/[a-z]+-(de|en)(?:/|$)")'
       type:
         select: none
-        value: 'replace(replace(replace(replace(replace(match(path, "^(?:.*/(media-releases)/.*-[0-9]+$|.*/(circulars)/.*-[0-9]+$|.*/(news-stories|news-center)/.*-[0-9]+$|(/))"), "media-releases", "press release"), "circulars", "circular"), "news-stories", "news"), "news-center", "news"), "/", "page")'
+        value: 'replace(replace(replace(replace(replace(replace(match(path, "^(?:.*/(media-releases|press-releases)/.*-[0-9]+$|.*/(circulars)/.*-[0-9]+$|.*/(news-stories|news-center)/.*-[0-9]+$|(/))"), "media-releases", "press release"), "press-releases", "press release"), "circulars", "circular"), "news-stories", "news"), "news-center", "news"), "/", "page")'
