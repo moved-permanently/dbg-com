@@ -1,0 +1,239 @@
+.content-api .content-api-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 16px 20px;
+  background: var(--data-head-bg);
+}
+
+.content-api .content-api-picker label {
+  font-family: var(--ff-demi, inherit);
+}
+
+.content-api .content-api-picker select {
+  flex: 1 1 280px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--data-muted);
+  background: var(--data-bg);
+  font: inherit;
+  color: var(--data-text);
+}
+
+.content-api :is(select, button, a, .content-api-frame):focus-visible {
+  outline: 2px solid var(--data-accent-2);
+  outline-offset: 2px;
+}
+
+.content-api .content-api-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.content-api h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  color: var(--data-accent);
+}
+
+.content-api .content-api-tools {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.content-api .content-api-tool {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--data-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.content-api .content-api-part {
+  border-bottom: 1px solid var(--data-line);
+}
+
+.content-api .content-api-part summary {
+  padding: 8px 4px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.content-api pre {
+  max-height: 420px;
+  margin: 0 0 8px;
+  padding: 12px;
+  overflow: auto;
+  background: var(--data-row-alt);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.content-api .content-api-note {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--data-muted);
+}
+
+/* the rendered page: deliberately plain, a stand-in for another frontend */
+.content-api .content-api-frame {
+  max-height: 900px;
+  overflow: auto;
+  border: 1px solid var(--data-line);
+  background: #fff;
+  color: #222;
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.content-api .content-api-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--data-line);
+  background: #f0f0f0;
+  font-size: 13px;
+}
+
+.content-api .content-api-bar-title {
+  font-weight: 600;
+}
+
+.content-api .content-api-bar a {
+  overflow-wrap: anywhere;
+  color: #444;
+}
+
+.content-api .content-api-page {
+  padding: 12px 16px;
+}
+
+.content-api .content-api-section {
+  padding: 8px 0 12px;
+  border-bottom: 1px dashed #ccc;
+}
+
+.content-api .content-api-section-label {
+  margin: 0 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #767676;
+}
+
+.content-api .content-api-page :is(h3, h4, h5, h6) {
+  margin: 8px 0 4px;
+  font-family: system-ui, sans-serif;
+  line-height: 1.25;
+  color: #111;
+}
+
+.content-api .content-api-page .is-h1 {
+  font-size: 26px;
+}
+
+.content-api .content-api-page .is-h2 {
+  font-size: 21px;
+}
+
+.content-api .content-api-page :is(.is-h3, .is-h4, .is-h5, .is-h6) {
+  font-size: 17px;
+}
+
+.content-api .content-api-page p {
+  margin: 0 0 8px;
+}
+
+.content-api .content-api-page a {
+  color: #0645ad;
+}
+
+.content-api .content-api-page img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.content-api .content-api-page ul,
+.content-api .content-api-page ol {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+.content-api .content-api-box {
+  margin: 8px 0;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  background: #fafafa;
+}
+
+.content-api .content-api-box-name {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  margin: 0;
+  padding: 4px 8px;
+  border-bottom: 1px solid #ddd;
+  background: #eee;
+  font-size: 12px;
+}
+
+.content-api .content-api-box-size {
+  color: #767676;
+}
+
+.content-api .content-api-cells {
+  display: grid;
+  grid-template-columns: repeat(var(--content-api-cols, 1), minmax(0, 1fr));
+  gap: 1px;
+  background: #ddd;
+}
+
+.content-api .content-api-cell {
+  min-width: 0;
+  padding: 8px;
+  overflow-wrap: anywhere;
+  background: #fafafa;
+}
+
+.content-api .content-api-code {
+  margin-top: 24px;
+}
+
+.content-api .content-api-timing {
+  margin: 8px 0 0;
+  font-family: var(--ff-demi, inherit);
+}
+
+.content-api .content-api-empty {
+  padding: 16px;
+}
+
+@media (width >= 900px) {
+  .content-api .content-api-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .content-api .content-api-parts {
+    max-height: 960px;
+    overflow: auto;
+  }
+}

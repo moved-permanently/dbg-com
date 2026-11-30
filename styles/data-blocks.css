@@ -3,7 +3,7 @@
  * instrument-search). Colours come from the site's custom properties, so a brand theme only
  * sets --primary-color etc. (and optionally --positive-color / --negative-color).
  */
-:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search) {
+:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search, .content-api) {
   --data-accent: var(--primary-color, #009);
   --data-accent-2: var(--secondary-color, #09f);
   --data-text: var(--font-color, #404040);
@@ -20,7 +20,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search) .visually-hidden {
+:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search, .content-api) .visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -29,32 +29,32 @@
   white-space: nowrap;
 }
 
-:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search) .trend-up {
+:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search, .content-api) .trend-up {
   color: var(--data-up);
 }
 
-:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search) .trend-down {
+:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search, .content-api) .trend-down {
   color: var(--data-down);
 }
 
-:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search) .trend-arrow {
+:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search, .content-api) .trend-arrow {
   font-size: 0.75em;
 }
 
-:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search) .data-source {
+:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search, .content-api) .data-source {
   margin: 8px 0 0;
   font-size: 13px;
   line-height: 1.4;
   color: var(--data-muted);
 }
 
-:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search) .data-source.is-mock {
+:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search, .content-api) .data-source.is-mock {
   padding: 4px 8px;
   border-left: 3px solid var(--data-accent-2);
   background: var(--data-head-bg);
 }
 
-:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search) .data-error {
+:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search, .content-api) .data-error {
   margin: 0 0 8px;
   padding: 8px 12px;
   border-left: 3px solid var(--data-down);
@@ -62,7 +62,7 @@
   font-size: 14px;
 }
 
-:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search) .data-loading {
+:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search, .content-api) .data-loading {
   margin: 0;
   color: var(--data-muted);
 }
