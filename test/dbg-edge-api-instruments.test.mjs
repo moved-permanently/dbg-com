@@ -51,9 +51,11 @@ const search = async (query, env = { ...base, INSTRUMENTS: d1(ROWS) }) => {
   return { status: res.status, body: await res.json(), res };
 };
 
-test('ftsQuery: words as prefix terms, quotes and operators stripped, single letters exact', () => {
+test('ftsQuery: words as prefix terms, quotes and operators stripped, single letters exact or dropped', () => {
   assert.equal(ftsQuery('Turbo long DAX'), '"turbo"* "long"* "dax"*');
-  assert.equal(ftsQuery('  münchener "rück" OR x-y '), '"münchener"* "rück"* "or"* "x" "y"');
+  assert.equal(ftsQuery('  münchener "rück" OR x-y '), '"münchener"* "rück"* "or"*', 'next to longer words');
+  assert.equal(ftsQuery('turbo d'), '"turbo"*', 'a letter just typed does not empty the results');
+  assert.equal(ftsQuery('x-y'), '"x" "y"');
   assert.equal(ftsQuery('***'), null);
 });
 
