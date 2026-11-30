@@ -1,0 +1,27 @@
+/**
+ * German names of the data APIs' sources (meta.source, docs/api/README.md) for German pages.
+ * The API keeps its English texts; the front end shows them in the page language. A source may
+ * be a list ("Eurex circulars, Deutsche Börse press releases"): each part is mapped on its own.
+ * Unit tests: test/source-names.test.mjs.
+ */
+
+const DE = {
+  'Archive of the published pages': 'Archiv der veröffentlichten Seiten',
+  'Published page (Edge Delivery Services)': 'Veröffentlichte Seite (Edge Delivery Services)',
+  'Query indexes of the brand sites': 'Seitenindizes der Markenseiten',
+  'Simulated index feed for the demo (previous close: Eurex)': 'Simulierter Indexfeed für die Demo (Vortagesschluss: Eurex)',
+  'Xetra tradable instruments and Eurex products (public reference data) plus synthetic certificates and warrants':
+    'Handelbare Xetra-Instrumente und Eurex-Produkte (öffentliche Referenzdaten) sowie synthetische Zertifikate und Optionsscheine',
+  'Eurex circulars': 'Eurex-Rundschreiben',
+  'Deutsche Börse press releases': 'Pressemitteilungen der Deutsche Börse',
+  'Demo feed imports': 'Importe aus dem Demo-Feed',
+};
+
+/** the source text in the page language: German names on German pages, the API text otherwise */
+// eslint-disable-next-line import/prefer-default-export
+export function localSource(source, lang) {
+  const text = String(source || '');
+  if (!String(lang || '').toLowerCase().startsWith('de') || !text) return text;
+  if (DE[text]) return DE[text];
+  return text.split(', ').map((part) => DE[part] || part).join(', ');
+}

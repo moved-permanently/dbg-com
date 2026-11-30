@@ -4,6 +4,7 @@
  * brand host of their site, which allows cross-origin reads.
  */
 import { brandFor } from './brand.js';
+import { localSource } from './source-names.js';
 
 const HOSTS = { Eurex: 'https://eurex.goeslive.today', 'Deutsche Börse Group': 'https://deutsche-boerse.goeslive.today' };
 
@@ -32,7 +33,7 @@ export async function fetchApi(path, options = {}) {
 /** "Source: …, 15 min delayed, as of 17:03" line for a block, from an answer's meta. */
 export function sourceLine(meta = {}, locale = document.documentElement.lang || 'en') {
   const de = locale.startsWith('de');
-  const parts = [`${de ? 'Quelle' : 'Source'}: ${meta.source || '-'}`];
+  const parts = [`${de ? 'Quelle' : 'Source'}: ${localSource(meta.source, locale) || '-'}`];
   if (meta.mock) parts.push(de ? 'simulierte Daten für die Demo' : 'simulated data for the demo');
   if (meta.delayMinutes) parts.push(de ? `${meta.delayMinutes} Min. verzögert` : `${meta.delayMinutes} min delayed`);
   if (meta.asOf) {
