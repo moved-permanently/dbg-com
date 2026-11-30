@@ -13,6 +13,10 @@
  * - Never inside iframes (DA preview, Experience Workspace) or under /tools/.
  * - aem.js is imported on demand, so the pure functions run under node.
  */
+import { brandFor, ofBrand } from './brand.js';
+
+export { brandFor };
+
 export const STORAGE_KEY = 'dbg-showcase-acknowledged';
 
 const TEXTS = {
@@ -23,16 +27,10 @@ const TEXTS = {
   },
   de: {
     title: 'Technische Demo',
-    text: (brand) => `Diese Seite ist eine technische Demo, keine offizielle Website von ${brand}. Sie dient nur zu Demonstrationszwecken.`,
+    text: (brand) => `Diese Seite ist eine technische Demo, keine offizielle Website ${ofBrand(brand)}. Sie dient nur zu Demonstrationszwecken.`,
     button: 'Verstanden',
   },
 };
-
-/** The brand a host belongs to. */
-export function brandFor(hostname) {
-  const host = String(hostname || '').toLowerCase();
-  return /(^|\.|--)(dbg-)?eurex(\.|--)/.test(host) ? 'Eurex' : 'Deutsche Börse Group';
-}
 
 /** The notice's language and texts for a brand and the page's <html lang>. */
 export function noticeTexts(brand, htmlLang) {

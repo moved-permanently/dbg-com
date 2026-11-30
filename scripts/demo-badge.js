@@ -8,6 +8,8 @@
  *   overlay that covers most of the screen.
  * - The label is aria-hidden; the same words are a visually hidden paragraph before <main>.
  */
+import { ofBrand } from './brand.js';
+
 export const BADGE_TAG = 'DEMO';
 const EDGE = 12;
 const GAP = 8;
@@ -15,7 +17,7 @@ const OVERLAY = 0.4;
 
 /** The badge's words for a brand in the page's language. */
 export function badgeText(brand, htmlLang) {
-  if (String(htmlLang || '').slice(0, 2).toLowerCase() === 'de') return `Keine Website von ${brand}`;
+  if (String(htmlLang || '').slice(0, 2).toLowerCase() === 'de') return `Keine Website ${ofBrand(brand)}`;
   return `Not ${/^[aeiou]/i.test(brand) && !/^eu/i.test(brand) ? 'an' : 'a'} ${brand} website`;
 }
 
