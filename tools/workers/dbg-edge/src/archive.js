@@ -114,7 +114,10 @@ export async function archivePage(request, env) {
     + `Archiv: diese Seite, wie sie ab ${berlin(new Date(row.last_modified * 1000).toISOString())} `
     + `veröffentlicht war (kopiert ${berlin(row.captured_at)}). `
     + `<a href="${row.path}" style="color:#000099">Aktuelle Fassung</a></div>`;
-  const html = row.html.replace(/<body([^>]*)>/, (all) => `${all}${notice}`);
+  // relative media (./media_…) resolve against the page's folder, as on the live page
+  const dir = row.path.slice(0, row.path.lastIndexOf('/'));
+  const html = row.html.replace(/<body([^>]*)>/, (all) => `${all}${notice}`)
+    .replace(/\b(src|srcset|href)="\.\//g, `$1="${dir}/`);
   return new Response(html, {
     headers: {
       ...headers,
