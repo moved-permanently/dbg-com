@@ -125,3 +125,11 @@ test('a few thousand entries: prepare and search stay fast', () => {
   assert.ok(prepMs < 200, `prepare ${prepMs.toFixed(1)} ms`);
   assert.ok(searchMs < 30, `search ${searchMs.toFixed(1)} ms`);
 });
+
+test('readState: a block default brand applies only when the address names none', () => {
+  assert.deepEqual(readState('?q=dax', { brands: ['eurex'] }).brands, ['eurex']);
+  assert.deepEqual(readState('?q=dax&brand=dbg', { brands: ['eurex'] }).brands, ['dbg']);
+  assert.deepEqual(readState('?q=dax', { brands: ['nope'] }).brands, []);
+  assert.deepEqual(readState('?q=dax').brands, []);
+  assert.equal(readState('?q=dax', { brands: ['eurex'] }).q, 'dax');
+});
