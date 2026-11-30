@@ -38,8 +38,11 @@ const WKN = /^(?=.*\d)[A-Z0-9]{6}$/;
  * ("dax"*), single letters exact: a one-letter prefix would match nearly every instrument.
  */
 export function ftsQuery(q) {
-  const words = (q || '').toLowerCase().match(/[\p{L}\p{N}]+/gu);
-  return words ? words.slice(0, 8).map((w) => (w.length > 1 ? `"${w}"*` : `"${w}"`)).join(' ') : null;
+  const all = (q || '').toLowerCase().match(/[\p{L}\p{N}]+/gu);
+  if (!all) return null;
+  // next to longer words a single letter is dropped: typing 'turbo d' keeps the turbo hits
+  const words = all.some((w) => w.length > 1) ? all.filter((w) => w.length > 1) : all;
+  return words.slice(0, 8).map((w) => (w.length > 1 ? `"${w}"*` : `"${w}"`)).join(' ');
 }
 
 /** Row ids of the FTS hits, or of every k-th hit. */
