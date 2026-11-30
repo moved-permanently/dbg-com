@@ -1,0 +1,7 @@
+{ "isin": "DE0008469008", "items": [
+  { "isin": "DE0007164600", "wkn": "716460", "name": "SAP SE", "last": 191.98, "change": -3.66, "changePercent": -1.87, "volume": 7734004, "turnover": 1488418641.08, "time": "2026-11-30T16:52:00Z" },
+  { "isin": "DE0007236101", "wkn": "723610", "name": "Siemens AG", "last": 236.4, "change": 2.15, "changePercent": 0.92, "volume": 1520331, "turnover": 359406248.4, "time": "2026-11-30T16:52:00Z" },
+  { "isin": "DE0005810055", "wkn": "581005", "name": "Deutsche Börse AG", "last": 223.7, "change": 0, "changePercent": 0, "volume": 402118, "turnover": 89953796.6, "time": "2026-11-30T16:51:00Z" },
+  { "isin": "DE0008404005", "wkn": "840400", "name": "Allianz SE", "last": 371.2, "change": 1.1, "changePercent": 0.3, "volume": 612004, "turnover": 227175884.8, "time": "2026-11-30T16:52:00Z" },
+  { "isin": "DE000BASF111", "wkn": "BASF11", "name": "BASF SE", "last": 44.18, "change": -0.52, "changePercent": -1.16, "volume": 2981223, "turnover": 131710432.14, "time": "2026-11-30T16:50:00Z" }
+], "meta": { "source": "Deutsche Börse (www.boerse-frankfurt.de)", "asOf": "2026-11-30T16:52:00Z", "delayMinutes": 15, "mock": true, "tookMs": 31 } }

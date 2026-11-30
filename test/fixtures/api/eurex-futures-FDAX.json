@@ -1,0 +1,7 @@
+{ "product": "FDAX", "name": "DAX Futures", "currency": "EUR", "underlying": "DAX",
+  "expiries": [
+    { "expiry": "2026-12", "bid": 25390, "bidSize": 3, "ask": 25392, "askSize": 5, "last": 25391, "change": -61, "changePercent": -0.24, "volume": 41234, "openInterest": 98765, "settlement": 25452, "time": "2026-11-30T16:59:00Z" },
+    { "expiry": "2027-03", "bid": 25601, "bidSize": 1, "ask": 25606, "askSize": 2, "last": 25604, "change": -58, "changePercent": -0.23, "volume": 812, "openInterest": 10231, "settlement": 25662, "time": "2026-11-30T16:58:00Z" },
+    { "expiry": "2027-06", "bid": null, "bidSize": null, "ask": null, "askSize": null, "last": null, "change": null, "changePercent": null, "volume": 0, "openInterest": 412, "settlement": 25871, "time": null }
+  ],
+  "meta": { "source": "Eurex (www.eurex.com)", "asOf": "2026-11-30T17:03:00Z", "delayMinutes": 15, "mock": false, "tookMs": 42 } }
