@@ -71,3 +71,15 @@ test('outlineLevels: no heading more than one level below its parent, siblings s
   assert.deepEqual(outlineLevels([2, 2, 4]), [2, 2, 3]); // no h1: the first level is kept
   assert.deepEqual(outlineLevels([]), []);
 });
+
+test('order 28 pages are imported: markets overviews, trading pages, Find and Contact us', () => {
+  [
+    '/ex-en/markets/idx', '/ex-en/markets/idx/stx', '/ex-en/markets/int', '/ex-en/markets/equ',
+    '/ex-en/markets/vol', '/ex-en/markets/fx', '/ex-en/trade/trading-hours', '/ex-en/trade/transaction-fees',
+    '/ex-en/trade/trading-calendar/holiday-regulations', '/ex-en/trade/exchange-membership',
+    '/ex-en/find', '/ex-en/find/contact-us',
+  ].forEach((p) => assert.equal(rewriteHref(`https://www.eurex.com${p}`), p));
+  // not imported: the newsletter form and the calendar app stay on www.eurex.com
+  assert.equal(rewriteHref('/ex-en/find/newsletter-subscription'), 'https://www.eurex.com/ex-en/find/newsletter-subscription');
+  assert.equal(rewriteHref('/ex-en/trade/trading-calendar'), 'https://www.eurex.com/ex-en/trade/trading-calendar');
+});
