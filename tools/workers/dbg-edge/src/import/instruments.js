@@ -81,7 +81,7 @@ export function sampleInstrumentsCsv(now = new Date()) {
     ['Faktor Long SAP 5x Demo-Feed', 'Faktor-Zertifikat', 'Westhafen Invest', 'SAP', '', ''],
   ].map(([name, type, issuer, underlying, maturity, strike], i) => {
     const isin = isinFrom(`QZ${stamp}${String.fromCharCode(65 + i)}`);
-    return [isin, isin.slice(2, 8), `"${name}"`, type, issuer, underlying, 'EUR', 'Frankfurt', maturity, strike].join(',');
+    return [isin, isin.slice(5, 11), `"${name}"`, type, issuer, underlying, 'EUR', 'Frankfurt', maturity, strike].join(',');
   });
   return `isin,wkn,name,type,issuer,underlying,currency,venue,maturity,strike\n${rows.join('\n')}\n`;
 }
