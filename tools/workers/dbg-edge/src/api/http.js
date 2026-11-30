@@ -40,7 +40,8 @@ export async function upstream(url, ttl, { accept = '*/*', as = 'text', notFound
         accept,
         'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
       },
-      cf: { cacheTtl: tries > 1 ? ttl : 0, cacheEverything: true },
+      // only good answers are cached: an error must not stick for the whole ttl
+      cf: { cacheTtlByStatus: { '200-299': tries > 1 ? ttl : 0, '300-599': 0 }, cacheEverything: true },
     });
   } catch (e) {
     if (tries > 1) return upstream(url, ttl, { accept, as, notFound }, tries - 1);
