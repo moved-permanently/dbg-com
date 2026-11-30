@@ -79,13 +79,18 @@ Query: `q` (ISIN, WKN or words of the name), `type`, `issuer`, `underlying`, `cu
 `sort` (`relevance`, `name`, `maturity`), `limit` (default 20, max 100), `offset`.
 
 ```json
-{ "total": 1834211, "offset": 0, "limit": 20,
+{ "total": 1834211, "estimated": false, "offset": 0, "limit": 20,
   "items": [ { "isin": "DE000HC0AB12", "wkn": "HC0AB1", "name": "Turbo Long DAX 24000", "type": "Knock-out", "issuer": "HSBC",
     "underlying": "DAX", "maturity": "2027-06-18", "strike": 24000, "currency": "EUR", "venue": "Frankfurt", "synthetic": true } ],
   "facets": { "type": { "Knock-out": 812345 }, "issuer": { "HSBC": 120345 }, "underlying": { "DAX": 171211 },
     "currency": { "EUR": 1700000 }, "venue": { "Xetra": 5565 }, "maturityYear": { "2027": 400000 } },
   "meta": { ... } }
 ```
+
+Word searches match name, ISIN, WKN and symbol by prefix (single letters exactly). When a word
+search has more than 20,000 hits, `total` and the facet counts are estimated from an even sample
+of the hits and the answer carries `"estimated": true` (show "ca."); the items stay exact. Sorting
+by `name` or `maturity` needs at most 250,000 hits, otherwise the answer is 400 `too-broad`.
 
 Rows with `"synthetic": true` are generated for the demo to reach realistic volume (the block shows
 "synthetic" next to them); all other rows are real public reference data (Xetra tradable instruments,
@@ -103,8 +108,9 @@ Example: `examples/search-index.json`
 
 ## News
 
-### `GET /api/news?source=eurex-circulars|dbg-press|all&limit=10`
-Latest items from public lists (Eurex circulars, Deutsche Börse press releases). Refresh every 10 min.
+### `GET /api/news?source=eurex-circulars|dbg-press|all&limit=10&lang=de|en`
+Latest items from public lists (Eurex circulars, Deutsche Börse press releases; `lang` picks the
+German or English press list). Refresh every 10 min.
 Example: `examples/news.json`
 
 ```json
