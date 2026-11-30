@@ -3,8 +3,13 @@
  * Unit tests: test/news-feed.test.mjs.
  */
 
-export const SOURCES = ['dbg-press', 'eurex-circulars', 'all'];
+export const SOURCES = ['dbg-press', 'eurex-circulars', 'feeds', 'all'];
 export const REFRESH_MS = 10 * 60 * 1000;
+/** feeds: pages the feed import published; the Worker caches them 15 s */
+export const FEEDS_REFRESH_MS = 20 * 1000;
+
+/** how often a source refreshes while the tab is visible */
+export const refreshMs = (source) => (source === 'feeds' ? FEEDS_REFRESH_MS : REFRESH_MS);
 
 /** { source, limit } from the block's key | value rows; source "all", limit 5 by default */
 export function feedConfig(rows = {}) {
@@ -29,6 +34,21 @@ export function formatDay(day, locale) {
   const de = locale.startsWith('de');
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString(locale, {
     day: de ? '2-digit' : 'numeric', month: de ? '2-digit' : 'short', year: 'numeric',
+  });
+}
+
+/** "30.11.2026, 19:56" for an item with an ISO time (visitor's zone), else its calendar day */
+export function formatStamp(item = {}, locale = 'de-DE', timeZone = undefined) {
+  const at = item.time ? new Date(item.time) : null;
+  if (!at || Number.isNaN(at.getTime())) return formatDay(item.date, locale);
+  const de = locale.startsWith('de');
+  return at.toLocaleString(locale, {
+    day: de ? '2-digit' : 'numeric',
+    month: de ? '2-digit' : 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone,
   });
 }
 

@@ -3,28 +3,33 @@ import {
   readRows, pollWhileVisible, renderError, renderSource, pageLang, localeFor, el,
 } from '../../scripts/market.js';
 import {
-  feedConfig, newsPath, formatDay, safeUrl, REFRESH_MS,
+  feedConfig, newsPath, formatStamp, safeUrl, refreshMs,
 } from './feed.js';
 
 /*
  * news-feed — the latest items of public news lists (/api/news, docs/api/README.md): date,
  * title with link, tags, and the source line. Authored rows (key | value), both optional:
- *   source | dbg-press, eurex-circulars or all (default all)
+ *   source | dbg-press, eurex-circulars, feeds (pages of the feed import) or all (default all)
  *   limit  | 5 (1-50)
- * Refreshes every 10 minutes while the tab is visible; on an error the last items stay.
+ * Refreshes every 10 minutes (feeds: every 20 s) while the tab is visible; on an error the last
+ * items stay.
  */
 
 const LABELS = {
-  de: { empty: 'Zurzeit keine Meldungen.', 'dbg-press': 'Pressemitteilung', 'eurex-circulars': 'Eurex-Rundschreiben' },
-  en: { empty: 'No news right now.', 'dbg-press': 'Press release', 'eurex-circulars': 'Eurex circular' },
+  de: {
+    empty: 'Zurzeit keine Meldungen.', 'dbg-press': 'Pressemitteilung', 'eurex-circulars': 'Eurex-Rundschreiben', feeds: 'Feed-Import',
+  },
+  en: {
+    empty: 'No news right now.', 'dbg-press': 'Press release', 'eurex-circulars': 'Eurex circular', feeds: 'Feed import',
+  },
 };
 
 function renderItem(item, config, locale, t) {
   const li = el('li', `news-feed-item source-${item.source || 'other'}`);
   const meta = el('p', 'news-feed-meta');
-  if (item.date) {
-    const time = el('time', 'news-feed-date', formatDay(item.date, locale));
-    time.setAttribute('datetime', item.date);
+  if (item.date || item.time) {
+    const time = el('time', 'news-feed-date', formatStamp(item, locale));
+    time.setAttribute('datetime', item.time || item.date);
     meta.append(time);
   }
   if (config.source === 'all' && t[item.source]) meta.append(el('span', 'news-feed-source', t[item.source]));
@@ -75,5 +80,5 @@ export default function decorate(block) {
   }
 
   load();
-  pollWhileVisible(load, REFRESH_MS);
+  pollWhileVisible(load, refreshMs(config.source));
 }
