@@ -26,3 +26,18 @@ test('live FDAX answer: prices in whole points, changes rounded to 0.1', () => {
   assert.equal(decimalsFor(expiries.map((e) => e.change)), 1);
   assert.equal(meta.delayMinutes, 15);
 });
+
+test('price decimals per product: FGBL at least two, FDAX and FESX from their values', async () => {
+  const { productDecimals } = await import('../scripts/market.js');
+  const fgbl = fixture('eurex-futures-FGBL-live.json');
+  const prices = fgbl.expiries.flatMap((e) => [e.bid, e.ask, e.last, e.settlement]);
+  assert.equal(productDecimals('FGBL', prices), 2);
+  assert.equal(productDecimals('FGBL', [123.2, 123.1, 122.5]), 2, 'trailing zeros dropped by JSON still give two');
+  assert.equal(productDecimals('fgbl', [123]), 2, 'case-insensitive');
+  assert.equal(productDecimals('FGBL', fgbl.expiries.map((e) => e.change)), 2);
+  const fdax = fixture('eurex-futures-FDAX-live.json');
+  assert.equal(productDecimals('FDAX', fdax.expiries.flatMap((e) => [e.bid, e.ask, e.last, e.settlement])), 0, 'FDAX prices unchanged');
+  assert.equal(productDecimals('FDAX', fdax.expiries.map((e) => e.change)), 1, 'FDAX changes unchanged');
+  assert.equal(productDecimals('FESX', [6115, 6116]), 0);
+  assert.equal(productDecimals(undefined, [1.5]), 1);
+});
