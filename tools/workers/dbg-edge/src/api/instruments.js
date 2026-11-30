@@ -78,26 +78,28 @@ function conditions(params) {
 const where = (list) => (list.length ? `WHERE ${list.map((c) => c.sql).join(' AND ')}` : '');
 
 /**
- * One statement for the total ('' row) and every facet ignoring its own condition. Without
- * words, a facet left without conditions reads the precomputed facet_all.
+ * One statement, one row: the total, and per facet a JSON list of [value, count] pairs that
+ * ignores the facet's own condition. Scalar subqueries, not UNION ALL: D1 rejects compound
+ * SELECTs of 7 terms. Without words, a facet left without conditions reads facet_all.
  */
 function statsSql(list) {
   const words = list.find((c) => c.words);
   const rest = list.filter((c) => !c.words);
   const from = words ? 'm' : 'facet_cube';
   const total = !words && !rest.length
-    ? "SELECT '' AS facet, NULL AS value, SUM(n) AS n FROM facet_all WHERE facet = 'venue'"
-    : `SELECT '' AS facet, NULL AS value, SUM(n) AS n FROM ${from} ${where(rest)}`;
+    ? "SELECT SUM(n) FROM facet_all WHERE facet = 'venue'"
+    : `SELECT SUM(n) FROM ${from} ${where(rest)}`;
   const facets = FACETS.map(([key, column]) => {
     const own = rest.filter((c) => c.facet !== key);
-    const sql = !words && !own.length
-      ? `SELECT '${column}', value, n FROM facet_all WHERE facet = '${column}'`
-      : `SELECT '${column}', ${column}, SUM(n) AS n FROM ${from}
+    const counts = !words && !own.length
+      ? `SELECT value AS v, n FROM facet_all WHERE facet = '${column}'`
+      : `SELECT ${column} AS v, SUM(n) AS n FROM ${from}
         ${where([...own, { sql: `${column} IS NOT NULL` }])} GROUP BY ${column}`;
-    return `SELECT * FROM (${sql} ORDER BY n DESC LIMIT ${FACET_SIZE})`;
+    return `(SELECT json_group_array(json_array(v, n)) FROM (${counts} ORDER BY n DESC LIMIT ${FACET_SIZE}))
+      AS ${column}`;
   });
   const cte = words ? `WITH m AS MATERIALIZED (SELECT ${DIMS}, 1 AS n FROM instruments ${where([words])}) ` : '';
-  return cte + [total, ...facets].join('\nUNION ALL ');
+  return `${cte}SELECT (${total}) AS total, ${facets.join(',\n')}`;
 }
 
 export async function instruments(url, env) {
@@ -114,14 +116,11 @@ export async function instruments(url, env) {
       LIMIT ${limit} OFFSET ${offset}`).bind(...args),
     db.prepare(statsSql(list)).bind(...args),
   ]);
-  const byColumn = Object.fromEntries(FACETS.map(([key, column]) => [column, key]));
-  const facets = Object.fromEntries(FACETS.map(([key]) => [key, {}]));
-  let total = 0;
-  stats.results.forEach((r) => {
-    const [facet, value, n] = Object.values(r);
-    if (facet === '') total = n ?? 0;
-    else facets[byColumn[facet]][value] = n;
-  });
+  const row = stats.results[0] || {};
+  const total = row.total ?? 0;
+  const facets = Object.fromEntries(FACETS.map(([key, column]) => [
+    key, Object.fromEntries(JSON.parse(row[column] || '[]')),
+  ]));
   const items = rows.results.map((r) => ({ ...r, synthetic: Boolean(r.synthetic) }));
   return {
     body: {
