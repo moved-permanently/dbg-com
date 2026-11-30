@@ -19,6 +19,9 @@ const LABELS = {
     metaNav: 'Metanavigation',
     mobileNav: 'Mobile Navigation',
     search: 'Suchen',
+    account: 'Konto',
+    accessibility: 'Barrierefreiheit (Eye-Able)',
+    menu: 'Menü',
   },
   en: {
     share: 'Share',
@@ -34,6 +37,9 @@ const LABELS = {
     metaNav: 'Meta navigation',
     mobileNav: 'Mobile navigation',
     search: 'Search',
+    account: 'Account',
+    accessibility: 'Accessibility (Eye-Able)',
+    menu: 'Menu',
   },
 };
 
