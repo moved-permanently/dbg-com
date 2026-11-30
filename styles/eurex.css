@@ -828,18 +828,6 @@ body.eurex main .section:has(.columns.facts) .columns strong {
   font-size: 16px;
 }
 
-/* ---------- data blocks on Eurex pages: keep their grid columns inside narrow screens ---------- */
-body.eurex main .instrument-search-layout > *,
-body.eurex main .instrument-search-form > * {
-  min-width: 0;
-}
-
-/* their wide tables scroll inside .data-scroll; inside tabs panels Chrome still widened the page
-   on phones (futures pages 544 px at 390) until the scroller contains its paint */
-body.eurex main .data-scroll {
-  contain: paint;
-}
-
 /* ---------- topline (circular date and source) ---------- */
 body.eurex main .topline,
 body.eurex main .topline p {
