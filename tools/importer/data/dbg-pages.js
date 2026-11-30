@@ -584,6 +584,205 @@ export default {
    "en": "/dbg-en/about-us/deutsche-boerse-group/events",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/deutsche-boerse-group/events",
    "meta": {}
+  },
+  {
+   "de": "/dbg-de/ueber-uns/kontakt/hotlines",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/kontakt/hotlines",
+   "en": "/dbg-en/about-us/contact/hotlines",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/contact/hotlines",
+   "meta": {}
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-preipo-listing",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-preipo-listing",
+   "en": "/dbg-en/markets-services/ps-pre-ipo-listing",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-pre-ipo-listing",
+   "meta": {}
+  },
+  {
+   "de": "/dbg-de/maerkte-services/handel/frankfurter-wertpapierboerse",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/handel/frankfurter-wertpapierboerse",
+   "en": "/dbg-en/markets-services/trading/frankfurt-stock-exchange",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/trading/frankfurt-stock-exchange",
+   "meta": {}
+  },
+  {
+   "de": "/dbg-de/investor-relations/hauptversammlung-2020",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/hauptversammlung-2020",
+   "en": "/dbg-en/investor-relations/annual-general-meeting-2020",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/annual-general-meeting-2020",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/hauptversammlung-2025",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/hauptversammlung-2025",
+   "en": "/dbg-en/investor-relations/annual-general-meeting-2025",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/annual-general-meeting-2025",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/aktie-und-anleihen/aktionaersstruktur-archiv",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/aktie-und-anleihen/aktionaersstruktur-archiv",
+   "en": "/dbg-en/investor-relations/share-and-bonds/shareholder-structure-archive",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/shareholder-structure-archive",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/aktie-und-anleihen/aktionaersstruktur/aktionaers-struktur",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/aktie-und-anleihen/aktionaersstruktur/aktionaers-struktur",
+   "en": "/dbg-en/investor-relations/share-and-bonds/shareholder-structure/shareholderstructure",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/shareholder-structure/shareholderstructure",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/aktie-und-anleihen/analysten-analystinnen/analysten-table",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/aktie-und-anleihen/analysten-analystinnen/analysten-table",
+   "en": "/dbg-en/investor-relations/share-and-bonds/analysts/analysts-list",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/analysts/analysts-list",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/aufsichtsrat/aufsichtsratsmitglieder",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/aufsichtsrat/aufsichtsratsmitglieder",
+   "en": "/dbg-en/investor-relations/corporate-governance/supervisory-board/members-supervisory-board",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/supervisory-board/members-supervisory-board",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/auf-einen-blick/ziele-und-ausblick/rahmenbedingungen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/auf-einen-blick/ziele-und-ausblick/rahmenbedingungen",
+   "en": "/dbg-en/investor-relations/at-a-glance/aims-and-outlook/operating-environment",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/at-a-glance/aims-and-outlook/operating-environment",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/verguetung-ueberlick/verguetung-executive-board",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/verguetung-ueberlick/verguetung-executive-board",
+   "en": "/dbg-en/investor-relations/corporate-governance/remuneration-overview/remuneration-executive-board",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/remuneration-overview/remuneration-executive-board",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/vorstand-overview/vorstand",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/vorstand-overview/vorstand",
+   "en": "/dbg-en/investor-relations/corporate-governance/executive-board-overview/executive-board",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/executive-board-overview/executive-board",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/hauptversammlung-2026/hv-archiv/hauptversammlung-2008-160210",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/hauptversammlung-2026/hv-archiv/hauptversammlung-2008-160210",
+   "en": "/dbg-en/investor-relations/annual-general-meeting-2026/agm-archive/agm-2008-160114",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/annual-general-meeting-2026/agm-archive/agm-2008-160114",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/aktie-und-anleihen/aktienrueckkauf/aktienrueckkauf",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/aktie-und-anleihen/aktienrueckkauf/aktienrueckkauf",
+   "en": "/dbg-en/investor-relations/share-and-bonds/share-buyback/share-buyback",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/share-buyback/share-buyback",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/media/news-stories/explainers/digitale-emission-3719936",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/explainers/digitale-emission-3719936",
+   "en": "/dbg-en/media/news-stories/explainers/spotlight/digital-issuance-3719888",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/explainers/spotlight/Digital-Issuance-3719888",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-media-en"
+   }
+  },
+  {
+   "de": "/dbg-de/media/news-stories/news-stories-insights/insights-corporate-de/deutsche-b-rse-group-jetzt-im-fortune-500-europe-ranking-vertreten-5587404",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/news-stories-insights/insights-corporate-de/deutsche-b-rse-group-jetzt-im-fortune-500-europe-ranking-vertreten-5587404",
+   "en": "/dbg-en/media/news-stories/news-stories-insights/insights-corporate-en/deutsche-b-rse-group-is-now-part-of-the-fortune-500-europe-ranking-5573720",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/news-stories-insights/insights-corporate-en/Deutsche-B-rse-Group-is-Now-Part-of-the-Fortune-500-Europe-Ranking-5573720",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-media-en"
+   }
+  },
+  {
+   "de": "/dbg-de/media/news-stories/explainers/dax-index-benchmark-und-barometer-f-r-den-deutschen-aktienmarkt-148654",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/explainers/dax-index-benchmark-und-barometer-f-r-den-deutschen-aktienmarkt-148654",
+   "en": "/dbg-en/media/news-stories/explainers/spotlight/dax-benchmark-and-barometer-for-the-german-stock-market-139948",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/explainers/spotlight/DAX-Benchmark-and-Barometer-for-the-German-Stock-Market-139948",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-media-en"
+   }
+  },
+  {
+   "de": "/dbg-de/media/news-stories/news-stories-insights/insights-engagement-de/social-days-wie-unsere-globalen-teams-gesellschaftliches-engagement-mit-leben-f-llen-5602768",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/news-stories-insights/insights-engagement-de/social-days-wie-unsere-globalen-teams-gesellschaftliches-engagement-mit-leben-f-llen-5602768",
+   "en": "/dbg-en/media/news-stories/news-stories-insights/insights-engagement-en/social-days-how-our-global-teams-put-community-purpose-into-action-5605080",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/news-stories-insights/insights-engagement-en/Social-Days-How-Our-Global-Teams-Put-Community-Purpose-into-Action-5605080",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-media-en"
+   }
+  },
+  {
+   "de": "/dbg-de/media/news-stories/news-stories-insights/insights-horizon2026-de/horizon-2026-unsere-strategie-3717342",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/news-stories-insights/insights-horizon2026-de/horizon-2026-unsere-strategie-3717342",
+   "en": "/dbg-en/media/news-stories/news-stories-insights/insights-horizon2026-en/horizon-2026-our-strategy-3717416",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/news-stories-insights/insights-horizon2026-en/Horizon-2026-Our-Strategy-3717416",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-media-en"
+   }
+  },
+  {
+   "de": "/dbg-de/meta/urheberrechte",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/meta/urheberrechte",
+   "en": "/dbg-en/meta/intellectual-property-rights-and-rights-of-use",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/meta/intellectual-property-rights-and-rights-of-use",
+   "meta": {
+    "Template": "static",
+    "footer-brands": "off"
+   }
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-d7",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-d7",
+   "en": "/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-d7",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-d7",
+   "meta": {
+    "Template": "static"
+   }
+  },
+  {
+   "de": "/dbg-de/maerkte-services/handel/frankfurter-wertpapierboerse/geschaeftsfuehrung",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/handel/frankfurter-wertpapierboerse/geschaeftsfuehrung",
+   "en": "/dbg-en/markets-services/trading/frankfurt-stock-exchange/management-board",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/trading/frankfurt-stock-exchange/management-board",
+   "meta": {}
   }
  ]
 };
