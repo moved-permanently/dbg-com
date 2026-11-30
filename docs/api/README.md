@@ -125,3 +125,37 @@ Example: `examples/news.json`
 The published page at `{path}` as JSON: metadata, then sections with default content and blocks
 (block name, variants, rows and cells as HTML). Lets a separate frontend read the same content the
 site renders. Example: `examples/content.json`
+
+## Feed import (machine-made pages)
+
+A feed item becomes a published page in a few seconds, without an authoring tool in between: the
+Worker renders the item as Edge Delivery markup, stores it, and previews and publishes the path.
+The admin service reads the markup from the site's BYOM overlay (`content.overlay` of dbg-com:
+`https://deutsche-boerse.goeslive.today/_overlay{path}.html`); every path outside `/dbg-de/feeds/`
+falls back to Document Authoring. Imported pages say that they come from a demo feed.
+
+### `POST /api/import/{feed}`
+`feed`: `eqs` (an issuer announcement, JSON body) or `figures` (monthly figures, CSV body with the
+columns `section,label,current,previous`, `?month=YYYY-MM`). An empty body imports a demo item.
+Needs a sign-in session of the status pages (cookie, same origin) or `authorization: Bearer
+<import token>`; otherwise 401.
+
+```json
+{ "ok": true, "feed": "eqs", "path": "/dbg-de/feeds/eqs/20261130-183539-mainufer-solar-ag-…",
+  "url": "https://deutsche-boerse.goeslive.today/dbg-de/feeds/eqs/…", "title": "…", "by": "someone@adobe.com",
+  "at": "2026-11-30T18:35:39.000Z", "totalMs": 5893,
+  "steps": [ { "step": "parse", "ms": 0 }, { "step": "render", "ms": 0 }, { "step": "store", "ms": 90 },
+    { "step": "preview", "ms": 1587, "status": 200 }, { "step": "publish", "ms": 3353, "status": 200 },
+    { "step": "verify", "ms": 863, "status": 200 } ] }
+```
+A failed preview or publish answers 502 with the same shape, `ok: false` and the failing step last.
+EQS item fields: `type` (`ad-hoc` or `press`), `issuer`, `isin`, `wkn`, `headline`, `paragraphs[]`,
+`date` (ISO). Pages: `/dbg-de/feeds/eqs/{yyyymmdd-hhmmss}-{headline}`, `/dbg-de/feeds/figures/{month}`.
+
+### `GET /api/import/runs`
+The last 20 imports (same auth), newest first: `{ "items": [ { "feed", "path", "url", "title", "ok",
+"steps", "totalMs", "at", "by" } ] }`.
+
+### `GET /api/import/sample/{feed}`
+The demo item an empty import would use, to show the raw feed: `{ "feed", "contentType", "body" }`.
+No sign-in needed.
