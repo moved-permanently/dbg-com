@@ -4,7 +4,8 @@
  * copies each page whose lastModified is newer than its last copy, oldest first and at most
  * ARCHIVE_BATCH (default 20) per run, into D1 IMPORTS (table archive). The index keeps a row as it
  * was when only the body of a page changed, so each run also asks ARCHIVE_PROBE (default 30) of
- * the archived pages in turn for their live last-modified time (HEAD). The index's lastModified
+ * the archived pages in turn for their live last-modified time (HEAD). A page whose HTML did not
+ * change is no new version. The index's lastModified
  * is when the content was last previewed; a version is valid from when it was published (the
  * admin service's live.lastModified, read with the site key) until the next one, or from the
  * preview time when the admin service does not answer. Code, styles and fragments are not
@@ -96,9 +97,18 @@ export async function captureArchive(env, now = new Date()) {
     const page = await fetch(`${LIVE}${row.path}`, { headers: { 'cache-control': 'no-cache' } });
     if (!page.ok) return;
     const html = await page.text();
+    const sha = await sha256(html);
+    const last = await env.IMPORTS.prepare(`SELECT id, sha FROM archive WHERE path = ?
+      ORDER BY last_modified DESC LIMIT 1`).bind(row.path).first();
+    if (last && last.sha === sha) {
+      // same page under a newer last-modified (a site-wide change): remember it, no new version
+      await env.IMPORTS.prepare('UPDATE archive SET last_modified = ? WHERE id = ?')
+        .bind(row.lastModified, last.id).run();
+      return;
+    }
     const published = await publishedAt(row.path, env);
     const values = [row.path, row.lastModified, published, new Date().toISOString(), titleOf(html),
-      await sha256(html), html];
+      sha, html];
     await env.IMPORTS.prepare(`INSERT OR IGNORE INTO archive (path, last_modified, published_at, captured_at,
       title, sha, html) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(...values).run();
     copied.push(row.path);
