@@ -5,10 +5,12 @@
  * no push invalidation. Pages, code and sheets get a one-minute browser cache, so a publish shows
  * within a minute; media keep their immutable headers. Every answer says noindex.
  * /migration-status* and /_dbg-auth/* go through the IMS sign-in gate (gate.js); /api/* are the
- * showcase's data APIs (api/, docs/api/README.md).
+ * showcase's data APIs (api/, docs/api/README.md); /api/import/* and /_overlay/* turn feed items
+ * into published pages (import/).
  */
 import { gate } from './gate.js';
 import api from './api/index.js';
+import { overlay, importApi } from './import/index.js';
 import { originFor } from './origins.js';
 
 export { originFor };
@@ -60,6 +62,8 @@ async function handle(request, env) {
   if (!origin || url.pathname.startsWith('/drafts/')) {
     return new Response('Not Found', { status: 404, headers: { 'x-robots-tag': 'noindex, nofollow' } });
   }
+  if (url.pathname.startsWith('/_overlay/')) return overlay(request, env);
+  if (url.pathname.startsWith('/api/import/')) return importApi(request, env);
   if (url.pathname.startsWith('/api/')) return api(request, env);
   return gate(request, env, (req) => proxy(req, origin));
 }

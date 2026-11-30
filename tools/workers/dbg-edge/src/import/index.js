@@ -1,0 +1,194 @@
+/**
+ * Feed import for the showcase: a feed item becomes a live Edge Delivery page within seconds,
+ * without an authoring tool in between.
+ *
+ * POST /api/import/{eqs|figures} (signed-in session or IMPORT_TOKEN): parse the item (or a demo
+ * item), render it as Edge Delivery markup, store it in D1 (IMPORTS), then preview and publish the
+ * path with the site API key (role basic_publish). The admin service fetches the markup from
+ * GET /_overlay/{path}.html, the site's BYOM overlay (content.overlay in the site config), which
+ * answers only for /dbg-de/feeds/ and only with OVERLAY_TOKEN; every other path falls back to DA.
+ * Each step is timed; GET /api/import/runs lists the last runs, GET /api/import/sample/{feed}
+ * shows the demo item.
+ */
+import { ApiError, errorBody } from '../api/http.js';
+import { verifySession } from '../gate.js';
+import {
+  FEED_PREFIX, parseCsv, eqsPage, figuresPage,
+} from './render.js';
+import { sampleEqs, sampleFiguresCsv } from './samples.js';
+
+export const SCHEMA = `CREATE TABLE IF NOT EXISTS docs (path TEXT PRIMARY KEY, feed TEXT NOT NULL, title TEXT,
+  html TEXT NOT NULL, created TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY AUTOINCREMENT, feed TEXT NOT NULL, path TEXT, url TEXT,
+  title TEXT, ok INTEGER NOT NULL, steps TEXT NOT NULL, total_ms INTEGER, at TEXT NOT NULL, by TEXT);`;
+
+const ADMIN = 'https://admin.hlx.page';
+const SITE = 'moved-permanently/dbg-com/main';
+const LIVE = 'https://main--dbg-com--moved-permanently.aem.live';
+const HOST = 'https://deutsche-boerse.goeslive.today';
+const FEEDS = ['eqs', 'figures'];
+
+const reply = (body, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-robots-tag': 'noindex, nofollow',
+  },
+});
+const text = (body, status) => new Response(body, { status, headers: { 'cache-control': 'no-store' } });
+
+/** GET /_overlay/{path}.html for the admin service. */
+export async function overlay(request, env) {
+  const path = new URL(request.url).pathname.slice('/_overlay'.length).replace(/\.html$/, '');
+  if (!path.startsWith(FEED_PREFIX) || !env.IMPORTS) return text('Not Found', 404);
+  if (!env.OVERLAY_TOKEN || request.headers.get('authorization') !== `Bearer ${env.OVERLAY_TOKEN}`) {
+    return text('Unauthorized', 401);
+  }
+  const row = await env.IMPORTS.prepare('SELECT html FROM docs WHERE path = ?').bind(path).first();
+  if (!row) return text('Not Found', 404);
+  return new Response(row.html, {
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+  });
+}
+
+/** Who calls: the import token, or the user of a valid sign-in session; null otherwise. */
+async function caller(request, env) {
+  if (env.IMPORT_TOKEN && request.headers.get('authorization') === `Bearer ${env.IMPORT_TOKEN}`) {
+    return 'import token';
+  }
+  const cookie = (request.headers.get('cookie') || '').split(';').map((c) => c.trim())
+    .find((c) => c.startsWith('dbg_gate='));
+  if (!cookie || !env.GATE_COOKIE_KEY) return null;
+  const session = await verifySession(cookie.slice('dbg_gate='.length), env.GATE_COOKIE_KEY);
+  return session ? (session.user || session.sub || 'signed in') : null;
+}
+
+const admin = (env, op, path) => fetch(`${ADMIN}/${op}/${SITE}${path}`, {
+  method: 'POST',
+  headers: {
+    authorization: `token ${env.ADMIN_API_KEY}`,
+    'x-content-source-authorization': `Bearer ${env.OVERLAY_TOKEN}`,
+  },
+});
+
+const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/** The published page answers on aem.live (a few tries: the CDN purge takes a moment). */
+async function verify(path, title, delay, tries = 6) {
+  const res = await fetch(`${LIVE}${path}`, { headers: { 'cache-control': 'no-cache' } });
+  if (res.ok || tries <= 1) return res.status;
+  await sleep(delay);
+  return verify(path, title, delay, tries - 1);
+}
+
+function berlinMonth(now) {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit' })
+    .formatToParts(now);
+  const get = (type) => parts.find((p) => p.type === type).value;
+  return `${get('year')}-${get('month')}`;
+}
+
+async function render(feed, request, url, now) {
+  const body = await request.text();
+  if (feed === 'eqs') {
+    let item;
+    try {
+      item = body.trim() ? JSON.parse(body) : sampleEqs(now);
+    } catch {
+      throw new ApiError(400, 'bad-feed', 'the EQS item is not JSON');
+    }
+    return { item, page: () => eqsPage(item, now) };
+  }
+  const month = url.searchParams.get('month') || berlinMonth(now);
+  const rows = parseCsv(body.trim() ? body : sampleFiguresCsv(month));
+  return { item: rows, page: () => figuresPage(rows, month, now) };
+}
+
+async function run(feed, request, env, by) {
+  const url = new URL(request.url);
+  const now = new Date();
+  const started = Date.now();
+  const steps = [];
+  let mark = started;
+  const step = (name, extra = {}) => {
+    const t = Date.now();
+    steps.push({ step: name, ms: t - mark, ...extra });
+    mark = t;
+  };
+  const parsed = await render(feed, request, url, now);
+  step('parse');
+  const page = parsed.page();
+  step('render');
+  await env.IMPORTS.prepare(`INSERT INTO docs (path, feed, title, html, created) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(path) DO UPDATE SET title = excluded.title, html = excluded.html, created = excluded.created`)
+    .bind(page.path, feed, page.title, page.html, now.toISOString()).run();
+  step('store');
+  let ok = false;
+  const preview = await admin(env, 'preview', page.path);
+  step('preview', { status: preview.status });
+  if (preview.ok) {
+    const live = await admin(env, 'live', page.path);
+    step('publish', { status: live.status });
+    if (live.ok) {
+      const status = await verify(page.path, page.title, Number(env.IMPORT_VERIFY_DELAY_MS ?? 400));
+      step('verify', { status });
+      ok = status === 200;
+    }
+  }
+  const result = {
+    ok,
+    feed,
+    path: page.path,
+    url: `${HOST}${page.path}`,
+    title: page.title,
+    steps,
+    totalMs: Date.now() - started,
+    by,
+    at: now.toISOString(),
+  };
+  const row = [feed, result.path, result.url, result.title, ok ? 1 : 0, JSON.stringify(steps),
+    result.totalMs, result.at, by];
+  await env.IMPORTS.prepare(`INSERT INTO runs (feed, path, url, title, ok, steps, total_ms, at, by)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(...row).run();
+  const failed = steps.some((s) => s.status && (s.status < 200 || s.status > 299));
+  return reply(result, failed ? 502 : 200);
+}
+
+async function runs(env) {
+  const { results } = await env.IMPORTS.prepare(`SELECT feed, path, url, title, ok, steps,
+    total_ms AS totalMs, at, by FROM runs ORDER BY id DESC LIMIT 20`).bind().all();
+  const items = results.map((r) => ({ ...r, ok: Boolean(r.ok), steps: JSON.parse(r.steps) }));
+  return reply({ items });
+}
+
+/** /api/import/* */
+export async function importApi(request, env) {
+  const { pathname } = new URL(request.url);
+  const [, , , what, feed] = pathname.split('/');
+  try {
+    if (what === 'sample' && FEEDS.includes(feed) && request.method === 'GET') {
+      const now = new Date();
+      return reply(feed === 'eqs'
+        ? { feed, contentType: 'application/json', body: JSON.stringify(sampleEqs(now), null, 2) }
+        : { feed, contentType: 'text/csv', body: sampleFiguresCsv(berlinMonth(now)) });
+    }
+    const known = what === 'runs' || FEEDS.includes(what);
+    if (!known || feed !== undefined) return reply(errorBody('not-found', `no import at ${pathname}`), 404);
+    const by = await caller(request, env);
+    if (!by) return reply(errorBody('unauthorized', 'sign in or send the import token'), 401);
+    if (!env.IMPORTS || !env.ADMIN_API_KEY || !env.OVERLAY_TOKEN) {
+      return reply(errorBody('unavailable', 'the import is not set up'), 503);
+    }
+    if (what === 'runs') {
+      return request.method === 'GET' ? runs(env) : reply(errorBody('method-not-allowed', 'only GET'), 405);
+    }
+    if (request.method !== 'POST') return reply(errorBody('method-not-allowed', 'only POST'), 405);
+    return await run(what, request, env, by);
+  } catch (e) {
+    if (e instanceof ApiError) return reply(errorBody(e.code, e.message), e.status);
+    // eslint-disable-next-line no-console
+    console.error('import', pathname, e);
+    return reply(errorBody('internal', 'internal error'), 500);
+  }
+}

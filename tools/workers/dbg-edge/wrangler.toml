@@ -19,3 +19,10 @@ INSTRUMENTS_AS_OF = "2026-11-30T17:51:00Z"
 binding = "INSTRUMENTS"
 database_name = "dbg-instruments"
 database_id = "49c8b835-9e11-46a8-ba43-5b7afa3c3349"
+
+# Feed import (/api/import/*, /_overlay/*): imported pages and the run log. EU jurisdiction.
+# Secrets: ADMIN_API_KEY (site API key, role basic_publish), OVERLAY_TOKEN, IMPORT_TOKEN.
+[[d1_databases]]
+binding = "IMPORTS"
+database_name = "dbg-import"
+database_id = "c511163f-10b0-4a3d-8176-763fdeee9ddc"
