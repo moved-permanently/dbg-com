@@ -12,7 +12,8 @@ Edge Delivery Services. Read a block first. Omissions are in the repo or known.
 - `fragment/fragment.js` is the only cross-block import. Otherwise use `/scripts/`.
 
 ## Outdated
-- `fstab.yaml`, `helix-query.yaml`, `paths.json` are retired. Config lives at tools.aem.live.
+- `fstab.yaml`, `paths.json` are retired. Config lives at tools.aem.live.
+- `helix-query.yaml` is only the source. Both sites read their copy in the site config: after a change, PUT it to `admin.hlx.page/config/moved-permanently/sites/{dbg-com,dbg-eurex}/content/query.yaml`.
 
 ## Remember
 - `npx -y @adobe/aem-cli up`: local code, previewed content.
