@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   frankfurtToIso, isoToFrankfurtInput, formatFrankfurt, oldestVersion, pageRows, archivePath,
-  currentUrl, blockPath, notFoundText, ARCHIVE_HOST,
+  currentUrl, blockPath, notFoundText, ARCHIVE_HOST, inputAtOrAfter,
 } from '../blocks/page-archive/archive-core.js';
 
 /* answers in the contract shape (docs/api/README.md, "Page archive"), values as seen live */
@@ -72,12 +72,12 @@ test('the oldest version is the one with the earliest validFrom, whatever the or
   assert.equal(oldestVersion(undefined), null);
 });
 
-test('index rows: group pages with title and path, status, library and drafts left out, by title', () => {
+test('index rows: group pages by title, untitled last; status, library and drafts left out', () => {
   assert.deepEqual(pageRows(INDEX), [
     { path: '/dbg-de', title: 'Deutsche Börse Group' },
     { path: '/dbg-de/media', title: 'Media' },
-    { path: '/dbg-de/ohne-titel', title: '/dbg-de/ohne-titel' },
     { path: '/dbg-de/ueber-uns', title: 'Über uns' },
+    { path: '/dbg-de/ohne-titel', title: '/dbg-de/ohne-titel' },
   ]);
   assert.deepEqual(pageRows({}), []);
   assert.deepEqual(pageRows(undefined), []);
@@ -104,4 +104,11 @@ test('the sentence for a time before the first copy', () => {
     'Das Archiv dieser Seite beginnt mit ihrer ersten Kopie, gültig ab 30.11.2026, 17:56 Uhr.',
   );
   assert.equal(notFoundText(null), 'Für diese Seite gibt es noch keine archivierte Fassung.');
+});
+
+test('offering the first copy rounds up to the minute, so the field is never before it', () => {
+  assert.equal(inputAtOrAfter('2026-11-30T16:56:39.000Z'), '2026-11-30T17:57');
+  assert.equal(inputAtOrAfter('2026-11-30T16:56:00.000Z'), '2026-11-30T17:56', 'a full minute stays');
+  assert.ok(frankfurtToIso(inputAtOrAfter('2026-11-30T16:56:39.000Z')) >= '2026-11-30T16:56:39Z');
+  assert.equal(inputAtOrAfter('x'), '');
 });
