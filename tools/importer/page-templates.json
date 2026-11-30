@@ -1,0 +1,125 @@
+{
+  "templates": [
+    {
+      "name": "eurex",
+      "description": "www.eurex.com English pages (dbx design system) mapped onto the dbg-com blocks; theme eurex",
+      "urls": [
+        "https://www.eurex.com/ex-en/",
+        "https://www.eurex.com/ex-en/markets",
+        "https://www.eurex.com/ex-en/markets/idx/dax",
+        "https://www.eurex.com/ex-en/markets/idx/dax/DAX-Futures-139902",
+        "https://www.eurex.com/ex-en/markets/idx/stx/euro-stoxx-50-derivatives",
+        "https://www.eurex.com/ex-en/markets/idx/stx/euro-stoxx-50-derivatives/products/EURO-STOXX-50-Index-Futures-160088",
+        "https://www.eurex.com/ex-en/markets/productSearch",
+        "https://www.eurex.com/ex-en/find/circulars",
+        "https://www.eurex.com/ex-en/find/circulars/circular-5789576",
+        "https://www.eurex.com/ex-en/rules-regs",
+        "https://www.eurex.com/ex-en/find/about-us"
+      ],
+      "blocks": [
+        {
+          "name": "eurex-breadcrumb",
+          "instances": [
+            ".breadcrumb.breadcrumb-bg"
+          ]
+        },
+        {
+          "name": "eurex-stage",
+          "instances": [
+            ".dbx-stage-module"
+          ]
+        },
+        {
+          "name": "eurex-sub-navigation",
+          "instances": [
+            ".tabs-for-deeper-level-outer-container"
+          ]
+        },
+        {
+          "name": "eurex-product-header",
+          "instances": [
+            ".dbx-product-header"
+          ]
+        },
+        {
+          "name": "eurex-product-search",
+          "instances": [
+            ".product-overview-search-container"
+          ]
+        },
+        {
+          "name": "eurex-circulars",
+          "instances": [
+            ".on-site-search"
+          ]
+        },
+        {
+          "name": "eurex-topline",
+          "instances": [
+            ".dbx-tagline-date"
+          ]
+        },
+        {
+          "name": "eurex-footer-teaser",
+          "instances": [
+            ".dbx-footer-teaser"
+          ]
+        },
+        {
+          "name": "eurex-tabs",
+          "instances": [
+            ".dbx-tabs"
+          ]
+        },
+        {
+          "name": "eurex-card-group",
+          "instances": [
+            "section.dbx-card-group"
+          ]
+        },
+        {
+          "name": "eurex-card-row",
+          "instances": [
+            ".dbx-row-equalized:has(.dbx-card):not(:has(.dbx-richtext, .dbx-tabs, .dbx-chart, .dbx-card-group, .dbx-row-equalized .dbx-richtext))"
+          ]
+        },
+        {
+          "name": "eurex-chart",
+          "instances": [
+            ".dbx-chart"
+          ]
+        },
+        {
+          "name": "eurex-accordion",
+          "instances": [
+            ".dbx-accordion"
+          ]
+        },
+        {
+          "name": "eurex-news-list",
+          "instances": [
+            "aside.dbx-news-list"
+          ]
+        },
+        {
+          "name": "eurex-link-list",
+          "instances": [
+            "aside.dbx-linklist"
+          ]
+        },
+        {
+          "name": "eurex-picture",
+          "instances": [
+            "figure.dbx-picture"
+          ]
+        },
+        {
+          "name": "eurex-card",
+          "instances": [
+            ".dbx-card"
+          ]
+        }
+      ]
+    }
+  ]
+}

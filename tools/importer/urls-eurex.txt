@@ -1,0 +1,11 @@
+https://www.eurex.com/ex-en/
+https://www.eurex.com/ex-en/markets
+https://www.eurex.com/ex-en/markets/idx/dax
+https://www.eurex.com/ex-en/markets/idx/dax/DAX-Futures-139902
+https://www.eurex.com/ex-en/markets/idx/stx/euro-stoxx-50-derivatives
+https://www.eurex.com/ex-en/markets/idx/stx/euro-stoxx-50-derivatives/products/EURO-STOXX-50-Index-Futures-160088
+https://www.eurex.com/ex-en/markets/productSearch
+https://www.eurex.com/ex-en/find/circulars
+https://www.eurex.com/ex-en/find/circulars/circular-5789576
+https://www.eurex.com/ex-en/rules-regs
+https://www.eurex.com/ex-en/find/about-us

@@ -1,0 +1,190 @@
+/* eslint-disable */
+/* global WebImporter */
+/**
+ * Import script for the Eurex English pages (www.eurex.com/ex-en/...) into the dbg-eurex site.
+ * Maps the source components onto existing dbg-com blocks (see page-templates.json and parsers/).
+ * Every page gets the page metadata `Theme: eurex` (body.eurex scopes the Eurex look).
+ * Bundle: aem-import-bundle.sh --importjs tools/importer/import-eurex.js
+ */
+
+import breadcrumbParser from './parsers/eurex-breadcrumb.js';
+import stageParser from './parsers/eurex-stage.js';
+import subNavigationParser from './parsers/eurex-sub-navigation.js';
+import productHeaderParser from './parsers/eurex-product-header.js';
+import { productSearch, circulars } from './parsers/eurex-data-placeholders.js';
+import footerTeaserParser from './parsers/eurex-footer-teaser.js';
+import tabsParser from './parsers/eurex-tabs.js';
+import cardGroupParser from './parsers/eurex-card-group.js';
+import cardRowParser from './parsers/eurex-card-row.js';
+import chartParser from './parsers/eurex-chart.js';
+import {
+  accordions, newsList, linkList, picture, topline,
+} from './parsers/eurex-misc.js';
+import cleanupTransformer from './transformers/eurex-cleanup.js';
+
+const PAGE_TEMPLATE = {
+  name: 'eurex',
+  blocks: [
+    { name: 'eurex-breadcrumb', instances: ['.breadcrumb.breadcrumb-bg'] },
+    { name: 'eurex-stage', instances: ['.dbx-stage-module'] },
+    { name: 'eurex-sub-navigation', instances: ['.tabs-for-deeper-level-outer-container'] },
+    { name: 'eurex-product-header', instances: ['.dbx-product-header'] },
+    { name: 'eurex-product-search', instances: ['.product-overview-search-container'] },
+    { name: 'eurex-circulars', instances: ['.on-site-search'] },
+    { name: 'eurex-topline', instances: ['.dbx-tagline-date'] },
+    { name: 'eurex-footer-teaser', instances: ['.dbx-footer-teaser'] },
+    { name: 'eurex-tabs', instances: ['.dbx-tabs'] },
+    { name: 'eurex-card-group', instances: ['section.dbx-card-group'] },
+    { name: 'eurex-card-row', instances: ['.dbx-row-equalized:has(.dbx-card):not(:has(.dbx-richtext, .dbx-tabs, .dbx-chart, .dbx-card-group, .dbx-row-equalized .dbx-richtext))'] },
+    { name: 'eurex-chart', instances: ['.dbx-chart'] },
+    { name: 'eurex-accordion', instances: ['.dbx-accordion'] },
+    { name: 'eurex-news-list', instances: ['aside.dbx-news-list'] },
+    { name: 'eurex-link-list', instances: ['aside.dbx-linklist'] },
+    { name: 'eurex-picture', instances: ['figure.dbx-picture'] },
+    { name: 'eurex-card', instances: ['.dbx-card'] },
+  ],
+};
+
+const parsers = {
+  'eurex-breadcrumb': breadcrumbParser,
+  'eurex-stage': stageParser,
+  'eurex-sub-navigation': subNavigationParser,
+  'eurex-product-header': productHeaderParser,
+  'eurex-product-search': productSearch,
+  'eurex-circulars': circulars,
+  'eurex-topline': topline,
+  'eurex-footer-teaser': footerTeaserParser,
+  'eurex-tabs': tabsParser,
+  'eurex-card-group': cardGroupParser,
+  'eurex-card-row': cardRowParser,
+  'eurex-chart': chartParser,
+  'eurex-accordion': accordions,
+  'eurex-news-list': newsList,
+  'eurex-link-list': linkList,
+  'eurex-picture': picture,
+  'eurex-card': cardRowParser,
+};
+
+const sectionTransformers = [];
+const fragmentTransformers = [];
+const lateTransformers = [...sectionTransformers, ...fragmentTransformers];
+const correctionTransformers = [];
+const transformers = [cleanupTransformer, ...lateTransformers, ...correctionTransformers];
+const earlyTransformers = transformers.filter((fn) => !lateTransformers.includes(fn));
+const CATALOG = Boolean(PAGE_TEMPLATE.pageCleanup || PAGE_TEMPLATE.blocks.some((b) => b.pageInstances));
+
+function executeTransformers(hookName, element, payload, list = transformers) {
+  const enhancedPayload = { ...payload, template: payload.params?.targets?.template || PAGE_TEMPLATE };
+  list.forEach((fn) => {
+    try { fn(hookName, element, enhancedPayload); } catch (e) { console.error(`Transformer failed at ${hookName}:`, e); }
+  });
+}
+
+function findBlocksOnPage(document, template, url) {
+  const pageBlocks = [];
+  const pageKey = (u) => {
+    try { const { origin, pathname } = new URL(u); return `${origin}${pathname.replace(/\/$/, '')}`; } catch { return u; }
+  };
+  const key = pageKey(url);
+  const claim = (blockDef, selector) => {
+    let matches = [];
+    try { matches = document.querySelectorAll(selector); } catch { return; }
+    matches.forEach((element) => {
+      if (pageBlocks.some((b) => b.element === element || b.element.contains(element) || element.contains(b.element))) return;
+      pageBlocks.push({ name: blockDef.name, selector, element });
+    });
+  };
+  template.blocks.forEach((blockDef) => {
+    const entry = Object.entries(blockDef.pageInstances || {}).find(([u]) => pageKey(u) === key);
+    (entry ? entry[1] : []).forEach((selector) => claim(blockDef, selector));
+  });
+  template.blocks.forEach((blockDef) => (blockDef.instances || []).forEach((selector) => claim(blockDef, selector)));
+  return pageBlocks;
+}
+
+function markPageTargets(payload) {
+  const { document, params } = payload;
+  executeTransformers('beforeTransform', document.body, payload, earlyTransformers);
+  const blocks = findBlocksOnPage(document, PAGE_TEMPLATE, params.originalURL).map(({ name, selector, element }, i) => {
+    element.setAttribute('data-excat-block', String(i));
+    return { name, selector };
+  });
+  const sections = (PAGE_TEMPLATE.sections || []).map((section, i) => {
+    const target = (section.selector || []).map((s) => { try { return document.querySelector(s); } catch { return null; } }).find(Boolean);
+    if (!target) return section;
+    target.setAttribute('data-excat-section', String(i));
+    return { ...section, selector: [`[data-excat-section="${i}"]`] };
+  });
+  params.targets = { blocks, template: { ...PAGE_TEMPLATE, sections } };
+}
+
+/** the import moment, shown under static snapshots of live prices */
+function pricesAsOf() {
+  const d = new Date();
+  const when = d.toLocaleString('en-GB', {
+    timeZone: 'Europe/Berlin', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+  return `Snapshot of www.eurex.com prices, ${when} CET (not updated).`;
+}
+
+/** page metadata: the default rule (title, description, image) plus Theme: eurex */
+function addTheme(main, document) {
+  const meta = [...main.querySelectorAll('table')].find((t) => /^metadata$/i.test((t.querySelector('tr') || {}).textContent?.trim() || ''));
+  if (meta) {
+    const tr = document.createElement('tr');
+    ['Theme', 'eurex'].forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.append(td); });
+    (meta.querySelector('tbody') || meta).append(tr);
+  } else {
+    main.append(WebImporter.Blocks.getMetadataBlock(document, { Theme: 'eurex' }));
+  }
+}
+
+export default {
+  preprocess: (payload) => {
+    if (CATALOG) markPageTargets(payload);
+  },
+  transform: (payload) => {
+    const { document, url, params } = payload;
+    const main = document.body;
+    params.fragments = [];
+    params.pricesAsOf = pricesAsOf();
+
+    if (!params.targets) markPageTargets(payload);
+    const pageBlocks = params.targets.blocks
+      .map((block, i) => ({ ...block, element: document.querySelector(`[data-excat-block="${i}"]`) }))
+      .filter((block) => block.element);
+    executeTransformers('beforeTransform', main, { ...payload, pageBlocks }, lateTransformers);
+
+    pageBlocks.forEach((block) => {
+      if (!main.contains(block.element)) return;
+      const parser = parsers[block.name];
+      if (!parser) return;
+      try { parser(block.element, { document, url, params }); } catch (e) { console.error(`Failed to parse ${block.name} (${block.selector}):`, e); }
+    });
+
+    executeTransformers('afterTransform', main, payload);
+
+    main.appendChild(document.createElement('hr'));
+    WebImporter.rules.createMetadata(main, document);
+    addTheme(main, document);
+    WebImporter.rules.transformBackgroundImages(main, document);
+    WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
+
+    params.fragments.forEach(({ element }) => {
+      executeTransformers('afterTransform', element, payload, earlyTransformers);
+      WebImporter.rules.transformBackgroundImages(element, document);
+      WebImporter.rules.adjustImageUrls(element, url, params.originalURL);
+    });
+
+    const rawPath = new URL(params.originalURL).pathname
+      .replace(/\/$/, '')
+      .replace(/\.html?$/, '');
+    const path = WebImporter.FileUtils.sanitizePath(rawPath === '' ? '/index' : rawPath);
+
+    return [{
+      element: main,
+      path,
+      report: { title: document.title, template: PAGE_TEMPLATE.name, blocks: pageBlocks.map((b) => b.name) },
+    }, ...params.fragments];
+  },
+};

@@ -12,3 +12,9 @@ helix-importer-ui
 !CLAUDE.md
 !AGENTS.md
 __pycache__/
+
+# Eurex import (EMA): bundles, reports and snapshots are build output
+.migration/
+tools/importer/*.bundle.js
+tools/importer/reports/
+tools/importer/bd-snapshots/
