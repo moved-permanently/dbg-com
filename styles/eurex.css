@@ -1,0 +1,797 @@
+/* stylelint-disable no-descending-specificity -- theme overrides listed per component, page order */
+
+/*
+ * Eurex theme. Loaded only when the page carries the Theme metadata `eurex` (body.eurex, see
+ * scripts/scripts.js), and every rule is scoped under body.eurex as well, so the group site
+ * (dbg-com) never sees it. Colours, type and spacing follow www.eurex.com ("dbx" design system).
+ *
+ * Fonts: www.eurex.com uses Replica (Lineto, headings and UI) and Noto Sans (body copy). Neither is
+ * in fonts/, so the faces below alias local system grotesques (Arial / Liberation Sans / Arimo)
+ * as the closest fallback; no font files are loaded for Eurex.
+ */
+
+@font-face {
+  font-family: eurex-sans;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo"), local("Helvetica");
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: eurex-sans;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Helvetica Bold");
+  font-weight: 700;
+  font-style: normal;
+}
+
+/* the group's "bold" and "demi" families are separate faces at weight 400: alias them to bold */
+@font-face {
+  font-family: eurex-sans-bold;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Helvetica Bold");
+  font-weight: 100 900;
+  font-style: normal;
+}
+
+body.eurex {
+  --eurex-navy: #1c1854;
+  --eurex-ink: #201751;
+  --eurex-green: #00ce7d;
+  --eurex-grey: #f3f3f3;
+  --eurex-grey-line: #ccc;
+  --eurex-text: #000;
+  --primary-color: var(--eurex-navy);
+  --secondary-color: var(--eurex-green);
+  --secondary-hover-color: #00b56d;
+  --font-color: var(--eurex-text);
+  --grey-light: var(--eurex-grey);
+  --blue-light-1: var(--eurex-grey);
+  --blue-light-2: var(--eurex-grey);
+  --ff-replica: replica, eurex-sans, arial, helvetica, sans-serif;
+  --ff-noto: "Noto Sans", eurex-sans, arial, helvetica, sans-serif;
+  --ff-roman: var(--ff-replica);
+  --ff-demi: replica, eurex-sans-bold, arial, sans-serif;
+  --ff-bold: replica, eurex-sans-bold, arial, sans-serif;
+  --body-font-family: var(--ff-noto);
+
+  color: var(--eurex-text);
+  font-family: var(--ff-noto);
+}
+
+/* ---------- type ---------- */
+body.eurex main :is(h1, h2, h3, h4) {
+  color: var(--eurex-navy);
+  font-family: var(--ff-replica);
+  font-weight: 400;
+  text-transform: none;
+}
+
+body.eurex main h1 {
+  margin: 0 0 40px;
+  font-size: 36px;
+  line-height: 42px;
+}
+
+body.eurex main .default-content-wrapper h2 {
+  margin: 40px 0 24px;
+  color: var(--eurex-green);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 30px;
+}
+
+body.eurex main .default-content-wrapper h3 {
+  margin: 32px 0 16px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+body.eurex main .default-content-wrapper :is(p, li) {
+  color: var(--eurex-text);
+  font-family: var(--ff-noto);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+body.eurex main .default-content-wrapper ul {
+  padding-left: 0;
+  list-style: none;
+}
+
+body.eurex main .default-content-wrapper ul > li {
+  position: relative;
+  padding-left: 26px;
+}
+
+body.eurex main .default-content-wrapper ul > li::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 4px;
+  width: 8px;
+  height: 8px;
+  background: var(--eurex-green);
+  transform: rotate(45deg);
+}
+
+body.eurex main a:any-link {
+  color: var(--eurex-ink);
+}
+
+body.eurex main a:hover {
+  color: var(--eurex-green);
+}
+
+@media (width >= 769px) {
+  body.eurex main h1 {
+    font-size: 56px;
+    line-height: 64px;
+  }
+
+  body.eurex main .default-content-wrapper h2 {
+    font-size: 30px;
+    line-height: 36px;
+  }
+
+  body.eurex main .default-content-wrapper :is(p, li) {
+    font-size: 20px;
+    line-height: 28px;
+  }
+}
+
+/* buttons: Eurex CTAs are square outline buttons (white on navy, navy on light) */
+body.eurex a.button:any-link {
+  border: 1px solid var(--eurex-navy);
+  border-radius: 0;
+  padding: 11px 16px;
+  background: transparent;
+  color: var(--eurex-navy);
+  font-family: var(--ff-replica);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  text-transform: none;
+}
+
+body.eurex a.button:hover,
+body.eurex a.button:focus-visible {
+  border-color: var(--eurex-green);
+  background: var(--eurex-green);
+  color: var(--eurex-navy);
+}
+
+body.eurex a.button::after {
+  content: none;
+  display: none;
+}
+
+/* ---------- header ---------- */
+body.eurex header .branding .logo {
+  content: url("../icons/eurex-logo.svg");
+  width: 166px;
+  height: 36px;
+}
+
+body.eurex header .header-top time,
+body.eurex header .header-icons .search button span {
+  display: none;
+}
+
+body.eurex header .header-top ul a,
+body.eurex header .header-icons button,
+body.eurex header .header-icons .icon {
+  color: var(--eurex-ink);
+  font-family: var(--ff-noto);
+}
+
+body.eurex header .nav-primary a {
+  color: var(--eurex-ink);
+  font-family: var(--ff-noto);
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+body.eurex header .nav-primary a:hover,
+body.eurex header .nav-primary a.active,
+body.eurex header .nav-primary a[aria-expanded="true"] {
+  color: var(--eurex-green);
+}
+
+/* wide screens: the primary navigation sits in the logo row, as on www.eurex.com */
+@media (width >= 1261px) {
+  body.eurex {
+    --nav-height: 118px;
+  }
+
+  body.eurex header .dbg-header {
+    position: relative;
+  }
+
+  body.eurex header .main-navigation {
+    position: absolute;
+    top: 26px;
+    left: calc((100% - var(--inner-width)) / 2 + 226px);
+    width: max-content;
+    background: transparent;
+  }
+
+  body.eurex header .dbg-header.sticky .main-navigation {
+    top: 12px;
+  }
+
+  body.eurex header .nav-primary {
+    width: auto;
+    height: auto;
+    gap: 0 34px;
+  }
+
+  body.eurex header .nav-primary .spacer {
+    display: none;
+  }
+
+  body.eurex header .nav-primary a {
+    font-size: 20px;
+  }
+}
+
+body.eurex header .flyout {
+  background: #fff;
+}
+
+body.eurex header :is(.fo-overview, .fo-sub, .fo-subsub-link) {
+  color: var(--eurex-ink);
+  font-family: var(--ff-noto);
+}
+
+body.eurex header .fo-sub {
+  color: var(--eurex-green);
+}
+
+/* ---------- breadcrumb, sub-navigation ---------- */
+body.eurex main .breadcrumb {
+  font-family: var(--ff-noto);
+  font-size: 13px;
+  text-transform: uppercase;
+}
+
+body.eurex main .breadcrumb a:any-link,
+body.eurex main .breadcrumb li {
+  color: var(--eurex-ink);
+}
+
+body.eurex main .sub-navigation-wrapper,
+body.eurex main .sub-navigation {
+  background: var(--eurex-grey);
+}
+
+body.eurex main .sub-navigation a:any-link {
+  color: var(--eurex-ink);
+  font-family: var(--ff-noto);
+  font-size: 18px;
+  text-transform: none;
+}
+
+body.eurex main .sub-navigation a.active,
+body.eurex main .sub-navigation a[aria-current] {
+  color: var(--eurex-green);
+  font-weight: 700;
+}
+
+/* ---------- stage: navy band, white headline with green highlight lines ---------- */
+body.eurex main .stage .stage-slide,
+body.eurex main .stage .stage-slide.white {
+  background-color: var(--eurex-navy);
+}
+
+body.eurex main .stage .stage-headline :is(h1, h2, h3) {
+  color: #fff;
+  font-family: var(--ff-replica);
+  font-weight: 700;
+}
+
+body.eurex main .stage .stage-headline em {
+  display: inline-block;
+  max-width: 100%;
+  margin: 4px 0;
+  padding: 3px 10px;
+  background: var(--eurex-green);
+  color: var(--eurex-navy);
+  font-style: normal;
+}
+
+/* the last highlighted line ends in the source's half-round cap */
+body.eurex main .stage .stage-headline em:last-of-type {
+  border-radius: 0 50px 50px 0;
+  padding-right: 24px;
+}
+
+body.eurex main .stage .stage-text,
+body.eurex main .stage .stage-text p {
+  color: #fff;
+  font-family: var(--ff-replica);
+  font-size: 18px;
+  line-height: 24px;
+}
+
+body.eurex main .stage .btn-row a.button:any-link {
+  border-color: #fff;
+  color: #fff;
+  font-size: 14px;
+}
+
+@media (width < 769px) {
+  /* the imported stage images carry no width/height: keep the picture at the image's height */
+  body.eurex main .stage .stage-media picture {
+    height: auto;
+  }
+}
+
+body.eurex main .stage .stage-bullets,
+body.eurex main .stage .stage-arrows {
+  display: none;
+}
+
+@media (width >= 769px) {
+  /* copy sits low on the image, as on the source */
+  body.eurex main .stage .stage-content {
+    align-items: flex-end;
+  }
+
+  body.eurex main .stage .stage-copy {
+    gap: 16px;
+    width: 90%;
+    margin: 60px 0;
+  }
+
+  body.eurex main .stage .stage-headline :is(h1, h2, h3) {
+    font-size: 56px;
+    line-height: 72px;
+  }
+
+  body.eurex main .stage .stage-text,
+  body.eurex main .stage .stage-text p {
+    font-size: 24px;
+    line-height: 28px;
+  }
+}
+
+@media (width >= 1261px) {
+  body.eurex main .stage .stage-headline :is(h1, h2, h3) {
+    font-size: 72px;
+    line-height: 92px;
+  }
+
+  body.eurex main .stage .stage-copy {
+    margin-top: 180px;
+  }
+}
+
+/* ---------- teaser (background), teaser (shapes) ---------- */
+body.eurex main .teaser :is(h1, h2, h3, p),
+body.eurex main .teaser .teaser-text {
+  color: #fff;
+  font-family: var(--ff-replica);
+}
+
+/* the band behind the footer teaser runs edge to edge */
+body.eurex main .section:has(.teaser.shapes) {
+  background: var(--eurex-navy);
+}
+
+body.eurex main .teaser.shapes {
+  position: relative;
+  overflow: hidden;
+  background: var(--eurex-navy);
+}
+
+body.eurex main .teaser.shapes .teaser-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 560px;
+  padding: 60px 0;
+  background: transparent;
+}
+
+body.eurex main .teaser.shapes .teaser-text:first-child p,
+body.eurex main .teaser.shapes .teaser-copy > .teaser-text:first-child {
+  color: var(--eurex-green);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+body.eurex main .teaser.shapes h2 {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 38px;
+}
+
+/* background teaser (newsletter card): copy on a navy veil, readable on any image */
+body.eurex main .teaser.background .teaser-copy {
+  background: rgb(28 24 84 / 85%);
+}
+
+body.eurex main .teaser.shapes a.button:any-link,
+body.eurex main .teaser.background a.button:any-link {
+  border-color: #fff;
+  color: #fff;
+}
+
+/* the crescent and two triangles of the source's footer teaser, drawn in CSS */
+body.eurex main .teaser.shapes::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 290px;
+  height: 290px;
+  transform: translateY(-50%);
+  background:
+    linear-gradient(to bottom right, transparent 50%, #fff 50%) right top / 50% 50% no-repeat,
+    linear-gradient(to top right, transparent 50%, #fff 50%) right bottom / 50% 50% no-repeat,
+    radial-gradient(circle at 100% 50%, var(--eurex-green) 70.5%, transparent 71%) left center / 50% 100% no-repeat;
+}
+
+@media (width < 769px) {
+  body.eurex main .teaser.shapes::after {
+    position: relative;
+    display: block;
+    top: auto;
+    width: 200px;
+    height: 200px;
+    margin: 0 0 40px auto;
+    transform: none;
+  }
+}
+
+@media (width >= 769px) {
+  body.eurex main .teaser.shapes h2 {
+    font-size: 40px;
+    line-height: 42px;
+  }
+
+  body.eurex main .teaser.shapes::after {
+    right: max(40px, calc((100vw - 1280px) / 2));
+    width: 370px;
+    height: 370px;
+  }
+}
+
+/* ---------- teaser-grid: Eurex cards (grey default, navy highlight) ---------- */
+body.eurex main .teaser-grid .teaser-grid-card {
+  border: 0;
+  background: var(--eurex-grey);
+}
+
+body.eurex main .teaser-grid .teaser-grid-body {
+  padding: 24px 32px 32px;
+}
+
+body.eurex main .teaser-grid .teaser-grid-body :is(h2, h3) {
+  margin: 0 0 20px;
+  color: var(--eurex-navy);
+  font-family: var(--ff-replica);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 30px;
+}
+
+body.eurex main .teaser-grid .teaser-grid-body :is(h2, h3) a:any-link {
+  color: inherit;
+}
+
+body.eurex main .teaser-grid .teaser-grid-body :is(p, li) {
+  color: var(--eurex-navy);
+  font-family: var(--ff-replica);
+  font-size: 16px;
+  line-height: 22px;
+}
+
+body.eurex main .teaser-grid.special.blue .teaser-grid-card {
+  background: var(--eurex-navy);
+}
+
+body.eurex main .teaser-grid.special.blue .teaser-grid-body :is(h2, h3, p, li, a:any-link) {
+  color: #fff;
+}
+
+body.eurex main .teaser-grid.special.blue a.button:any-link {
+  border-color: #fff;
+  color: #fff;
+}
+
+body.eurex main .teaser-grid .teaser-grid-body ul {
+  padding: 0;
+  list-style: none;
+}
+
+body.eurex main .teaser-grid .teaser-grid-body ul li {
+  margin: 0 0 14px;
+  padding-left: 26px;
+  background: none;
+}
+
+body.eurex main .teaser-grid .teaser-grid-body ul li::before {
+  content: "→";
+  float: left;
+  margin-left: -26px;
+  color: var(--eurex-green);
+}
+
+body.eurex main .teaser-grid .teaser-grid-body ul li a:any-link {
+  color: var(--eurex-navy);
+  font-size: 18px;
+}
+
+/* first cell of a list card ("Find it fast"): green heading, as the source's link list */
+body.eurex main .teaser-grid .teaser-grid-body:has(> ul) :is(h2, h3) {
+  color: var(--eurex-green);
+  font-weight: 400;
+}
+
+/* contact cards: plain, no box */
+body.eurex main .teaser-grid.contact .teaser-grid-card {
+  background: transparent;
+}
+
+body.eurex main .teaser-grid.contact .teaser-grid-body {
+  padding: 0;
+}
+
+/* ---------- further-information: the grey "Find it fast" / "Further information" box ---------- */
+body.eurex main .further-information,
+body.eurex main .further-information .further-information-inner {
+  border: 0;
+  background: var(--eurex-grey);
+}
+
+body.eurex main .further-information :is(h2, h3) {
+  color: var(--eurex-green);
+  font-family: var(--ff-replica);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 36px;
+  text-transform: none;
+}
+
+body.eurex main .further-information a:any-link {
+  color: var(--eurex-navy);
+  font-family: var(--ff-replica);
+  font-size: 20px;
+  line-height: 26px;
+}
+
+body.eurex main .further-information li::before {
+  color: var(--eurex-green);
+}
+
+/* ---------- tabs ---------- */
+body.eurex main .tabs .tabs-strip {
+  border-bottom: 0;
+  background: var(--eurex-grey);
+}
+
+body.eurex main .tabs .tabs-item {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--eurex-ink);
+  font-family: var(--ff-noto);
+  font-size: 18px;
+  font-weight: 400;
+  text-transform: none;
+}
+
+body.eurex main .tabs .tabs-item.active,
+body.eurex main .tabs .tabs-item[aria-selected="true"] {
+  border-bottom-color: var(--eurex-green);
+  background: transparent;
+  color: var(--eurex-green);
+}
+
+/* ---------- news-list ---------- */
+body.eurex main .news-list .news-list-item {
+  display: flex;
+  flex-direction: column-reverse;
+  border-bottom: 0;
+}
+
+body.eurex main .news-list .news-list-title,
+body.eurex main .news-list .news-list-title a:any-link {
+  color: var(--eurex-ink);
+  font-family: var(--ff-replica);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 24px;
+}
+
+body.eurex main .news-list .news-list-date {
+  color: #999;
+  font-family: var(--ff-replica);
+  font-size: 12px;
+}
+
+/* ---------- table ---------- */
+body.eurex main .table .table-row,
+body.eurex main .table .table-row-odd,
+body.eurex main .table .table-row-even {
+  border-bottom: 1px solid var(--eurex-grey-line);
+  background: transparent;
+}
+
+body.eurex main .table .table-cell {
+  color: #2e2e2e;
+  font-family: var(--ff-noto);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+body.eurex main .table .table-row:first-child .table-cell {
+  color: var(--eurex-navy);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ---------- accordion ---------- */
+body.eurex main .accordion :is(summary, button, .accordion-title) {
+  background: #f5f5f5;
+  color: #00458b;
+  font-family: var(--ff-replica);
+  font-weight: 600;
+}
+
+/* ---------- product header: the section holding the facts row is a navy band, green h1 ---------- */
+body.eurex main .section:has(.columns.facts) {
+  background: var(--eurex-navy);
+}
+
+body.eurex main .section:has(.columns.facts) h1 {
+  margin: 40px 0 24px;
+  color: var(--eurex-green);
+  font-size: 40px;
+  line-height: 48px;
+}
+
+body.eurex main .section:has(.columns.facts) :is(p, strong) {
+  color: #fff;
+  font-family: var(--ff-replica);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+body.eurex main .section:has(.columns.facts) .columns > div {
+  flex-wrap: wrap;
+  gap: 8px 48px;
+  padding-bottom: 32px;
+}
+
+body.eurex main .section:has(.columns.facts) .columns > div > div {
+  flex: 0 0 auto;
+}
+
+body.eurex main .section:has(.columns.facts) .columns p {
+  margin: 0;
+}
+
+body.eurex main .section:has(.columns.facts) .columns strong {
+  font-size: 16px;
+}
+
+/* ---------- data blocks on Eurex pages: keep their grid columns inside narrow screens ---------- */
+body.eurex main .instrument-search-layout > *,
+body.eurex main .instrument-search-form > * {
+  min-width: 0;
+}
+
+/* ---------- topline (circular date and source) ---------- */
+body.eurex main .topline,
+body.eurex main .topline p {
+  color: #999;
+  font-family: var(--ff-replica);
+  font-size: 14px;
+}
+
+/* ---------- footer ---------- */
+body.eurex footer,
+body.eurex footer .dbg-footer,
+body.eurex footer .dbg-footer-content-section,
+body.eurex footer .footer-legal {
+  background: var(--eurex-navy);
+  color: #fff;
+}
+
+body.eurex footer :is(h2, h3) {
+  color: var(--eurex-green);
+  font-family: var(--ff-replica);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 36px;
+  text-transform: none;
+}
+
+body.eurex footer .link-list li {
+  border: 0;
+}
+
+body.eurex footer a:any-link,
+body.eurex footer .link-list a:any-link {
+  color: #fff;
+  font-family: var(--ff-replica);
+  font-size: 16px;
+}
+
+body.eurex footer .link-list .icon {
+  display: none;
+}
+
+body.eurex footer .brands {
+  text-align: center;
+}
+
+body.eurex footer .brands .brands-title {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+body.eurex footer .brand-mosaic {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px 32px;
+  padding: 0;
+  list-style: none;
+}
+
+body.eurex footer .brand-mosaic li {
+  width: auto;
+  height: auto;
+  border: 0;
+  background: transparent;
+}
+
+body.eurex footer .brand-mosaic a:any-link {
+  display: inline;
+  width: auto;
+  height: auto;
+  padding: 0;
+  background: transparent;
+  color: #bfbebe;
+  font-size: 16px;
+}
+
+body.eurex footer .brand-mosaic .brand-name {
+  position: static;
+  display: inline;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  color: inherit;
+}
+
+/* the Deutsche Börse Group logo ("A member of") leads the band */
+body.eurex footer .brand-mosaic .brand-more {
+  flex: 0 0 100%;
+  order: -1;
+  margin-bottom: 32px;
+  text-align: center;
+}
+
+body.eurex footer .brand-mosaic .brand-more .icon {
+  display: none;
+}
+
+body.eurex footer .brand-mosaic .brand-more img {
+  width: 320px;
+  height: auto;
+}
+
+body.eurex footer .footer-legal hr {
+  display: none;
+}
+
+body.eurex footer .nav-footer a:any-link {
+  color: #bfbebe;
+}

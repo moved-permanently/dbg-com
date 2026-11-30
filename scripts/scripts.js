@@ -167,6 +167,10 @@ async function loadEager(doc) {
     meta: getMetadata('lang'), path: window.location.pathname, hostname: window.location.hostname,
   });
   decorateTemplateAndTheme();
+  // brand theme with its own stylesheet: Theme metadata `eurex` -> body.eurex -> styles/eurex.css
+  if (document.body.classList.contains('eurex')) {
+    await loadCSS(`${window.hlx.codeBasePath}/styles/eurex.css`).catch(() => {});
+  }
   const main = doc.querySelector('main');
   if (main) {
     decorateMain(main);
