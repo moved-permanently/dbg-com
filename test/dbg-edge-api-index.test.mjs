@@ -32,6 +32,13 @@ test('session: trading day 09:00-17:30 Frankfurt time; weekends and early mornin
   assert.equal(early.date, '2026-11-30');
 });
 
+test('session: Xetra holidays use the last trading day', () => {
+  assert.equal(session(new Date('2026-12-24T12:00:00Z')).date, '2026-12-23');
+  assert.equal(session(new Date('2026-12-28T07:00:00Z')).date, '2026-12-23', 'early Monday after Christmas');
+  assert.equal(session(new Date('2027-01-01T12:00:00Z')).date, '2026-12-30');
+  assert.equal(session(new Date('2027-03-29T12:00:00Z')).date, '2027-03-25', 'Easter Monday after Good Friday');
+});
+
 test('walk is deterministic per day and stays within a plausible day range', () => {
   const a = walk('2026-11-30', DAX, 510);
   const b = walk('2026-11-30', DAX, 510);

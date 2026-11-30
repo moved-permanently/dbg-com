@@ -34,6 +34,17 @@ test('a gated page without a session goes to the sign-in, without an origin call
   assert.equal(res.status, 302);
   assert.equal(res.headers.get('location'), '/_dbg-auth/login?return=%2Fmigration-status%2Fpsi-scores');
   assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.equal(res.headers.get('x-robots-tag'), 'noindex, nofollow');
+  assert.equal(calls.length, 0);
+});
+
+test('the Eurex host sends status pages to the group host, where they live', async () => {
+  const calls = withFetch(() => new Response('x'));
+  const res = await worker.fetch(new Request('https://eurex.goeslive.today/migration-status/tech-guide?x=1'), env);
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.get('location'), 'https://deutsche-boerse.goeslive.today/migration-status/tech-guide?x=1');
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.equal(res.headers.get('x-robots-tag'), 'noindex, nofollow');
   assert.equal(calls.length, 0);
 });
 

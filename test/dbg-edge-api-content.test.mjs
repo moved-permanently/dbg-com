@@ -130,4 +130,8 @@ test('GET /api/content/{path} reads the published page from the brand origin', a
   assert.equal(nf.status, 404);
   const gated = await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/content/migration-status'), env);
   assert.equal(gated.status, 404);
+  const refused = withFetch(() => new Response('bad', { status: 400 }));
+  const slashes = await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/content//migration-status'), env);
+  assert.equal(slashes.status, 404);
+  assert.equal(refused.length, 0);
 });

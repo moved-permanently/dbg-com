@@ -154,3 +154,23 @@ test('sorting more hits than INSTRUMENTS_SORT_MAX answers 400 too-broad', async 
   assert.equal(tooMany.body.error, 'too-broad');
   assert.equal((await search('?sort=name&venue=Xetra', env)).status, 200);
 });
+
+test('a facet without its own filter never counts more than the total of a sampled search', async () => {
+  const rows = [ROWS[4], ROWS[5], ROWS[0], { ...ROWS[4], isin: 'QZCCCCCCCC33', wkn: 'QZCCCC', name: 'Turbo Long DAX 23.000' }];
+  const env = { ...base, INSTRUMENTS: d1(rows), INSTRUMENTS_SAMPLE: '2' };
+  const { body } = await search('?q=turbo', env);
+  assert.equal(body.estimated, true);
+  assert.equal(body.total, 3);
+  assert.equal(body.facets.type['Knock-out'], 3, 'two sampled hits at weight 2 would say 4');
+});
+
+test('an overloaded database answers 503 with retry advice instead of 500', async () => {
+  const fail = async () => { throw new Error('D1_ERROR: D1 DB is overloaded. Too many requests queued.'); };
+  const statement = { bind: () => statement, all: fail, first: fail };
+  const busy = { prepare: () => statement, batch: fail };
+  const { status, body, res } = await search('', { ...base, INSTRUMENTS: busy });
+  assert.equal(status, 503);
+  assert.equal(body.error, 'busy');
+  assert.equal(res.headers.get('retry-after'), '2');
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+});
