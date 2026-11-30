@@ -89,6 +89,11 @@ export default {
   },
   // the importer removes <script> before transform: keep the calendar app's JSON data on its element
   preprocess: ({ document }) => {
+    // the cookie tool renders its cookie list into a box of the privacy text (script
+    // data-cookiescriptreport): a widget of the tool, not page content (the German pages have none)
+    document.querySelectorAll('.htmlBox').forEach((box) => {
+      if (box.querySelector('script[data-cookiescriptreport]')) box.remove();
+    });
     document.querySelectorAll('[data-module="app02-calendar-app"]').forEach((app) => {
       const json = app.querySelector('script[type="application/json"]');
       if (json && !app.hasAttribute('data-dbg-calendar')) app.setAttribute('data-dbg-calendar', json.textContent);
@@ -128,13 +133,16 @@ export default {
     localizeLinks(out, importedSet(path), source);
     const sections = [...out.children];
     main.replaceChildren();
+    // a detached result: scripts of the live page (the cookie banner injects into <body> late) cannot
+    // add to it while it is converted
+    const result = document.createElement('div');
     sections.forEach((s, i) => {
-      if (i) main.append(document.createElement('hr'));
-      main.append(...s.childNodes);
+      if (i) result.append(document.createElement('hr'));
+      result.append(...s.childNodes);
     });
-    main.append(document.createElement('hr'));
-    main.append(metadataBlock(document, path));
-    executeTransformers('afterTransform', main, payload);
-    return [{ element: main, path }];
+    result.append(document.createElement('hr'));
+    result.append(metadataBlock(document, path));
+    executeTransformers('afterTransform', result, payload);
+    return [{ element: result, path }];
   },
 };

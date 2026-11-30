@@ -19,6 +19,8 @@ const DROP = [
   'script', 'style', 'noscript', 'link', '.show-on-print', '.qrcodePDF', '[data-module="qr-code"]',
   '.print-preview-controls', '.slider-button', '.stage-slider-arrow-controls-container',
   '.stage-slider-bullet-container', '[data-module="m12-print"]', '.share-as-text',
+  // the cookie banner script's cookie list (injected at runtime into the privacy pages)
+  '[id^="cookiescript"]', '[class^="cookiescript"]',
 ];
 
 export default function transform(hookName, element, payload) {

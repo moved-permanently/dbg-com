@@ -64,6 +64,8 @@ export function flow(root, document, { headings = true } = {}) {
   const walk = (node) => {
     [...node.children].forEach((el) => {
       const tag = el.tagName;
+      // the cookie banner script fills its cookie list in after load: not page content
+      if (el.matches('[id^="cookiescript"], [class^="cookiescript"], .cookiescript_fullreport')) return;
       if (tag === 'BLOCKQUOTE') {
         const ps = [...el.querySelectorAll('p')];
         const pic = document.createElement('div');
