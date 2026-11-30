@@ -102,6 +102,8 @@ const IMAGE_OVERRIDES = {
   2264234: `${DA_MEDIA}/eurex-corporate-overview.png`,
   2264338: `${DA_MEDIA}/eurex-newsletter-bridge.jpg`,
   5097742: `${DA_MEDIA}/eurex-eu-bonds-cliffs.jpg`,
+  // fetched only now and then by the preview (three retries needed in orders 1, 13 and 25)
+  5042242: `${DA_MEDIA}/eurex-region-in-focus-americas.png`,
 };
 
 function imageSrc(src) {
