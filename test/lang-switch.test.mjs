@@ -63,3 +63,17 @@ test('activeIndex: the item of the page language is current', () => {
   assert.equal(activeIndex([' de ', 'en'], 'en'), 1);
   assert.equal(activeIndex(['DE', 'EN'], 'fr'), 0, 'unknown language: the first stays current');
 });
+
+test('needsLanguageMap: only group-site pages fetch /language-map (Eurex and status pages do not)', async () => {
+  const { needsLanguageMap } = await import('../blocks/header/lang-switch.js');
+  assert.equal(needsLanguageMap('/dbg-de'), true);
+  assert.equal(needsLanguageMap('/dbg-de/media/'), true);
+  assert.equal(needsLanguageMap('/dbg-en/search'), true);
+  assert.equal(needsLanguageMap('/DBG-EN/About-Us.html'), true);
+  assert.equal(needsLanguageMap('/ex-en'), false);
+  assert.equal(needsLanguageMap('/ex-en/markets'), false);
+  assert.equal(needsLanguageMap('/migration-status/import-center'), false);
+  assert.equal(needsLanguageMap('/dbg-depot'), false);
+  assert.equal(needsLanguageMap('/'), false);
+  assert.equal(needsLanguageMap(undefined), false);
+});
