@@ -67,8 +67,9 @@ export default function decorate(block) {
   if (src) {
     const video = document.createElement('video');
     video.controls = true;
-    // the source player preloads and shows the first frame (its poster never paints)
-    video.preload = 'auto';
+    // shows the first frame like the source player, but fetches only the metadata and that
+    // frame until Play: 'auto' downloaded whole films on load (13.7 MB on the group page)
+    video.preload = 'metadata';
     video.playsInline = true;
     video.src = src;
     if (caption) video.setAttribute('aria-label', caption.textContent.trim());
