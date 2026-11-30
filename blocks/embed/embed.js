@@ -1,3 +1,5 @@
+import { deferFrame } from '../../scripts/deferred-frame.js';
+
 /**
  * embed — third-party iframes with a title (source EQS market-data teasers, walls.io wall).
  *
@@ -6,6 +8,8 @@
  *   cell 2: a link to the embed URL (its text, when it is not the URL, becomes the
  *           iframe's accessible title; otherwise the heading text does)
  *   cell 3 (optional): the frame height in px (default 300)
+ * Frames load after the page's LCP and only near the viewport (scripts/deferred-frame.js);
+ * until then the empty frame holds its final size.
  * Variants: default = market-data grid (up to three columns from 769 px);
  *   `social` = one full-width wall with the larger section title.
  *
@@ -39,7 +43,6 @@ export default function decorate(block) {
     const item = wrapNode(null, 'embed-item');
     if (heading) item.append(wrapNode(heading, 'embed-title'));
     const iframe = document.createElement('iframe');
-    iframe.src = link.href;
     iframe.loading = 'lazy';
     iframe.title = isUrlText(link) ? text(heading) : text(link);
     if (!isUrlText(link)) iframe.setAttribute('aria-label', text(link));
@@ -47,6 +50,7 @@ export default function decorate(block) {
     const height = sizeCell ? parseInt(text(sizeCell), 10) : 300;
     iframe.style.height = `${height}px`;
     item.append(iframe);
+    deferFrame(iframe, link.href);
     items.push(item);
   });
   block.replaceChildren(...items);

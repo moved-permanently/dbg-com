@@ -77,6 +77,10 @@ main > .section > .press-teaser-wrapper {
   border: 0;
 }
 
+.press-teaser .cube-box iframe.frame-pending {
+  background: var(--grey-light);
+}
+
 .press-teaser .slot-title :is(h1, h2, h3, h4, h5, h6) {
   margin: 0 0 30px;
   color: var(--primary-color);
