@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { brandFor, noticeTexts, noticeApplies } from '../scripts/showcase-notice.js';
-import { badgeText, placement } from '../scripts/demo-badge.js';
+import * as demoBadge from '../scripts/demo-badge.js';
+
+const { badgeText } = demoBadge;
 
 test('brandFor names the brand of each host', () => {
   assert.equal(brandFor('deutsche-boerse.goeslive.today'), 'Deutsche Börse Group');
@@ -36,8 +39,11 @@ test('badgeText says it in the page language', () => {
   assert.equal(badgeText('Eurex', 'de'), 'Keine Website von Eurex');
 });
 
-test('placement lifts the badge above a corner obstacle and hides under an overlay', () => {
-  assert.deepEqual(placement({ top: 760, bottom: 788 }, 800, []), { lift: 0, hidden: false });
-  assert.deepEqual(placement({ top: 760, bottom: 788 }, 800, [{ top: 700 }]), { lift: 96, hidden: false });
-  assert.deepEqual(placement({ top: 760, bottom: 788 }, 800, [{ top: 100 }]), { lift: 0, hidden: true });
+test('the badge stays in the bottom left corner and never moves', () => {
+  const css = readFileSync(new URL('../styles/demo-badge.css', import.meta.url), 'utf8');
+  const rule = css.match(/\.demo-badge \{([^}]*)\}/)[1];
+  assert.match(rule, /\bleft: 12px;/);
+  assert.match(rule, /\bbottom: 12px;/);
+  assert.doesNotMatch(rule, /\bright:|--demo-badge-lift|transition/);
+  assert.equal('placement' in demoBadge, false);
 });
