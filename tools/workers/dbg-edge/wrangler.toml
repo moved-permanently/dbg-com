@@ -6,3 +6,7 @@ workers_dev = true
 
 [vars]
 ORIGINS = "deutsche-boerse.goeslive.today=main--dbg-com--moved-permanently.aem.live,eurex.goeslive.today=main--dbg-eurex--moved-permanently.aem.live"
+# Sign-in gate for /migration-status (src/gate.js): Developer Console project "DBG status gate"
+# (Sites Internal, OAuth Web). Secrets IMS_CLIENT_SECRET and GATE_COOKIE_KEY are set with wrangler.
+IMS_CLIENT_ID = "ce377698686641428d34914da90c92cf"
+GATE_ALLOWED_ORGS = "EE9332B3547CC74E0A4C98A1@AdobeOrg,138A07885EE042D20A495CFA@AdobeOrg"
