@@ -16,6 +16,7 @@ import { furtherBlock } from './further-information.js';
 import { lightboxBlock } from './lightbox-image.js';
 import { calendarBlock } from './financial-calendar.js';
 import { videoBlock } from './video.js';
+import { embeddedTeaserBlock } from './teaser-grid.js';
 
 const CLEAN_ATTRS = ['class', 'style', 'id', 'width', 'height', 'align', 'valign', 'border', 'cellpadding', 'cellspacing'];
 function clean(node) {
@@ -93,8 +94,12 @@ export function flow(root, document, { headings = true } = {}) {
         return;
       }
       if (el.matches('.teaser-lightbox, .lightbox-container')) { out.push(lightboxBlock(el, document)); return; }
+      if (el.matches('.teaserBox.embeddedTeaser')) { out.push(embeddedTeaserBlock([el], document)); return; }
       // mixed content: a div with its own text (and maybe a floated image) -> lightbox image + paragraph
-      if (tag === 'DIV' && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
+      // (also text that is all inline elements: the quote of Strategie is <br><em>…</em> beside its image)
+      const inline = (n) => (n.nodeType === 3 && n.textContent.trim())
+        || (n.nodeType === 1 && /^(EM|STRONG|B|I|A|SPAN|SUP|SUB)$/.test(n.tagName) && text(n));
+      if (tag === 'DIV' && [...el.childNodes].some(inline)) {
         el.querySelectorAll(':scope > div.image').forEach((im) => { out.push(lightboxBlock(im, document)); });
         // then in order: runs of inline content as a paragraph, paragraphs and nested blocks as they come
         let p = document.createElement('p');
@@ -139,7 +144,7 @@ export function flow(root, document, { headings = true } = {}) {
   return out;
 }
 
-function topline(el, document) {
+export function topline(el, document) {
   const cell = document.createElement('div');
   [...el.querySelectorAll('p')].forEach((p) => { if (text(p)) { const n = document.createElement('p'); n.textContent = text(p); cell.append(n); } });
   return WebImporter.Blocks.createBlock(document, { name: 'topline', cells: [[cell]] });
@@ -176,6 +181,8 @@ export default function parse(element, { document }) {
     if (h1) { const h = document.createElement(first ? 'h1' : 'h2'); h.textContent = h1; out.push(h); document.body.setAttribute('data-dbg-h1', ''); }
     const sub = text(element.querySelector('.subheadline'));
     if (sub) { const h = document.createElement('h2'); h.textContent = sub; out.push(h); }
+    // intro text the source keeps in the headline container itself (Mediathek Audio, Börsenlexikon)
+    element.querySelectorAll(':scope > div:not(.dbg-header-content)').forEach((d) => out.push(...flow(d, document)));
     const next = element.nextElementSibling;
     // take the intro container along, unless it holds blocks of their own (lightbox, tabs, profiles, contacts)
     const own = '.teaser-lightbox, [data-module="pe14-tabs"], .contact-big-teaser, .contact-block';

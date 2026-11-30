@@ -17,6 +17,8 @@ export default {
     { name: 'financial-calendar', instances: ['[data-module="app02-calendar-app"]'] },
     { name: 'default', instances: ['.dbg-headline-container', '.eurex-document-teaser-container:not(:has(.teaser-lightbox))'] },
     { name: 'lightbox-image', instances: ['.eurex-document-teaser-container:has(.teaser-lightbox)'] },
+    // teaser boxes in running text go with it (flow); this takes the rows of their own
+    { name: 'embedded-teaser', instances: ['.teaserBox.embeddedTeaser'] },
     { name: 'press-teaser', instances: ['.dbg-half-content-row.first-half:has([data-module="m08-iframe-media"])'] },
     { name: 'embed', instances: ['.dbg-grid-container > .iframe-container[data-module="responsive-IFrame"]', '.dbg-grid-container > .M08_iframe', '.htmlBox:has(iframe)'] },
     { name: 'career-search', instances: ['.teaser-with-background-image.job-portal-background'] },

@@ -32,13 +32,33 @@ function card(wrap, document) {
     }));
     table.remove();
   });
-  flow(inner, document).forEach((n) => { if (!n.matches?.('h2.teaser-title')) body.append(n); });
+  flow(inner, document).forEach((n) => {
+    if (n.matches?.('h2.teaser-title')) return;
+    // no block inside a card: a floated image of the rich text stays a picture paragraph
+    if (n.matches?.('div.lightbox-image')) { const p = document.createElement('p'); const im = n.querySelector('img'); if (im) { p.append(im); body.append(p); } return; }
+    body.append(n);
+  });
   // a separate teaser image is its own cell; an image inside the rich text stays in it (then an
   // empty second cell, as the German pages have it)
   const own = [...tc.querySelectorAll('img')].find((i) => !i.closest('.teaser-innerContent'));
   const img = image(own, document);
   if (img) return [img, body];
   return body.querySelector('img') ? [body, ''] : [body];
+}
+
+/**
+ * www .teaserBox.embeddedTeaser boxes (in running text or a row of their own) -> teaser-grid, one row
+ * per card: "special inline" for the highlighted boxes (teaserSpecial), cols-1 for a single box, else
+ * the card width. As the German pages have them (Strategie, Regulierung, Hinweisgeber).
+ */
+export function embeddedTeaserBlock(boxes, document) {
+  const items = boxes.flatMap((b) => [...b.querySelectorAll('.teaser-content')].map((tc) => tc.parentElement));
+  const rows = items.map((w) => card(w, document));
+  const cls = String(items[0]?.className || '');
+  const width = /grid6Col|gridHalfCol/.test(cls) ? 'cols-2' : (/grid4Col/.test(cls) ? 'cols-3' : 'cols-4');
+  const variants = [rows.length === 1 ? 'cols-1' : width];
+  if (boxes.some((b) => b.querySelector('.teaser-content.teaserSpecial'))) variants.push('special', 'inline');
+  return WebImporter.Blocks.createBlock(document, { name: 'teaser-grid', variants, cells: rows });
 }
 
 export default function parse(element, { document }) {

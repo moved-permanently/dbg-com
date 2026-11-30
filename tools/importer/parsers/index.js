@@ -23,9 +23,11 @@ import video from './video.js';
 import financialCalendar from './financial-calendar.js';
 import contactGrid from './contact-grid.js';
 import profile from './profile.js';
+import embeddedTeaser from './embedded-teaser.js';
 
 export default {
   breadcrumb,
+  'embedded-teaser': embeddedTeaser,
   'sub-navigation': subNavigation,
   stage,
   'lightbox-image': lightboxImage,

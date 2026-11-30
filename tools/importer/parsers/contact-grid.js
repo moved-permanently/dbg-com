@@ -19,7 +19,11 @@ function para(document, node) {
 function contact(block, document) {
   const body = document.createElement('div');
   const special = block.classList.contains('teaserSpecial');
-  const name = [...block.querySelectorAll('.teaser-content-name, .teaser-content-title')].map(text).find(Boolean) || '';
+  const title = text(block.querySelector('.teaser-content-title'));
+  const named = text(block.querySelector('.teaser-content-name'));
+  // a tile with both: the title ("Kontakt") above the name (Regulierung), as the German pages have it
+  if (title && named && !special) { const t = document.createElement('p'); t.textContent = title; body.append(t); }
+  const name = named || title;
   if (name) { const n = document.createElement(special ? 'p' : 'h3'); n.textContent = name; body.append(n); }
   block.querySelectorAll('.teaser-content-subTitle, .teaser-content-department, .teaser-icon-location p, .teaser-icon-location > :not(p)').forEach((x) => { if (text(x)) body.append(para(document, x)); });
   const loc = block.querySelector('.teaser-icon-location');
