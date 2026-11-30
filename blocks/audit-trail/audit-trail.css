@@ -1,0 +1,102 @@
+.audit-trail .audit-trail-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: flex-end;
+  margin-bottom: 16px;
+  padding: 16px 20px;
+  background: var(--data-head-bg);
+}
+
+.audit-trail .audit-trail-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.audit-trail .audit-trail-field.is-path {
+  flex: 1 1 220px;
+}
+
+.audit-trail label {
+  font-size: 14px;
+}
+
+.audit-trail :is(select, input) {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--data-muted);
+  border-radius: 0;
+  background: var(--data-bg);
+  font: inherit;
+  color: var(--data-text);
+}
+
+.audit-trail :is(select, input, button, a):focus-visible {
+  outline: 2px solid var(--data-accent-2);
+  outline-offset: 2px;
+}
+
+.audit-trail .audit-trail-filters .button {
+  margin: 0;
+}
+
+.audit-trail .audit-trail-status {
+  margin: 0 0 8px;
+  font-family: var(--ff-demi, inherit);
+}
+
+.audit-trail .audit-trail-message p {
+  margin: 0 0 12px;
+}
+
+.audit-trail .audit-trail-note {
+  padding: 10px 14px;
+  border-left: 3px solid var(--data-accent-2);
+  background: var(--data-head-bg);
+  overflow-wrap: anywhere;
+}
+
+.audit-trail .audit-trail-note.is-unreachable,
+.audit-trail .audit-trail-note.is-other {
+  border-left-color: var(--data-down);
+}
+
+.audit-trail a:any-link {
+  color: var(--data-accent);
+  text-decoration: underline;
+}
+
+.audit-trail td.audit-trail-page {
+  min-width: 14em;
+  overflow-wrap: anywhere;
+}
+
+.audit-trail .audit-trail-versions {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.audit-trail td.audit-trail-user {
+  overflow-wrap: anywhere;
+}
+
+/* refused attempts (401/403): marked by text, colour and a bar, not by colour alone */
+.audit-trail tr.is-refused td:first-child {
+  box-shadow: inset 4px 0 0 var(--data-down);
+}
+
+.audit-trail .audit-trail-result.is-refused span {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid var(--data-down);
+  border-radius: 10px;
+  color: var(--data-down);
+  font-family: var(--ff-demi, inherit);
+}
+
+.audit-trail .audit-trail-result.is-error span {
+  color: var(--data-down);
+}

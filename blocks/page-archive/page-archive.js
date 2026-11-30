@@ -3,7 +3,8 @@
  * "Page archive"): pick a page and a Frankfurt date and time, "Fassung anzeigen" shows the
  * version valid then (Gültig ab, title, link) and, side by side, that version and the current
  * page in two iframes (created only then). Below: all versions of the page, newest first.
- * Rows (optional): `path | /dbg-de` presets the page.
+ * Rows (optional): `path | /dbg-de` presets the page; a `?path=` in the address wins (links from
+ * the audit trail).
  */
 import { loadCSS } from '../../scripts/aem.js';
 import { fetchApi } from '../../scripts/api.js';
@@ -12,7 +13,7 @@ import {
 } from '../../scripts/market.js';
 import {
   frankfurtToIso, isoToFrankfurtInput, formatFrankfurt, oldestVersion, pageRows, archivePath,
-  currentUrl, blockPath, notFoundText, inputAtOrAfter,
+  currentUrl, notFoundText, inputAtOrAfter, initialPath,
 } from './archive-core.js';
 
 const LANG = 'de';
@@ -36,7 +37,7 @@ function frame(label, src, title) {
 
 export default function decorate(block) {
   loadCSS(`${window.hlx.codeBasePath}/styles/data-blocks.css`);
-  let path = blockPath(readRows(block).path);
+  let path = initialPath(window.location.search, readRows(block).path);
   const ids = { page: nextId('page-archive-page'), at: nextId('page-archive-at'), list: nextId('page-archive-list') };
 
   /* form */

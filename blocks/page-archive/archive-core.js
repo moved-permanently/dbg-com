@@ -130,6 +130,14 @@ export function blockPath(value) {
   return /^\/[\w\-/.%]+$/.test(v) ? v : DEFAULT_PATH;
 }
 
+/** the page to start with: a usable ?path= from the address, else the block row, else /dbg-de */
+export function initialPath(search, rowValue) {
+  const fromAddress = String(new URLSearchParams(search || '').get('path') || '').trim();
+  const usable = fromAddress.startsWith('/') && !fromAddress.startsWith('//')
+    && /^\/[\w\-/.%]+$/.test(fromAddress);
+  return blockPath(usable ? fromAddress : rowValue);
+}
+
 /** the sentence for a time before the first copy of the page */
 export function notFoundText(oldest) {
   if (!oldest) return 'Für diese Seite gibt es noch keine archivierte Fassung.';
