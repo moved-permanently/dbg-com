@@ -15,6 +15,7 @@ import parsers from './parsers/index.js';
 import PAGES from './data/dbg-pages.js';
 import DE_PATHS from './data/dbg-de-paths.js';
 import { sanitizePath, localPath, WWW } from './lib/paths.js';
+import { decodeEntities } from './lib/text.js';
 
 const transformers = [cleanupTransformer];
 
@@ -60,9 +61,10 @@ function metadataBlock(document, path) {
   const meta = {};
   const og = document.querySelector('meta[property="og:title"]')?.getAttribute('content');
   const title = og || document.querySelector('title')?.textContent || '';
-  if (title.trim()) meta.Title = title.trim();
+  // www sends some values encoded twice (Markets &amp;amp; Services)
+  if (title.trim()) meta.Title = decodeEntities(title.trim());
   const desc = document.querySelector('meta[name="description"]')?.getAttribute('content');
-  if (desc) meta.Description = desc.trim();
+  if (desc) meta.Description = decodeEntities(desc.trim());
   const page = PAGES.pages.find((p) => p.en === path || p.de === path);
   Object.assign(meta, page?.meta || {});
   return WebImporter.Blocks.getMetadataBlock(document, meta);
