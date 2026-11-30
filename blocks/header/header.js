@@ -1,9 +1,8 @@
 import { getMetadata } from '../../scripts/aem.js';
 import { loadFragment } from '../fragment/fragment.js';
 import { chromePath } from '../../scripts/lang.js';
-import { languageTargets, activeIndex, headerLabels } from './lang-switch.js';
-
-const words = () => headerLabels(document.documentElement.lang);
+import { languageTargets, activeIndex } from './lang-switch.js';
+import { pageLabel } from '../../scripts/labels.js';
 
 /*
  * Deutsche Börse Group header — template-slotted from the gated prototype chrome
@@ -78,7 +77,7 @@ function buildClock() {
 }
 
 function buildSearch(li) {
-  const label = itemLabel(li) || 'Suchen';
+  const label = itemLabel(li) || pageLabel('search');
   const btn = el(
     'button',
     { type: 'button', 'aria-expanded': 'false' },
@@ -211,7 +210,7 @@ function buildPrimary(items) {
     item.topLink = a;
     ul.append(el('li', {}, a));
   });
-  return el('nav', { class: 'main-navigation container', 'aria-label': words().mainNav }, ul);
+  return el('nav', { class: 'main-navigation container', 'aria-label': pageLabel('mainNav') }, ul);
 }
 
 function buildFlyouts(items, teasers) {
@@ -231,7 +230,7 @@ function buildFlyouts(items, teasers) {
     });
     const teaser = teasers[item.label];
     if (teaser) menu.append(buildTeaser(teaser));
-    const closeAttrs = { type: 'button', class: 'fo-close', 'aria-label': words().close };
+    const closeAttrs = { type: 'button', class: 'fo-close', 'aria-label': pageLabel('close') };
     const close = el('button', closeAttrs, icon('chevron-up'));
     const flyout = el(
       'div',
@@ -242,7 +241,7 @@ function buildFlyouts(items, teasers) {
         el(
           'div',
           { class: 'fo-head' },
-          el('a', { class: 'fo-overview', href: item.href }, icon('arrow-right'), ` ${words().overview}`),
+          el('a', { class: 'fo-overview', href: item.href }, icon('arrow-right'), ` ${pageLabel('overview')}`),
         ),
         menu,
       ),
@@ -266,7 +265,7 @@ function buildBurgerPanels(items) {
   const root = el('div', { class: 'bn-panel is-root' });
   panels.append(root);
   const addPanel = (parent, label, href, overview, entries) => {
-    const back = el('button', { type: 'button', 'aria-label': words().back }, icon('chevron-left'));
+    const back = el('button', { type: 'button', 'aria-label': pageLabel('back') }, icon('chevron-left'));
     const panel = el(
       'div',
       { class: 'bn-panel', hidden: '' },
@@ -277,7 +276,7 @@ function buildBurgerPanels(items) {
         'a',
         { class: 'bn-overview', href },
         el('span', { class: 'bn-overview-icon' }, icon('arrow-right')),
-        el('p', {}, words().overview),
+        el('p', {}, pageLabel('overview')),
       ));
     }
     entries.forEach((e) => panel.append(e));
@@ -485,7 +484,7 @@ export default async function decorate(block) {
     'div',
     { class: 'header-top' },
     buildClock(),
-    el('nav', { class: 'meta', 'aria-label': 'Meta' }, meta),
+    el('nav', { class: 'meta', 'aria-label': pageLabel('metaNav') }, meta),
     lang,
   );
 
@@ -503,7 +502,7 @@ export default async function decorate(block) {
   const flyouts = buildFlyouts(items, teasers);
   const drawer = el(
     'nav',
-    { class: 'burger-drawer', id: 'burger-drawer', 'aria-label': 'Mobile Navigation' },
+    { class: 'burger-drawer', id: 'burger-drawer', 'aria-label': pageLabel('mobileNav') },
     buildBurgerPanels(items),
   );
 

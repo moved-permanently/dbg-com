@@ -63,15 +63,3 @@ test('activeIndex: the item of the page language is current', () => {
   assert.equal(activeIndex([' de ', 'en'], 'en'), 1);
   assert.equal(activeIndex(['DE', 'EN'], 'fr'), 0, 'unknown language: the first stays current');
 });
-
-test('headerLabels: the header words of the page language (German by default)', async () => {
-  const { headerLabels } = await import('../blocks/header/lang-switch.js');
-  assert.deepEqual(headerLabels('en-GB'), {
-    overview: 'Overview', mainNav: 'Main navigation', close: 'Close', back: 'Back',
-  });
-  assert.deepEqual(headerLabels('de'), {
-    overview: 'Überblick', mainNav: 'Hauptnavigation', close: 'Schließen', back: 'Zurück',
-  });
-  assert.equal(headerLabels('').overview, 'Überblick');
-  assert.equal(headerLabels('fr').overview, 'Überblick');
-});

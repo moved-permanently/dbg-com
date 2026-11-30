@@ -11,6 +11,14 @@ const LABELS = {
     next: 'Weiter',
     slide: 'Bild',
     subnav: 'Unternavigation',
+    // the header (blocks/header/header.js)
+    overview: 'Überblick',
+    close: 'Schließen',
+    back: 'Zurück',
+    mainNav: 'Hauptnavigation',
+    metaNav: 'Metanavigation',
+    mobileNav: 'Mobile Navigation',
+    search: 'Suchen',
   },
   en: {
     share: 'Share',
@@ -19,6 +27,13 @@ const LABELS = {
     next: 'Next',
     slide: 'Slide',
     subnav: 'Sub-navigation',
+    overview: 'Overview',
+    close: 'Close',
+    back: 'Back',
+    mainNav: 'Main navigation',
+    metaNav: 'Meta navigation',
+    mobileNav: 'Mobile navigation',
+    search: 'Search',
   },
 };
 
