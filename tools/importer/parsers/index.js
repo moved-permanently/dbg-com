@@ -20,6 +20,9 @@ import heading from './heading.js';
 import accordion from './accordion.js';
 import furtherInformation from './further-information.js';
 import video from './video.js';
+import financialCalendar from './financial-calendar.js';
+import contactGrid from './contact-grid.js';
+import profile from './profile.js';
 
 export default {
   breadcrumb,
@@ -42,4 +45,7 @@ export default {
   accordion,
   'further-information': furtherInformation,
   video,
+  'financial-calendar': financialCalendar,
+  'contact-grid': contactGrid,
+  profile,
 };

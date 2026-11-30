@@ -29,7 +29,11 @@ function row(tile, document) {
 
 export default function parse(element, { document }) {
   if (element.matches('.htmlBox')) {
-    element.replaceWith(WebImporter.Blocks.createBlock(document, { name: 'embed', variants: ['social'], cells: [row(element, document)] }));
+    // a social wall (walls.io) is the wide social variant; any other boxed frame a plain embed
+    const social = /walls\.io/.test(element.querySelector('iframe')?.getAttribute('src') || '');
+    // a boxed frame without a title is link | height (no empty title cell), as on the German pages
+    const cells = row(element, document).filter((c, i) => i !== 0 || c);
+    element.replaceWith(WebImporter.Blocks.createBlock(document, { name: 'embed', variants: social ? ['social'] : [], cells: [cells] }));
     return;
   }
   const tiles = [element];

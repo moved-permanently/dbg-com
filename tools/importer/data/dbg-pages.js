@@ -142,6 +142,261 @@ export default {
    "meta": {
     "sidebar-contact": "/fragments/sidebar-contact-media-en"
    }
+  },
+  {
+   "de": "/dbg-de/investor-relations/aktie-und-anleihen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/aktie-und-anleihen",
+   "en": "/dbg-en/investor-relations/share-and-bonds",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/auf-einen-blick",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/auf-einen-blick",
+   "en": "/dbg-en/investor-relations/at-a-glance",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/at-a-glance",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance",
+   "en": "/dbg-en/investor-relations/corporate-governance",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/vorstand-overview",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/vorstand-overview",
+   "en": "/dbg-en/investor-relations/corporate-governance/executive-board-overview",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/executive-board-overview",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/finanzberichte",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/finanzberichte",
+   "en": "/dbg-en/investor-relations/financial-reports",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/financial-reports",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/finanzberichte/geschaeftsberichte",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/finanzberichte/geschaeftsberichte",
+   "en": "/dbg-en/investor-relations/financial-reports/annual-reports",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/financial-reports/annual-reports",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/finanzberichte/zwischenberichte",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/finanzberichte/zwischenberichte",
+   "en": "/dbg-en/investor-relations/financial-reports/interim-reports",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/financial-reports/interim-reports",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/finanzkalender",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/finanzkalender",
+   "en": "/dbg-en/investor-relations/financial-calendar",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/financial-calendar",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/praesentationen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/praesentationen",
+   "en": "/dbg-en/investor-relations/presentations",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/presentations",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/hauptversammlung-2026",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/hauptversammlung-2026",
+   "en": "/dbg-en/investor-relations/annual-general-meeting-2026",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/annual-general-meeting-2026",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/kontakt",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/kontakt",
+   "en": "/dbg-en/investor-relations/contacts",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/contacts",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/maerkte-services/handel",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/handel",
+   "en": "/dbg-en/markets-services/trading",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/trading",
+   "meta": {}
+  },
+  {
+   "de": "/dbg-de/maerkte-services/post-trading",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/post-trading",
+   "en": "/dbg-en/markets-services/post-trading",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/post-trading",
+   "meta": {}
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-clearing",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-clearing",
+   "en": "/dbg-en/markets-services/ps-clearing",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-clearing",
+   "meta": {}
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-marktdaten",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-marktdaten",
+   "en": "/dbg-en/markets-services/ps-market-data",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-market-data",
+   "meta": {}
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie",
+   "en": "/dbg-en/markets-services/ps-technology",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology",
+   "meta": {}
+  },
+  {
+   "de": "/dbg-de/media/news-stories",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/news-stories",
+   "en": "/dbg-en/media/news-stories",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-media-en"
+   }
+  },
+  {
+   "de": "/dbg-de/media/mediathek",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/mediathek",
+   "en": "/dbg-en/media/media-library",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/media-library",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-media-en"
+   }
+  },
+  {
+   "de": "/dbg-de/media/medienkontakte",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/medienkontakte",
+   "en": "/dbg-en/media/media-contacts",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/media-contacts",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-media-en"
+   }
+  },
+  {
+   "de": "/dbg-de/media/mediakalender",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/mediakalender",
+   "en": "/dbg-en/media/media-calendar",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/media-calendar",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-media-en"
+   }
+  },
+  {
+   "de": "/dbg-de/media/deutsche-boerse-group-auf-einen-blick",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/deutsche-boerse-group-auf-einen-blick",
+   "en": "/dbg-en/media/group-at-a-glance",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/group-at-a-glance",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-media-en"
+   }
+  },
+  {
+   "de": "/dbg-de/ueber-uns/deutsche-boerse-group",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/deutsche-boerse-group",
+   "en": "/dbg-en/about-us/deutsche-boerse-group",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/deutsche-boerse-group",
+   "meta": {}
+  },
+  {
+   "de": "/dbg-de/ueber-uns/deutsche-boerse-group/unternehmensgeschichte",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/deutsche-boerse-group/unternehmensgeschichte",
+   "en": "/dbg-en/about-us/deutsche-boerse-group/company-history",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/deutsche-boerse-group/company-history",
+   "meta": {
+    "Template": "static"
+   }
+  },
+  {
+   "de": "/dbg-de/ueber-uns/engagement",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/engagement",
+   "en": "/dbg-en/about-us/engagement",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/engagement",
+   "meta": {}
+  },
+  {
+   "de": "/dbg-de/ueber-uns/kontakt",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/kontakt",
+   "en": "/dbg-en/about-us/contact",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/contact",
+   "meta": {}
+  },
+  {
+   "de": "/dbg-de/ueber-uns/kontakt/adressen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/kontakt/adressen",
+   "en": "/dbg-en/about-us/contact/addresses",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/contact/addresses",
+   "meta": {}
+  },
+  {
+   "de": "/dbg-de/meta/impressum",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/meta/impressum",
+   "en": "/dbg-en/meta/imprint",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/meta/imprint",
+   "meta": {
+    "Template": "static",
+    "footer-brands": "off"
+   }
+  },
+  {
+   "de": "/dbg-de/meta/datenschutz",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/meta/datenschutz",
+   "en": "/dbg-en/meta/privacy-notice",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/meta/privacy-notice",
+   "meta": {
+    "Template": "static",
+    "footer-brands": "off"
+   }
+  },
+  {
+   "de": "/dbg-de/meta/disclaimer",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/meta/disclaimer",
+   "en": "/dbg-en/meta/disclaimer",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/meta/disclaimer",
+   "meta": {
+    "Template": "static",
+    "footer-brands": "off"
+   }
   }
  ]
 };

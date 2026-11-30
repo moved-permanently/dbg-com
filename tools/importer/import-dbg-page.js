@@ -71,6 +71,29 @@ function metadataBlock(document, path) {
 }
 
 export default {
+  // the calendar app's events are JSON in the page; in a live browser the app may consume it first, so
+  // onLoad (awaited by run-bulk-import) re-reads it from the page's own HTML when the script is gone
+  onLoad: async ({ document }) => {
+    const app = document.querySelector('[data-module="app02-calendar-app"]');
+    if (!app || app.hasAttribute('data-dbg-calendar')) return;
+    const json = app.querySelector('script[type="application/json"]');
+    if (json) { app.setAttribute('data-dbg-calendar', json.textContent); return; }
+    try {
+      const html = await (await fetch(document.location.href)).text();
+      const start = html.indexOf('data-js-id="calendar-app-data">');
+      if (start < 0) return;
+      const from = html.indexOf('>', start) + 1;
+      const end = html.indexOf('</script>', from);
+      if (end > from) app.setAttribute('data-dbg-calendar', html.slice(from, end));
+    } catch (e) { /* no calendar data */ }
+  },
+  // the importer removes <script> before transform: keep the calendar app's JSON data on its element
+  preprocess: ({ document }) => {
+    document.querySelectorAll('[data-module="app02-calendar-app"]').forEach((app) => {
+      const json = app.querySelector('script[type="application/json"]');
+      if (json && !app.hasAttribute('data-dbg-calendar')) app.setAttribute('data-dbg-calendar', json.textContent);
+    });
+  },
   transform: (payload) => {
     const { document, url, params } = payload;
     const source = params?.originalURL || url;

@@ -16,7 +16,8 @@ export function accordionNodes(element, document) {
   element.querySelectorAll('details.accordion-details').forEach((d) => {
     const p = document.createElement('p');
     p.textContent = text(d.querySelector('summary'));
-    out.push(WebImporter.Blocks.createBlock(document, { name: 'accordion', variants: ['findable'], cells: [[p]] }));
+    // an item the source shows open stays open; the others are findable while closed
+    out.push(WebImporter.Blocks.createBlock(document, { name: 'accordion', variants: [d.hasAttribute('open') ? 'open' : 'findable'], cells: [[p]] }));
     out.push(...flow(d.querySelector('.accordion-content') || d, document));
   });
   return out;

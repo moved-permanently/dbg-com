@@ -14,6 +14,8 @@ import { text } from './utils.js';
 import { accordionNodes } from './accordion.js';
 import { furtherBlock } from './further-information.js';
 import { lightboxBlock } from './lightbox-image.js';
+import { calendarBlock } from './financial-calendar.js';
+import { videoBlock } from './video.js';
 
 const CLEAN_ATTRS = ['class', 'style', 'id', 'width', 'height', 'align', 'valign', 'border', 'cellpadding', 'cellspacing'];
 function clean(node) {
@@ -39,6 +41,9 @@ export function tableBlock(table, document) {
   const variants = [];
   const blue = rows[0] ? [...rows[0].children].findIndex((td) => td.classList.contains('dbagRefreshTableCellLightBlue')) : -1;
   if (blue >= 0) variants.push(`col-blue-${blue + 1}`);
+  // a styled table in running text is spaced; inside an accordion item it is not (as on the German pages)
+  if (table.classList.contains('table-hide-headline')
+    || (table.classList.contains('table-styling-1') && !table.closest('details'))) variants.push('spaced');
   return WebImporter.Blocks.createBlock(document, { name: 'table', variants, cells });
 }
 
@@ -68,13 +73,42 @@ export function flow(root, document, { headings = true } = {}) {
         return;
       }
       if (tag === 'TABLE') { out.push(tableBlock(el, document)); return; }
+      if (el.matches('[data-module="app02-calendar-app"]')) { out.push(calendarBlock(el, document)); return; }
+      if (el.matches('.teaser-media-container') && el.querySelector('video[src]')) { out.push(videoBlock(el, document)); return; }
+      // a titled link list in running text (presentations, reports): block further-information (links)
+      if (el.matches('.teaser-links-list-and-icons-container') && el.querySelector(':scope > ul.linkList-Collection__list')) {
+        const cell = document.createElement('div');
+        const t = text(el.querySelector(':scope > h2, :scope > h3, :scope > h4'));
+        if (t) { const h = document.createElement('h3'); h.textContent = t; cell.append(h); }
+        const ul = document.createElement('ul');
+        el.querySelectorAll(':scope > ul.linkList-Collection__list > li a[href]').forEach((a) => {
+          const li = document.createElement('li'); const l = document.createElement('a');
+          l.href = a.getAttribute('href'); l.textContent = text(a.querySelector('.link-list-title')) || text(a);
+          li.append(l); ul.append(li);
+        });
+        cell.append(ul);
+        out.push(WebImporter.Blocks.createBlock(document, { name: 'further-information', variants: ['links'], cells: [[cell]] }));
+        return;
+      }
       if (el.matches('.teaser-lightbox, .lightbox-container')) { out.push(lightboxBlock(el, document)); return; }
       // mixed content: a div with its own text (and maybe a floated image) -> lightbox image + paragraph
       if (tag === 'DIV' && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
         el.querySelectorAll(':scope > div.image').forEach((im) => { out.push(lightboxBlock(im, document)); });
-        const p = document.createElement('p');
-        [...clean(el).childNodes].forEach((n) => { if (!(n.nodeType === 1 && /^(P|DIV)$/.test(n.tagName))) p.append(n); });
-        if (text(p)) out.push(p);
+        // then in order: runs of inline content as a paragraph, paragraphs and nested blocks as they come
+        let p = document.createElement('p');
+        const flushP = () => { if (text(p)) out.push(p); p = document.createElement('p'); };
+        [...el.childNodes].forEach((n) => {
+          if (n.nodeType === 1 && n.matches('div.image')) return;
+          if (n.nodeType === 1 && /^(P|DIV|UL|OL|TABLE|H[1-6]|BLOCKQUOTE)$/.test(n.tagName)) {
+            flushP();
+            const box = document.createElement('div');
+            box.append(n.cloneNode(true));
+            out.push(...flow(box, document, { headings }));
+            return;
+          }
+          p.append(n.nodeType === 1 ? clean(n) : n.cloneNode(true));
+        });
+        flushP();
         return;
       }
       if (tag === 'DIV' && text(el) && ![...el.children].some((c) => /^(P|DIV|UL|OL|TABLE|H[1-6]|BLOCKQUOTE|SECTION)$/.test(c.tagName))) {
@@ -85,8 +119,10 @@ export function flow(root, document, { headings = true } = {}) {
       if (/^(P|H[1-6]|UL|OL|BLOCKQUOTE)$/.test(tag)) {
         if (!text(el) && !el.querySelector('img')) return;
         const level = (/\bp--heading-(\d)\b/.exec(el.className || '') || [])[1];
-        if (tag === 'P' && level === '2' && headings) {
-          const h = document.createElement(`h${level}`);
+        // p--heading-1/2 are headings (<h2>); p--heading-3 stays a paragraph, as on the German pages
+        const asHeading = level === '1' || level === '2';
+        if (tag === 'P' && asHeading && headings) {
+          const h = document.createElement('h2');
           h.append(...[...clean(el).childNodes]);
           out.push(h);
         } else out.push(clean(el));
@@ -139,7 +175,9 @@ export default function parse(element, { document }) {
     const sub = text(element.querySelector('.subheadline'));
     if (sub) { const h = document.createElement('h2'); h.textContent = sub; out.push(h); }
     const next = element.nextElementSibling;
-    if (next?.matches('.eurex-document-teaser-container') && !next.querySelector('.teaser-lightbox')) {
+    // take the intro container along, unless it holds blocks of their own (lightbox, tabs, profiles, contacts)
+    const own = '.teaser-lightbox, [data-module="pe14-tabs"], .contact-big-teaser, .contact-block';
+    if (next?.matches('.eurex-document-teaser-container') && !next.querySelector(own)) {
       out.push(...article(next, document));
       next.replaceChildren();
     }

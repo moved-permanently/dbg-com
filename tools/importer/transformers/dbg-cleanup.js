@@ -2,8 +2,8 @@
 /* global WebImporter */
 /*
  * dbg cleanup: keeps only the content regions of a www.deutsche-boerse.com page, in page order:
- * the breadcrumb, the sub-navigation and the sections of div.main except the sidebar and the
- * modal. Header, flyout navigation, footer, print-only parts, QR codes and scripts are dropped.
+ * the breadcrumb, the sub-navigation and the sections of div.main (and bare content containers
+ * right under it) except the sidebar and the modal. Header, flyout navigation, footer, print-only parts, QR codes and scripts are dropped.
  */
 const REGIONS = [
   '.breadcrumb[data-module="pe06-breadcrumb"], [data-module="pe06-breadcrumb"]',
@@ -12,6 +12,8 @@ const REGIONS = [
   'div.main > section.dbg-main-section',
   'div.main > section.dbg-main-after-section',
   'div.main > section.dbg-footer-content-section',
+  // some pages hold content in a bare container right under div.main (board overview)
+  'div.main > div.dbg-outer-content-container',
 ];
 const DROP = [
   'script', 'style', 'noscript', 'link', '.show-on-print', '.qrcodePDF', '[data-module="qr-code"]',
@@ -23,15 +25,16 @@ export default function transform(hookName, element, payload) {
   if (hookName !== 'beforeTransform') return;
   const { document } = payload;
   const main = document.createElement('main');
-  const seen = new Set();
+  const seen = [];
   REGIONS.forEach((sel) => {
     document.querySelectorAll(sel).forEach((el) => {
       const region = sel.includes('pe06') ? (el.closest('.breadcrumb') || el) : el;
-      if (seen.has(region) || [...seen].some((s) => s.contains(region))) return;
-      seen.add(region);
-      main.append(region);
+      if (seen.includes(region) || seen.some((s) => s.contains(region))) return;
+      seen.push(region);
     });
   });
+  // in page order
+  seen.sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1)).forEach((region) => main.append(region));
   DROP.forEach((sel) => main.querySelectorAll(sel).forEach((n) => n.remove()));
   element.replaceChildren(main);
 }

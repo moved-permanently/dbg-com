@@ -15,8 +15,10 @@ function card(wrap, document) {
   const tc = wrap.querySelector('.teaser-content');
   const body = document.createElement('div');
   const h = document.createElement('h3');
-  h.textContent = text(tc.querySelector('.teaser-title, h2, h3'));
-  if (h.textContent) body.append(h);
+  const titleEl = tc.querySelector('.teaser-title, h2, h3');
+  const titleLink = titleEl?.querySelector('a[href]');
+  if (titleLink) { const a = document.createElement('a'); a.href = titleLink.getAttribute('href'); a.textContent = text(titleLink); h.append(a); } else h.textContent = text(titleEl);
+  if (text(h)) body.append(h);
   const inner = tc.querySelector('.teaser-innerContent') || tc;
   inner.querySelectorAll('table').forEach((table) => {
     table.querySelectorAll('tr').forEach((tr) => [...tr.children].forEach((cell) => {
@@ -43,6 +45,17 @@ export default function parse(element, { document }) {
   const wraps = [element];
   let next = element.nextElementSibling;
   while (next && next.querySelector(CARD)) { wraps.push(next); next = next.nextElementSibling; }
+  // a lone card without an image is rich text in a box: default content (its title as <h2>, tables)
+  const only = wraps.length === 1 && element.querySelector('.teaser-content');
+  if (only && !only.querySelector('img')) {
+    const title = text(only.querySelector('.teaser-title'));
+    const h = document.createElement('h2');
+    h.textContent = title;
+    const content = flow(only.querySelector('.teaser-innerContent') || only, document);
+    const repeats = content[0] && text(content[0]) === title; // the rich text may repeat the title
+    element.replaceWith(...(title && !repeats ? [h] : []), ...content);
+    return;
+  }
   // dates as the German (30.11.2026) and English (Jan 07, 2027 / 7 Jan 2027) pages write them
   const DATE = /^(\d{2}\.\d{2}\.\d{4}|[A-Z][a-z]{2} \d{1,2}, \d{4}|\d{1,2} [A-Z][a-z]{2} \d{4})$/;
   const dated = wraps.some((w) => [...w.querySelectorAll('table td')].some((td) => DATE.test(text(td))));
@@ -53,6 +66,7 @@ export default function parse(element, { document }) {
   const variants = [cols];
   if (dated) variants.push('dated');
   const img = element.querySelector('.teaser-content img');
-  if (img && !/landscape_ratio|uncropped/.test(img.className)) variants.push('natural');
+  if (element.querySelector('.teaser-content.teaserSpecial')) variants.push('special');
+  else if (img && !/landscape_ratio|uncropped/.test(img.className)) variants.push('natural');
   element.replaceWith(WebImporter.Blocks.createBlock(document, { name: 'teaser-grid', variants, cells: rows }));
 }

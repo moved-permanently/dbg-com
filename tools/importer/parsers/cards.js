@@ -7,8 +7,23 @@
  */
 import { text, image, link } from './utils.js';
 
-export default function parse(element, { document }) {
+export default function parse(element, { document, url }) {
+  // var3 tiles: subheadline, linked headline, detail text (no picture)
+  const tiles = !!element.querySelector('.magazine-item-var3');
   const rows = [...element.querySelectorAll('.magazine-item')].map((item) => {
+    if (tiles) {
+      const a = item.closest('a[href]') || item.querySelector('a[href]');
+      const body = document.createElement('div');
+      const sub = text(item.querySelector('.magazine-item-var3-subheadline'));
+      if (sub) { const p = document.createElement('p'); p.textContent = sub; body.append(p); }
+      const head = text(item.querySelector('.magazine-item-var3-headline'));
+      const p = document.createElement('p');
+      if (a) p.append(link(a, document, head)); else p.textContent = head;
+      body.append(p);
+      const detail = text(item.querySelector('.magazine-item-var3-detailtext'));
+      if (detail) { const d = document.createElement('p'); d.textContent = detail; body.append(d); }
+      return ['', body];
+    }
     const a = item.closest('a[href]') || item.querySelector('a[href]');
     const body = document.createElement('div');
     const title = text(item.querySelector('.magazine-item-title'));
@@ -20,9 +35,13 @@ export default function parse(element, { document }) {
     return [image(item.querySelector('.magazine-item-image img'), document) || '', body];
   });
   const heading = text(element.querySelector('.magazine-collection-title h2'));
-  const variants = heading ? [] : ['listing'];
+  // the homepage teaser row is plain cards; titled or not, collections elsewhere are listings
+  const home = /^\/dbg-(de|en)\/?$/.test(url ? new URL(url).pathname : '');
+  const variants = heading && home ? [] : ['listing'];
+  if (tiles) variants.push('tiles');
   if (!element.querySelector('.magazine-collection-title')) variants.push('no-title');
-  if (![...element.querySelectorAll('.magazine-item-text')].some((t) => text(t))) variants.push('title-only');
+  if (tiles && [...element.querySelectorAll('.magazine-item-var3-subheadline')].some((t) => text(t))) variants.push('sub-first');
+  if (!tiles && ![...element.querySelectorAll('.magazine-item-text')].some((t) => text(t))) variants.push('title-only');
   const tile = element.querySelector('.magazine-item')?.closest('.grid-item');
   if (tile && /gridHalfCol(?!-)/.test(tile.className.replace(/gridHalfCol-md/g, ''))) variants.push('half');
   const block = WebImporter.Blocks.createBlock(document, { name: 'cards', variants, cells: rows });

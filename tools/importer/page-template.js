@@ -10,6 +10,11 @@ export default {
   blocks: [
     { name: 'breadcrumb', instances: ['div.breadcrumb'] },
     { name: 'sub-navigation', instances: ['div.sub-navi--outer'] },
+    // tabs first: a page-tab panel holds headline and profiles the tabs parser builds itself
+    { name: 'tabs', instances: ['[data-module="pe14-tabs"]'] },
+    { name: 'profile', instances: ['.contact-big-teaser'] },
+    { name: 'contact-grid', instances: ['.grid-item:has(> .contact-block.normal-contact)'] },
+    { name: 'financial-calendar', instances: ['[data-module="app02-calendar-app"]'] },
     { name: 'default', instances: ['.dbg-headline-container', '.eurex-document-teaser-container:not(:has(.teaser-lightbox))'] },
     { name: 'lightbox-image', instances: ['.eurex-document-teaser-container:has(.teaser-lightbox)'] },
     { name: 'press-teaser', instances: ['.dbg-half-content-row.first-half:has([data-module="m08-iframe-media"])'] },
@@ -20,7 +25,6 @@ export default {
     { name: 'accordion', instances: ['.accordion-navigation-container'] },
     { name: 'further-information', instances: ['.furtherInformation-outer-container', '.teaserBox.furtherInformation'] },
     { name: 'video', instances: ['.teaser-media-container:has(video[src])'] },
-    { name: 'tabs', instances: ['[data-module="pe14-tabs"]'] },
     { name: 'news-list', instances: ['.row-one-slot:has(.outerList)'] },
     { name: 'teaser-grid', instances: ['.dbg-grid-container > div:has(> .teaser-content)'] },
     { name: 'news-slider', instances: ['.dbg-full-content-row:has(> div > .dbg-outer-content-container .dbg-slider-container)'] },

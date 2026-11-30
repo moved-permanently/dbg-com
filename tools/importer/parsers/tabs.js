@@ -7,17 +7,58 @@
  */
 import { text } from './utils.js';
 import { listBlock, ctas } from './news-list.js';
-import { flow } from './default.js';
+import defaultParse, { flow } from './default.js';
+import { profileBlock } from './profile.js';
+import { furtherBlock } from './further-information.js';
+
+/* the parts of an active page-tab panel, each a section: headline, profiles, article text */
+function panelParts(panel, document) {
+  const parts = [];
+  panel.querySelectorAll('.dbg-headline-container, .contact-big-teaser, .eurex-document-teaser-container, .teaserBox.furtherInformation, .furtherInformation-outer-container').forEach((el) => {
+    if (el.parentElement.closest('.teaserBox.furtherInformation, .furtherInformation-outer-container')) return;
+    if (el.matches('.contact-big-teaser')) { parts.push([profileBlock(el, document)]); return; }
+    if (el.matches('.teaserBox.furtherInformation, .furtherInformation-outer-container')) { parts.push([furtherBlock(el, document)]); return; }
+    const holder = document.createElement('div');
+    const clone = el.cloneNode(true);
+    holder.append(clone);
+    defaultParse(clone, { document });
+    if (holder.textContent.trim() || holder.querySelector('img, table')) parts.push([...holder.childNodes]);
+  });
+  return parts;
+}
 
 export default function parse(element, { document }) {
-  const rows = [...element.querySelectorAll('.tabs-inner-container > button.tab-link, .tabs-inner-container > .tab-link')].map((b) => {
+  const buttons = [...element.querySelectorAll('.tabs-inner-container > button.tab-link, .tabs-inner-container > .tab-link')];
+  // page tabs: each tab is a page of its own (data-tab-url); the strip links them, the active panel
+  // is the rest of this page
+  if (buttons.some((b) => b.hasAttribute('data-tab-url'))) {
+    const strip = buttons.map((b) => {
+      const p = document.createElement('p');
+      if (b.classList.contains('active')) { const s = document.createElement('strong'); s.textContent = text(b); p.append(s); } else {
+        const a = document.createElement('a'); a.href = b.getAttribute('data-tab-url'); a.textContent = text(b); p.append(a);
+      }
+      return [p];
+    });
+    const out = [WebImporter.Blocks.createBlock(document, { name: 'tabs', cells: strip })];
+    const panel = element.querySelector('.content-container.active') || element.querySelector('.content-container');
+    if (panel) panelParts(panel, document).forEach((nodes) => out.push(document.createElement('hr'), ...nodes));
+    element.replaceWith(...out);
+    return;
+  }
+  const rows = buttons.map((b) => {
     const p = document.createElement('p');
     if (b.classList.contains('active')) { const s = document.createElement('strong'); s.textContent = text(b); p.append(s); } else p.textContent = text(b);
     return [p];
   });
-  const out = [WebImporter.Blocks.createBlock(document, { name: 'tabs', variants: ['panels'], cells: rows })];
-  element.querySelectorAll(':scope > .content-container').forEach((panel) => {
+  const vertical = element.classList.contains('vertical');
+  const out = [WebImporter.Blocks.createBlock(document, { name: 'tabs', variants: vertical ? ['panels', 'vertical'] : ['panels'], cells: rows })];
+  const labels = buttons.map((b) => text(b));
+  element.querySelectorAll(':scope > .content-container, :scope .content-container').forEach((panel, i) => {
+    if (panel.parentElement.closest('.content-container')) return;
     out.push(document.createElement('hr'));
+    // a vertical tab panel starts with its tab label as <h3> (unless its text already does)
+    const first = panel.querySelector('h1, h2, h3, h4, p');
+    if (vertical && labels[i] && text(first) !== labels[i]) { const h = document.createElement('h3'); h.textContent = labels[i]; out.push(h); }
     const lists = [...panel.querySelectorAll('.outerList')];
     if (lists.length) lists.forEach((l) => out.push(listBlock(l, document)));
     else out.push(...flow(panel, document));

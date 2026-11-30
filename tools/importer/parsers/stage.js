@@ -9,12 +9,25 @@
  */
 import { image } from './utils.js';
 import { videoLink } from './video.js';
+import cardsParse from './cards.js';
 
 const text = (n) => (n ? n.textContent.replace(/\s+/g, ' ').trim() : '');
 
 export function visual(slide, document) {
   const video = slide.querySelector('video[src], video source[src]');
-  if (video) return videoLink(video.getAttribute('src'), document);
+  if (video) {
+    // a poster (when the video has one) goes before the link, as on the German pages
+    const poster = (video.closest('video') || video).getAttribute('poster');
+    const link = videoLink(video.getAttribute('src'), document);
+    // a poster only for a video that stays on www (the DA videos show their first frame)
+    if (!poster || link.querySelector('a').getAttribute('href').startsWith('/media/')) return link;
+    const cell = document.createElement('div');
+    const img = document.createElement('img');
+    img.src = poster;
+    img.alt = '';
+    cell.append(img, link);
+    return cell;
+  }
   return image(slide.querySelector('img'), document) || '';
 }
 
@@ -47,11 +60,22 @@ export default function parse(element, { document }) {
   const ratio = String(media?.className || '');
   const variants = [];
   if (top && slides.length === 1) variants.push('headline');
-  if (/landscape_ratio80x21/.test(ratio)) variants.push('tall');
+  // a single top slide is tall unless its visual is the standard 40x7 band (or uncropped)
+  if (/landscape_ratio80x21/.test(ratio) || (top && slides.length === 1 && !/landscape_ratio40x7|uncropped/.test(ratio))) variants.push('tall');
   if (!top) variants.push('inline');
   if (!top && !/landscape_ratio|uncropped/.test(ratio)) variants.push('natural');
   const module = element.matches('[data-module="m01-stage"]') ? element : element.querySelector('[data-module="m01-stage"]');
   const secs = module?.getAttribute('data-auto-scroll-sec');
   if (slides.length > 1 && secs && secs !== '6') variants.push(secs);
-  element.replaceWith(WebImporter.Blocks.createBlock(document, { name: 'stage', variants, cells: rows }));
+  const stage = WebImporter.Blocks.createBlock(document, { name: 'stage', variants, cells: rows });
+  // key-fact tiles inside the stage module (AGM page) are a cards block in their own section
+  const grid = [...element.querySelectorAll('.dbg-grid-container')].find((g) => g.querySelector('.magazine-item'));
+  if (!grid) { element.replaceWith(stage); return; }
+  const holder = document.createElement('div');
+  holder.append(grid);
+  const inner = document.createElement('div');
+  grid.replaceWith(inner);
+  inner.append(grid);
+  cardsParse(inner, { document });
+  element.replaceWith(stage, document.createElement('hr'), ...holder.childNodes);
 }
