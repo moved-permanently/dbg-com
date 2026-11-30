@@ -187,14 +187,18 @@ export function highlight(text, words = []) {
   return parts;
 }
 
-/** the search state from a query string; unknown values are dropped */
-export function readState(query = '') {
+/**
+ * the search state from a query string; unknown values are dropped. `defaults.brands` (the
+ * block's `brand` row) applies when the query names no brand.
+ */
+export function readState(query = '', defaults = {}) {
   const params = new URLSearchParams(query);
+  const named = params.getAll('brand');
   const date = params.get('date') || '';
   const sort = params.get('sort');
   return {
     q: params.get('q') || '',
-    brands: params.getAll('brand').filter((b) => BRANDS.includes(b)),
+    brands: (named.length ? named : defaults.brands || []).filter((b) => BRANDS.includes(b)),
     types: params.getAll('type').filter((t) => TYPES.includes(t)),
     date: DATES[date] ? date : '',
     sort: SORTS.includes(sort) ? sort : 'relevance',

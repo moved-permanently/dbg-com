@@ -10,7 +10,8 @@ import {
  * browser (search.js): results as you type, highlighted matches, brand and type filters with
  * counts, a date range and the sort order. The query and filters live in the page URL
  * (?q=…&brand=…&type=…&date=…&sort=…), so the header search form can land here.
- * Optional authored rows (key | value): "limit | 20" results per step.
+ * Optional authored rows (key | value): "limit | 20" results per step; "brand | eurex" (or dbg)
+ * pre-sets the brand filter when the address names no brand (the Eurex search page).
  */
 
 const LABELS = {
@@ -154,7 +155,8 @@ export default async function decorate(block) {
   const results = el('div', { class: 'site-search-main' }, status, list, more, timing, source);
   block.replaceChildren(form, el('div', { class: 'site-search-body' }, filters, results));
 
-  let state = readState(window.location.search);
+  const defaults = { brands: config.brand ? [config.brand.toLowerCase()] : [] };
+  let state = readState(window.location.search, defaults);
   let index;
   let current = { items: [] };
   let shown = 0;
@@ -240,13 +242,13 @@ export default async function decorate(block) {
   });
   filters.addEventListener('change', update);
   reset.addEventListener('click', () => {
-    state = { ...readState(''), q: input.value };
+    state = { ...readState('', defaults), q: input.value };
     syncControls();
     update();
   });
   more.addEventListener('click', renderMore);
   window.addEventListener('popstate', () => {
-    state = readState(window.location.search);
+    state = readState(window.location.search, defaults);
     syncControls();
     run();
   });
