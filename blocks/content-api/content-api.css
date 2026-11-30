@@ -227,6 +227,12 @@
   padding: 16px;
 }
 
+@media (width < 600px) {
+  .content-api .content-api-cells {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (width >= 900px) {
   .content-api .content-api-columns {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
