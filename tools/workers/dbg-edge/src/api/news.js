@@ -1,6 +1,7 @@
 /**
  * Latest news from public list pages: Eurex circulars and Deutsche Börse press releases (EN/DE).
- * The pages are server-rendered; the Worker reads them and caches for 10 minutes.
+ * The pages are server-rendered; the Worker reads them and caches for 10 minutes. Source `feeds`:
+ * the pages published by the feed import (IMPORTS), so a fresh import shows within seconds.
  */
 import { ApiError, upstream } from './http.js';
 import { decode, isoDate, textOf } from './text.js';
@@ -41,25 +42,51 @@ export function parseNews(source, html) {
   }).filter(Boolean);
 }
 
-/** GET /api/news?source=eurex-circulars|dbg-press|all&limit=10&lang=en|de */
-export async function news(url) {
+const berlinDay = (iso) => new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit',
+}).format(new Date(iso));
+
+/** The pages the feed import published, newest first, one item per page. */
+async function feeds(env, limit) {
+  const { results } = await env.IMPORTS.prepare(`SELECT feed, url, title, MAX(at) AS at FROM runs
+    WHERE ok = 1 GROUP BY path ORDER BY at DESC LIMIT ?`).bind(limit).all();
+  return results.map((r) => ({
+    source: 'feeds',
+    date: berlinDay(r.at),
+    time: r.at,
+    title: r.title,
+    url: r.url,
+    tags: ['Demo-Feed', r.feed === 'eqs' ? 'Mitteilung' : 'Monatszahlen'],
+  }));
+}
+
+/** GET /api/news?source=eurex-circulars|dbg-press|feeds|all&limit=10&lang=en|de */
+export async function news(url, env = {}) {
   const source = url.searchParams.get('source') || 'all';
   const lang = url.searchParams.get('lang') === 'de' ? 'de' : 'en';
   const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 10, 1), 50);
-  const sources = source === 'all' ? Object.keys(LISTS) : [source];
-  if (!sources.every((s) => LISTS[s])) {
-    throw new ApiError(400, 'unknown-source', `source must be one of ${Object.keys(LISTS).join(', ')}, all`);
+  const known = [...Object.keys(LISTS), ...(env.IMPORTS ? ['feeds'] : [])];
+  const sources = source === 'all' ? known : [source];
+  if (!sources.every((s) => known.includes(s))) {
+    throw new ApiError(400, 'unknown-source', `source must be one of ${known.join(', ')}, all`);
   }
-  const read = async (s) => parseNews(s, await upstream(LISTS[s](lang), 600, { accept: 'text/html' }));
+  const read = async (s) => (s === 'feeds'
+    ? feeds(env, limit)
+    : parseNews(s, await upstream(LISTS[s](lang), 600, { accept: 'text/html' })));
   const lists = await Promise.all(sources.map(read));
-  const newest = (a, b) => String(b.date).localeCompare(String(a.date));
-  const items = lists.flat().sort(newest).slice(0, limit);
-  const names = { 'eurex-circulars': 'Eurex circulars', 'dbg-press': 'Deutsche Börse press releases' };
+  const key = (i) => `${i.date}|${i.time || ''}`;
+  const items = lists.flat().sort((a, b) => key(b).localeCompare(key(a))).slice(0, limit);
+  const names = {
+    'eurex-circulars': 'Eurex circulars', 'dbg-press': 'Deutsche Börse press releases', feeds: 'Demo feed imports',
+  };
   return {
     body: { items },
     meta: {
-      source: sources.map((s) => names[s]).join(', '), asOf: new Date().toISOString(), delayMinutes: null, mock: false,
+      source: sources.map((s) => names[s]).join(', '),
+      asOf: new Date().toISOString(),
+      delayMinutes: null,
+      mock: items.some((i) => i.source === 'feeds'),
     },
-    maxAge: 300,
+    maxAge: sources.includes('feeds') ? 15 : 300,
   };
 }
