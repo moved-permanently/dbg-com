@@ -88,7 +88,7 @@ const logged = (name, promise) => promise.catch((e) => {
 function scheduled(event, env, ctx) {
   const now = new Date(event.scheduledTime);
   ctx.waitUntil(logged('schedule', runSchedule(env, now))
-    .then(() => logged('archive', captureArchive(env)))
+    .then(() => logged('archive', captureArchive(env, now)))
     .then(() => logged('plans', runPlans(env, now))));
 }
 

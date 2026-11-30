@@ -243,7 +243,9 @@ The same cron copies every new published version of the group site's pages (the 
 decides: a page whose `lastModified` is newer than its last copy), at most 20 per run, oldest first,
 into D1. The index's `lastModified` is when the content was last previewed, so a version is valid
 from when it was published (the admin service's `live.lastModified`, read with the site key) until
-the next version; when the admin service does not answer, from the preview time. Status pages, `/drafts/`
+the next version; when the admin service does not answer, from the preview time. The query index keeps a row
+unchanged when only the body of a page changed, so each run also asks 30 of the archived pages in
+turn for their live `last-modified` (HEAD); an edit is copied within about four minutes. Status pages, `/drafts/`
 and `/library/` are left out. Code, styles and fragments are not archived: an archived page renders
 with today's code. Code: `tools/workers/dbg-edge/src/archive.js`.
 

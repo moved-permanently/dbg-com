@@ -65,7 +65,8 @@ test('the cron keeps a copy of every published page version; unchanged pages are
   assert.equal((await (await get(e, '/api/archive?path=/migration-status')).json()).items.length, 0, 'gated pages are not archived');
   s.calls.length = 0;
   await cron(e);
-  assert.equal(s.calls.filter((c) => !c.url.includes('query-index') && c.url.startsWith(LIVE)).length, 0);
+  const gets = s.calls.filter((c) => (c.init.method || 'GET') === 'GET');
+  assert.equal(gets.filter((c) => !c.url.includes('query-index') && c.url.startsWith(LIVE)).length, 0);
   s.index[0].lastModified = '1796060000';
   s.pages['/dbg-de'] = 'Start B';
   await cron(e);

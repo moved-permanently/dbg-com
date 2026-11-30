@@ -2,7 +2,9 @@
  * Page archive: every published version of every page of the group site, so any page can be
  * shown as it was at any time. The cron (every minute) reads the live query index uncached and
  * copies each page whose lastModified is newer than its last copy, oldest first and at most
- * ARCHIVE_BATCH (default 20) per run, into D1 IMPORTS (table archive). The index's lastModified
+ * ARCHIVE_BATCH (default 20) per run, into D1 IMPORTS (table archive). The index keeps a row as it
+ * was when only the body of a page changed, so each run also asks ARCHIVE_PROBE (default 30) of
+ * the archived pages in turn for their live last-modified time (HEAD). The index's lastModified
  * is when the content was last previewed; a version is valid from when it was published (the
  * admin service's live.lastModified, read with the site key) until the next one, or from the
  * preview time when the admin service does not answer. Code, styles and fragments are not
@@ -19,6 +21,7 @@ const LIVE = 'https://main--dbg-com--moved-permanently.aem.live';
 const STATUS = 'https://admin.hlx.page/status/moved-permanently/dbg-com/main';
 const HOST = 'https://deutsche-boerse.goeslive.today';
 const BATCH = 20;
+const PROBE = 30;
 const CLOSED = [GATED_PREFIX, '/drafts/', '/library/'];
 
 const closed = (path) => CLOSED.some((p) => path.startsWith(p));
@@ -46,8 +49,24 @@ async function publishedAt(path, env) {
   }
 }
 
+/** Last-modified time (seconds) of the live page, or null. */
+async function liveModified(path) {
+  const resp = await fetch(`${LIVE}${path}`, { method: 'HEAD', headers: { 'cache-control': 'no-cache' } });
+  if (!resp.ok) return null;
+  const time = Date.parse(resp.headers.get('last-modified'));
+  return Number.isNaN(time) ? null : Math.floor(time / 1000);
+}
+
+/** The archived pages to ask this run: ARCHIVE_PROBE of them, in turn from minute to minute. */
+function probeTurn(paths, env, now) {
+  const size = Math.min(Number(env.ARCHIVE_PROBE) || PROBE, paths.length);
+  if (!size) return [];
+  const start = (Math.floor(now.getTime() / 60000) * size) % paths.length;
+  return Array.from({ length: size }, (_, i) => paths[(start + i) % paths.length]);
+}
+
 /** One cron run: copy the pages that changed since their last copy. */
-export async function captureArchive(env) {
+export async function captureArchive(env, now = new Date()) {
   if (!env.IMPORTS) return [];
   const resp = await fetch(`${LIVE}/query-index.json?limit=10000`, {
     headers: { 'cache-control': 'no-cache' },
@@ -58,9 +77,18 @@ export async function captureArchive(env) {
   const { results } = await env.IMPORTS.prepare('SELECT path, MAX(last_modified) AS lm FROM archive GROUP BY path')
     .bind().all();
   const known = new Map(results.map((r) => [r.path, r.lm]));
-  const todo = data
+  const listed = data
     .map((row) => ({ path: row.path, lastModified: Number(row.lastModified) || 0 }))
-    .filter((row) => row.path && !closed(row.path) && row.lastModified > (known.get(row.path) ?? 0))
+    .filter((row) => row.path && !closed(row.path)
+      && row.lastModified > (known.get(row.path) ?? 0));
+  const seen = new Set(listed.map((row) => row.path));
+  const others = [...known.keys()].filter((p) => !seen.has(p) && !closed(p)).sort();
+  const asked = probeTurn(others, env, now);
+  const live = await Promise.all(asked.map(async (path) => ({
+    path, lastModified: await liveModified(path),
+  })));
+  const edited = live.filter((row) => row.lastModified && row.lastModified > known.get(row.path));
+  const todo = [...listed, ...edited]
     .sort((a, b) => a.lastModified - b.lastModified)
     .slice(0, Number(env.ARCHIVE_BATCH) || BATCH);
   const copied = [];
