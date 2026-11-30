@@ -6,8 +6,9 @@
  * POST /api/import/instruments (same sign-in or token as the page imports; an empty body imports
  * three new demo products). The whole file is checked first: one bad row (missing field, wrong
  * ISIN check digit, bad date, an ISIN twice) refuses the file with 400 and writes nothing.
- * A known ISIN is updated; facet counts change only for new rows (the nightly rebuild of the
- * database recounts everything). Imported rows are marked synthetic: they come from a demo feed.
+ * A known ISIN is updated; facet counts follow new, updated and removed rows (an update that
+ * moves a row to another facet value counts it out of the old one and into the new one).
+ * Imported rows are marked synthetic: they come from a demo feed.
  */
 import { ApiError } from '../api/http.js';
 import { instruments as searchInstruments } from '../api/instruments.js';
