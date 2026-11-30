@@ -1,0 +1,45 @@
+.index-table thead th {
+  padding: 0;
+}
+
+.index-table .index-table-sort {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.index-table .index-table-sort:hover {
+  text-decoration: underline;
+}
+
+.index-table .index-table-sort:focus-visible {
+  outline: 2px solid var(--data-accent-2);
+  outline-offset: -2px;
+}
+
+.index-table th.is-text .index-table-sort {
+  justify-content: flex-start;
+}
+
+.index-table .index-table-sort-icon {
+  font-size: 0.7em;
+  color: var(--data-muted);
+}
+
+.index-table th[aria-sort$="ending"] {
+  background: var(--data-highlight);
+}
+
+.index-table th[aria-sort$="ending"] .index-table-sort-icon {
+  color: var(--data-accent);
+}
