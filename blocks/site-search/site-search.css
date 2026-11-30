@@ -1,0 +1,192 @@
+.site-search {
+  margin: 0 auto;
+  max-width: var(--inner-width);
+}
+
+.site-search .site-search-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.site-search .site-search-label {
+  font-family: var(--ff-bold);
+  color: var(--primary-color);
+}
+
+.site-search .site-search-form input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 16px;
+  font: inherit;
+  font-size: 1.125rem;
+  border: 1px solid var(--grey-mid);
+  border-bottom: 2px solid var(--primary-color);
+  border-radius: 0;
+  background: var(--background-color);
+}
+
+.site-search .site-search-form input:focus {
+  outline: 2px solid var(--secondary-color);
+  outline-offset: 2px;
+}
+
+.site-search .site-search-body {
+  display: grid;
+  gap: 24px;
+}
+
+.site-search .site-search-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-self: start;
+  padding: 16px;
+  background: var(--grey-light);
+}
+
+.site-search fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.site-search legend,
+.site-search .site-search-filters label > span {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--ff-bold);
+  color: var(--grey-dark);
+}
+
+.site-search fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 0;
+  cursor: pointer;
+}
+
+.site-search .site-search-count {
+  color: var(--grey-dark);
+  font-size: 0.875rem;
+}
+
+.site-search select {
+  width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+  border: 1px solid var(--grey-mid);
+  background: var(--background-color);
+}
+
+.site-search .site-search-reset,
+.site-search .site-search-more {
+  align-self: flex-start;
+  margin-top: 0;
+  padding: 6px 14px;
+  font: inherit;
+  color: var(--primary-color);
+  border: 1px solid var(--primary-color);
+  background: transparent;
+  cursor: pointer;
+}
+
+.site-search .site-search-reset:hover,
+.site-search .site-search-more:hover {
+  color: var(--background-color);
+  background: var(--primary-color);
+}
+
+.site-search .site-search-main .site-search-more {
+  margin-top: 16px;
+}
+
+.site-search .site-search-status {
+  margin: 0 0 12px;
+  font-family: var(--ff-bold);
+}
+
+.site-search .site-search-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-search .site-search-result {
+  padding: 16px 0;
+  border-top: 1px solid var(--grey-mid);
+}
+
+.site-search .site-search-result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0 0 4px;
+  font-size: 0.875rem;
+  color: var(--grey-dark);
+}
+
+.site-search .site-search-result-brand {
+  font-family: var(--ff-bold);
+  color: var(--primary-color);
+}
+
+.site-search .brand-eurex .site-search-result-brand {
+  color: #14826d;
+}
+
+.site-search .site-search-result-title {
+  margin: 0 0 4px;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.site-search .site-search-result-title a {
+  color: var(--primary-color);
+  text-decoration: none;
+}
+
+.site-search .site-search-result-title a:hover {
+  text-decoration: underline;
+}
+
+.site-search .site-search-result-description {
+  margin: 0 0 4px;
+}
+
+.site-search .site-search-result-url {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--grey-dark);
+  overflow-wrap: anywhere;
+}
+
+.site-search mark {
+  padding: 0 1px;
+  color: inherit;
+  background: #fff3a8;
+}
+
+.site-search .site-search-timing,
+.site-search .site-search-source {
+  margin: 16px 0 0;
+  font-size: 0.8125rem;
+  color: var(--grey-dark);
+}
+
+.site-search .site-search-source {
+  margin-top: 4px;
+}
+
+.site-search.site-search-failed .site-search-status {
+  color: #b00020;
+}
+
+@media (width >= 1024px) {
+  .site-search .site-search-body {
+    grid-template-columns: 260px 1fr;
+    gap: 40px;
+  }
+}
