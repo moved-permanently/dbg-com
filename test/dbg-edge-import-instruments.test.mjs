@@ -18,7 +18,7 @@ function wrap(db) {
   });
   return {
     prepare: (sql) => statement(sql),
-    batch: async (list) => Promise.all(list.map((s) => s.run())),
+    batch: async (list) => Promise.all(list.map((s) => s.all())), // D1: every statement's results
     sql: db,
   };
 }

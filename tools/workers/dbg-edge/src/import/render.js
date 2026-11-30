@@ -84,7 +84,8 @@ export function eqsPage(item, now = new Date()) {
   };
 }
 
-function splitLine(line) {
+/** One CSV line into trimmed cells (double quotes, "" inside quotes). */
+export function splitLine(line) {
   const cells = [];
   let cell = '';
   let quoted = false;

@@ -49,7 +49,7 @@ const berlinDay = (iso) => new Intl.DateTimeFormat('en-CA', {
 /** The pages the feed import published, newest first, one item per page. */
 async function feeds(env, limit) {
   const { results } = await env.IMPORTS.prepare(`SELECT feed, url, title, MAX(at) AS at FROM runs
-    WHERE ok = 1 GROUP BY path ORDER BY at DESC LIMIT ?`).bind(limit).all();
+    WHERE ok = 1 AND feed IN ('eqs', 'figures') GROUP BY path ORDER BY at DESC LIMIT ?`).bind(limit).all();
   return results.map((r) => ({
     source: 'feeds',
     date: berlinDay(r.at),

@@ -1,0 +1,184 @@
+/**
+ * Instrument feed for the product search: a CSV of instruments (as an issuer or the exchange
+ * would deliver it) goes straight into the search database (INSTRUMENTS), with its full-text
+ * entry and facet counts, so the products are searchable as soon as the import answers.
+ *
+ * POST /api/import/instruments (same sign-in or token as the page imports; an empty body imports
+ * three new demo products). The whole file is checked first: one bad row (missing field, wrong
+ * ISIN check digit, bad date, an ISIN twice) refuses the file with 400 and writes nothing.
+ * A known ISIN is updated; facet counts change only for new rows (the nightly rebuild of the
+ * database recounts everything). Imported rows are marked synthetic: they come from a demo feed.
+ */
+import { ApiError } from '../api/http.js';
+import { instruments as searchInstruments } from '../api/instruments.js';
+import { splitLine } from './render.js';
+
+const REQUIRED = ['isin', 'name', 'type', 'venue'];
+const OPTIONAL = ['wkn', 'symbol', 'issuer', 'underlying', 'currency', 'maturity', 'strike', 'segment'];
+const FACETS = ['type', 'issuer', 'underlying', 'currency', 'venue', 'maturity_year'];
+const MAX_ROWS = 500;
+const HOST = 'https://deutsche-boerse.goeslive.today';
+
+const bad = (message) => new ApiError(400, 'bad-feed', message);
+
+/** ISIN: two letters, nine letters or digits, and the Luhn check digit over their numeric form. */
+export function validIsin(isin) {
+  if (!/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(String(isin))) return false;
+  const digits = isin.slice(0, 11).split('').map((c) => parseInt(c, 36)).join('');
+  let sum = 0;
+  let double = true;
+  for (let i = digits.length - 1; i >= 0; i -= 1) {
+    let v = Number(digits[i]);
+    if (double) v = v * 2 > 9 ? v * 2 - 9 : v * 2;
+    sum += v;
+    double = !double;
+  }
+  return (10 - (sum % 10)) % 10 === Number(isin[11]);
+}
+
+/** The rows of an instrument CSV; throws a 400 naming the first bad row (file line number). */
+export function parseInstruments(text) {
+  const lines = String(text).replace(/\r\n?/g, '\n').split('\n').filter((l) => l.trim());
+  const head = splitLine(lines[0] || '').map((h) => h.toLowerCase());
+  const missing = REQUIRED.filter((c) => !head.includes(c));
+  if (missing.length) throw bad(`the file needs the columns ${REQUIRED.join(', ')}; missing: ${missing.join(', ')}`);
+  if (lines.length < 2) throw bad('the file has no rows');
+  if (lines.length - 1 > MAX_ROWS) throw bad(`at most ${MAX_ROWS} rows per file`);
+  const seen = new Set();
+  return lines.slice(1).map((line, i) => {
+    const at = `row ${i + 2}`;
+    const cells = splitLine(line);
+    const row = {};
+    [...REQUIRED, ...OPTIONAL].forEach((c) => {
+      const value = head.includes(c) ? cells[head.indexOf(c)] : '';
+      if (value) row[c] = value;
+    });
+    REQUIRED.forEach((c) => { if (!row[c]) throw bad(`${at}: ${c} is empty`); });
+    if (!validIsin(row.isin)) throw bad(`${at}: ${row.isin} is no valid ISIN (format or check digit)`);
+    if (seen.has(row.isin)) throw bad(`${at}: ${row.isin} appears twice in the file`);
+    seen.add(row.isin);
+    if (row.maturity && !/^\d{4}-\d{2}-\d{2}$/.test(row.maturity)) throw bad(`${at}: maturity must be YYYY-MM-DD`);
+    if (row.strike !== undefined) {
+      const n = Number(row.strike.replace(/,/g, ''));
+      if (!Number.isFinite(n)) throw bad(`${at}: strike is no number`);
+      row.strike = n;
+    }
+    return row;
+  });
+}
+
+function isinFrom(body) {
+  const check = [...Array(10).keys()].find((d) => validIsin(`${body}${d}`));
+  return `${body}${check}`;
+}
+
+/** Three new demo products; ISINs (QZ…) derive from the second, so every import adds new ones. */
+export function sampleInstrumentsCsv(now = new Date()) {
+  const stamp = Math.floor(now.getTime() / 1000).toString(36).toUpperCase().padStart(8, '0');
+  const rows = [
+    ['Turbo Long DAX 24.800 Demo-Feed', 'Knock-out', 'Mainufer Bank', 'DAX', '', '24800'],
+    ['Discount Siemens 230 06/27 Demo-Feed', 'Discount-Zertifikat', 'Taunus Capital', 'Siemens', '2027-06-25', '230'],
+    ['Faktor Long SAP 5x Demo-Feed', 'Faktor-Zertifikat', 'Westhafen Invest', 'SAP', '', ''],
+  ].map(([name, type, issuer, underlying, maturity, strike], i) => {
+    const isin = isinFrom(`QZ${stamp}${String.fromCharCode(65 + i)}`);
+    return [isin, isin.slice(2, 8), `"${name}"`, type, issuer, underlying, 'EUR', 'Frankfurt', maturity, strike].join(',');
+  });
+  return `isin,wkn,name,type,issuer,underlying,currency,venue,maturity,strike\n${rows.join('\n')}\n`;
+}
+
+const COLUMNS = ['isin', 'wkn', 'symbol', 'name', 'type', 'issuer', 'underlying', 'currency', 'venue', 'maturity',
+  'maturity_year', 'strike', 'segment', 'synthetic'];
+
+const values = (row) => {
+  const r = {
+    ...row, maturity_year: row.maturity ? Number(row.maturity.slice(0, 4)) : null, synthetic: 1,
+  };
+  return COLUMNS.map((c) => (r[c] === undefined ? null : r[c]));
+};
+
+const ftsInsert = (db, id, r) => db.prepare(`INSERT INTO instruments_fts (rowid, name, isin, wkn, symbol)
+  VALUES (?, ?, ?, ?, ?)`).bind(id, r.name, r.isin, r.wkn ?? null, r.symbol ?? null);
+
+const cube = (row) => [row.type, row.issuer, row.underlying, row.currency, row.venue, row.maturity,
+  row.maturity ? Number(row.maturity.slice(0, 4)) : null].map((v) => (v === undefined ? null : v));
+
+/** Writes one row; true when it was new. */
+async function store(db, row) {
+  const old = await db.prepare('SELECT id, name, isin, wkn, symbol FROM instruments WHERE isin = ?')
+    .bind(row.isin).first();
+  if (old) {
+    await db.batch([
+      db.prepare(`INSERT INTO instruments_fts (instruments_fts, rowid, name, isin, wkn, symbol)
+        VALUES ('delete', ?, ?, ?, ?, ?)`).bind(old.id, old.name, old.isin, old.wkn, old.symbol),
+      db.prepare(`UPDATE instruments SET ${COLUMNS.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
+        .bind(...values(row), old.id),
+      ftsInsert(db, old.id, row),
+    ]);
+    return false;
+  }
+  const { id } = await db.prepare(`INSERT INTO instruments (${COLUMNS.join(', ')})
+    VALUES (${COLUMNS.map(() => '?').join(', ')}) RETURNING id`).bind(...values(row)).first();
+  const r = { ...row, maturity_year: row.maturity ? row.maturity.slice(0, 4) : null };
+  const counts = FACETS.filter((c) => r[c]).flatMap((c) => [
+    db.prepare(`INSERT INTO facet_all (facet, value, n) SELECT ?, ?, 0
+      WHERE NOT EXISTS (SELECT 1 FROM facet_all WHERE facet = ? AND value = ?)`).bind(c, String(r[c]), c, String(r[c])),
+    db.prepare('UPDATE facet_all SET n = n + 1 WHERE facet = ? AND value = ?').bind(c, String(r[c])),
+  ]);
+  await db.batch([
+    ftsInsert(db, id, row),
+    ...counts,
+    db.prepare(`INSERT INTO facet_cube (type, issuer, underlying, currency, venue, maturity, maturity_year, n)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 1)`).bind(...cube(row)),
+  ]);
+  return true;
+}
+
+/** POST /api/import/instruments: parse, store, verify (each ISIN through the product search). */
+export async function importInstruments(request, env, by) {
+  if (!env.INSTRUMENTS) throw new ApiError(503, 'unavailable', 'the instrument database is not bound');
+  const now = new Date();
+  const started = Date.now();
+  const steps = [];
+  let mark = started;
+  const step = (name, extra = {}) => {
+    const t = Date.now();
+    steps.push({ step: name, ms: t - mark, ...extra });
+    mark = t;
+  };
+  const body = await request.text();
+  const rows = parseInstruments(body.trim() ? body : sampleInstrumentsCsv(now));
+  step('parse');
+  let inserted = 0;
+  // one row after the other: each full-text entry needs the id its row just got
+  await rows.reduce((prev, row) => prev.then(async () => {
+    if (await store(env.INSTRUMENTS, row)) inserted += 1;
+  }), Promise.resolve());
+  step('store');
+  const found = await Promise.all(rows.map(async (row) => {
+    const { body: answer } = await searchInstruments(new URL(`${HOST}/api/instruments/search?q=${row.isin}`), env);
+    return answer.total === 1;
+  }));
+  const ok = found.every(Boolean);
+  step('verify', { found: found.filter(Boolean).length });
+  const path = `/dbg-de/produktsuche?q=${rows[0].isin}`;
+  const result = {
+    ok,
+    feed: 'instruments',
+    count: rows.length,
+    inserted,
+    updated: rows.length - inserted,
+    isins: rows.map((r) => r.isin),
+    path,
+    url: `${HOST}${path}`,
+    title: `${rows.length} ${rows.length === 1 ? 'Instrument' : 'Instrumente'} (Demo-Feed)`,
+    steps,
+    totalMs: Date.now() - started,
+    by,
+    at: now.toISOString(),
+  };
+  const run = ['instruments', path, result.url, result.title, ok ? 1 : 0, JSON.stringify(steps),
+    result.totalMs, result.at, by];
+  await env.IMPORTS.prepare(`INSERT INTO runs (feed, path, url, title, ok, steps, total_ms, at, by)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(...run).run();
+  return result;
+}

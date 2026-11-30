@@ -8,7 +8,8 @@
  * GET /_overlay/{path}.html, the site's BYOM overlay (content.overlay in the site config), which
  * answers only for /dbg-de/feeds/ and only with OVERLAY_TOKEN; every other path falls back to DA.
  * Each step is timed; GET /api/import/runs lists the last runs, GET /api/import/sample/{feed}
- * shows the demo item, GET /api/import/indexed?path= says whether the published page is in the
+ * shows the demo item, POST /api/import/instruments feeds the product search (instruments.js),
+ * GET /api/import/indexed?path= says whether the published page is in the
  * query index yet (so the site search finds it) and keeps how long that took after the run.
  */
 import { ApiError, errorBody } from '../api/http.js';
@@ -17,6 +18,7 @@ import {
   FEED_PREFIX, parseCsv, eqsPage, figuresPage,
 } from './render.js';
 import { sampleEqs, sampleFiguresCsv } from './samples.js';
+import { importInstruments, sampleInstrumentsCsv } from './instruments.js';
 
 export const SCHEMA = `CREATE TABLE IF NOT EXISTS docs (path TEXT PRIMARY KEY, feed TEXT NOT NULL, title TEXT,
   html TEXT NOT NULL, created TEXT NOT NULL);
@@ -28,7 +30,7 @@ const ADMIN = 'https://admin.hlx.page';
 const SITE = 'moved-permanently/dbg-com/main';
 const LIVE = 'https://main--dbg-com--moved-permanently.aem.live';
 const HOST = 'https://deutsche-boerse.goeslive.today';
-const FEEDS = ['eqs', 'figures'];
+const FEEDS = ['eqs', 'figures', 'instruments'];
 
 const reply = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -193,9 +195,11 @@ export async function importApi(request, env) {
   try {
     if (what === 'sample' && FEEDS.includes(feed) && request.method === 'GET') {
       const now = new Date();
-      return reply(feed === 'eqs'
-        ? { feed, contentType: 'application/json', body: JSON.stringify(sampleEqs(now), null, 2) }
-        : { feed, contentType: 'text/csv', body: sampleFiguresCsv(berlinMonth(now)) });
+      if (feed === 'eqs') {
+        return reply({ feed, contentType: 'application/json', body: JSON.stringify(sampleEqs(now), null, 2) });
+      }
+      const csv = feed === 'figures' ? sampleFiguresCsv(berlinMonth(now)) : sampleInstrumentsCsv(now);
+      return reply({ feed, contentType: 'text/csv', body: csv });
     }
     const known = ['runs', 'indexed'].includes(what) || FEEDS.includes(what);
     if (!known || feed !== undefined) return reply(errorBody('not-found', `no import at ${pathname}`), 404);
@@ -209,6 +213,10 @@ export async function importApi(request, env) {
       return what === 'runs' ? runs(env) : await indexed(new URL(request.url), env);
     }
     if (request.method !== 'POST') return reply(errorBody('method-not-allowed', 'only POST'), 405);
+    if (what === 'instruments') {
+      const result = await importInstruments(request, env, by);
+      return reply(result, result.ok ? 200 : 502);
+    }
     return await run(what, request, env, by);
   } catch (e) {
     if (e instanceof ApiError) return reply(errorBody(e.code, e.message), e.status);
