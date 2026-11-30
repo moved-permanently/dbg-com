@@ -39,11 +39,34 @@ export const PATH_ALIASES = {
   '/ex-en/search/2432!search': '/ex-en/find/search',
 };
 
+/** www.eurex.com pages that moved: the old address answers 404 */
+const MOVED = {
+  '/ex-en/rules-regs/eurex-rules-regulations/03.-Contract-Specifications-53644':
+    '/ex-en/rules-regs/eurex-rules-regulations/03.-Contract-Specifications-4347288',
+};
+
+/**
+ * Heading levels as an outline: a heading is at most one level below its parent (the nearest
+ * earlier heading with a lower original level); headings of the same original level under the
+ * same parent stay siblings. The first level is kept as it is.
+ */
+export function outlineLevels(levels) {
+  const stack = [];
+  return levels.map((orig) => {
+    while (stack.length && stack[stack.length - 1].orig >= orig) stack.pop();
+    const parent = stack[stack.length - 1];
+    const level = parent ? Math.min(orig, parent.level + 1) : orig;
+    stack.push({ orig, level });
+    return level;
+  });
+}
+
 export function rewriteHref(href) {
   if (!href || /^(mailto:|tel:|#|javascript:)/i.test(href)) return href;
   let u;
   try { u = new URL(href, SOURCE); } catch (e) { return href; }
   if (u.host !== 'www.eurex.com' && u.host !== 'eurex.com') return href;
+  if (MOVED[u.pathname]) u.pathname = MOVED[u.pathname];
   const path = u.pathname.replace(/\/$/, '') || '/';
   if (PATH_ALIASES[path] && !u.search) return `${PATH_ALIASES[path]}${u.hash}`;
   const hit = IMPORTED.find((p) => p.toLowerCase() === path.toLowerCase());
@@ -137,6 +160,16 @@ export default function transform(hookName, element, payload) {
       else if ((n.nodeType === 3 && n.textContent.trim()) || (n.nodeType === 1 && /^(IMG|PICTURE|TABLE)$/.test(n.tagName))) seen = false;
     }
     drop.forEach((n) => n.remove());
+    // heading levels without gaps (an h3 card title right after the page h1 becomes an h2)
+    const heads = [...element.querySelectorAll('h1, h2, h3, h4, h5, h6')];
+    outlineLevels(heads.map((h) => +h.tagName[1])).forEach((level, i) => {
+      const h = heads[i];
+      if (+h.tagName[1] === level) return;
+      const n = document.createElement(`h${level}`);
+      [...h.attributes].forEach((a) => n.setAttribute(a.name, a.value));
+      n.append(...h.childNodes);
+      h.replaceWith(n);
+    });
     element.querySelectorAll('img[src]').forEach((img) => img.setAttribute('src', imageSrc(img.getAttribute('src'))));
     // empty paragraphs left by the rich text editor
     element.querySelectorAll('p').forEach((p) => { if (!txt(p) && !p.querySelector('img, picture')) p.remove(); });

@@ -135,7 +135,8 @@ export function cardCells(document, card) {
   if (tag && txt(tag)) body.append(p(document, txt(tag)));
   const h = card.querySelector('h2.dbx-card__heading, .dbx-card__heading h2, h3.dbx-card__heading') || card.querySelector('h2, h3');
   const hLink = card.querySelector('a.dbx-card__heading');
-  if (h) body.append(heading(document, 3, txt(h), hLink && hLink.getAttribute('href')));
+  // a heading without text (video cards) would be a nameless link: leave it out
+  if (h && txt(h)) body.append(heading(document, 3, txt(h), hLink && hLink.getAttribute('href')));
   const short = card.querySelector('.dbx-card__short-text');
   if (short && txt(short)) body.append(p(document, txt(short)));
   card.querySelectorAll('a.dbx-link--cta-btn, .space-cta a').forEach((a) => body.append(cta(document, a)));
