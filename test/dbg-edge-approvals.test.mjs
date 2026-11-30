@@ -112,6 +112,25 @@ test('request: refused for a page without preview, a bad path, or a second pendi
   assert.equal((await second.json()).error, 'pending');
 });
 
+test('request: a pending request for a page previewed again since turns stale and the new one is taken', async () => {
+  let preview = 'Mon, 30 Nov 2026 20:00:00 GMT';
+  withAdmin({ preview: () => preview });
+  const e = env();
+  const first = await call(e, '/api/import/approvals', { method: 'POST', body: { path: '/dbg-de/media', requestedBy: 'redaktion@example.com' } });
+  const old = (await first.json()).item;
+  preview = 'Mon, 30 Nov 2026 20:05:00 GMT';
+  const again = await call(e, '/api/import/approvals', { method: 'POST', body: { path: '/dbg-de/media', requestedBy: 'redaktion@example.com' } });
+  assert.equal(again.status, 201);
+  const fresh = (await again.json()).item;
+  assert.equal(fresh.status, 'pending');
+  assert.equal(fresh.previewModified, '2026-11-30T20:05:00.000Z');
+  const list = await (await call(e, '/api/import/approvals')).json();
+  const before = list.items.find((i) => i.id === old.id);
+  assert.equal(before.status, 'stale');
+  assert.equal(before.decidedBy, 'system');
+  assert.match(before.decisionNote, /previewed again/);
+});
+
 test('request with the token: a demo editor may be named, otherwise it is the token', async () => {
   withAdmin();
   const e = env();
