@@ -6,7 +6,7 @@ import {
   ApiError, CORS, errorBody, json,
 } from './http.js';
 import { futures } from './eurex.js';
-import { news } from './news.js';
+import { news, newsRss } from './news.js';
 import searchIndex from './search-index.js';
 import { content } from './content.js';
 import { snapshot, intraday, constituents } from './index-sim.js';
@@ -34,6 +34,14 @@ export default async function api(request, env) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (!['GET', 'HEAD'].includes(request.method)) {
     return json(errorBody('method-not-allowed', 'only GET'), { status: 405 });
+  }
+  if (url.pathname === '/api/news.rss') {
+    try {
+      return await newsRss(url, env);
+    } catch (e) {
+      if (e instanceof ApiError) return json(errorBody(e.code, e.message), { status: e.status });
+      throw e;
+    }
   }
   const route = ROUTES.map(([re, handle]) => [re.exec(url.pathname), handle]).find(([m]) => m);
   if (!route) return json(errorBody('not-found', `no API at ${url.pathname}`), { status: 404 });

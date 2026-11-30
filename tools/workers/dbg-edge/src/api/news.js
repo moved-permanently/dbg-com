@@ -3,7 +3,8 @@
  * The pages are server-rendered; the Worker reads them and caches for 10 minutes. Source `feeds`:
  * the pages published by the feed import (IMPORTS), so a fresh import shows within seconds.
  */
-import { ApiError, upstream } from './http.js';
+import { ApiError, CORS, upstream } from './http.js';
+import { berlinToIso } from './eurex.js';
 import { decode, isoDate, textOf } from './text.js';
 
 const LISTS = {
@@ -89,4 +90,33 @@ export async function news(url, env = {}) {
     },
     maxAge: sources.includes('feeds') ? 15 : 300,
   };
+}
+
+const ENTITIES = {
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
+};
+const xml = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ENTITIES[c]);
+
+/** GET /api/news.rss: the same items as RSS 2.0 (same parameters as /api/news). */
+export async function newsRss(url, env = {}) {
+  const { body, meta, maxAge } = await news(url, env);
+  const home = `https://${url.hostname}/dbg-de/media`;
+  const items = body.items.map((i) => {
+    const date = new Date(i.time || berlinToIso(`${i.date}T00:00:00`)).toUTCString();
+    const tags = (i.tags || []).map((t) => `<category>${xml(t)}</category>`).join('');
+    return `<item><title>${xml(i.title)}</title><link>${xml(i.url)}</link>`
+      + `<guid isPermaLink="true">${xml(i.url)}</guid><pubDate>${date}</pubDate>${tags}</item>`;
+  });
+  const rss = '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>'
+    + `<title>${xml(meta.source)}</title><link>${home}</link>`
+    + '<description>News of the Deutsche Börse Group showcase (demo, not an official channel)</description>'
+    + `<lastBuildDate>${new Date(meta.asOf).toUTCString()}</lastBuildDate>${items.join('')}</channel></rss>\n`;
+  return new Response(rss, {
+    headers: {
+      'content-type': 'application/rss+xml; charset=utf-8',
+      'cache-control': `public, max-age=${maxAge}`,
+      'x-robots-tag': 'noindex, nofollow',
+      ...CORS,
+    },
+  });
 }
