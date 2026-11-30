@@ -71,7 +71,7 @@ function conditions(params) {
   else if (ftsQuery(q)) {
     const ph = p(ftsQuery(q));
     list.push({
-      words: true, fts: ftsQuery(q), sql: `id IN (${ftsRows(ph)})`, sample: (k) => `id IN (${ftsRows(ph, k)})`,
+      words: true, fts: ftsQuery(q), ph, sql: `id IN (${ftsRows(ph)})`, sample: (k) => `id IN (${ftsRows(ph, k)})`,
     });
   }
   FILTERS.forEach((facet) => {
@@ -136,8 +136,14 @@ export async function instruments(url, env) {
     const sample = Number(env.INSTRUMENTS_SAMPLE) || SAMPLE;
     if (hits > sample) k = Math.ceil(hits / sample);
   }
-  const itemsStatement = db.prepare(`SELECT ${ITEM} FROM instruments ${where(list)}
-    ORDER BY ${ORDER[sort]} LIMIT ${limit} OFFSET ${offset}`).bind(...args);
+  // in rowid order the FTS table hands over hits one by one, so the first page stops early
+  const itemsSql = words?.fts && sort === 'relevance'
+    ? `SELECT ${ITEM.split(', ').map((c) => `i.${c} AS ${c}`).join(', ')}
+      FROM instruments_fts JOIN instruments i ON i.id = instruments_fts.rowid
+      ${where([{ sql: `instruments_fts MATCH ${words.ph}` }, ...list.filter((c) => !c.words)])}
+      ORDER BY instruments_fts.rowid`
+    : `SELECT ${ITEM} FROM instruments ${where(list)} ORDER BY ${ORDER[sort]}`;
+  const itemsStatement = db.prepare(`${itemsSql} LIMIT ${limit} OFFSET ${offset}`).bind(...args);
   const statsStatement = db.prepare(statsSql(list, k)).bind(...args);
   let rows;
   let stats;
