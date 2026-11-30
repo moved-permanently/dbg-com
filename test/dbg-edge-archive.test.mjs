@@ -214,3 +214,31 @@ test('a page edited without a change the query index shows is still copied: live
   assert.deepEqual(versions.items.map((v) => v.title), ['/dbg-de/c B', '/dbg-de/c A']);
   assert.equal(versions.items[0].validFrom, new Date(1796060000 * 1000).toISOString());
 });
+
+test('a newer last-modified with the same HTML is no new version, and the page is not fetched again', async () => {
+  // a site-wide change can move every page's last-modified without changing a page
+  const e = env({ ARCHIVE_PROBE: '5' });
+  const s = site();
+  let modified = 1796050000;
+  const fetchSite = globalThis.fetch;
+  globalThis.fetch = async (req, init = {}) => {
+    const url = typeof req === 'string' ? req : req.url;
+    const live = url.startsWith(LIVE) && !url.includes('query-index');
+    if (live && (init.method || 'GET') === 'HEAD') {
+      s.calls.push({ url, init });
+      return new Response(null, { headers: { 'last-modified': new Date(modified * 1000).toUTCString() } });
+    }
+    return fetchSite(req, init);
+  };
+  s.index = [{ path: '/dbg-de/x', lastModified: '1796050000' }];
+  s.pages = { '/dbg-de/x': 'X' };
+  await cron(e, '2026-11-30T20:00:00Z');
+  modified = 1796060000; // the page did not change
+  await cron(e, '2026-11-30T20:01:00Z');
+  const versions = await (await get(e, '/api/archive?path=/dbg-de/x')).json();
+  assert.equal(versions.items.length, 1, 'same HTML, same version');
+  s.calls.length = 0;
+  await cron(e, '2026-11-30T20:02:00Z');
+  const gets = s.calls.filter((c) => (c.init.method || 'GET') === 'GET' && c.url === `${LIVE}/dbg-de/x`);
+  assert.equal(gets.length, 0, 'known as seen, not fetched again');
+});
