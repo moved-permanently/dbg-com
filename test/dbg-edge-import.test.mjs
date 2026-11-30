@@ -178,3 +178,27 @@ test('import: 401 without sign-in or token, 404 for an unknown feed, 503 when no
   assert.equal(body.steps.at(-1).status, 403);
   assert.equal(calls.filter((c) => c.url.includes('/live/')).length, 0, 'nothing published after a failed preview');
 });
+
+test('GET /api/news?source=feeds lists the published imports, newest first, one per page', async () => {
+  const e = env();
+  const add = (feed, path, title, at, ok = 1) => e.IMPORTS.prepare(`INSERT INTO runs (feed, path, url, title, ok, steps, total_ms, at, by)
+    VALUES (?, ?, ?, ?, ?, '[]', 5000, ?, 'x')`).bind(feed, path, `https://deutsche-boerse.goeslive.today${path}`, title, ok, at).run();
+  await add('eqs', '/dbg-de/feeds/eqs/a', 'Erste Meldung', '2026-11-30T17:00:00.000Z');
+  await add('figures', '/dbg-de/feeds/figures/2026-11', 'Eurex-Monatszahlen November 2026 (Demo)', '2026-11-30T18:00:00.000Z');
+  await add('eqs', '/dbg-de/feeds/eqs/a', 'Erste Meldung', '2026-11-30T18:30:00.000Z');
+  await add('eqs', '/dbg-de/feeds/eqs/b', 'Fehlgeschlagen', '2026-11-30T18:40:00.000Z', 0);
+  const res = await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/news?source=feeds&limit=5'), e);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.deepEqual(body.items.map((i) => i.title), ['Erste Meldung', 'Eurex-Monatszahlen November 2026 (Demo)']);
+  assert.deepEqual(body.items[0], {
+    source: 'feeds',
+    date: '2026-11-30',
+    time: '2026-11-30T18:30:00.000Z',
+    title: 'Erste Meldung',
+    url: 'https://deutsche-boerse.goeslive.today/dbg-de/feeds/eqs/a',
+    tags: ['Demo-Feed', 'Mitteilung'],
+  });
+  assert.equal(body.meta.mock, true);
+  assert.match(res.headers.get('cache-control'), /max-age=15\b/);
+});
