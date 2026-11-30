@@ -108,9 +108,11 @@ Example: `examples/search-index.json`
 
 ## News
 
-### `GET /api/news?source=eurex-circulars|dbg-press|all&limit=10&lang=de|en`
+### `GET /api/news?source=eurex-circulars|dbg-press|feeds|all&limit=10&lang=de|en`
 Latest items from public lists (Eurex circulars, Deutsche Börse press releases; `lang` picks the
-German or English press list). Refresh every 10 min.
+German or English press list). Refresh every 10 min. `feeds`: the pages the feed import published
+(below), with a `time`, cached 15 s, so a fresh import shows within seconds; answers with them say
+`"mock": true`.
 Example: `examples/news.json`
 
 ```json
