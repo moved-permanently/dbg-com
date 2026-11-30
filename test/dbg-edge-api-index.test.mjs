@@ -87,3 +87,12 @@ test('only the DAX is simulated; other indexes answer 404', async () => {
   const res = await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/market/index/DE0008467416'), env);
   assert.equal(res.status, 404);
 });
+
+test('day high and low are the extremes of the 5-minute intraday series the chart draws', async () => {
+  withFetch();
+  const get = async (path) => (await worker.fetch(new Request(`https://deutsche-boerse.goeslive.today/api/market/index/${DAX}${path}`), env)).json();
+  const snap = await get('');
+  const values = (await get('/intraday?resolution=5')).points.map((p) => p.v);
+  assert.equal(snap.dayHigh, Math.max(...values));
+  assert.equal(snap.dayLow, Math.min(...values));
+});
