@@ -75,6 +75,8 @@ test('type comes from the path: press release, news, circular, else page', () =>
     '/dbg-de/media/news-stories/media-releases': 'page',
     '/dbg-de/investor-relations/hauptversammlung-2026/hv-archiv/hauptversammlung-2008-160210': 'page',
     '/dbg-de/media/news-stories/media-releases/october-2026-figures-at-eurex-5692330': 'press release',
+    '/dbg-en/media/news-stories/press-releases/october-2026-figures-at-eurex-5692332': 'press release',
+    '/dbg-en/media/news-stories/press-releases': 'page',
     '/dbg-de/media/news-stories/explainers/digitale-emission-3719936': 'news',
     '/dbg-de/media/news-stories/news-stories-insights/insights-podcasts/boersenplatz-der-podcast-5604978': 'news',
     '/ex-en/find/circulars': 'page',
@@ -89,6 +91,7 @@ test('lang comes from the language folder of the path', () => {
   assert.equal(valueFor('lang', '/dbg-de'), 'de');
   assert.equal(valueFor('lang', '/dbg-de/media/medienkontakte'), 'de');
   assert.equal(valueFor('lang', '/ex-en/find/circulars/circular-5789404'), 'en');
+  assert.equal(valueFor('lang', '/dbg-en/about-us/deutsche-boerse-group/25db1'), 'en');
   assert.equal(valueFor('lang', '/dbg-den'), '');
 });
 
