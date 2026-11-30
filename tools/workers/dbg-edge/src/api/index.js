@@ -10,6 +10,7 @@ import { news } from './news.js';
 import searchIndex from './search-index.js';
 import { content } from './content.js';
 import { snapshot, intraday, constituents } from './index-sim.js';
+import { instruments } from './instruments.js';
 
 const ROUTES = [
   [/^\/api\/market\/eurex\/futures\/([^/]+)$/, (m) => futures(decodeURIComponent(m[1]))],
@@ -19,6 +20,7 @@ const ROUTES = [
   [/^\/api\/news$/, (m, url) => news(url)],
   [/^\/api\/search-index\.json$/, (m, url, env) => searchIndex(url, env)],
   [/^\/api\/content\/(.+)$/, (m, url, env) => content(m, url, env)],
+  [/^\/api\/instruments\/search$/, (m, url, env) => instruments(url, env)],
 ];
 
 export default async function api(request, env) {
