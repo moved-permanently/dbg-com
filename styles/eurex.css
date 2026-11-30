@@ -439,6 +439,29 @@ body.eurex main .teaser.background .teaser-copy {
   background: rgb(28 24 84 / 85%);
 }
 
+body.eurex main .teaser.background .teaser-headline :is(h1, h2, h3),
+body.eurex main .teaser.background .teaser-headline a:any-link,
+body.eurex main .teaser.background .teaser-text,
+body.eurex main .teaser.background .teaser-text p {
+  color: #fff;
+  font-family: var(--ff-replica);
+}
+
+@media (width >= 769px) {
+  body.eurex main .teaser.background,
+  body.eurex main .teaser.background .teaser-media,
+  body.eurex main .teaser.background .teaser-media img {
+    height: 420px;
+  }
+
+  body.eurex main .teaser.background .teaser-copy {
+    width: 400px;
+    max-width: 50%;
+    height: 100%;
+    padding: 40px 32px;
+  }
+}
+
 body.eurex main .teaser.shapes a.button:any-link,
 body.eurex main .teaser.background a.button:any-link {
   border-color: #fff;
