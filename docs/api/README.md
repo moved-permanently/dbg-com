@@ -163,6 +163,18 @@ The last 20 imports (same auth), newest first: `{ "items": [ { "feed", "path", "
 "steps", "totalMs", "at", "by", "indexedMs" } ] }`. `indexedMs` is `null` until
 `/api/import/indexed` has seen the page in the query index.
 
+### `POST /api/import/instruments`
+A CSV of instruments goes straight into the product search (same auth). Columns: `isin`, `name`,
+`type`, `venue` (required), `wkn`, `symbol`, `issuer`, `underlying`, `currency`, `maturity`
+(YYYY-MM-DD), `strike`, `segment`; at most 500 rows. An empty body imports three new demo
+products (ISINs `QZ…`, names ending in "Demo-Feed"). The whole file is checked first: a missing
+field, a wrong ISIN check digit, a bad date or an ISIN twice answers 400 `bad-feed` naming the
+row (`row 3: …`) and writes nothing. A known ISIN is updated. Rows are marked `synthetic`.
+Answer: `{ "ok", "feed": "instruments", "count", "inserted", "updated", "isins": [...], "url"
+(the product search for the first ISIN), "title", "steps": [parse, store, verify], "totalMs" }`;
+`verify` finds every ISIN through `/api/instruments/search`. Facet counts grow for new rows only;
+the next rebuild of the database recounts.
+
 ### `GET /api/import/indexed?path={path}`
 Whether the query index lists the last published import of `path` yet, so the site search finds it
 (same auth): `{ "path", "indexed": true, "indexedAfterMs": 34900 }`, measured from the end of the
@@ -172,5 +184,5 @@ the page was listed about 35 s after publishing; `/api/search-index.json` (cache
 60 s) then has it within about two minutes.
 
 ### `GET /api/import/sample/{feed}`
-The demo item an empty import would use, to show the raw feed: `{ "feed", "contentType", "body" }`.
+`{feed}`: `eqs`, `figures` or `instruments`. The demo item an empty import would use, to show the raw feed: `{ "feed", "contentType", "body" }`.
 No sign-in needed.
