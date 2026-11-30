@@ -21,6 +21,7 @@ test('noticeTexts speaks German on German pages, English otherwise', () => {
   assert.equal(en.lang, 'en');
   assert.equal(en.text, 'This page is a technical showcase, not an official Deutsche Börse Group website. It is for demonstration purposes only.');
   assert.equal(noticeTexts('Eurex', '').lang, 'en');
+  assert.equal(noticeTexts('Deutsche Börse Group', 'de').text, 'Diese Seite ist eine technische Demo, keine offizielle Website der Deutsche Börse Group. Sie dient nur zu Demonstrationszwecken.');
 });
 
 test('noticeApplies: never framed (DA, Experience Workspace) or under /tools/', () => {
@@ -31,7 +32,8 @@ test('noticeApplies: never framed (DA, Experience Workspace) or under /tools/', 
 
 test('badgeText says it in the page language', () => {
   assert.equal(badgeText('Eurex', 'en'), 'Not a Eurex website');
-  assert.equal(badgeText('Deutsche Börse Group', 'de'), 'Keine Website von Deutsche Börse Group');
+  assert.equal(badgeText('Deutsche Börse Group', 'de'), 'Keine Website der Deutsche Börse Group');
+  assert.equal(badgeText('Eurex', 'de'), 'Keine Website von Eurex');
 });
 
 test('placement lifts the badge above a corner obstacle and hides under an overlay', () => {
