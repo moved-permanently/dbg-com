@@ -126,4 +126,5 @@ test('cost: filter-only counts come from facet_cube; a word search runs its FTS 
   const words = await search('?q=turbo%20dax&type=Knock-out', env);
   assert.equal(words.body.total, 2);
   assert.ok(seen.join('\n').match(/MATCH/g).length <= 2, 'the FTS match runs once for items, once for counts');
+  assert.ok(!/\bUNION\b/i.test(seen.join('\n')), 'no compound SELECT: D1 rejects 7 UNION terms (too many terms)');
 });
