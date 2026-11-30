@@ -1,0 +1,133 @@
+.price-chart .price-chart-figure {
+  margin: 0;
+}
+
+.price-chart .price-chart-title {
+  margin: 0;
+  font-family: var(--ff-demi, inherit);
+  font-size: 18px;
+  color: var(--data-accent);
+}
+
+.price-chart .price-chart-readout {
+  min-height: 1.4em;
+  margin: 2px 0 4px;
+  font-family: var(--ff-demi, inherit);
+  font-size: 15px;
+}
+
+.price-chart .price-chart-plot {
+  width: 100%;
+  min-height: 220px;
+}
+
+.price-chart .price-chart-svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.price-chart .price-chart-svg:focus-visible {
+  outline: 2px solid var(--data-accent-2);
+  outline-offset: 4px;
+}
+
+.price-chart .price-chart-grid {
+  stroke: var(--data-line);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+.price-chart .price-chart-axis {
+  stroke: var(--data-line);
+  stroke-width: 1;
+}
+
+.price-chart .price-chart-label {
+  font-size: 12px;
+  fill: var(--data-muted);
+}
+
+.price-chart .price-chart-label.is-time {
+  text-anchor: middle;
+}
+
+.price-chart .price-chart-label.is-start {
+  text-anchor: start;
+}
+
+.price-chart .price-chart-prev {
+  stroke: var(--data-muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.price-chart .price-chart-area {
+  fill: var(--data-accent);
+  opacity: 0.1;
+}
+
+.price-chart .price-chart-line {
+  fill: none;
+  stroke: var(--data-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.price-chart .price-chart-dot {
+  fill: var(--data-accent);
+  stroke: var(--data-bg);
+  stroke-width: 2;
+}
+
+.price-chart .price-chart-cross {
+  stroke: var(--data-text);
+  stroke-width: 1;
+}
+
+.price-chart .price-chart-marker {
+  fill: var(--data-bg);
+  stroke: var(--data-accent);
+  stroke-width: 2;
+}
+
+.price-chart .price-chart-hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+.price-chart .price-chart-values {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.price-chart .price-chart-values summary {
+  cursor: pointer;
+  color: var(--data-accent);
+}
+
+.price-chart .price-chart-values table {
+  margin-top: 8px;
+  border-collapse: collapse;
+}
+
+.price-chart .price-chart-values :is(th, td) {
+  padding: 2px 16px 2px 0;
+  border-bottom: 1px solid var(--data-line);
+  text-align: right;
+  font-weight: normal;
+}
+
+@media (forced-colors: active) {
+  .price-chart .price-chart-line,
+  .price-chart .price-chart-cross {
+    stroke: CanvasText;
+  }
+
+  .price-chart .price-chart-label {
+    fill: CanvasText;
+  }
+}

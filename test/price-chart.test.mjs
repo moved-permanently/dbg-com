@@ -40,7 +40,7 @@ test('the time axis spans a full session so the line grows during the day', () =
   const points = [{ t: '2026-11-30T08:00:00Z', v: 1 }, { t: '2026-11-30T09:00:00Z', v: 2 }];
   const g = chartGeometry(points, 1.5, { ...BOX, sessionMinutes: 510 });
   const plotWidth = 600 - 10 - 60;
-  assert.ok(Math.abs(g.coords[1].x - (10 + (plotWidth * 60) / 510)) < 0.01);
+  assert.ok(Math.abs(g.coords[1].x - (10 + (plotWidth * 60) / 510)) <= 0.05, 'coordinates are rounded to 0.1 px');
   assert.equal(g.xFrom, Date.parse('2026-11-30T08:00:00Z'));
   assert.equal(g.xTo, Date.parse('2026-11-30T16:30:00Z'));
 });
