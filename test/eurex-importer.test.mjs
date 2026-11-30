@@ -34,3 +34,18 @@ test('image URLs get a filename the media pipeline accepts (the blob id is what 
   assert.equal(safeImageUrl('https://www.eurex.com/resource/blob/1/2/data/plain_name-1.png'), 'https://www.eurex.com/resource/blob/1/2/data/plain_name-1.png');
   assert.equal(safeImageUrl('https://other.example/a b.png'), 'https://other.example/a b.png');
 });
+
+test('order 2 pages are imported too: landing pages, FGBL, ODAX, News Center', () => {
+  assert.equal(rewriteHref('/ex-en/trade'), '/ex-en/trade');
+  assert.equal(rewriteHref('/ex-en/data'), '/ex-en/data');
+  assert.equal(rewriteHref('https://www.eurex.com/ex-en/support'), '/ex-en/support');
+  assert.equal(rewriteHref('/ex-en/find/news-center'), '/ex-en/find/news-center');
+  assert.equal(
+    rewriteHref('/ex-en/markets/int/long-term-interest-rates/fix/government-bonds/Euro-Bund-Futures-137298'),
+    '/ex-en/markets/int/long-term-interest-rates/fix/government-bonds/euro-bund-futures-137298',
+  );
+  assert.equal(rewriteHref('/ex-en/markets/idx/dax/DAX-Options-139884'), '/ex-en/markets/idx/dax/dax-options-139884');
+  // Clear has no page under /ex-en/ (it redirects to the Eurex Clearing site)
+  assert.equal(rewriteHref('/ex-en/clear'), 'https://www.eurex.com/ex-en/clear');
+  assert.equal(rewriteHref('/ex-en/find/news-center/news'), 'https://www.eurex.com/ex-en/find/news-center/news');
+});
