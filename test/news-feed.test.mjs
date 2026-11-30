@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  feedConfig, newsPath, formatDay, safeUrl, REFRESH_MS,
+  feedConfig, newsPath, formatDay, safeUrl, REFRESH_MS, titleTag,
 } from '../blocks/news-feed/feed.js';
 
 test('feedConfig: source and limit from the authored rows, with defaults', () => {
@@ -33,4 +33,13 @@ test('safeUrl keeps http(s) links only', () => {
 
 test('the feed refreshes every 10 minutes', () => {
   assert.equal(REFRESH_MS, 10 * 60 * 1000);
+});
+
+test('titleTag: item titles go one level below the last heading before the feed', () => {
+  assert.equal(titleTag('H1'), 'h2');
+  assert.equal(titleTag('H2'), 'h3');
+  assert.equal(titleTag('h3'), 'h4');
+  assert.equal(titleTag('H6'), 'h6');
+  assert.equal(titleTag(''), 'h2');
+  assert.equal(titleTag(undefined), 'h2');
 });
