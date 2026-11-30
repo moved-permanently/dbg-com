@@ -32,6 +32,19 @@ export const IMPORTED = [
   '/ex-en/find/news-center',
   '/ex-en/markets/int/long-term-interest-rates/fix/government-bonds/Euro-Bund-Futures-137298',
   '/ex-en/markets/idx/dax/DAX-Options-139884',
+  // order 28: markets overviews, trading pages, the Find landing and Contact us
+  '/ex-en/markets/idx',
+  '/ex-en/markets/idx/stx',
+  '/ex-en/markets/int',
+  '/ex-en/markets/equ',
+  '/ex-en/markets/vol',
+  '/ex-en/markets/fx',
+  '/ex-en/trade/trading-hours',
+  '/ex-en/trade/transaction-fees',
+  '/ex-en/trade/trading-calendar/holiday-regulations',
+  '/ex-en/trade/exchange-membership',
+  '/ex-en/find',
+  '/ex-en/find/contact-us',
 ];
 
 /** source pages imported under another path: the source's site search is /ex-en/find/search */
@@ -137,6 +150,17 @@ export default function transform(hookName, element, payload) {
     ]);
     // TradingView widget with its fake <h1>Price Chart</h1>
     element.querySelectorAll('h1.prices-chart-header-style').forEach((h) => (h.closest('.container') || h).remove());
+    // third-party data promos in rich text (Quantitative Brokers roll charts): links into an
+    // external app laid out in nested tables; not part of the showcase
+    element.querySelectorAll('.dbx-richtext').forEach((rt) => {
+      if (rt.querySelector('a[href*="rolltracker.quantitativebrokers.com"]') && /roll charts/i.test(rt.textContent)) rt.remove();
+    });
+    // tables inside table cells (layout grids): keep their content, drop the inner table
+    element.querySelectorAll('table table').forEach((inner) => {
+      const box = document.createElement('div');
+      inner.querySelectorAll('td, th').forEach((c) => box.append(...c.childNodes));
+      inner.replaceWith(box);
+    });
     element.querySelectorAll('table').forEach((t) => t.setAttribute('data-eurex-table', ''));
     // the breadcrumb's "..." overflow item
     element.querySelectorAll('.breadcrumb-brick__item.hidden').forEach((li) => li.remove());

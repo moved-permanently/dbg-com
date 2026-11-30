@@ -21,7 +21,19 @@
         "https://www.eurex.com/ex-en/find/news-center",
         "https://www.eurex.com/ex-en/markets/int/long-term-interest-rates/fix/government-bonds/Euro-Bund-Futures-137298",
         "https://www.eurex.com/ex-en/markets/idx/dax/DAX-Options-139884",
-        "https://www.eurex.com/ex-en/search/2432!search"
+        "https://www.eurex.com/ex-en/search/2432!search",
+        "https://www.eurex.com/ex-en/markets/idx",
+        "https://www.eurex.com/ex-en/markets/idx/stx",
+        "https://www.eurex.com/ex-en/markets/int",
+        "https://www.eurex.com/ex-en/markets/equ",
+        "https://www.eurex.com/ex-en/markets/vol",
+        "https://www.eurex.com/ex-en/markets/fx",
+        "https://www.eurex.com/ex-en/trade/trading-hours",
+        "https://www.eurex.com/ex-en/trade/transaction-fees",
+        "https://www.eurex.com/ex-en/trade/trading-calendar/holiday-regulations",
+        "https://www.eurex.com/ex-en/trade/exchange-membership",
+        "https://www.eurex.com/ex-en/find",
+        "https://www.eurex.com/ex-en/find/contact-us"
       ],
       "blocks": [
         {

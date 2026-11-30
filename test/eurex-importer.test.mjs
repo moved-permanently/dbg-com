@@ -10,7 +10,7 @@ test('links to imported Eurex pages become their Edge Delivery path', () => {
 });
 
 test('links to pages that are not imported keep pointing at www.eurex.com', () => {
-  assert.equal(rewriteHref('/ex-en/markets/int'), 'https://www.eurex.com/ex-en/markets/int');
+  assert.equal(rewriteHref('/ex-en/markets/did'), 'https://www.eurex.com/ex-en/markets/did');
   assert.equal(rewriteHref('/ex-en/find/circulars/1720!search?query=dax'), 'https://www.eurex.com/ex-en/find/circulars/1720!search?query=dax');
   assert.equal(rewriteHref('/ex-en/markets?x=1'), 'https://www.eurex.com/ex-en/markets?x=1');
 });
