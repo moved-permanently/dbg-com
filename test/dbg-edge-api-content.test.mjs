@@ -65,7 +65,7 @@ test('GET /api/news?source=all merges both lists, newest first, limited', async 
 });
 
 test('GET /api/search-index.json merges both query indexes with brand and host URLs', async () => {
-  withFetch((url) => {
+  const calls = withFetch((url) => {
     if (url.startsWith('https://main--dbg-com--moved-permanently.aem.live/query-index.json')) {
       return Response.json({ data: [{ path: '/dbg-de/media', title: 'Media', description: 'd', lastModified: '1796050000' }] });
     }
@@ -82,6 +82,8 @@ test('GET /api/search-index.json merges both query indexes with brand and host U
     ['eurex', 'https://eurex.goeslive.today/ex-en/markets'],
   ]);
   assert.equal(body.items[0].lastModified, 1796050000);
+  assert.equal(calls[0].init.cf.cacheTtlByStatus['200-299'], 30, 'a new page is searchable within about two minutes');
+  assert.match(res.headers.get('cache-control'), /max-age=60\b/);
   const only = await (await worker.fetch(new Request('https://eurex.goeslive.today/api/search-index.json?brand=eurex'), env)).json();
   assert.deepEqual(only.items.map((i) => i.brand), ['eurex']);
 });

@@ -202,3 +202,34 @@ test('GET /api/news?source=feeds lists the published imports, newest first, one 
   assert.equal(body.meta.mock, true);
   assert.match(res.headers.get('cache-control'), /max-age=15\b/);
 });
+
+test('GET /api/import/indexed: searchable once the query index lists the page; the time after publish stays with the run', async () => {
+  const e = env();
+  await e.IMPORTS.prepare(`INSERT INTO runs (feed, path, url, title, ok, steps, total_ms, at, by)
+    VALUES ('eqs', '/dbg-de/feeds/eqs/a', 'u', 'A', 1, '[]', 5000, ?, 'x')`).bind(new Date(Date.now() - 45000).toISOString()).run();
+  let listed = false;
+  const calls = [];
+  globalThis.fetch = async (req, init = {}) => {
+    const url = typeof req === 'string' ? req : req.url;
+    calls.push({ url, init });
+    if (url.startsWith('https://main--dbg-com--moved-permanently.aem.live/query-index.json')) {
+      return Response.json({ data: listed ? [{ path: '/dbg-de/feeds/eqs/a' }] : [{ path: '/dbg-de' }] });
+    }
+    return new Response('unexpected', { status: 500 });
+  };
+  const get = (path, headers = { authorization: 'Bearer import-token' }) => worker.fetch(new Request(`https://deutsche-boerse.goeslive.today${path}`, { headers }), e);
+  const before = await (await get('/api/import/indexed?path=/dbg-de/feeds/eqs/a')).json();
+  assert.deepEqual([before.indexed, before.indexedAfterMs], [false, null]);
+  assert.equal(calls[0].init.cf.cacheTtlByStatus['200-299'], 0, 'the check reads the index uncached');
+  listed = true;
+  const after = await (await get('/api/import/indexed?path=/dbg-de/feeds/eqs/a')).json();
+  assert.equal(after.indexed, true);
+  assert.ok(after.indexedAfterMs >= 39000 && after.indexedAfterMs < 45000, 'from the end of the 5 s run, 45 s ago');
+  const again = await (await get('/api/import/indexed?path=/dbg-de/feeds/eqs/a')).json();
+  assert.equal(again.indexedAfterMs, after.indexedAfterMs, 'measured once, then kept');
+  const runs = await (await get('/api/import/runs')).json();
+  assert.equal(runs.items[0].indexedMs, after.indexedAfterMs);
+  assert.equal((await get('/api/import/indexed?path=/dbg-de/feeds/eqs/nope')).status, 404);
+  assert.equal((await get('/api/import/indexed')).status, 400);
+  assert.equal((await get('/api/import/indexed?path=/dbg-de/feeds/eqs/a', {})).status, 401);
+});
