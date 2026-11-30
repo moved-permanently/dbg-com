@@ -20,3 +20,17 @@ test('other hosts, mail and anchors are left alone', () => {
   assert.equal(rewriteHref('mailto:a@eurex.com'), 'mailto:a@eurex.com');
   assert.equal(rewriteHref('#top'), '#top');
 });
+
+test('image URLs get a filename the media pipeline accepts (the blob id is what counts)', async () => {
+  const { safeImageUrl } = await import('../tools/importer/transformers/eurex-cleanup.js');
+  assert.equal(
+    safeImageUrl('https://www.eurex.com/resource/blob/4745788/cd40/data/Beyond%20the%20Trade:%20EURO%20STOXX%2050%20Options%20picture.jpg'),
+    'https://www.eurex.com/resource/blob/4745788/cd40/data/Beyond-the-Trade-EURO-STOXX-50-Options-picture.jpg',
+  );
+  assert.equal(
+    safeImageUrl('https://www.eurex.com/resource/blob/5617646/2809/data/Water%20visual%20(darker).png'),
+    'https://www.eurex.com/resource/blob/5617646/2809/data/Water-visual-darker.png',
+  );
+  assert.equal(safeImageUrl('https://www.eurex.com/resource/blob/1/2/data/plain_name-1.png'), 'https://www.eurex.com/resource/blob/1/2/data/plain_name-1.png');
+  assert.equal(safeImageUrl('https://other.example/a b.png'), 'https://other.example/a b.png');
+});
