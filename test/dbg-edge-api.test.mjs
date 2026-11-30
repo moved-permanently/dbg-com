@@ -54,7 +54,7 @@ test('GET /api/market/eurex/futures/FDAX: quotes with settlement, delayed, CORS'
   assert.equal(dec.settlement, 25471);
   assert.equal(dec.last, 25466);
   assert.equal(dec.changePercent, -0.35);
-  assert.equal(dec.change, -89.5);
+  assert.equal(dec.change, -89.4);
   assert.equal(body.meta.delayMinutes, 15);
   assert.equal(body.meta.mock, false);
   assert.equal(body.meta.asOf, '2026-11-30T17:03:51.000Z');

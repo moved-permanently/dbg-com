@@ -78,7 +78,11 @@ test('with a valid session the page comes from the brand origin, private, links 
 test('an expired or forged session is sent to the sign-in again', async () => {
   withFetch(() => new Response('x'));
   const expired = await session(Math.floor(Date.now() / 1000) - 5);
-  const forged = (await session()).replace(/.$/, (c) => (c === 'A' ? 'B' : 'A'));
+  // another payload under a valid session's signature (changing the last base64 character of the
+  // signature can hit padding bits only, so that is no forgery)
+  const [, sig] = (await session()).split('.');
+  const [otherBody] = (await signSession({ user: 'x@evil.example', orgs: [ADOBE], exp: Math.floor(Date.now() / 1000) + 600 }, 'wrong-key')).split('.');
+  const forged = `${otherBody}.${sig}`;
   for (const value of [expired, forged]) {
     const req = new Request('https://deutsche-boerse.goeslive.today/migration-status', { headers: { cookie: `dbg_gate=${value}` } });
     // eslint-disable-next-line no-await-in-loop
