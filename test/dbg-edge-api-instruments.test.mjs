@@ -51,9 +51,9 @@ const search = async (query, env = { ...base, INSTRUMENTS: d1(ROWS) }) => {
   return { status: res.status, body: await res.json(), res };
 };
 
-test('ftsQuery: words as prefix terms, quotes and operators stripped', () => {
+test('ftsQuery: words as prefix terms, quotes and operators stripped, single letters exact', () => {
   assert.equal(ftsQuery('Turbo long DAX'), '"turbo"* "long"* "dax"*');
-  assert.equal(ftsQuery('  münchener "rück" OR x-y '), '"münchener"* "rück"* "or"* "x"* "y"*');
+  assert.equal(ftsQuery('  münchener "rück" OR x-y '), '"münchener"* "rück"* "or"* "x" "y"');
   assert.equal(ftsQuery('***'), null);
 });
 
@@ -127,4 +127,23 @@ test('cost: filter-only counts come from facet_cube; a word search runs its FTS 
   assert.equal(words.body.total, 2);
   assert.ok(seen.join('\n').match(/MATCH/g).length <= 2, 'the FTS match runs once for items, once for counts');
   assert.ok(!/\bUNION\b/i.test(seen.join('\n')), 'no compound SELECT: D1 rejects 7 UNION terms (too many terms)');
+});
+
+test('a word search with more hits than the sample size counts a weighted sample and says so', async () => {
+  const env = { ...base, INSTRUMENTS: d1(ROWS), INSTRUMENTS_SAMPLE: '1' };
+  const broad = await search('?q=turbo', env);
+  assert.equal(broad.status, 200);
+  assert.equal(broad.body.estimated, true);
+  assert.equal(broad.body.total, 2);
+  assert.equal(broad.body.facets.type['Knock-out'], 2);
+  assert.deepEqual(broad.body.items.map((i) => i.isin), ['QZTVXF3Q7L67', 'QZVGNGCXNL20'], 'items stay exact');
+  assert.equal((await search('?q=turbo')).body.estimated, false);
+});
+
+test('sorting more hits than INSTRUMENTS_SORT_MAX answers 400 too-broad', async () => {
+  const env = { ...base, INSTRUMENTS: d1(ROWS), INSTRUMENTS_SORT_MAX: '3' };
+  const tooMany = await search('?sort=maturity&venue=Frankfurt', env);
+  assert.equal(tooMany.status, 400);
+  assert.equal(tooMany.body.error, 'too-broad');
+  assert.equal((await search('?sort=name&venue=Xetra', env)).status, 200);
 });
