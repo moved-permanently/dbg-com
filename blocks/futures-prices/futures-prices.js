@@ -11,7 +11,7 @@ import {
 } from '../../scripts/market.js';
 
 const POLL_MS = 60000;
-const PRICE_KEYS = ['bid', 'ask', 'last', 'settlement', 'change'];
+const PRICE_KEYS = ['bid', 'ask', 'last', 'settlement'];
 
 function columns(digits) {
   const price = (v, l) => formatNumber(v, l, digits);
@@ -34,7 +34,10 @@ function render(table, data, lang) {
   const locale = localeFor(lang);
   const expiries = Array.isArray(data.expiries) ? data.expiries : [];
   const digits = decimalsFor(expiries.flatMap((e) => PRICE_KEYS.map((k) => e[k])));
-  const cols = columns(digits);
+  // the Worker rounds change to 0.1, so it gets its own decimals; rows may come without a time
+  const changeDigits = Math.max(digits, decimalsFor(expiries.map((e) => e.change)));
+  const cols = columns(digits)
+    .filter((col) => col.key !== 'time' || expiries.some((e) => e.time));
 
   const caption = el('caption', '', t('futuresCaption', lang, {
     name: data.name || data.product, product: data.product, currency: data.currency || '',
@@ -58,7 +61,7 @@ function render(table, data, lang) {
     tr.append(th, ...cols.map((col) => {
       const td = el('td');
       if (col.change) {
-        td.append(trendSpan(formatSigned(row.change, locale, digits), row.change, lang));
+        td.append(trendSpan(formatSigned(row.change, locale, changeDigits), row.change, lang));
         td.append(el('span', 'data-sub', formatPercent(row.changePercent, locale)));
       } else {
         td.textContent = col.format(row[col.key], locale);

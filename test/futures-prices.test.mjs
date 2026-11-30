@@ -18,3 +18,11 @@ test('prices with decimals use the most decimals present, at most four', () => {
   assert.equal(decimalsFor([]), 0);
   assert.equal(decimalsFor([null, undefined]), 0);
 });
+
+test('live FDAX answer: prices in whole points, changes rounded to 0.1', () => {
+  const { expiries, meta } = fixture('eurex-futures-FDAX-live.json');
+  const prices = expiries.flatMap((e) => [e.bid, e.ask, e.last, e.settlement]);
+  assert.equal(decimalsFor(prices), 0);
+  assert.equal(decimalsFor(expiries.map((e) => e.change)), 1);
+  assert.equal(meta.delayMinutes, 15);
+});
