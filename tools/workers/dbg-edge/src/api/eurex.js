@@ -9,10 +9,20 @@ const BASE = 'https://www.eurex.com';
 
 export const PRODUCTS = {
   FDAX: {
-    id: '34642', name: 'DAX Futures', underlying: 'DAX', currency: 'EUR', page: '/ex-en/markets/idx/dax/34642',
+    id: '34642',
+    name: 'DAX Futures',
+    underlying: 'DAX',
+    currency: 'EUR',
+    fragment: '/ex-en/markets/idx/dax/34642',
+    page: '/ex-en/markets/idx/dax/DAX-Futures-139902',
   },
   FESX: {
-    id: '34652', name: 'EURO STOXX 50 Index Futures', underlying: 'EURO STOXX 50', currency: 'EUR', page: '/ex-en/markets/idx/stx/euro-stoxx-50-derivatives/products/34652',
+    id: '34652',
+    name: 'EURO STOXX 50 Index Futures',
+    underlying: 'EURO STOXX 50',
+    currency: 'EUR',
+    fragment: '/ex-en/markets/idx/stx/euro-stoxx-50-derivatives/products/34652',
+    page: '/ex-en/markets/idx/stx/euro-stoxx-50-derivatives/products/EURO-STOXX-50-Index-Futures-160088',
   },
 };
 
@@ -68,7 +78,7 @@ export async function futures(code) {
     throw new ApiError(404, 'unknown-product', `unknown product ${code}; known: ${known}`);
   }
   const [html, stats] = await Promise.all([
-    upstream(`${BASE}${product.page}!fullOrderBook`, 60, { accept: 'text/html' }),
+    upstream(`${BASE}${product.fragment}!fullOrderBook`, 60, { accept: 'text/html' }),
     upstream(`${BASE}/api/v1/overallstatistics/${product.id}?filtertype=overview`, 600, { accept: 'application/json', as: 'json' }),
   ]);
   const book = parseOrderBook(html);

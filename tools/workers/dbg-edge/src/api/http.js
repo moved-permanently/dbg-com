@@ -29,10 +29,10 @@ export function json(body, { status = 200, maxAge = 30 } = {}) {
 export const errorBody = (code, message) => ({ error: code, message: message || code });
 
 /**
- * GET an upstream URL with Cloudflare's cache (ttl seconds) and a browser user agent; throws
- * ApiError 502 'upstream' on a network error or a non-2xx answer.
+ * GET an upstream URL with Cloudflare's cache (ttl seconds) and a browser user agent, one retry
+ * on failure; throws ApiError 502 'upstream' when the retry fails too.
  */
-export async function upstream(url, ttl, { accept = '*/*', as = 'text' } = {}) {
+export async function upstream(url, ttl, { accept = '*/*', as = 'text' } = {}, tries = 2) {
   let resp;
   try {
     resp = await fetch(url, {
@@ -40,12 +40,16 @@ export async function upstream(url, ttl, { accept = '*/*', as = 'text' } = {}) {
         accept,
         'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
       },
-      cf: { cacheTtl: ttl, cacheEverything: true },
+      cf: { cacheTtl: tries > 1 ? ttl : 0, cacheEverything: true },
     });
   } catch (e) {
+    if (tries > 1) return upstream(url, ttl, { accept, as }, tries - 1);
     throw new ApiError(502, 'upstream', `upstream not reachable: ${new URL(url).host}`);
   }
   if (!resp.ok) {
+    // one retry without cache: www.eurex.com answers an occasional 404 for a page that exists
+    const retry = tries > 1 && (resp.status === 404 || resp.status >= 500);
+    if (retry) return upstream(url, ttl, { accept, as }, tries - 1);
     const { host, pathname } = new URL(url);
     throw new ApiError(502, 'upstream', `upstream answered ${resp.status}: ${host}${pathname}`);
   }
