@@ -285,3 +285,84 @@
   opacity: 0.6;
   cursor: progress;
 }
+
+/* import plans */
+.import-center .ic-plans {
+  margin: 32px 0 0;
+  padding: 20px;
+  border: 1px solid var(--grey-mid);
+}
+
+.import-center .ic-plans h2 {
+  margin: 0 0 8px;
+  color: var(--primary-color);
+  font-family: var(--ff-bold);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 28px;
+}
+
+.import-center .ic-plans a:any-link {
+  color: var(--primary-color);
+  text-decoration: underline;
+}
+
+.import-center .ic-plan-name {
+  display: block;
+  font-family: var(--ff-bold);
+}
+
+.import-center .ic-plans-table .ic-plan-run {
+  margin: 6px 0 0;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.import-center .ic-plans-table .ic-plan-run:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.import-center .ic-plan-sub {
+  display: block;
+  font-size: 13px;
+  color: var(--grey-dark);
+  overflow-wrap: anywhere;
+}
+
+.import-center .ic-plan-state {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid var(--grey-mid);
+  border-radius: 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.import-center .ic-plan-state.is-due,
+.import-center .ic-plan-state.is-running {
+  border-color: var(--secondary-color);
+  color: var(--primary-color);
+}
+
+.import-center .ic-plan-state.is-invalid {
+  border-color: #b00020;
+  color: #b00020;
+}
+
+.import-center .ic-plan-last.is-failed {
+  color: #b00020;
+}
+
+/* keep the text columns readable; the table scrolls in its wrapper on small screens */
+.import-center .ic-plans-table :is(.ic-plan-last, .ic-plan-summary) {
+  min-width: 13em;
+}
+
+.import-center .ic-plans-table td:nth-child(2) {
+  min-width: 8em;
+}
+
+.import-center .ic-plans .ic-timer {
+  margin: 12px 0 0;
+}

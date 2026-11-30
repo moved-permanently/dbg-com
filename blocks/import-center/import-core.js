@@ -18,8 +18,17 @@ export const FEEDS = {
 export const INDEX_POLL_MS = 3000;
 export const INDEX_MAX_MS = 150000;
 const STEP_LABELS = {
-  parse: 'Parse', render: 'Render', store: 'Store', preview: 'Preview', publish: 'Publish', verify: 'Verify',
+  source: 'Source',
+  parse: 'Parse',
+  render: 'Render',
+  compare: 'Compare',
+  store: 'Store',
+  preview: 'Preview',
+  publish: 'Publish',
+  verify: 'Verify',
 };
+/** feeds that appear only in the recent imports (no panel of their own) */
+const RUN_FEEDS = { xetra: 'Xetra list (plan)' };
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /** true on the group brand host, where the sign-in session lives */
@@ -170,7 +179,10 @@ export function pollDecision({ elapsedMs = 0, status = 0, body } = {}) {
   return { action: 'wait', waitMs: INDEX_POLL_MS };
 }
 
-const pageUrl = (item) => (/^https:\/\//i.test(item.url || '') ? item.url : `https://${HOST}${item.path || '/'}`);
+function pageUrl(item) {
+  if (/^https:\/\//i.test(item.url || '')) return item.url;
+  return item.path ? `https://${HOST}${item.path}` : '';
+}
 
 /** rows of the recent-imports table */
 export function runRows(items = [], { locale = 'en-GB', timeZone } = {}) {
@@ -181,7 +193,7 @@ export function runRows(items = [], { locale = 'en-GB', timeZone } = {}) {
     const at = item.at ? new Date(item.at) : null;
     return {
       time: at && !Number.isNaN(at.getTime()) ? fmt.format(at) : '',
-      feed: FEEDS[item.feed]?.label || item.feed || '',
+      feed: FEEDS[item.feed]?.label || RUN_FEEDS[item.feed] || item.feed || '',
       title: item.title || item.path || '',
       href: pageUrl(item),
       total: seconds(item.totalMs),
@@ -192,7 +204,8 @@ export function runRows(items = [], { locale = 'en-GB', timeZone } = {}) {
   });
 }
 
-async function call(url, init, fetchFn) {
+/** a JSON request: { ok, status, body, error } (also for the plans, ./plans-core.js) */
+export async function callJson(url, init, fetchFn) {
   let resp;
   try {
     resp = await fetchFn(url, init);
@@ -217,7 +230,7 @@ export async function runImport(feed, body, { month, fetchFn = defaultFetch } = 
   } catch (e) {
     return { ok: false, error: { kind: 'input', message: e.message } };
   }
-  const r = await call(req.url, req.init, fetchFn);
+  const r = await callJson(req.url, req.init, fetchFn);
   const result = r.body && Array.isArray(r.body.steps) ? r.body : undefined;
   if (r.ok) return { ok: Boolean(r.body.ok), result: r.body };
   return { ok: false, result, error: r.error };
@@ -241,7 +254,7 @@ export async function waitForIndex(path, {
     if (signal?.aborted) return { state: 'aborted' };
     const req = indexedRequest(path, signal);
     // eslint-disable-next-line no-await-in-loop
-    const r = await call(req.url, req.init, fetchFn);
+    const r = await callJson(req.url, req.init, fetchFn);
     if (signal?.aborted) return { state: 'aborted' };
     const elapsedMs = now() - start;
     onPoll?.(elapsedMs);
@@ -254,12 +267,12 @@ export async function waitForIndex(path, {
 
 /** GET /api/import/runs; { items } or { error } */
 export async function loadRuns({ fetchFn = defaultFetch } = {}) {
-  const r = await call('/api/import/runs', { credentials: 'include', headers: { accept: 'application/json' } }, fetchFn);
+  const r = await callJson('/api/import/runs', { credentials: 'include', headers: { accept: 'application/json' } }, fetchFn);
   return r.ok ? { items: r.body.items || [] } : { error: r.error };
 }
 
 /** GET /api/import/sample/{feed}; { body, contentType } or { error } */
 export async function loadSample(feed, { fetchFn = defaultFetch } = {}) {
-  const r = await call(`/api/import/sample/${feed}`, { credentials: 'include', headers: { accept: 'application/json' } }, fetchFn);
+  const r = await callJson(`/api/import/sample/${feed}`, { credentials: 'include', headers: { accept: 'application/json' } }, fetchFn);
   return r.ok ? { body: r.body.body || '', contentType: r.body.contentType } : { error: r.error };
 }

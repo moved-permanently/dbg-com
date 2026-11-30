@@ -3,6 +3,10 @@ import {
   runImport, loadRuns, loadSample, waitForIndex, waitingLabel, searchableLabel, duration,
   siteSearchUrl, productSearchUrl, faultyCsv, instrumentSummary,
 } from './import-core.js';
+import {
+  PLANS_SHEET_URL, PLANS_REFRESH_MS, planRows, planSummary, fileDateLabel, runPlan, loadPlans,
+} from './plans-core.js';
+import { pollWhileVisible } from '../../scripts/market.js';
 
 /*
  * import-center — feed items become published Edge Delivery pages (POST /api/import/{feed},
@@ -11,7 +15,9 @@ import {
  * the timed steps, the total and a link to the new page appear, and a last step waits for the
  * search index (GET /api/import/indexed every 3 s, up to about 2.5 minutes; stopped by the next
  * import or by leaving the page). A third panel imports instruments (CSV) straight into the
- * product search, with a "Try a faulty file" button. Below: recent imports.
+ * product search, with a "Try a faulty file" button. Then the import plans of the DA sheet
+ * /import-plans (refreshed every 30 s while visible) with "Run now" per valid plan. Below: recent
+ * imports.
  * Authored content in the block (any rows) is shown under the panels.
  * The import needs the sign-in cookie of the status pages, which exists only on HOST: everywhere
  * else (aem.page previews, localhost) the block shows a note with the link instead of the buttons.
@@ -222,6 +228,118 @@ function buildPanel(feed, live, deps, ctx) {
   return section;
 }
 
+function planResult(r, plan) {
+  const nodes = [];
+  if (r.error) nodes.push(errorNode(r.error, 'to run import plans.'));
+  if (r.result?.steps) nodes.push(timelineNode(r.result.steps));
+  if (r.result) {
+    const s = r.result.summary;
+    const text = [planSummary(s), fileDateLabel(s?.fileDate)].filter(Boolean).join(', ');
+    let verb = 'Stopped';
+    if (r.ok) verb = 'Done';
+    else if (!r.error) verb = 'Finished with problems';
+    const line = el('p', { class: 'ic-result' }, `${plan}: ${verb} after ${seconds(r.result.totalMs)}${text ? ` · ${text}` : ''}`);
+    if (r.result.url) line.append(' · ', pageLink(r.result.url, 'Open in the product search'));
+    nodes.push(line);
+  }
+  return nodes;
+}
+
+function buildPlans(live, deps, ctx) {
+  const id = `ic-plans-${Math.random().toString(36).slice(2, 7)}`;
+  const section = el(
+    'section',
+    { class: 'ic-plans', 'aria-labelledby': `${id}-h` },
+    el('h2', { id: `${id}-h` }, 'Import plans'),
+    el('p', { class: 'ic-panel-text' }, 'Feeds that run on their own: editors list them in a sheet (plan, feed, every, active), and the one-minute cron runs every active plan that is due.'),
+    el('p', {}, el('a', { href: PLANS_SHEET_URL, target: '_blank', rel: 'noopener' }, 'Edit plans in Document Authoring')),
+  );
+  if (!live) return { section, start: () => {} };
+
+  const status = el('p', { class: 'ic-runs-status', 'aria-live': 'polite' }, 'Loading …');
+  const tbody = el('tbody');
+  const heads = ['Plan', 'Feed', 'Every', 'Active', 'State', 'Last run', 'Summary', 'Next run'];
+  const table = el(
+    'table',
+    { class: 'ic-runs-table ic-plans-table' },
+    el('thead', {}, el('tr', {}, heads.map((h) => el('th', { scope: 'col' }, h)))),
+    tbody,
+  );
+  const timer = el('p', { class: 'ic-timer', 'aria-live': 'polite' });
+  const outcome = el('div', { class: 'ic-outcome', 'aria-live': 'polite' });
+  section.append(status, el('div', { class: 'ic-table-wrap', tabindex: '0', 'aria-label': 'Import plans' }, table), timer, outcome);
+
+  let running = '';
+  const render = (rows) => {
+    const focused = document.activeElement?.dataset?.plan;
+    tbody.replaceChildren(...rows.map((row) => {
+      const planCell = el('td', { class: 'ic-plan' }, el('span', { class: 'ic-plan-name' }, row.plan));
+      if (row.canRun) {
+        const button = el('button', {
+          type: 'button', class: 'button secondary ic-plan-run', 'data-plan': row.plan, 'aria-label': `Run plan ${row.plan} now`,
+        }, 'Run now');
+        button.disabled = Boolean(running);
+        // eslint-disable-next-line no-use-before-define
+        button.addEventListener('click', () => run(row.plan));
+        planCell.append(button);
+      }
+      const last = el('td', { class: `ic-plan-last${row.lastOk === false ? ' is-failed' : ''}` }, row.lastRun);
+      if (row.lastError) last.append(el('span', { class: 'ic-plan-sub' }, row.lastError));
+      const state = el('td', {}, el('span', { class: `ic-plan-state is-${row.state}` }, row.stateLabel));
+      if (row.error) state.append(el('span', { class: 'ic-plan-sub' }, row.error));
+      const summary = el('td', { class: 'ic-plan-summary' }, row.summary || '–');
+      if (row.fileDate) summary.append(el('span', { class: 'ic-plan-sub' }, row.fileDate));
+      return el(
+        'tr',
+        {},
+        planCell,
+        el('td', {}, row.feed),
+        el('td', {}, row.every),
+        el('td', {}, row.active),
+        state,
+        last,
+        summary,
+        el('td', { class: 'ic-time' }, row.next),
+      );
+    }));
+    if (focused) tbody.querySelector(`[data-plan="${CSS.escape(focused)}"]`)?.focus();
+  };
+  const refresh = async () => {
+    const r = await loadPlans(deps);
+    if (r.error) {
+      status.replaceChildren(errorNode(r.error, 'to see the import plans.'));
+      return;
+    }
+    const rows = planRows(r);
+    status.textContent = rows.length ? `${rows.length} ${rows.length === 1 ? 'plan' : 'plans'} in the sheet ${r.sheet || '/import-plans'}.` : 'The sheet lists no plans yet.';
+    render(rows);
+  };
+  async function run(plan) {
+    if (running) return;
+    running = plan;
+    ctx.startImport();
+    tbody.querySelectorAll('.ic-plan-run').forEach((b) => { b.disabled = true; });
+    outcome.replaceChildren();
+    const start = performance.now();
+    const tick = () => { timer.textContent = `Running ${plan} … ${seconds(performance.now() - start)}`; };
+    tick();
+    const interval = setInterval(tick, 100);
+    const r = await runPlan(plan, deps);
+    clearInterval(interval);
+    timer.textContent = '';
+    running = '';
+    outcome.replaceChildren(...planResult(r, plan));
+    await refresh();
+    tbody.querySelector(`[data-plan="${CSS.escape(plan)}"]`)?.focus();
+    ctx.onImported();
+  }
+  const start = () => {
+    refresh();
+    pollWhileVisible(refresh, PLANS_REFRESH_MS);
+  };
+  return { section, start };
+}
+
 function buildRuns(deps) {
   const status = el('p', { class: 'ic-runs-status', 'aria-live': 'polite' }, 'Loading …');
   const tbody = el('tbody');
@@ -252,7 +370,7 @@ function buildRuns(deps) {
       { class: row.ok ? 'is-ok' : 'is-failed' },
       el('td', { class: 'ic-time' }, row.time),
       el('td', {}, row.feed),
-      el('td', { class: 'ic-title' }, pageLink(row.href, row.title)),
+      el('td', { class: 'ic-title' }, row.href ? pageLink(row.href, row.title) : row.title),
       el('td', { class: 'ic-total' }, row.total),
       el('td', { class: 'ic-searchable' }, row.searchable),
       el('td', { class: 'ic-ok' }, el('span', { 'aria-label': row.ok ? 'ok' : 'failed', title: row.ok ? 'ok' : 'failed' }, row.ok ? '✓' : '✗')),
@@ -281,6 +399,7 @@ export default async function decorate(block, options = {}) {
   };
   window.addEventListener('pagehide', () => waiting?.abort());
   const ctx = { startImport, onImported: refresh };
+  const plans = buildPlans(live, deps, ctx);
   const note = live ? null : el(
     'p',
     { class: 'ic-note' },
@@ -291,8 +410,10 @@ export default async function decorate(block, options = {}) {
   block.replaceChildren(...[
     note,
     el('div', { class: 'ic-panels' }, Object.keys(FEEDS).map((feed) => buildPanel(feed, live, deps, ctx))),
+    plans.section,
     about.childNodes.length ? about : null,
     runs?.section,
   ].filter(Boolean));
   refresh();
+  plans.start();
 }
