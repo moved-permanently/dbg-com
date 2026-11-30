@@ -1,0 +1,36 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  feedConfig, newsPath, formatDay, safeUrl, REFRESH_MS,
+} from '../blocks/news-feed/feed.js';
+
+test('feedConfig: source and limit from the authored rows, with defaults', () => {
+  assert.deepEqual(feedConfig({ source: 'dbg-press', limit: '5' }), { source: 'dbg-press', limit: 5 });
+  assert.deepEqual(feedConfig({ source: ' Eurex-Circulars ', limit: '3 ' }), { source: 'eurex-circulars', limit: 3 });
+  assert.deepEqual(feedConfig({}), { source: 'all', limit: 5 });
+  assert.deepEqual(feedConfig({ source: 'twitter', limit: 'many' }), { source: 'all', limit: 5 });
+  assert.deepEqual(feedConfig({ limit: '0' }), { source: 'all', limit: 1 });
+  assert.deepEqual(feedConfig({ limit: '500' }), { source: 'all', limit: 50 });
+});
+
+test('newsPath asks /api/news in the page language', () => {
+  assert.equal(newsPath({ source: 'dbg-press', limit: 5 }, 'de'), '/api/news?source=dbg-press&limit=5&lang=de');
+  assert.equal(newsPath({ source: 'all', limit: 10 }, 'en-GB'), '/api/news?source=all&limit=10&lang=en');
+});
+
+test('formatDay shows the calendar day as given, without a time zone shift', () => {
+  assert.equal(formatDay('2026-11-30', 'de-DE'), '30.11.2026');
+  assert.equal(formatDay('2026-01-02', 'en-GB'), '2 Jan 2026');
+  assert.equal(formatDay('', 'de-DE'), '');
+  assert.equal(formatDay('soon', 'de-DE'), 'soon');
+});
+
+test('safeUrl keeps http(s) links only', () => {
+  assert.equal(safeUrl('https://www.eurex.com/ex-en/find/circulars/circular-5789404'), 'https://www.eurex.com/ex-en/find/circulars/circular-5789404');
+  assert.equal(safeUrl(['javascript', 'alert(1)'].join(':')), '');
+  assert.equal(safeUrl(undefined), '');
+});
+
+test('the feed refreshes every 10 minutes', () => {
+  assert.equal(REFRESH_MS, 10 * 60 * 1000);
+});
