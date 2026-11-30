@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS schedule (path TEXT NOT NULL, at TEXT NOT NULL, statu
   attempts INTEGER NOT NULL DEFAULT 0, done_at TEXT, ms INTEGER, PRIMARY KEY (path, at));
 CREATE TABLE IF NOT EXISTS archive (id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL,
   last_modified INTEGER NOT NULL, captured_at TEXT NOT NULL, title TEXT, sha TEXT NOT NULL, html TEXT NOT NULL,
-  UNIQUE (path, last_modified));
+  published_at INTEGER, UNIQUE (path, last_modified));
 CREATE TABLE IF NOT EXISTS plan_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, plan TEXT NOT NULL, feed TEXT NOT NULL,
   at TEXT NOT NULL, ok INTEGER, ms INTEGER, summary TEXT, error TEXT);`;
 

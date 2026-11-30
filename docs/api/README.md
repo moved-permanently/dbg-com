@@ -241,7 +241,9 @@ or 502 when the source failed or the file was refused; 404 for a plan the sheet 
 
 The same cron copies every new published version of the group site's pages (the live query index
 decides: a page whose `lastModified` is newer than its last copy), at most 20 per run, oldest first,
-into D1. A version is valid from its `lastModified` until the next version. Status pages, `/drafts/`
+into D1. The index's `lastModified` is when the content was last previewed, so a version is valid
+from when it was published (the admin service's `live.lastModified`, read with the site key) until
+the next version; when the admin service does not answer, from the preview time. Status pages, `/drafts/`
 and `/library/` are left out. Code, styles and fragments are not archived: an archived page renders
 with today's code. Code: `tools/workers/dbg-edge/src/archive.js`.
 
