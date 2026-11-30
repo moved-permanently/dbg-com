@@ -122,26 +122,33 @@ const ftsDelete = (db, old) => db.prepare(`INSERT INTO instruments_fts (instrume
 
 const OLD = `SELECT id, ${COLUMNS.filter((c) => c !== 'maturity_year').join(', ')} FROM instruments WHERE isin = ?`;
 
-/**
- * Writes one row (`synthetic` 1 unless the row says otherwise); true when it was new. A known
- * ISIN is updated, its full-text entry replaced and its facet counts moved when they changed.
- */
-export async function store(db, row) {
-  const old = await db.prepare(OLD).bind(row.isin).first();
-  if (old) {
-    const moved = JSON.stringify(cube(old)) !== JSON.stringify(cube(row));
-    await db.batch([
-      ftsDelete(db, old),
-      db.prepare(`UPDATE instruments SET ${COLUMNS.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
-        .bind(...values(row), old.id),
-      ftsInsert(db, old.id, row),
-      ...(moved ? [...facetDelta(db, old, -1), ...facetDelta(db, row, 1)] : []),
-    ]);
-    return false;
-  }
+/** Adds one row (`synthetic` 1 unless the row says otherwise), its full-text entry and counts. */
+export async function insert(db, row) {
   const { id } = await db.prepare(`INSERT INTO instruments (${COLUMNS.join(', ')})
     VALUES (${COLUMNS.map(() => '?').join(', ')}) RETURNING id`).bind(...values(row)).first();
   await db.batch([ftsInsert(db, id, row), ...facetDelta(db, row, 1)]);
+}
+
+/** Overwrites one row (as read from instruments, with its id); counts move when they changed. */
+export async function update(db, old, row) {
+  const moved = JSON.stringify(cube(old)) !== JSON.stringify(cube(row));
+  await db.batch([
+    ftsDelete(db, old),
+    db.prepare(`UPDATE instruments SET ${COLUMNS.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
+      .bind(...values(row), old.id),
+    ftsInsert(db, old.id, row),
+    ...(moved ? [...facetDelta(db, old, -1), ...facetDelta(db, row, 1)] : []),
+  ]);
+}
+
+/** Writes one row of the instrument feed; a known ISIN is updated. True when it was new. */
+export async function store(db, row) {
+  const old = await db.prepare(OLD).bind(row.isin).first();
+  if (old) {
+    await update(db, old, row);
+    return false;
+  }
+  await insert(db, row);
   return true;
 }
 

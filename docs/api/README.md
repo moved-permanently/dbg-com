@@ -219,9 +219,10 @@ minutes at the latest. Each run is listed under `GET /api/import/runs` (feed `xe
 Feed `xetra-instruments`: Deutsche Börse's public list of all instruments tradable on Xetra
 ("All tradable instruments", updated every exchange day), found through the link on
 `https://www.cashmarket.deutsche-boerse.com/cash-en/trading/Tradable-Instruments-Xetra/Downloads`
-(the file path changes with every file). Its active instruments are compared with the real Xetra
-rows of the product search: new ones are added, changed ones updated, delisted ones removed, with
-their full-text entries and facet counts. A file that would remove or change more than a tenth of
+(the file path changes with every file). Its active instruments are compared line by line with the
+real Xetra rows of the product search (one ISIN can trade on several lines, one per currency; the
+mnemonic tells them apart): new lines are added, changed ones updated, delisted ones (and any line
+the database holds twice) removed, with their full-text entries and facet counts. A file that would remove or change more than a tenth of
 them (and more than 50) is refused and nothing is written. Steps: `source`, `parse`, `compare`,
 `store`, `verify`.
 

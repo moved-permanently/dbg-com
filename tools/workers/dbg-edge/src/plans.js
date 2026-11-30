@@ -7,8 +7,10 @@
  *
  * Feed "xetra-instruments": Deutsche Börse's public list of all instruments tradable on Xetra
  * (updated every exchange day). The current file is linked from the Downloads page (its path
- * changes with every file). Its active instruments are compared with the real Xetra rows of the
- * product search: new ones are added, changed ones updated, those no longer listed removed. A file
+ * changes with every file). Its active instruments are compared, line by line (one ISIN can trade
+ * on several lines, one per currency; the mnemonic tells them apart), with the real Xetra rows of
+ * the product search: new lines are added, changed ones updated, those no longer listed (and any
+ * line the database holds twice) removed. A file
  * that would remove or change more than a tenth of them (and more than 50) is refused as a whole.
  *
  * GET /api/import/plans lists the plans with their state; POST /api/import/plans/run?plan= runs
@@ -16,7 +18,7 @@
  */
 import { ApiError } from './api/http.js';
 import { instruments as searchInstruments } from './api/instruments.js';
-import { store, remove } from './import/instruments.js';
+import { insert, update, remove } from './import/instruments.js';
 
 export const PLANS_SHEET = 'https://main--dbg-com--moved-permanently.aem.page/import-plans.json';
 const CASH = 'https://www.cashmarket.deutsche-boerse.com';
@@ -117,6 +119,7 @@ export function parseXetra(text) {
 }
 
 const COMPARE = ['wkn', 'symbol', 'name', 'type', 'issuer', 'currency', 'segment'];
+const lineKey = (r) => `${r.isin} ${r.symbol || ''}`;
 const same = (a, b) => COMPARE.every((c) => (a[c] || null) === (b[c] || null));
 
 async function source(url) {
@@ -136,11 +139,17 @@ async function runXetra(env, step) {
   const db = env.INSTRUMENTS;
   const { results: existing } = await db.prepare(`SELECT id, isin, wkn, symbol, name, type, issuer, underlying, currency,
     venue, maturity, segment FROM instruments WHERE venue = 'Xetra' AND synthetic = 0`).bind().all();
-  const known = new Map(existing.map((r) => [r.isin, r]));
-  const listed = new Set(rows.map((r) => r.isin));
-  const added = rows.filter((r) => !known.has(r.isin));
-  const changed = rows.filter((r) => known.has(r.isin) && !same(known.get(r.isin), r));
-  const removed = existing.filter((r) => !listed.has(r.isin));
+  const known = new Map();
+  const doubled = [];
+  existing.forEach((r) => {
+    if (known.has(lineKey(r))) doubled.push(r);
+    else known.set(lineKey(r), r);
+  });
+  const listed = new Set(rows.map(lineKey));
+  const added = rows.filter((r) => !known.has(lineKey(r)));
+  const changed = rows.filter((r) => known.has(lineKey(r)) && !same(known.get(lineKey(r)), r));
+  const delisted = existing.filter((r) => !listed.has(lineKey(r)));
+  const removed = [...delisted, ...doubled];
   const limit = Math.max(50, Math.ceil(existing.length / 10));
   step('compare', { added: added.length, changed: changed.length, removed: removed.length });
   const summary = {
@@ -155,18 +164,21 @@ async function runXetra(env, step) {
       + `${existing.length} Xetra instruments (at most ${limit} per run); nothing was written`);
   }
   // one row after the other: each full-text entry needs the id its row just got
-  const writes = [...added, ...changed];
-  await writes.reduce((prev, row) => prev.then(() => store(db, row)), Promise.resolve());
+  await added.reduce((prev, row) => prev.then(() => insert(db, row)), Promise.resolve());
+  const overwrite = (row) => update(db, known.get(lineKey(row)), row);
+  await changed.reduce((prev, row) => prev.then(() => overwrite(row)), Promise.resolve());
   await removed.reduce((prev, row) => prev.then(() => remove(db, row)), Promise.resolve());
   step('store');
   const probe = added[0] || changed[0] || rows[0];
-  const { body } = await searchInstruments(new URL(`${HOST}/api/instruments/search?q=${probe.isin}`), env);
-  const gone = removed.length ? (await searchInstruments(
-    new URL(`${HOST}/api/instruments/search?q=${removed[0].isin}`),
+  const lines = async (isin) => (await searchInstruments(
+    new URL(`${HOST}/api/instruments/search?q=${isin}`),
     env,
-  )).body.total : 0;
-  const ok = body.total === 1 && gone === 0;
-  step('verify', { found: body.total, removedFound: gone });
+  )).body.items.map(lineKey);
+  const found = (await lines(probe.isin)).includes(lineKey(probe));
+  const [out] = delisted;
+  const gone = out ? !(await lines(out.isin)).includes(lineKey(out)) : true;
+  const ok = found && gone;
+  step('verify', { found, removedGone: gone });
   const fmt = new Intl.NumberFormat('de-DE');
   return {
     ok,
