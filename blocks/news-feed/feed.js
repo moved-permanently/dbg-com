@@ -54,3 +54,9 @@ export function formatStamp(item = {}, locale = 'de-DE', timeZone = undefined) {
 
 /** the link if it is http(s), else '' */
 export const safeUrl = (url) => (/^https?:\/\//i.test(url || '') ? url : '');
+
+/** Heading tag for the item titles: one level below the last heading before the feed (h2-h6). */
+export function titleTag(lastHeading) {
+  const level = Number(String(lastHeading || '').replace(/^h/i, '')) || 1;
+  return `h${Math.min(6, Math.max(2, level + 1))}`;
+}

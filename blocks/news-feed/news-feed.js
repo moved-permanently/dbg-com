@@ -3,7 +3,7 @@ import {
   readRows, pollWhileVisible, renderError, renderSource, pageLang, localeFor, el,
 } from '../../scripts/market.js';
 import {
-  feedConfig, newsPath, formatStamp, safeUrl, refreshMs,
+  feedConfig, newsPath, formatStamp, safeUrl, refreshMs, titleTag,
 } from './feed.js';
 
 /*
@@ -24,7 +24,7 @@ const LABELS = {
   },
 };
 
-function renderItem(item, config, locale, t) {
+function renderItem(item, config, locale, t, headingTag) {
   const li = el('li', `news-feed-item source-${item.source || 'other'}`);
   const meta = el('p', 'news-feed-meta');
   if (item.date || item.time) {
@@ -34,7 +34,7 @@ function renderItem(item, config, locale, t) {
   }
   if (config.source === 'all' && t[item.source]) meta.append(el('span', 'news-feed-source', t[item.source]));
   if (meta.children.length) li.append(meta);
-  const title = el('h3', 'news-feed-title');
+  const title = el(headingTag, 'news-feed-title');
   const href = safeUrl(item.url);
   if (href) {
     const a = el('a', '', item.title || href);
@@ -58,6 +58,9 @@ export default function decorate(block) {
   const lang = pageLang();
   const locale = localeFor(lang);
   const t = LABELS[locale.startsWith('de') ? 'de' : 'en'];
+  const before = [...document.querySelectorAll('main :is(h1, h2, h3, h4, h5, h6)')]
+    .filter((h) => block.compareDocumentPosition(h) === Node.DOCUMENT_POSITION_PRECEDING);
+  const headingTag = titleTag(before.at(-1)?.tagName);
   const list = el('ul', 'news-feed-items');
   list.setAttribute('aria-live', 'polite');
   block.append(list);
@@ -69,7 +72,7 @@ export default function decorate(block) {
       const body = await fetchApi(newsPath(config, lang));
       const items = (body.items || []).slice(0, config.limit);
       list.replaceChildren(...(items.length
-        ? items.map((item) => renderItem(item, config, locale, t))
+        ? items.map((item) => renderItem(item, config, locale, t, headingTag))
         : [el('li', 'news-feed-empty', t.empty)]));
       hasData = true;
       renderError(block, null);
