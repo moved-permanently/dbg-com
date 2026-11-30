@@ -33,6 +33,7 @@ test('localPath: www links into the imported set become site paths, keeping hash
 test('blobId and mediaFolder', () => {
   assert.equal(blobId('https://www.deutsche-boerse.com/resource/blob/3772564/2782ef90ed8a9ab0e6e9d7b0ae9c8b82/data/looking-at-skyline.jpg'), '3772564');
   assert.equal(blobId('/resource/blob/124414/14bf/data/logo-dbg.png'), '124414');
+  assert.equal(blobId('/resource/image/2611454/uncropped/346/0/9a52/0FDE/geschaeftsfelder-de.png'), '2611454');
   assert.equal(blobId('https://example.com/a.jpg'), null);
   assert.equal(mediaFolder('/dbg-en'), 'landing');
   assert.equal(mediaFolder('/dbg-en/media'), 'landing');
