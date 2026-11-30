@@ -67,8 +67,11 @@
   color: var(--data-muted);
 }
 
-/* tables */
+/* tables: the scroller is the containing block of its absolutely positioned parts (the visually hidden
+   trend words), else they escape its clip and widen the page (futures quotes: 544 px at 390) */
 :is(.index-table, .futures-prices, .instrument-search) .data-scroll {
+  position: relative;
+  max-width: 100%;
   overflow-x: auto;
 }
 

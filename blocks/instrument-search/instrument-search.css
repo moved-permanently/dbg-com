@@ -68,6 +68,11 @@
   gap: 24px;
 }
 
+/* grid items default to min-width: auto and could outgrow their column */
+.instrument-search .instrument-search-layout > * {
+  min-width: 0;
+}
+
 .instrument-search .instrument-search-filters > summary {
   padding: 8px 0;
   font-family: var(--ff-demi, inherit);
