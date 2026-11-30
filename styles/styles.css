@@ -287,8 +287,10 @@ main .default-content-wrapper h2 {
   line-height: 32px;
 }
 
-/* subheadline directly under the page title */
-main .default-content-wrapper h1 + h2 {
+/* subheadline directly under the page title; in the DA editor each heading sits in its own
+   .prosemirror-editor box, so the second branch matches the box after the h1's box */
+main .default-content-wrapper h2:is(h1 + h2),
+main .default-content-wrapper .prosemirror-editor:has(h1) + .prosemirror-editor h2 {
   margin: 0.83em 0 0;
   font-family: var(--ff-roman);
   font-size: 18px;
@@ -338,7 +340,8 @@ main .default-content-wrapper a:not(.button):hover {
     line-height: 40px;
   }
 
-  main .default-content-wrapper h1 + h2 {
+  main .default-content-wrapper h2:is(h1 + h2),
+  main .default-content-wrapper .prosemirror-editor:has(h1) + .prosemirror-editor h2 {
     font-size: 24px;
     line-height: 28px;
   }
