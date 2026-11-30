@@ -12,10 +12,11 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .instrument-search .instrument-search-field.is-query {
-  flex: 1 1 320px;
+  flex: 1 1 240px;
 }
 
 .instrument-search label {
@@ -40,6 +41,7 @@
 
 .instrument-search input[type="search"] {
   flex: 1;
+  width: 100%;
   min-width: 0;
 }
 
@@ -49,6 +51,7 @@
 }
 
 .instrument-search .instrument-search-query .button {
+  flex: none;
   margin: 0;
 }
 
@@ -61,7 +64,7 @@
 
 .instrument-search .instrument-search-layout {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 }
 
