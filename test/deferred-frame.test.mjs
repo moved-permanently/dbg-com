@@ -20,14 +20,31 @@ function fakeObserve() {
 
 const frame = () => {
   const classes = new Set();
+  const listeners = {};
   return {
     src: '',
     dataset: {},
     classList: {
       add: (c) => classes.add(c), remove: (c) => classes.delete(c), has: (c) => classes.has(c),
     },
+    addEventListener: (type, cb) => { listeners[type] = cb; },
+    fire: (type) => listeners[type]?.(),
   };
 };
+
+/** fake timers: run(ms) calls the callbacks due by then */
+function fakeTimers() {
+  let now = 0;
+  const timers = [];
+  return {
+    setTimeout: (cb, ms) => { timers.push({ cb, at: now + ms }); return timers.length; },
+    clearTimeout: (id) => { if (timers[id - 1]) timers[id - 1].cb = null; },
+    run: (ms) => {
+      now += ms;
+      timers.filter((t) => t.cb && t.at <= now).forEach((t) => { const { cb } = t; t.cb = null; cb(); });
+    },
+  };
+}
 const deferred = () => {
   let resolve;
   const promise = new Promise((r) => { resolve = r; });
@@ -59,6 +76,41 @@ test('it loads once it comes near the viewport, then stops watching', async () =
   assert.equal(iframe.src, 'https://example.com/w');
   assert.ok(!iframe.classList.has('frame-pending'));
   assert.equal(obs.watched.size, 0);
+});
+
+test('a loading frame stays hidden until a second after its load event: its own reflow is not a shift', async () => {
+  const iframe = frame();
+  const obs = fakeObserve();
+  const timers = fakeTimers();
+  deferFrame(iframe, 'https://xms.deutsche-boerse.com/api/v1/chartmodule?ISIN=DE0005810055', {
+    settled: Promise.resolve(), observe: obs.observe, timers,
+  });
+  await tick();
+  obs.near(iframe);
+  assert.ok(iframe.classList.has('frame-loading'), 'hidden while its page lays out');
+  timers.run(900);
+  assert.ok(iframe.classList.has('frame-loading'));
+  iframe.fire('load');
+  timers.run(999);
+  assert.ok(iframe.classList.has('frame-loading'));
+  timers.run(1);
+  assert.ok(!iframe.classList.has('frame-loading'), 'shown a second after load');
+});
+
+test('a frame that never reports load is shown after 6 s all the same', async () => {
+  const iframe = frame();
+  const obs = fakeObserve();
+  const timers = fakeTimers();
+  deferFrame(iframe, 'https://example.com/w', { settled: Promise.resolve(), observe: obs.observe, timers });
+  await tick();
+  obs.near(iframe);
+  timers.run(5999);
+  assert.ok(iframe.classList.has('frame-loading'));
+  timers.run(1);
+  assert.ok(!iframe.classList.has('frame-loading'));
+  iframe.fire('load');
+  timers.run(1000);
+  assert.ok(!iframe.classList.has('frame-loading'));
 });
 
 test('the returned cancel stops a frame that has not loaded yet', async () => {
