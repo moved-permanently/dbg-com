@@ -38,6 +38,41 @@ export function rewriteHref(href) {
   return `${SOURCE}${u.pathname}${u.search}${u.hash}`;
 }
 
+/**
+ * A www.eurex.com image URL with a filename the Edge Delivery media pipeline accepts: the blob
+ * path (/resource/blob/<id>/<hash>/data/) identifies the image, the filename after it is free,
+ * so spaces, colons and brackets become hyphens. Other hosts are returned unchanged.
+ */
+export function safeImageUrl(src) {
+  let u;
+  try { u = new URL(src, SOURCE); } catch (e) { return src; }
+  if (u.host !== 'www.eurex.com' || !/^\/resource\/blob\//.test(u.pathname)) return src;
+  const parts = u.pathname.split('/');
+  const file = decodeURIComponent(parts.pop());
+  const dot = file.lastIndexOf('.');
+  const [stem, ext] = dot > 0 ? [file.slice(0, dot), file.slice(dot)] : [file, ''];
+  const clean = stem.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || 'image';
+  return `${u.origin}${[...parts, `${clean}${ext.toLowerCase()}`].join('/')}`;
+}
+
+/**
+ * Source images the Edge Delivery preview could not ingest (interlaced PNGs; a 5 MB PNG and a 2.3 MB
+ * EXIF JPEG): re-encoded copies were uploaded once to DA (dbg-eurex /ex-en/media/), keyed by the
+ * source blob id.
+ */
+const DA_MEDIA = 'https://content.da.live/moved-permanently/dbg-eurex/ex-en/media';
+const IMAGE_OVERRIDES = {
+  2264514: `${DA_MEDIA}/eurex-asset-classes.png`,
+  2264234: `${DA_MEDIA}/eurex-corporate-overview.png`,
+  2264338: `${DA_MEDIA}/eurex-newsletter-bridge.jpg`,
+  5097742: `${DA_MEDIA}/eurex-eu-bonds-cliffs.jpg`,
+};
+
+function imageSrc(src) {
+  const id = (String(src).match(/\/resource\/blob\/(\d+)\//) || [])[1];
+  return IMAGE_OVERRIDES[id] || safeImageUrl(src);
+}
+
 function isContactTable(table) {
   return !!table.querySelector('a[href^="mailto:"]') && /(^|\s)T\s*\+\d/.test(txt(table));
 }
@@ -89,6 +124,7 @@ export default function transform(hookName, element, payload) {
       else if ((n.nodeType === 3 && n.textContent.trim()) || (n.nodeType === 1 && /^(IMG|PICTURE|TABLE)$/.test(n.tagName))) seen = false;
     }
     drop.forEach((n) => n.remove());
+    element.querySelectorAll('img[src]').forEach((img) => img.setAttribute('src', imageSrc(img.getAttribute('src'))));
     // empty paragraphs left by the rich text editor
     element.querySelectorAll('p').forEach((p) => { if (!txt(p) && !p.querySelector('img, picture')) p.remove(); });
   }
