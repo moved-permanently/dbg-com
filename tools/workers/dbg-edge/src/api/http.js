@@ -45,6 +45,9 @@ export async function upstream(url, ttl, { accept = '*/*', as = 'text' } = {}) {
   } catch (e) {
     throw new ApiError(502, 'upstream', `upstream not reachable: ${new URL(url).host}`);
   }
-  if (!resp.ok) throw new ApiError(502, 'upstream', `upstream answered ${resp.status}: ${new URL(url).host}`);
+  if (!resp.ok) {
+    const { host, pathname } = new URL(url);
+    throw new ApiError(502, 'upstream', `upstream answered ${resp.status}: ${host}${pathname}`);
+  }
   return as === 'json' ? resp.json() : resp.text();
 }
