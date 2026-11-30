@@ -189,7 +189,8 @@ export default function decorate(block) {
   codeWrap.append(codeHead, codePre, copy, timing);
 
   const status = el('p', 'data-loading', label('loading', lang));
-  block.append(picker, status, columns, codeWrap);
+  parts.append(status);
+  block.append(picker, columns, codeWrap);
 
   openAll.addEventListener('click', () => parts.querySelectorAll('details').forEach((d) => { d.open = true; }));
   closeAll.addEventListener('click', () => parts.querySelectorAll('details').forEach((d) => { d.open = false; }));

@@ -47,6 +47,12 @@
   margin-bottom: 8px;
 }
 
+/* room for the answer while it loads (the loading line sits in it): the code box and the rendered
+   page no longer jump when the parts arrive (CLS up to 0.4 on phones) */
+.content-api[aria-busy="true"] .content-api-parts {
+  min-height: 320px;
+}
+
 .content-api .content-api-tool {
   padding: 4px 0;
   border: 0;
