@@ -171,3 +171,45 @@ test('a version is valid from its publish time (admin status), not from its last
   const media = await (await get(e, '/api/archive?path=/dbg-de/media')).json();
   assert.equal(media.items[0].validFrom, '2026-11-30T18:00:00.000Z');
 });
+
+test('a page edited without a change the query index shows is still copied: live pages are checked in turn', async () => {
+  // the query index keeps a row unchanged when only the body of a page changed, so the cron also
+  // asks the live pages themselves (HEAD, last-modified), ARCHIVE_PROBE of them per run in turn
+  const e = env({ ARCHIVE_PROBE: '2' });
+  const s = site();
+  const modified = {};
+  const fetchSite = globalThis.fetch;
+  globalThis.fetch = async (req, init = {}) => {
+    const url = typeof req === 'string' ? req : req.url;
+    const path = url.startsWith(LIVE) && !url.includes('query-index') ? new URL(url).pathname : null;
+    if (path && (init.method || 'GET') === 'HEAD') {
+      s.calls.push({ url, init });
+      return new Response(null, { headers: { 'last-modified': new Date(modified[path] * 1000).toUTCString() } });
+    }
+    const resp = await fetchSite(req, init);
+    if (path && modified[path]) {
+      const copy = new Response(resp.body, resp);
+      copy.headers.set('last-modified', new Date(modified[path] * 1000).toUTCString());
+      return copy;
+    }
+    return resp;
+  };
+  const pages = ['/dbg-de/a', '/dbg-de/b', '/dbg-de/c'];
+  s.index = pages.map((path) => ({ path, lastModified: '1796050000' }));
+  pages.forEach((path) => { s.pages[path] = `${path} A`; modified[path] = 1796050000; });
+  await cron(e, '2026-11-30T20:00:00Z');
+  const count = async (path) => (await (await get(e, `/api/archive?path=${path}`)).json()).items.length;
+  assert.deepEqual(await Promise.all(pages.map(count)), [1, 1, 1]);
+  s.pages['/dbg-de/c'] = '/dbg-de/c B';
+  modified['/dbg-de/c'] = 1796060000; // the index row stays at 1796050000
+  s.calls.length = 0;
+  await cron(e, '2026-11-30T20:01:00Z');
+  await cron(e, '2026-11-30T20:02:00Z');
+  const heads = s.calls.filter((c) => (c.init.method || 'GET') === 'HEAD');
+  assert.equal(heads.length, 4, 'two pages per run');
+  assert.equal(new Set(heads.map((c) => c.url)).size, 3, 'in turn, so every page is asked');
+  assert.equal(heads[0].init.headers['cache-control'], 'no-cache');
+  const versions = await (await get(e, '/api/archive?path=/dbg-de/c')).json();
+  assert.deepEqual(versions.items.map((v) => v.title), ['/dbg-de/c B', '/dbg-de/c A']);
+  assert.equal(versions.items[0].validFrom, new Date(1796060000 * 1000).toISOString());
+});
