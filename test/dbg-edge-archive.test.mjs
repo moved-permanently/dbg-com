@@ -127,3 +127,47 @@ test('a run copies at most ARCHIVE_BATCH new versions; the rest follow on the ne
   await cron(e);
   assert.deepEqual(await count(), [1, 1, 1]);
 });
+
+test('a version is valid from its publish time (admin status), not from its last preview', async () => {
+  // the query index carries the time the content was last previewed; a page can be published
+  // much later (scheduled publishing), and until then the old version is what visitors saw
+  const e = env({ ADMIN_API_KEY: 'admin-key' });
+  const s = site();
+  const published = { '/dbg-de': 'Mon, 30 Nov 2026 19:27:28 GMT' };
+  const fetchSite = globalThis.fetch;
+  globalThis.fetch = async (req, init = {}) => {
+    const url = typeof req === 'string' ? req : req.url;
+    const m = /^https:\/\/admin\.hlx\.page\/status\/moved-permanently\/dbg-com\/main(\/.*)$/.exec(url);
+    if (m) {
+      s.calls.push({ url, init });
+      if (!published[m[1]]) return new Response('', { status: 503 });
+      return Response.json({ live: { status: 200, lastModified: published[m[1]] } });
+    }
+    return fetchSite(req, init);
+  };
+  s.index = [{ path: '/dbg-de', lastModified: String(Date.parse('2026-11-30T19:15:36Z') / 1000) }];
+  s.pages = { '/dbg-de': 'Start A' };
+  await cron(e);
+  const status = s.calls.find((c) => c.url.startsWith('https://admin.hlx.page/status/'));
+  assert.equal(new Headers(status.init.headers).get('authorization'), 'token admin-key');
+  s.index[0].lastModified = String(Date.parse('2026-11-30T19:54:28Z') / 1000);
+  s.pages['/dbg-de'] = 'Start B';
+  published['/dbg-de'] = 'Mon, 30 Nov 2026 20:10:27 GMT';
+  await cron(e);
+  const versions = await (await get(e, '/api/archive?path=/dbg-de')).json();
+  assert.deepEqual(versions.items.map((v) => [v.title, v.validFrom]), [
+    ['Start B', '2026-11-30T20:10:27.000Z'],
+    ['Start A', '2026-11-30T19:27:28.000Z'],
+  ]);
+  const at = async (iso) => (await get(e, `/api/archive?path=/dbg-de&at=${iso}`)).json();
+  assert.equal((await at('2026-11-30T20:00:00Z')).version.title, 'Start A', 'previewed, not yet published');
+  assert.equal((await at('2026-11-30T20:11:00Z')).version.title, 'Start B');
+  const page = await (await get(e, `/_archive/${versions.items[0].id}/dbg-de`)).text();
+  assert.match(page, /ab 30\.11\.2026, 21:10 veröffentlicht/, 'the notice names the publish time');
+  // no publish time from the admin service: the preview time is the best there is
+  s.index.push({ path: '/dbg-de/media', lastModified: String(Date.parse('2026-11-30T18:00:00Z') / 1000) });
+  s.pages['/dbg-de/media'] = 'Media A';
+  await cron(e);
+  const media = await (await get(e, '/api/archive?path=/dbg-de/media')).json();
+  assert.equal(media.items[0].validFrom, '2026-11-30T18:00:00.000Z');
+});
