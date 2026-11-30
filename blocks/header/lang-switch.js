@@ -37,3 +37,6 @@ export function activeIndex(labels, lang) {
   const i = (labels || []).findIndex((l) => String(l).trim().toLowerCase() === want);
   return i < 0 ? 0 : i;
 }
+
+/** true when the page is part of the group site (/dbg-de, /dbg-en): only then the map is needed */
+export const needsLanguageMap = (pagePath) => langOf(normalizePath(pagePath)) !== null;

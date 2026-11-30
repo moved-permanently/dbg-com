@@ -1,7 +1,7 @@
 import { getMetadata } from '../../scripts/aem.js';
 import { loadFragment } from '../fragment/fragment.js';
 import { chromePath } from '../../scripts/lang.js';
-import { languageTargets, activeIndex } from './lang-switch.js';
+import { languageTargets, activeIndex, needsLanguageMap } from './lang-switch.js';
 import { pageLabel } from '../../scripts/labels.js';
 
 /*
@@ -433,6 +433,8 @@ function wire(root, items) {
  */
 /** DE/EN links to the page's counterpart (DA sheet /language-map), else the other homepage */
 async function setLanguageLinks(items) {
+  // Eurex and the status pages keep their authored links: no request for a map they do not use
+  if (!needsLanguageMap(window.location.pathname)) return;
   let rows = [];
   try {
     const resp = await fetch('/language-map.json');
