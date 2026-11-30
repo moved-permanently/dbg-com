@@ -9,6 +9,7 @@
  * answers only for /dbg-de/feeds/ and only with OVERLAY_TOKEN; every other path falls back to DA.
  * Each step is timed; GET /api/import/runs lists the last runs, GET /api/import/sample/{feed}
  * shows the demo item, POST /api/import/instruments feeds the product search (instruments.js),
+ * GET /api/import/schedule lists scheduled publishing (../schedule.js),
  * GET /api/import/indexed?path= says whether the published page is in the
  * query index yet (so the site search finds it) and keeps how long that took after the run.
  */
@@ -19,12 +20,15 @@ import {
 } from './render.js';
 import { sampleEqs, sampleFiguresCsv } from './samples.js';
 import { importInstruments, sampleInstrumentsCsv } from './instruments.js';
+import { scheduleList } from '../schedule.js';
 
 export const SCHEMA = `CREATE TABLE IF NOT EXISTS docs (path TEXT PRIMARY KEY, feed TEXT NOT NULL, title TEXT,
   html TEXT NOT NULL, created TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY AUTOINCREMENT, feed TEXT NOT NULL, path TEXT, url TEXT,
   title TEXT, ok INTEGER NOT NULL, steps TEXT NOT NULL, total_ms INTEGER, at TEXT NOT NULL, by TEXT,
-  indexed_ms INTEGER);`;
+  indexed_ms INTEGER);
+CREATE TABLE IF NOT EXISTS schedule (path TEXT NOT NULL, at TEXT NOT NULL, status INTEGER,
+  attempts INTEGER NOT NULL DEFAULT 0, done_at TEXT, ms INTEGER, PRIMARY KEY (path, at));`;
 
 const ADMIN = 'https://admin.hlx.page';
 const SITE = 'moved-permanently/dbg-com/main';
@@ -201,15 +205,16 @@ export async function importApi(request, env) {
       const csv = feed === 'figures' ? sampleFiguresCsv(berlinMonth(now)) : sampleInstrumentsCsv(now);
       return reply({ feed, contentType: 'text/csv', body: csv });
     }
-    const known = ['runs', 'indexed'].includes(what) || FEEDS.includes(what);
+    const known = ['runs', 'indexed', 'schedule'].includes(what) || FEEDS.includes(what);
     if (!known || feed !== undefined) return reply(errorBody('not-found', `no import at ${pathname}`), 404);
     const by = await caller(request, env);
     if (!by) return reply(errorBody('unauthorized', 'sign in or send the import token'), 401);
     if (!env.IMPORTS || !env.ADMIN_API_KEY || !env.OVERLAY_TOKEN) {
       return reply(errorBody('unavailable', 'the import is not set up'), 503);
     }
-    if (what === 'runs' || what === 'indexed') {
+    if (['runs', 'indexed', 'schedule'].includes(what)) {
       if (request.method !== 'GET') return reply(errorBody('method-not-allowed', 'only GET'), 405);
+      if (what === 'schedule') return reply(await scheduleList(env));
       return what === 'runs' ? runs(env) : await indexed(new URL(request.url), env);
     }
     if (request.method !== 'POST') return reply(errorBody('method-not-allowed', 'only POST'), 405);

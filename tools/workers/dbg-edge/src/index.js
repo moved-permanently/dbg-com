@@ -7,12 +7,14 @@
  * /migration-status* and /_dbg-auth/* go through the IMS sign-in gate (gate.js); the status pages
  * live on the group site only, so other brand hosts send them there. /api/* are the
  * showcase's data APIs (api/, docs/api/README.md); /api/import/* and /_overlay/* turn feed items
- * into published pages (import/).
+ * into published pages (import/). A cron trigger publishes the pages of the DA sheet /schedule when
+ * they are due (schedule.js).
  */
 import { gate, redirect, GATED_PREFIX } from './gate.js';
 import api from './api/index.js';
 import { overlay, importApi } from './import/index.js';
 import { originFor, brands } from './origins.js';
+import { runSchedule } from './schedule.js';
 
 export { originFor };
 
@@ -73,4 +75,12 @@ async function handle(request, env) {
   return gate(request, env, (req) => proxy(req, origin));
 }
 
-export default { fetch: handle };
+/** Cron (every minute): scheduled publishing. */
+function scheduled(event, env, ctx) {
+  ctx.waitUntil(runSchedule(env, new Date(event.scheduledTime)).catch((e) => {
+    // eslint-disable-next-line no-console
+    console.error('schedule', e);
+  }));
+}
+
+export default { fetch: handle, scheduled };

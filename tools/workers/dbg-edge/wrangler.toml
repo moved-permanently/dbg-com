@@ -26,3 +26,7 @@ database_id = "49c8b835-9e11-46a8-ba43-5b7afa3c3349"
 binding = "IMPORTS"
 database_name = "dbg-import"
 database_id = "c511163f-10b0-4a3d-8176-763fdeee9ddc"
+
+# scheduled publishing (src/schedule.js)
+[triggers]
+crons = ["* * * * *"]
