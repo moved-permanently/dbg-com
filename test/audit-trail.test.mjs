@@ -166,3 +166,13 @@ test('loadAudit against stubbed answers', async () => {
   assert.equal((await loadAudit(defaultState(), { fetchFn: stub(503, { error: 'unavailable' }).fn })).status, 503);
   assert.equal((await loadAudit(defaultState(), { fetchFn: stub('offline').fn })).status, 0);
 });
+
+test('the log is read only on the group brand host, where the sign-in cookie lives', async () => {
+  const { isAuditHost } = await import('../blocks/audit-trail/audit-core.js');
+  assert.equal(isAuditHost('deutsche-boerse.goeslive.today'), true);
+  assert.equal(isAuditHost('DEUTSCHE-BOERSE.goeslive.today'), true);
+  assert.equal(isAuditHost('main--dbg-com--moved-permanently.aem.page'), false);
+  assert.equal(isAuditHost('eurex.goeslive.today'), false);
+  assert.equal(isAuditHost('localhost'), false);
+  assert.equal(isAuditHost('deutsche-boerse.goeslive.today.evil.example'), false);
+});
