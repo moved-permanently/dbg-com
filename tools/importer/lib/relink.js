@@ -3,13 +3,13 @@
  *
  * Order 20: links to https://www.deutsche-boerse.com/dbg-en/... whose page the showcase has in
  * English (column en of the DA sheet /language-map) go to the showcase path; every other link
- * stays as it is.
+ * stays as it is. Order 24: the same for /dbg-de links and the German pages of the query index.
  */
 
 const HOST = 'www.deutsche-boerse.com';
 const trimPath = (p) => (p.length > 1 ? p.replace(/\/+$/, '') : p).toLowerCase();
 
-/** the showcase path for a www /dbg-en link whose page has a row in the language map, else null */
+/** the showcase path of a www group-site link (/dbg-en, /dbg-de) to a page in the set, or null */
 export function showcaseHref(href, enPaths) {
   if (!/^https:\/\//i.test(String(href || ''))) return null;
   let url;
@@ -20,7 +20,7 @@ export function showcaseHref(href, enPaths) {
   }
   if (url.hostname !== HOST) return null;
   const path = trimPath(url.pathname);
-  if (!/^\/dbg-en(\/|$)/.test(path)) return null;
+  if (!/^\/dbg-(en|de)(\/|$)/.test(path)) return null;
   const mapped = [...enPaths].find((p) => trimPath(p) === path);
   return mapped ? `${mapped}${url.search}${url.hash}` : null;
 }
