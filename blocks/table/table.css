@@ -1,0 +1,137 @@
+/* Data table — source richtextTable dataTable / table-styling-1 (dbg-refresh.css L15198–15270),
+   lifted from the static prototype (.tableWrapper, .data-table). Mobile-first. */
+
+/* source .tableWrapper: scrolls sideways when the table is wider than the column */
+main .table-wrapper {
+  position: relative;
+  margin: 0 0 60px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+.table {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table .table-row {
+  display: table-row;
+}
+
+.table .table-row-even {
+  background-color: #f5f5f5;
+}
+
+.table .table-cell {
+  display: table-cell;
+  width: calc(100% / var(--table-cols, 2));
+  padding: 20px 0.8em;
+  color: var(--font-color);
+  font-family: var(--ff-roman);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 22px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table .table-cell p {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+}
+
+.table .table-cell strong {
+  font-weight: 700;
+}
+
+/* a table closing the detail text: the source follows it with an empty paragraph (one ~23 px
+   line) before the section ends */
+main > .section > .table-wrapper:last-child {
+  margin-bottom: 83px;
+}
+
+/* source .detail-text below 481 px: 30 px right padding (table and its lead paragraph);
+   scoped here until the foundation request is applied */
+main > .section > .table-wrapper .table,
+main .section.table-container .default-content-wrapper :is(p, ul, ol) {
+  max-width: calc(100% - 30px);
+}
+
+@media (width >= 481px) {
+  main > .section > .table-wrapper .table,
+  main .section.table-container .default-content-wrapper :is(p, ul, ol) {
+    max-width: 100%;
+  }
+}
+
+/* source p sup (L1826) */
+.table .table-cell sup {
+  position: relative;
+  top: -5px;
+  vertical-align: inherit;
+}
+
+/* a whole-paragraph bold line above a table is the source's .p--heading-3 (L1659): the bold face,
+   not a synthesised weight — scoped here until the foundation request is applied */
+main .section.table-container .default-content-wrapper p > strong:only-child {
+  font-family: var(--ff-bold);
+  font-weight: 400;
+}
+
+@media (width >= 769px) {
+  /* in the detail-text column: 10 of 12 grid columns */
+  main > .section > .table-wrapper .table,
+  main .section.table-container .default-content-wrapper :is(p, ul, ol) {
+    max-width: calc((var(--inner-width) - 11 * var(--gutter)) / 12 * 10 + 9 * var(--gutter));
+  }
+
+  .table .table-cell {
+    font-size: 17px;
+    line-height: 24px;
+  }
+}
+
+/* highlighted column (source table.dataTable td.dbagRefreshTableCellLightBlue, L15229);
+   variant col-blue-<n>, added by cluster-article */
+.table .table-cell.table-cell-blue {
+  background-color: #f3f9ff;
+}
+
+/* lists inside cells (source ul L1687: square, 17 px indent, no margin; marker #000099, L1696);
+   added by cluster-article */
+.table .table-cell :is(ul, ol) {
+  margin: 0;
+  padding-left: 17px;
+  list-style-type: square;
+}
+
+.table .table-cell li::marker {
+  color: var(--primary-color);
+}
+
+/* variant spaced (added by cluster-static): the source follows the table with an empty
+   paragraph (one 22/24 px line + its 1em margin) before the next block in the same column */
+main > .section > .table-wrapper:has(> .table.spaced):not(:last-child) {
+  margin-bottom: 98px;
+}
+
+@media (width >= 769px) {
+  main > .section > .table-wrapper:has(> .table.spaced):not(:last-child) {
+    margin-bottom: 101px;
+  }
+}
+
+/* variant wide (added by residual-b): a table that keeps a desktop width below 769 px and
+   scrolls sideways in its wrapper instead of wrapping its cells — the source's imported
+   announcements nest their tables in a 728 px outer table, and its ckEditor tables carry fixed
+   pixel column widths (ckEditorTableResizeWidth-211px …); measured live at 360:
+   stimmrechtsmitteilungen/massachusetts-… table.dataTable w 728, aktienrueckkauf first table
+   w 665 (four ~166 px columns, one-line dates) */
+@media (width < 769px) {
+  main > .section > .table-wrapper .table.wide {
+    width: 728px;
+    max-width: none;
+  }
+}

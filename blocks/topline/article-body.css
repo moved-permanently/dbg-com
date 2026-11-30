@@ -1,0 +1,83 @@
+/* Article body — default content of an article section (source .eurex-document-teaser-container
+   .detailText). Imported by topline.css, text-highlight.css and lightbox-image.css: every article
+   page carries at least one of them, and block CSS is the only CSS a page loads beside the frozen
+   foundation. Rules the foundation should own are filed in stardust/rollout/foundation-requests.md. */
+main .section:is(.topline-container, .text-highlight-container, .lightbox-image-container) {
+  --article-col: calc((var(--inner-width) - 11 * var(--gutter)) / 12 * 10 + 9 * var(--gutter));
+}
+
+/* below 481 px the source .detail-text keeps a 30 px right padding */
+main .section:is(.topline-container, .text-highlight-container, .lightbox-image-container)
+  .default-content-wrapper :is(p, ul, ol) {
+  max-width: calc(100% - 30px);
+}
+
+/* lists: square, blue marker (source ul L1687, ul li::marker L1696) */
+main .section:is(.topline-container, .text-highlight-container, .lightbox-image-container)
+  .default-content-wrapper ul {
+  list-style-type: square;
+}
+
+main .section:is(.topline-container, .text-highlight-container, .lightbox-image-container)
+  .default-content-wrapper li::marker {
+  color: var(--primary-color);
+}
+
+/* images inside paragraphs stay inline (store badges side by side; source img is inline) */
+main .section:is(.topline-container, .text-highlight-container, .lightbox-image-container)
+  .default-content-wrapper p img {
+  display: inline-block;
+}
+
+/* quotes (source blockquote .blockquote, L10965–L11019): grey box, name line then quote,
+   blue opening quote mark hung in a 45 px indent */
+main .section:is(.topline-container, .text-highlight-container, .lightbox-image-container)
+  .default-content-wrapper blockquote {
+  max-width: var(--article-col);
+  margin: 0;
+  padding: 45px 20px;
+  background-color: #f5f5f5;
+}
+
+main .section:is(.topline-container, .text-highlight-container, .lightbox-image-container)
+  .default-content-wrapper blockquote p {
+  position: relative;
+  display: grid;
+  max-width: none;
+  margin: 0 0 0 45px;
+  color: var(--font-color);
+  font-family: var(--ff-roman);
+  font-size: 18px;
+  line-height: 24px;
+}
+
+main .section:is(.topline-container, .text-highlight-container, .lightbox-image-container)
+  .default-content-wrapper blockquote p::before {
+  position: absolute;
+  top: 22px;
+  left: -49px;
+  color: var(--primary-color);
+  font-size: 79px;
+  content: "\201C";
+}
+
+@media (width >= 481px) {
+  main .section:is(.topline-container, .text-highlight-container, .lightbox-image-container)
+    .default-content-wrapper :is(p, ul, ol) {
+    max-width: 100%;
+  }
+}
+
+@media (width >= 769px) {
+  main .section:is(.topline-container, .text-highlight-container, .lightbox-image-container)
+    .default-content-wrapper :is(p, ul, ol) {
+    max-width: var(--article-col);
+  }
+}
+
+@media (width >= 1261px) {
+  main .section:is(.topline-container, .text-highlight-container, .lightbox-image-container)
+    .default-content-wrapper blockquote p {
+    margin-right: 220px;
+  }
+}

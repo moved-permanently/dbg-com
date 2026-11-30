@@ -1,0 +1,139 @@
+/* Accordion — source accordion-navigation-container / details.accordion-details
+   (dbg-refresh.css L9805–9868, icon glyphs L14715/L14771), lifted from the static prototype.
+   Mobile-first: phone base, 481 px / 769 px steps. */
+
+/* each item keeps its 3 px margins (source details do not collapse them: 6 px between items) */
+main .accordion-wrapper {
+  display: flow-root;
+}
+
+/* the source's accordion-title-header (empty) leaves 23 / 25 px above the first item */
+main .accordion-wrapper.accordion-untitled {
+  margin-top: 20px;
+}
+
+.accordion {
+  color: var(--font-color);
+  font-family: var(--ff-roman);
+}
+
+.accordion .accordion-summary {
+  position: relative;
+  display: flex;
+  place-items: center;
+  box-sizing: content-box;
+  min-height: 2rem;
+  margin: 3px 0;
+  padding: 1rem 6rem 1rem 1.5rem;
+  background-color: #f5f5f5;
+  font-family: var(--ff-bold);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: normal;
+  cursor: pointer;
+}
+
+.accordion .accordion-title :is(p, h2, h3, h4) {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.accordion .accordion-toggle {
+  position: absolute;
+  right: 0;
+  margin: 0;
+  border: 0;
+  padding: 0 1.2rem 0 0;
+  background: none;
+  color: inherit;
+  font-family: dbg-icon-font, sans-serif;
+  font-size: 2rem;
+  font-style: normal;
+  font-weight: normal;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-font-smoothing: antialiased;
+}
+
+.accordion .accordion-toggle::before {
+  content: "\f14a";
+}
+
+.accordion .open .accordion-toggle::before {
+  content: "\f13c";
+}
+
+.accordion .accordion-summary:hover {
+  color: var(--secondary-color);
+}
+
+.accordion .open .accordion-summary {
+  color: var(--primary-color);
+}
+
+.accordion .open .accordion-summary:hover {
+  color: var(--secondary-color);
+}
+
+.accordion .accordion-content {
+  display: flow-root;
+  padding: 20px 25px 0 24px;
+}
+
+.accordion .accordion-content[hidden] {
+  display: none;
+}
+
+.accordion .accordion-content :is(p, ul, ol) {
+  max-width: none;
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.accordion .accordion-content sub {
+  font-size: smaller;
+  vertical-align: sub;
+}
+
+/* adopted default content and tables (moved in from the section) */
+.accordion .accordion-content .default-content-wrapper {
+  width: auto;
+  margin: 0;
+}
+
+.accordion .accordion-content .table-wrapper {
+  width: auto;
+  max-width: none;
+  margin: 0 0 60px;
+}
+
+@media (width >= 481px) {
+  .accordion .accordion-summary {
+    padding-right: 4rem;
+  }
+
+  .accordion .accordion-content {
+    padding-right: 0;
+  }
+}
+
+@media (width >= 769px) {
+  main .accordion-wrapper.accordion-untitled {
+    margin-top: 22px;
+  }
+
+  .accordion .accordion-content :is(p, ul, ol) {
+    font-size: 17px;
+    line-height: 24px;
+  }
+}
+
+/* variant `findable` (cluster-article): a closed panel is hidden="until-found" — the text stays
+   findable and in the page like the source's closed <details>, the box collapses to 0 */
+.accordion.findable .accordion-content[hidden="until-found"] {
+  display: block;
+  padding: 0;
+  content-visibility: hidden;
+}

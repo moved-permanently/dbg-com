@@ -1,0 +1,81 @@
+@import url("../topline/article-body.css");
+
+/* lightbox-image — floated article figure (source img.float--left / .teaser-lightbox.float--left,
+   dbg-refresh.css L15870: margin 0 20px 20px 0, natural size; lightbox L12974–L13039) */
+main .section > .lightbox-image-wrapper {
+  float: left;
+  clear: both;
+  width: auto;
+  max-width: calc(min(100%, var(--inner-width)) - 20px);
+  margin: 0 20px 20px max(0px, calc((100% - var(--inner-width)) / 2));
+}
+
+.lightbox-image .lightbox-trigger {
+  position: relative;
+}
+
+.lightbox-image .lightbox-trigger img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+}
+
+.lightbox-image .lightbox-zoom,
+.lightbox-image .lightbox-close {
+  position: absolute;
+  right: 0;
+  padding: 0;
+  border: none;
+  background-color: #fff;
+  color: var(--font-color);
+  cursor: pointer;
+  opacity: 0.4;
+  transition: 0.3s;
+}
+
+.lightbox-image .lightbox-zoom {
+  bottom: 0;
+}
+
+.lightbox-image .lightbox-close {
+  top: 0;
+}
+
+.lightbox-image :is(.lightbox-zoom, .lightbox-close) i {
+  padding: 8px;
+  font-size: 24px;
+}
+
+.lightbox-image :is(.lightbox-zoom, .lightbox-close):hover {
+  opacity: 1;
+}
+
+.lightbox-image .lightbox-modal {
+  max-width: 96vw;
+  max-height: 96vh;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.lightbox-image .lightbox-modal::backdrop {
+  background-color: #64646480;
+}
+
+.lightbox-image .lightbox-frame {
+  position: relative;
+}
+
+.lightbox-image .lightbox-frame img {
+  display: block;
+  width: auto;
+  max-width: 96vw;
+  max-height: 80vh;
+  margin: auto;
+}
+
+/* the article section contains its floats (source article = grid item, a BFC) */
+main .section.lightbox-image-container {
+  display: flow-root;
+}

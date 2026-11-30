@@ -1,0 +1,122 @@
+/* Sub navigation strip — source pe13-sub-navi (dbg-refresh.css L12474–12577, .text-button L14889,
+   hide-* L13806/13815), lifted from the listing prototype (.sub-navi--outer). Mobile-first:
+   phone base, 768 px+ desktop. The section is full-bleed (styles.css escape list) and carries
+   no padding; the band paints the grey ground and centres the inner column. */
+
+main > .section.sub-navigation-container {
+  padding: 0;
+}
+
+.sub-navigation {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 4px;
+  box-sizing: border-box;
+  padding-right: 1px;
+  background-color: var(--grey-light);
+}
+
+.sub-navigation .sub-navigation-inner {
+  width: var(--inner-width);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.sub-navigation ul {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.sub-navigation ul::-webkit-scrollbar {
+  display: none;
+}
+
+.sub-navigation li {
+  white-space: nowrap;
+}
+
+/* overview item: its link, then the scrolling list of the section's pages */
+.sub-navigation .sub-navigation-main {
+  display: flex;
+  gap: 40px;
+  width: 100%;
+}
+
+.sub-navigation .sub-navigation-main ul {
+  gap: 40px;
+  min-width: 0;
+  overflow-x: scroll;
+  scroll-behavior: smooth;
+}
+
+.sub-navigation a:any-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 50px;
+  color: var(--font-color);
+  font-family: var(--ff-bold);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.sub-navigation a:hover {
+  color: var(--secondary-color);
+}
+
+/* phone: the overview link scrolls with the pages (the clone), the original is hidden */
+.sub-navigation .sub-navigation-main > :is(a:any-link, p) {
+  display: none;
+}
+
+.sub-navigation .sub-navigation-main > p {
+  margin: 0;
+}
+
+.sub-navigation .sub-navigation-main a:any-link {
+  text-transform: uppercase;
+}
+
+.sub-navigation .sub-navigation-main li a:any-link {
+  text-transform: none;
+}
+
+.sub-navigation .sub-navigation-main .sub-navigation-clone a:any-link {
+  text-transform: uppercase;
+}
+
+.sub-navigation a[aria-current="page"]:any-link {
+  color: var(--primary-color);
+}
+
+@media (width >= 360px) {
+  .sub-navigation .sub-navigation-main ul {
+    padding-top: 1px;
+    padding-bottom: 1px;
+  }
+}
+
+@media (width >= 361px) {
+  .sub-navigation a:any-link {
+    height: 56px;
+    font-size: 14px;
+  }
+}
+
+@media (width >= 768px) {
+  .sub-navigation {
+    margin-top: 40px;
+  }
+
+  .sub-navigation .sub-navigation-main > :is(a:any-link, p) {
+    display: inline-flex;
+  }
+
+  .sub-navigation .sub-navigation-clone {
+    display: none;
+  }
+}

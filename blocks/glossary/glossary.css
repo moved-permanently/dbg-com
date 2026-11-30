@@ -1,0 +1,379 @@
+/* glossary — source .on-site-search-white-bg (search filter band + hits list) */
+
+/* the grey filter band is full-bleed: the wrapper escapes the section column */
+main > .section > .glossary-wrapper {
+  width: 100%;
+}
+
+main > .section:has(> .glossary-wrapper) {
+  padding: 0;
+}
+
+.glossary {
+  color: var(--font-color);
+  font-family: var(--ff-roman);
+  font-size: 17px;
+}
+
+.glossary button {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ---- filter band ---- */
+.glossary .gl-filter {
+  background: var(--grey-light);
+}
+
+.glossary .gl-form {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  width: var(--inner-width);
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 15px 0;
+}
+
+.glossary .gl-field {
+  position: relative;
+  width: 100%;
+  height: 48px;
+}
+
+.glossary .gl-input {
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  border: 0;
+  padding: 0 20px 0 64px;
+  background: #fff;
+  color: var(--font-color);
+  font-family: Arial, sans-serif;
+  font-size: 17px;
+}
+
+.glossary .gl-label {
+  position: absolute;
+  top: 14px;
+  left: 64px;
+  color: #696969;
+  font-size: 17px;
+  line-height: normal;
+  pointer-events: none;
+}
+
+.glossary.gl-has-input .gl-label {
+  display: none;
+}
+
+.glossary .gl-field i.icon-search {
+  position: absolute;
+  top: 12px;
+  left: 22px;
+  width: 26px;
+  height: 26px;
+  color: var(--secondary-color);
+  font-size: 26px;
+}
+
+.glossary .gl-error {
+  display: none;
+  margin: 0 0 0 24px;
+  color: rgb(207 35 51);
+  font-size: 12px;
+  line-height: 24px;
+}
+
+.glossary.gl-invalid .gl-error {
+  display: block;
+}
+
+.glossary .gl-actions {
+  display: none;
+}
+
+.glossary .gl-letters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.glossary .gl-letter {
+  height: 50px;
+  border: 1px solid var(--grey-mid);
+  padding: 13px 24px;
+  background: #fff;
+  color: var(--font-color);
+  font-size: 17px;
+  line-height: 22px;
+  text-align: center;
+}
+
+.glossary .gl-letter:disabled {
+  cursor: default;
+}
+
+.glossary .gl-letter:hover:not(:disabled),
+.glossary .gl-letter.active {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.glossary .gl-letter.active {
+  background: var(--primary-color);
+  color: #fff;
+}
+
+/* ---- results ---- */
+.glossary .gl-results {
+  width: var(--inner-width);
+  max-width: 100%;
+  margin: 0 auto;
+  padding-bottom: 20px;
+}
+
+.glossary .gl-head {
+  margin: 20px 0 10px;
+}
+
+.glossary .gl-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.glossary .gl-count {
+  margin: 20.1px 0;
+  color: var(--primary-color);
+  font-family: var(--ff-bold);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 34px;
+}
+
+.glossary .gl-sort,
+.glossary .gl-line-pages {
+  display: none;
+}
+
+.glossary .gl-select-label {
+  display: flex;
+  align-items: center;
+  margin: 4px 8px 4px 0;
+  color: #696969;
+  font-family: var(--ff-demi);
+  font-size: 17px;
+  line-height: 22px;
+}
+
+.glossary .gl-select {
+  height: 30px;
+  border: 0;
+  padding: 0;
+  background: #efefef;
+  color: var(--font-color);
+  font-family: var(--ff-bold);
+  font-size: 17px;
+}
+
+.glossary .gl-vline {
+  width: 1px;
+  height: 30px;
+  margin: 0 16px;
+  border-left: 1px solid var(--grey-mid);
+}
+
+.glossary .gl-hits {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.glossary .gl-hit {
+  border-radius: 5px;
+  padding: 24px 20px;
+  background: var(--grey-light);
+}
+
+.glossary .gl-hit-title {
+  margin: 0;
+  color: var(--primary-color);
+  font-family: var(--ff-bold);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 32px;
+}
+
+.glossary .gl-hit-title a,
+.glossary .gl-hit-title span {
+  color: var(--primary-color);
+  font-size: 24px;
+  text-decoration: none;
+}
+
+.glossary .gl-hit-title a:hover {
+  color: var(--secondary-color);
+}
+
+.glossary .gl-hit-subtitle p {
+  margin: 6px 0 4px;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+/* ---- pagination ---- */
+.glossary .gl-pagination[hidden] {
+  display: none;
+}
+
+.glossary .gl-pages {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.glossary .gl-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border: 1px solid var(--grey-mid);
+  background: #fff;
+  color: var(--font-color);
+  font-family: var(--ff-roman);
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.glossary button.gl-page:hover {
+  color: var(--secondary-color);
+}
+
+.glossary .gl-current .gl-page {
+  background: var(--primary-color);
+  color: #fff;
+  font-family: var(--ff-bold);
+}
+
+.glossary .gl-gap .gl-page {
+  border: 0;
+}
+
+.glossary .gl-page i {
+  width: 28px;
+  height: 28px;
+  font-size: 28px;
+}
+
+.glossary .gl-wide {
+  display: none;
+}
+
+.glossary .gl-pagination-bottom {
+  display: flex;
+  justify-content: center;
+  margin: 60px 0 0;
+}
+
+/* source .icon-bold */
+.glossary .gl-page i::before {
+  font-weight: bold !important;
+}
+
+.glossary i.icon-arrow-prev::before { content: "\f105"; }
+.glossary i.icon-arrow-next::before { content: "\f104"; }
+.glossary i.icon-close-big::before { content: "\f118"; }
+
+@media (width >= 769px) {
+  .glossary .gl-form {
+    padding: 60px 0;
+  }
+
+  .glossary .gl-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+  }
+
+  .glossary .gl-submit {
+    display: flex;
+    align-items: center;
+    height: 48px;
+    border-radius: 100px;
+    padding: 13px 26px;
+    background: var(--secondary-color);
+    color: #fff;
+    font-family: var(--ff-bold);
+    font-size: 14px;
+    line-height: 22px;
+    text-transform: uppercase;
+  }
+
+  .glossary .gl-submit:hover {
+    background: var(--secondary-hover-color);
+  }
+
+  .glossary .gl-reset {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 48px;
+    margin: 0 10px 0 40px;
+    font-family: var(--ff-demi);
+    font-size: 15px;
+    line-height: 22px;
+    text-transform: uppercase;
+  }
+
+  .glossary .gl-reset i {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+
+  .glossary .gl-results {
+    padding-bottom: 25px;
+  }
+
+  .glossary .gl-head {
+    margin-top: 15px;
+  }
+
+  .glossary .gl-count {
+    margin: 24.12px 0;
+    font-size: 36px;
+    line-height: 40px;
+  }
+
+  .glossary .gl-sort,
+  .glossary .gl-line-pages {
+    display: flex;
+  }
+
+  .glossary .gl-line-pages .gl-pagination {
+    margin-left: auto;
+  }
+
+  .glossary .gl-hit-title {
+    font-size: 30px;
+    line-height: 40px;
+  }
+
+  .glossary .gl-hit-subtitle p {
+    font-size: 17px;
+    line-height: 24px;
+  }
+
+  .glossary .gl-wide {
+    display: list-item;
+  }
+}

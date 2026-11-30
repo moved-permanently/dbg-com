@@ -1,0 +1,135 @@
+.columns > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.columns img {
+  width: 100%;
+}
+
+.columns > div > div {
+  order: 1;
+}
+
+.columns > div > .columns-img-col {
+  order: 0;
+}
+
+.columns > div > .columns-img-col img {
+  display: block;
+}
+
+@media (width >= 900px) {
+  .columns > div {
+    align-items: center;
+    flex-direction: unset;
+    gap: 24px;
+  }
+
+  .columns > div > div {
+    flex: 1;
+    order: unset;
+  }
+}
+
+/* variant quote (added by residual-a) — source blockquote .blockquote with portrait
+   (25-jahre-ipo): grey box padding 45/20, 160 × 213 portrait, the quote 18/24 with a blue
+   hung opening mark, italic attribution a blank line below; phone stacks portrait over
+   quote, both 45 px in; 769 px+ portrait left, quote 92 px beside it, 220 px right margin
+   from 1261 px (measured live 25-jahre-ipo: 1440 image x127 / text x379 w713; 360 image and
+   text x81, text w213; 90 px between quotes) */
+.columns.quote {
+  padding: 45px 20px;
+  background-color: #f5f5f5;
+}
+
+.columns.quote > div {
+  align-items: flex-start;
+  gap: 30px;
+}
+
+.columns.quote > div + div {
+  margin-top: 90px;
+}
+
+.columns.quote > div > div {
+  flex: none;
+  min-width: 0;
+  margin: 0 30px 0 45px;
+}
+
+.columns.quote > div > .columns-img-col {
+  width: 160px;
+  margin-right: 0;
+}
+
+.columns.quote > div > .columns-img-col img {
+  width: 160px;
+  height: 213px;
+  object-fit: cover;
+}
+
+.columns.quote p {
+  position: relative;
+  margin: 0;
+  color: var(--font-color);
+  font-family: var(--ff-roman);
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.columns.quote > div > div:not(.columns-img-col) p::before {
+  position: absolute;
+  top: 22px;
+  left: -49px;
+  color: var(--primary-color);
+  font-size: 79px;
+  content: "\201C";
+}
+
+/* attribution (residual-ipo): the source em is a block 30 px below the quote and its sup
+   keeps the em's 17/24 (measured live 25-jahre-ipo at 1440 and 360: sup fs 17px, em
+   margin-top 30) */
+.columns.quote p sup {
+  display: block;
+  margin-top: 30px;
+  font-size: 17px;
+  line-height: 24px;
+  vertical-align: baseline;
+}
+
+/* below 769 each quote box keeps the detail text's 30 px right margin and its copy runs to
+   the box's 20 px padding (measured live 25-jahre-ipo at 360: blockquote x 16 w 298, quote
+   x 81 w 213) */
+@media (width < 769px) {
+  .columns.quote {
+    max-width: calc(100% - 30px);
+  }
+
+  .columns.quote > div > div {
+    margin-right: 0;
+  }
+}
+
+@media (width >= 769px) {
+  .columns.quote > div {
+    flex-direction: row;
+    gap: 0;
+  }
+
+  .columns.quote > div > div {
+    flex: 1;
+    margin: 0 30px 0 92px;
+  }
+
+  .columns.quote > div > .columns-img-col {
+    flex: none;
+    margin: 0;
+  }
+}
+
+@media (width >= 1261px) {
+  .columns.quote > div > div {
+    margin-right: 220px;
+  }
+}

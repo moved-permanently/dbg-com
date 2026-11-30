@@ -1,0 +1,272 @@
+/* Breadcrumb strip — source pe06-breadcrumb (dbg-refresh.css L12405–12469), lifted from the
+   listing prototype (dbg-de-maerkte-services-handel.css). Written mobile-first: phone base,
+   769 px+ desktop. The section carries no padding (source .breadcrumb.container). */
+
+main > .section.breadcrumb-container {
+  padding: 0;
+}
+
+.breadcrumb .breadcrumb-trail {
+  display: flex;
+  gap: 6px;
+  padding: 2px 0;
+  overflow: hidden;
+}
+
+.breadcrumb ul {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breadcrumb li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 23px;
+}
+
+.breadcrumb li[hidden],
+.breadcrumb .breadcrumb-dots[hidden] {
+  display: none;
+}
+
+.breadcrumb a:any-link {
+  color: #696969;
+  font-family: var(--ff-roman);
+  font-size: 10px;
+  line-height: 14px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.breadcrumb a:hover {
+  color: var(--secondary-color);
+}
+
+.breadcrumb li:last-child a:any-link {
+  color: var(--primary-color);
+}
+
+/* home item: the label is replaced by the house glyph (source .breadcrumb-brick__link__first) */
+.breadcrumb li:first-child a:any-link {
+  display: flex;
+  height: 100%;
+  font-size: 0;
+}
+
+.breadcrumb li:first-child a::before {
+  display: flex;
+  align-items: center;
+  font-family: dbg-icon-font, sans-serif;
+  font-size: 15px;
+  line-height: 1;
+  content: "\f131";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* separator after every item but the last (source .breadcrumb-brick__separator) */
+.breadcrumb li:not(:last-child)::after,
+.breadcrumb .breadcrumb-separator::before {
+  display: flex;
+  align-items: center;
+  font-family: dbg-icon-font, sans-serif;
+  font-size: 10px;
+  line-height: 1;
+  content: "\f115";
+  -webkit-font-smoothing: antialiased;
+}
+
+.breadcrumb .breadcrumb-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.breadcrumb .breadcrumb-dots-label {
+  color: var(--font-color);
+  font-family: var(--ff-roman);
+  font-size: 17px;
+}
+
+.breadcrumb .breadcrumb-separator {
+  display: flex;
+}
+
+@media (width >= 769px) {
+  .breadcrumb .breadcrumb-trail,
+  .breadcrumb ul,
+  .breadcrumb li,
+  .breadcrumb .breadcrumb-dots {
+    gap: 10px;
+  }
+
+  .breadcrumb .breadcrumb-trail {
+    padding: 7px 0;
+  }
+
+  .breadcrumb a:any-link {
+    font-size: 12px;
+  }
+}
+
+/* ---------- page header: h1 + site functions (source .page-headline, L15030–15090) ---------- */
+main .default-content-wrapper .page-headline {
+  min-width: 0;
+  padding-bottom: 10px;
+}
+
+main .default-content-wrapper .page-header {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+}
+
+main .default-content-wrapper .page-header h1 {
+  margin: 30px 30px 0 0;
+}
+
+/* the foundation's subheadline rule (h1 + h2) still applies once the h1 is wrapped */
+main .default-content-wrapper .page-headline + h2 {
+  margin: 0.83em 0 0;
+  font-family: var(--ff-roman);
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.page-header .site-functions {
+  display: flex;
+  gap: 17px;
+  margin-left: auto;
+  padding-top: 10px;
+}
+
+.page-header .share {
+  position: relative;
+}
+
+.page-header .site-fn {
+  display: flex;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background-color: transparent;
+  color: var(--font-color);
+  font-family: var(--ff-roman);
+  font-size: 14px;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.page-header .site-fn .icon {
+  font-size: 18px;
+}
+
+.page-header .site-fn .share-chevron {
+  font-size: 10px;
+  transition: transform 0.5s;
+}
+
+.page-header .site-fn.active .share-chevron {
+  transform: rotate(180deg);
+}
+
+.page-header .site-fn:hover {
+  color: var(--secondary-color);
+}
+
+.page-header .share-overlay {
+  position: absolute;
+  top: 30px;
+  z-index: 20;
+  display: flex;
+  gap: 10px;
+  padding: 20px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 20%);
+}
+
+.page-header .share-overlay[hidden] {
+  display: none;
+}
+
+.page-header .share-overlay img {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+@media (width >= 769px) {
+  main .default-content-wrapper .page-headline {
+    padding-bottom: 20px;
+  }
+
+  main .default-content-wrapper .page-header {
+    flex-wrap: nowrap;
+  }
+
+  main .default-content-wrapper .page-headline + h2 {
+    font-size: 24px;
+    line-height: 28px;
+  }
+
+  .page-header .site-functions {
+    padding-top: 0;
+  }
+}
+
+@media print {
+  .page-header .site-functions {
+    display: none;
+  }
+}
+
+/* archetype-listing (additive): with a subheadline the source's headline bottom padding sits
+   below the h2, not between h1 and h2 (published handel 1440: h2 20 px low, h2 → text 17 px) */
+main .default-content-wrapper .page-headline:has(+ h2) {
+  padding-bottom: 0;
+}
+
+main .default-content-wrapper .page-headline + h2:where(*) {
+  padding-bottom: 10px;
+}
+
+@media (width >= 769px) {
+  main .default-content-wrapper .page-headline:has(+ h2) {
+    padding-bottom: 0;
+  }
+
+  main .default-content-wrapper .page-headline + h2 {
+    padding-bottom: 20px;
+  }
+}
+
+/* cluster-static (additive, pages with `Template: static` metadata): default content is the
+   source's detail text (.eurex-document-teaser-container grid10Col .detailText) — 10 of 12
+   grid columns from 769 px, 30 px right padding below 481 px (gate-all 1440: origin text right
+   edge 1122 px = 10 columns of the 1225 px inner width; build 1332 px) */
+body.static main > .section > .default-content-wrapper > :is(p, ul, ol) {
+  max-width: calc(100% - 30px);
+}
+
+@media (width >= 481px) {
+  body.static main > .section > .default-content-wrapper > :is(p, ul, ol) {
+    max-width: 100%;
+  }
+}
+
+@media (width >= 769px) {
+  body.static main > .section > .default-content-wrapper > :is(p, ul, ol) {
+    max-width: calc((var(--inner-width) - 11 * var(--gutter)) / 12 * 10 + 9 * var(--gutter));
+  }
+}
+
+/* static template (cluster-static): the source h1 does not break inside a word — a long one
+   overflows its column (aktienrueckkauf 360: "Aktienrückkaufprogramm" one 34 px line, w 327) */
+body.static main .default-content-wrapper .page-header h1 {
+  overflow-wrap: normal;
+}

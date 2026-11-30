@@ -1,0 +1,188 @@
+/* "Weitere Informationen" — source teaserBox furtherInformation (dbg-refresh.css L14382,
+   L15880–15893) + link-list (canon.css), lifted from the static prototype. Mobile-first. */
+
+/* source grid row gap before the box (40 phone / 50 desktop), also after an accordion run
+   (whose last 3 px item margin sits inside its flow-root wrapper, as in the source cell) */
+main .further-information-wrapper:not(:first-child) {
+  margin-top: 40px;
+}
+
+main .accordion-wrapper + .further-information-wrapper {
+  margin-top: 40px;
+}
+
+.further-information {
+  display: flow-root;
+  width: 100%;
+  background-color: #fff;
+}
+
+.further-information :is(h2, h3) {
+  margin: 0.83em 0;
+  color: var(--primary-color);
+  font-family: var(--ff-bold);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 32px;
+}
+
+.further-information ul {
+  margin: 0;
+  padding: 17px 30px 40px;
+  list-style: none;
+}
+
+.further-information li {
+  border-bottom: 1px solid #bdbdbd;
+  padding: 13px 0;
+}
+
+.further-information li a:any-link {
+  display: flex;
+  align-items: flex-start;
+  color: var(--font-color);
+  font-size: 17px;
+  line-height: 22px;
+  text-decoration: none;
+}
+
+.further-information li a:hover {
+  color: var(--secondary-color);
+}
+
+.further-information li a::before {
+  flex: none;
+  height: 24px;
+  padding-right: 10px;
+  color: var(--secondary-color);
+  font-family: dbg-icon-font, sans-serif;
+  font-size: 24px;
+  font-style: normal;
+  font-weight: normal;
+  line-height: 24px;
+  content: "\f108";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* downloads carry the source's PDF glyph (icon-pdf, L14731) */
+.further-information li a[href$=".pdf"]::before {
+  content: "\f140";
+}
+
+.further-information p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+@media (width >= 769px) {
+  main .further-information-wrapper:not(:first-child) {
+    margin-top: 50px;
+  }
+
+  main .accordion-wrapper + .further-information-wrapper {
+    margin-top: 50px;
+  }
+
+  .further-information :is(h2, h3) {
+    font-size: 30px;
+    line-height: 40px;
+  }
+
+  .further-information p {
+    font-size: 17px;
+    line-height: 24px;
+  }
+}
+
+/* variant `band` — the article template's further-information row (source
+   .eurex-document-teaser-container .furtherInformation-outer-container: full-width #F5F5F5
+   ground L15843, 25 px top/bottom, title on the ground, white list box; 60 px below the
+   article); added by cluster-article */
+main > .section.further-information-container:has(.further-information.band) {
+  margin-top: calc(60px - var(--section-pad));
+  padding: 25px 0;
+  background-color: #f5f5f5;
+}
+
+.further-information.band {
+  background-color: transparent;
+}
+
+.further-information.band :is(h2, h3) {
+  margin: 0 0 30px;
+}
+
+.further-information.band ul {
+  background-color: #fff;
+}
+
+@media (width >= 769px) {
+  .further-information.band :is(h2, h3) {
+    font-size: 30px;
+    line-height: 40px;
+  }
+}
+
+/* variant `band compact` (added by cluster-listing, additive): the listing template's
+   further-information row — same band, title 24/32 at every width (source .row-slot-title
+   in .furtherInformation-outer-container, measured live ps-d7 1440 / 360) */
+.further-information.band.compact :is(h2, h3) {
+  font-size: 24px;
+  line-height: 32px;
+}
+
+@media (width >= 769px) {
+  .further-information.band.compact :is(h2, h3) {
+    font-size: 24px;
+    line-height: 32px;
+  }
+}
+
+/* variant `links` — the source link list in running text (.teaser-links-list-and-icons-container
+   > h3 + ul.linkList-Collection__list, dbg-refresh.css L7238–7311): 18/24 bold blue h3 with
+   12 px margins, 4 px gap, unindented list with 13 px rows and #bdbdbd rules; added by
+   cluster-static */
+main .further-information-wrapper:has(.further-information.links):not(:first-child) {
+  margin-top: 0;
+}
+
+.further-information.links .further-information-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.further-information.links :is(h2, h3) {
+  margin: 12px 0;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.further-information.links ul {
+  margin: 0 0 23px;
+  padding: 0;
+}
+
+/* source .detail-text below 481 px: 30 px right padding — the link list column is 298 px at
+   360 (measured live investor-relations/praesentationen: list item x 16 w 298); the list-end
+   margin 23 px is the measured heading-to-heading step (each list 6 px short at 17 px, 1440 and
+   360); added by residual-b */
+@media (width < 481px) {
+  .further-information.links {
+    max-width: calc(100% - 30px);
+  }
+}
+
+@media (width >= 769px) {
+  .further-information.links :is(h2, h3) {
+    font-size: 18px;
+    line-height: 24px;
+  }
+}
+
+/* the compact band spans the page even inside a tab panel (source furtherInformation row is
+   outside the panel's 40 px indent) */
+main > .section.tabs-panel.further-information-container:has(.further-information.band.compact) > div {
+  padding-left: 0;
+}

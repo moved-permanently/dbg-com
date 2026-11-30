@@ -1,0 +1,45 @@
+@import url("../topline/article-body.css");
+
+/* text-highlight — article lead bullets (source ul.rte--list inside .text-highlight;
+   metrics from the gated article prototype: 17 px, normal line height, 17 px indent) */
+.text-highlight .text-highlight-body :is(ul, ol) {
+  margin: 0;
+  padding: 0 0 0 17px;
+}
+
+.text-highlight .text-highlight-body li {
+  font-size: 17px;
+  line-height: normal;
+}
+
+.text-highlight .text-highlight-body p {
+  margin: 1em 0;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+@media (width >= 769px) {
+  .text-highlight .text-highlight-body {
+    max-width: calc((var(--inner-width) - 11 * var(--gutter)) / 12 * 10 + 9 * var(--gutter));
+  }
+
+  .text-highlight .text-highlight-body p {
+    font-size: 17px;
+    line-height: 24px;
+  }
+}
+
+/* lead paragraph in bold = source .p--heading-3 (L1659) */
+.text-highlight .text-highlight-body p > strong:only-child {
+  font-family: var(--ff-bold);
+  font-weight: 400;
+}
+
+/* source ul (L1687): square markers in the brand blue (L1696) */
+.text-highlight .text-highlight-body ul {
+  list-style-type: square;
+}
+
+.text-highlight .text-highlight-body li::marker {
+  color: var(--primary-color);
+}

@@ -1,0 +1,124 @@
+/* Profile teaser — source contact-big-teaser (dbg-refresh.css L8076–8215). Mobile-first:
+   phone stacks the portrait above the text, 769 px+ the overhanging portrait. */
+.profile {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  background-color: #f5f5f5;
+}
+
+.profile .profile-content {
+  padding: 0 20px 30px;
+}
+
+.profile .profile-content h2 {
+  margin: 0;
+  padding-top: 20px;
+  color: var(--font-color);
+  font-family: var(--ff-bold);
+  font-size: 28px;
+  line-height: 32px;
+}
+
+.profile .profile-content p {
+  margin: 0 0 30px;
+  color: var(--font-color);
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.profile .profile-content p > strong:only-child {
+  display: block;
+  margin-bottom: -10px;
+  font-family: var(--ff-roman);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 36px;
+}
+
+.profile .profile-content p.button-wrapper {
+  margin: 30px 0 0;
+}
+
+.profile .profile-media {
+  width: 80%;
+  padding: 30px 0 0 20px;
+}
+
+.profile .profile-media :is(p, picture) {
+  margin: 0;
+}
+
+.profile .profile-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (width >= 769px) {
+  .profile {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    width: calc(100% - 110px);
+    padding: 30px 0;
+  }
+
+  .profile .profile-content {
+    max-width: calc(100% - 110px);
+    margin-right: 20px;
+    padding: 0 0 0 60px;
+  }
+
+  .profile .profile-content h2 {
+    padding-top: 0;
+    font-size: 30px;
+    line-height: 40px;
+  }
+
+  .profile .profile-content p {
+    font-size: 17px;
+    line-height: 24px;
+  }
+
+  .profile .profile-media {
+    flex: none;
+    width: 382px;
+    margin-right: -110px;
+    padding: 0;
+  }
+}
+
+/* the source places the board cards in a grid10Col item of the detail column (vorstand,
+   aufsichtsrat): 10 of 12 grid columns, the portrait overhang inside it (cluster-static) */
+@media (width >= 769px) {
+  main .profile-wrapper .profile {
+    width: calc(min(100%, (var(--inner-width) - 11 * var(--gutter)) / 12 * 10 + 9 * var(--gutter)) - 110px);
+  }
+}
+
+/* measured live vorstand-overview 1440 + 360: name 24/32 newsGothic_bold #000099; phone
+   portrait 80 % + 20 px padding content-box (282 px of 328, dbg-refresh L8200), phone body
+   17/24 (cluster-static) */
+main .profile-wrapper .profile .profile-content h2 {
+  color: var(--primary-color);
+  font-size: 24px;
+  line-height: 32px;
+}
+
+/* the source's body p keeps its 1em top margin under the name when no role line sits
+   between them (vorstand: Book, Eckermann, Eckert, Kromann) */
+main .profile-wrapper .profile .profile-content h2 + p:not(:has(> strong:only-child)) {
+  margin-top: 17px;
+}
+
+@media (width < 769px) {
+  main .profile-wrapper .profile .profile-content p {
+    font-size: 17px;
+    line-height: 24px;
+  }
+
+  main .profile-wrapper .profile .profile-media {
+    box-sizing: content-box;
+  }
+}

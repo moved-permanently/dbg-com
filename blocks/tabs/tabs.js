@@ -1,0 +1,86 @@
+/**
+ * Tab strip (source pe14-tabs, horizontal): the tab labels of a page family.
+ *
+ * Authored: one row per tab. The current tab is bold text (`<p><strong>Label</strong></p>`),
+ * every other tab is a link to its own page (`<p><a href="…">Label</a></p>`) — the source loads
+ * those tabs from their URL, so each is a page of its own. The paragraphs are MOVED into the
+ * strip (EW1). The current tab's content is the rest of the page: the sections after the
+ * strip get `tabs-panel` (the source indents the active panel), up to the engagement band.
+ */
+/**
+ * variant `panels` (in-page tabs, source pe14 with data-content-id panels; added by
+ * cluster-static): every label is a tab button, and the block adopts the next N sections
+ * (N = labels) as its panels — each panel is an authored section, so it can hold blocks
+ * (tables, lightbox images). The panels are MOVED into the block; a closed panel is
+ * hidden="until-found" (its text stays findable, like the source's hidden panels).
+ * `vertical`: labels in a column left of the panel from 769 px.
+ * @param {Element} block the tabs block
+ * @param {Element[]} items the tab buttons
+ */
+function adoptPanels(block, items) {
+  const section = block.closest('.section');
+  const panels = [];
+  let next = section && section.nextElementSibling;
+  while (next && panels.length < items.length && !next.querySelector('.teaser, .metadata')) {
+    panels.push(next);
+    next = next.nextElementSibling;
+  }
+  const box = document.createElement('div');
+  box.className = 'tabs-panels';
+  panels.forEach((panel, i) => {
+    panel.classList.add('tabs-inpage-panel');
+    panel.setAttribute('role', 'tabpanel');
+    panel.addEventListener('beforematch', () => items[i].click());
+    box.append(panel);
+  });
+  block.append(box);
+  const select = (i) => {
+    items.forEach((it, j) => {
+      it.classList.toggle('active', i === j);
+      it.setAttribute('aria-selected', String(i === j));
+    });
+    panels.forEach((panel, j) => {
+      if (i === j) panel.removeAttribute('hidden');
+      else panel.setAttribute('hidden', 'until-found');
+    });
+  };
+  items.forEach((it, i) => it.addEventListener('click', () => select(i)));
+  select(Math.max(0, items.findIndex((it) => it.classList.contains('active'))));
+}
+
+export default function decorate(block) {
+  const inPage = block.classList.contains('panels');
+  const strip = document.createElement('div');
+  strip.className = 'tabs-strip';
+  strip.setAttribute('role', 'tablist');
+  [...block.querySelectorAll(':scope > div > div')].forEach((cell) => {
+    const p = cell.querySelector('p') || cell;
+    const current = !p.querySelector('a') && p.querySelector('strong');
+    // the current tab is the source's tab button (pe14 `button.tab-link`): a real <button>
+    const item = document.createElement(current || inPage ? 'button' : 'div');
+    if (current || inPage) item.type = 'button';
+    item.className = 'tabs-item';
+    item.setAttribute('role', 'tab');
+    if (current) {
+      item.classList.add('active');
+      item.setAttribute('aria-selected', 'true');
+    }
+    item.append(...(p === cell ? [...cell.childNodes] : [p]));
+    strip.append(item);
+  });
+  block.replaceChildren(strip);
+  if (inPage) {
+    adoptPanels(block, [...strip.children]);
+    return;
+  }
+
+  const section = block.closest('.section');
+  let next = section && section.nextElementSibling;
+  let first = true;
+  while (next && !next.querySelector('.teaser, .metadata')) {
+    next.classList.add('tabs-panel');
+    if (first) next.classList.add('tabs-panel-first');
+    first = false;
+    next = next.nextElementSibling;
+  }
+}

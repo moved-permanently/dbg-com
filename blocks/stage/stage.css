@@ -1,0 +1,598 @@
+/* stage — hero carousel (prototype dbg-de.css "Stage carousel"); mobile-first */
+main > .section.stage-container {
+  padding: 0;
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.stage .stage-track {
+  display: flex;
+  width: calc(100% - 1px);
+  overflow: scroll hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.stage .stage-track::-webkit-scrollbar {
+  display: none;
+}
+
+.stage .stage-slide {
+  position: relative;
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  background-color: #f5f5f5;
+}
+
+.stage .stage-slide.white {
+  background-color: #bdbdbd;
+}
+
+.stage .stage-media {
+  width: 100%;
+  height: auto;
+  min-height: 189px;
+  max-height: calc(100vh - 190px);
+  overflow: hidden;
+}
+
+.stage .stage-media picture {
+  display: block;
+  height: 100%;
+}
+
+.stage .stage-media img,
+.stage .stage-media video {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 214px;
+  min-height: 189px;
+  object-fit: cover;
+  object-position: right;
+}
+
+.stage .stage-media.right img {
+  object-position: left;
+}
+
+.stage .stage-media video {
+  object-position: 50% 50%;
+}
+
+.stage .stage-content {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.stage .stage-content .inner {
+  display: flex;
+  width: var(--inner-width);
+}
+
+.stage .stage-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  margin: 20px 0 70px;
+}
+
+.stage .stage-headline :is(h1, h2, h3) {
+  margin: 0;
+  color: var(--primary-color);
+  font-family: var(--ff-bold);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 36px;
+}
+
+.stage .stage-text {
+  min-height: 24px;
+  color: var(--primary-color);
+  font-family: var(--ff-roman);
+  font-size: 20px;
+  line-height: 24px;
+}
+
+.stage .stage-text p {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.stage .stage-slide.white .stage-headline :is(h1, h2, h3),
+.stage .stage-slide.white .stage-text {
+  color: #fff;
+}
+
+.stage .btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-top: 4px;
+}
+
+.stage .btn-row p {
+  margin: 0;
+}
+
+.stage .btn-row a.button:any-link {
+  display: flex;
+  max-width: 400px;
+  margin-right: 40px;
+  padding: 13px 26px;
+  font-size: 17px;
+  line-height: 22px;
+}
+
+.stage .btn-row a.button::after {
+  content: "\f108";
+  font-family: dbg-icon-font, sans-serif;
+  font-size: inherit;
+  line-height: 1;
+}
+
+.stage .stage-bullets {
+  position: absolute;
+  bottom: 20px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.stage .stage-bullets button {
+  box-sizing: border-box;
+  width: 28px;
+  height: 4px;
+  margin: 0 5px 20px 0;
+  padding: 0;
+  border: none;
+  background-color: #696969;
+  cursor: pointer;
+}
+
+.stage .stage-bullets button.active {
+  background-color: var(--primary-color);
+}
+
+.stage .stage-arrows {
+  position: absolute;
+  top: 82px;
+  left: 5px;
+  right: 5px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.stage .stage-arrows button {
+  width: 50px;
+  height: 50px;
+  margin: 0 10px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 21px -4px rgb(0 0 0 / 61%);
+  color: #696969;
+  font-size: 27px;
+  opacity: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: opacity 0.5s;
+}
+
+.stage:hover .stage-arrows button {
+  opacity: 1;
+}
+
+@media (width >= 769px) {
+  .stage .stage-media {
+    height: calc(100vh - 190px);
+    min-height: 280px;
+  }
+
+  .stage .stage-media img,
+  .stage .stage-media video {
+    height: 100%;
+    min-height: 280px;
+  }
+
+  .stage .stage-content {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+  }
+
+  .stage .stage-content.right .inner {
+    justify-content: flex-end;
+  }
+
+  .stage .stage-copy {
+    gap: 20px;
+    width: 50%;
+    margin: 100px 0 90px;
+  }
+
+  .stage .stage-headline :is(h1, h2, h3) {
+    font-size: 40px;
+    line-height: 46px;
+  }
+
+  .stage .stage-text {
+    min-height: 40px;
+    font-size: 28px;
+    line-height: 30px;
+  }
+
+  .stage .btn-row {
+    margin-top: 8px;
+  }
+
+  .stage .stage-bullets button {
+    width: 40px;
+    height: 5px;
+    margin: 0 10px 32px 0;
+  }
+
+  .stage .stage-bullets button.active {
+    background-color: #fff;
+  }
+
+  .stage .stage-arrows {
+    top: 330px;
+  }
+}
+
+@media (width >= 1261px) {
+  .stage .stage-copy {
+    gap: 24px;
+    margin-top: 180px;
+  }
+
+  .stage .stage-headline :is(h1, h2, h3) {
+    font-size: 64px;
+    line-height: 72px;
+  }
+
+  .stage .stage-text {
+    font-size: 32px;
+    line-height: 40px;
+  }
+}
+
+/* ---------- variant: inline (cluster-listing; source .stage-teaser-in-main-container slider
+   inside the content column — measured live finanzberichte: 1440 1225 x 536 (16:7) with the
+   copy over the image (margin 120/80/90, 30/40 bold headline, 32/36 text); 360 image 189 px,
+   copy below it (margin 10/10/70, 28/32 headline, 20/24 text)) ---------- */
+main > .section.stage-container:has(.stage.inline) {
+  padding: var(--section-pad) 0;
+}
+
+main > .section > .stage-wrapper:has(.stage.inline) {
+  width: var(--inner-width);
+}
+
+.stage.inline .stage-media {
+  min-height: 0;
+  max-height: none;
+}
+
+.stage.inline .stage-media :is(img, video[poster]) {
+  height: 189px;
+}
+
+.stage.inline .stage-content .inner {
+  width: 100%;
+}
+
+.stage.inline .stage-copy {
+  gap: 6px;
+  margin: 10px 10px 70px;
+}
+
+.stage.inline .stage-headline :is(h1, h2, h3) {
+  font-size: 28px;
+  line-height: 32px;
+}
+
+.stage.inline .stage-copy .stage-text {
+  min-height: 0;
+  font-size: 20px;
+  line-height: 24px;
+}
+
+@media (width >= 769px) {
+  .stage.inline .stage-media {
+    height: auto;
+  }
+
+  /* a poster video (residual-b) fills the 16:7 box like an image (live news-stories 1225 x 536) */
+  .stage.inline .stage-media :is(img, video[poster]) {
+    height: calc(var(--inner-width) * 7 / 16);
+    min-height: 0;
+  }
+
+  .stage.inline .stage-copy {
+    gap: 12px;
+    width: calc(50% - 80px);
+    margin: 120px 80px 90px;
+  }
+
+  .stage.inline .stage-headline :is(h1, h2, h3) {
+    font-size: 30px;
+    line-height: 40px;
+  }
+
+  .stage.inline .stage-copy .stage-text {
+    font-size: 32px;
+    line-height: 36px;
+  }
+}
+
+/* ---------- variant: headline (cluster-landing; source .stage-teaser-first-level-container,
+   the one-slide page-title stage of landing siblings — measured live maerkte-services:
+   1440 full bleed 280 px, copy over the image (margin-top 70, width 50 %, 40/52 bold h1,
+   28/36 text, gap 12); 360 image 189 px, copy below (margin 20/0/70, 30/42 h1, 18/22 text,
+   gap 6)) ---------- */
+.stage.headline .stage-slide.blue {
+  background-color: transparent;
+}
+
+.stage.headline .stage-media {
+  min-height: 0;
+  max-height: none;
+}
+
+.stage.headline .stage-media img {
+  height: 189px;
+  min-height: 0;
+}
+
+.stage.headline .stage-copy {
+  gap: 6px;
+  margin: 20px 0 70px;
+}
+
+.stage.headline .stage-headline :is(h1, h2, h3) {
+  font-size: 30px;
+  line-height: 42px;
+}
+
+.stage.headline .stage-copy .stage-text {
+  min-height: 0;
+  font-size: 18px;
+  line-height: 22px;
+}
+
+.stage.headline :is(.stage-bullets, .stage-arrows) {
+  display: none;
+}
+
+@media (width >= 769px) {
+  .stage.headline .stage-media {
+    height: 280px;
+    min-height: 0;
+  }
+
+  .stage.headline .stage-media img {
+    height: 280px;
+  }
+
+  .stage.headline .stage-copy {
+    gap: 12px;
+    width: 50%;
+    margin: 70px 0 10px;
+  }
+
+  .stage.headline .stage-headline :is(h1, h2, h3) {
+    font-size: 40px;
+    line-height: 52px;
+  }
+
+  .stage.headline .stage-copy .stage-text {
+    font-size: 28px;
+    line-height: 36px;
+  }
+}
+
+/* headline tall: the title stage without a slider, white copy, the image at its own ratio
+   (measured live group-careers 80:21: 1440 image 1440 x 378, copy margin-top 70; 360 image 189,
+   copy below on the grey ground); a video visual keeps the source's 80/21 box */
+@media (width >= 769px) {
+  .stage.headline.tall .stage-media,
+  .stage.headline.tall .stage-media img {
+    height: auto;
+  }
+
+  .stage.headline.tall .stage-media video {
+    height: auto;
+    aspect-ratio: 80 / 21;
+  }
+}
+
+/* headline: the site functions bar under the title stage (measured live ueber-uns: 40:7 stage
+   → bar 20 / 25 px below it, 18 px high (+10 px top padding at 360), right-aligned; tall
+   stage (career hero) → 60 px above) */
+.stage.headline {
+  flex-direction: column;
+  align-items: center;
+}
+
+.stage.headline .stage-site-functions {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding-top: 20px;
+}
+
+.stage.headline .stage-site-functions .inner {
+  display: flex;
+  justify-content: flex-end;
+  width: var(--inner-width);
+}
+
+.stage.headline .stage-site-functions .site-functions {
+  padding-top: 10px;
+}
+
+.stage.headline.tall .stage-site-functions {
+  padding-top: 50px;
+}
+
+@media (width >= 769px) {
+  .stage.headline .stage-site-functions {
+    padding-top: 25px;
+  }
+
+  .stage.headline .stage-site-functions .site-functions {
+    padding-top: 0;
+  }
+
+  .stage.headline.tall .stage-site-functions {
+    padding-top: 60px;
+  }
+}
+
+/* inline natural (cluster-landing): the source's uncropped blob visual (25-jahre-ipo: 1225 x 689
+   at 1440, no 16:7 rendition) keeps its own ratio from 769 */
+@media (width >= 769px) {
+  .stage.inline.natural .stage-media img {
+    height: auto;
+  }
+}
+
+/* ---------- page theme detail-wide (residual-ipo; metadata Theme → body class): the source's
+   detail column of 25-jahre-ipo (measured live at 1440 / 360). The stage is the page's first
+   block, so its stylesheet carries the theme. Copy spans all 12 columns from 769 (p w 1225;
+   below 769 a 30 px right margin, p w 298); the intro sits under an empty headline item
+   (Teilen bar bottom → intro p 122 px); bold copy uses the bold face (newsGothic_bold).
+   Section titles — a section holding a lone h2, except the key-figures title before the
+   teaser grid (a real h2 there) — are the source's h1.dbg-page-title (30/34, 36/40 from 769,
+   margin 30 0 0, 30 px right margin; kept h2 for the page's single h1) and are followed by
+   their content 20 px below (10 below 769), or 70 px (50) below when an empty teaser item
+   stands between them (stage, teaser) */
+body.detail-wide main .default-content-wrapper :is(p, ul, ol) {
+  max-width: calc(100% - 30px);
+}
+
+body.detail-wide main
+  > .section:not(:has(+ .teaser-grid-container)):has(> div:only-child > h2:only-child)
+  > .default-content-wrapper > h2 {
+  max-width: 1060px;
+  margin: 30px 30px 0 0;
+  font-size: 30px;
+  line-height: 34px;
+  overflow-wrap: anywhere;
+}
+
+body.detail-wide main .section.lightbox-image-container {
+  --article-col: 100%;
+}
+
+/* the award caption beside the first lightbox image is a div of 17 px copy at line-height
+   normal on the source (no p, so no 30 px right margin below 769): 23.6 px lines */
+body.detail-wide main > .section.lightbox-image-container:has(+ .section.cards-container)
+  .default-content-wrapper p {
+  max-width: none;
+  font-size: 17px;
+  line-height: normal;
+}
+
+body.detail-wide main .default-content-wrapper strong {
+  font-family: var(--ff-bold);
+  font-weight: 400;
+}
+
+/* below 769: the title stage is 359 x 189 video + a 170 px grey copy box (copy margin-top 20,
+   h1 + empty teaser line 80); the Teilen bar bottom → intro p 106 px; the slider copy keeps an
+   empty teaser line (24 + 6) above the button (title bottom → button 40) */
+@media (width < 769px) {
+  body.detail-wide .stage.headline.tall .stage-media video {
+    height: auto;
+    aspect-ratio: 359 / 189;
+  }
+
+  body.detail-wide .stage.headline.tall .stage-copy {
+    min-height: 80px;
+    margin-top: 20px;
+  }
+
+  body.detail-wide .stage.inline .btn-row {
+    margin-top: 28px;
+  }
+
+  body.detail-wide main > .section.stage-container:has(.stage.headline) + .section {
+    padding-top: 90px;
+  }
+
+  body.detail-wide main
+  > .section:not(:has(+ .teaser-grid-container)):has(> div:only-child > h2:only-child) + .section {
+    margin-top: -30px;
+  }
+
+  body.detail-wide main
+  > .section:not(:has(+ .teaser-grid-container)):has(> div:only-child > h2:only-child)
+  + .section:is(.stage-container, .teaser-container) {
+    margin-top: 10px;
+  }
+
+  body.detail-wide main > .section.values-brands-container {
+    margin: 40px 0;
+  }
+
+  body.detail-wide main > .section > .lightbox-image-wrapper {
+    max-width: calc(min(100%, var(--inner-width)) - 30px);
+    margin-top: 16px;
+  }
+}
+
+@media (width >= 769px) {
+  body.detail-wide main .default-content-wrapper :is(p, ul, ol) {
+    max-width: none;
+  }
+
+  body.detail-wide main
+  > .section:not(:has(+ .teaser-grid-container)):has(> div:only-child > h2:only-child)
+  > .default-content-wrapper > h2 {
+    font-size: 36px;
+    line-height: 40px;
+  }
+
+  body.detail-wide main > .section.stage-container:has(.stage.headline) + .section {
+    padding-top: 106px;
+  }
+
+  body.detail-wide main
+  > .section:not(:has(+ .teaser-grid-container)):has(> div:only-child > h2:only-child) + .section {
+    margin-top: -30px;
+  }
+
+  body.detail-wide main
+  > .section:not(:has(+ .teaser-grid-container)):has(> div:only-child > h2:only-child)
+  + .section:is(.stage-container, .teaser-container) {
+    margin-top: 20px;
+  }
+
+  /* the key figures are followed by an empty teaser box item, then the full-bleed
+     acquisitions row; the row is followed by an empty headline item before the quotes:
+     one grid row each (50 px from 769, 40 below; measured counters end 6953 → row 7028,
+     row end 7876 → quotes 7951 at 1440; 12236 → 12296, 14266 → 14326 at 360) */
+  body.detail-wide main > .section.values-brands-container {
+    margin: 50px 0;
+  }
+
+  body.detail-wide main > .section > .lightbox-image-wrapper {
+    margin-top: 17px;
+  }
+}

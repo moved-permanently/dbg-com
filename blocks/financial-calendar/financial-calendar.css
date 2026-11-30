@@ -1,0 +1,547 @@
+/* financial-calendar — source .teaserSpecial.light-gray.calendarApp (app02-calendar-app) */
+
+/* full-bleed grey band: the wrapper escapes the section column */
+main > .section > .financial-calendar-wrapper {
+  width: 100%;
+}
+
+main > .section:has(> .financial-calendar-wrapper) {
+  margin-top: calc(-1 * var(--section-pad));
+  padding: 0;
+}
+
+.financial-calendar {
+  background: var(--grey-light);
+  color: var(--font-color);
+  font-family: var(--ff-roman);
+  font-size: 17px;
+}
+
+.financial-calendar .fc-inner {
+  width: var(--inner-width);
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 20px 0;
+}
+
+.financial-calendar button {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ---- header: tabs, period slider, tools (desktop) / month picker (mobile) ---- */
+.financial-calendar .fc-tabs,
+.financial-calendar .fc-slider,
+.financial-calendar .fc-tools {
+  display: none;
+}
+
+.financial-calendar .fc-month-select {
+  position: relative;
+}
+
+.financial-calendar .fc-month-input {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  height: 29px;
+  margin: 0 0 16px;
+  border: 1px solid rgb(0 0 0 / 36%);
+  border-radius: 5px;
+  padding: 0;
+  font-size: 20px;
+  line-height: normal;
+  text-align: left;
+}
+
+.financial-calendar .fc-month-input svg {
+  flex: 0 0 24px;
+}
+
+.financial-calendar .fc-month-native {
+  position: absolute;
+  left: 0;
+  bottom: 16px;
+  width: 1px;
+  height: 1px;
+  border: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.financial-calendar .fc-header {
+  padding-bottom: 10px;
+}
+
+/* ---- calendars ---- */
+.financial-calendar .fc-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.financial-calendar .fc-cal {
+  width: 100%;
+  background: #fff;
+}
+
+.financial-calendar .fc-cal h2 {
+  margin: 19.92px 0 0 10px;
+  color: var(--primary-color);
+  font-family: var(--ff-roman);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+}
+
+.financial-calendar .fc-month {
+  padding: 0 10px;
+  font-size: 17px;
+  line-height: 19.125px;
+}
+
+.financial-calendar .fc-weekdays,
+.financial-calendar .fc-days {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.financial-calendar .fc-weekday {
+  flex: 0 0 14.2857%;
+  overflow: hidden;
+  padding: 6px 0;
+  text-align: center;
+}
+
+.financial-calendar .fc-weekday abbr,
+.financial-calendar .fc-day abbr {
+  display: block;
+  border: 1px solid transparent;
+  padding: 9px 0;
+  font-size: 17px;
+  line-height: 19.125px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.financial-calendar .fc-weekday abbr {
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.financial-calendar .fc-day {
+  display: block;
+  position: relative;
+  flex: 0 0 14.2857%;
+  overflow: hidden;
+  padding: 0 3px 3px 0;
+  cursor: default;
+}
+
+.financial-calendar .fc-day abbr {
+  color: var(--font-color);
+}
+
+/* past days and days of the neighbouring months */
+.financial-calendar .fc-day.fc-past abbr,
+.financial-calendar .fc-day.fc-neighbor abbr {
+  color: var(--grey-mid);
+}
+
+.financial-calendar .fc-day.fc-event-day abbr {
+  border-color: var(--grey-mid);
+  background: var(--grey-light);
+  color: var(--font-color);
+}
+
+.financial-calendar .fc-day.fc-important abbr {
+  border-color: var(--primary-color);
+  background: var(--blue-light-2);
+}
+
+.financial-calendar .fc-day.fc-now {
+  display: flex;
+  justify-content: center;
+}
+
+.financial-calendar .fc-day.fc-now abbr {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 40px;
+  height: 40px;
+  border-color: var(--primary-color);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--primary-color);
+  font-weight: 700;
+}
+
+/* ---- event list ---- */
+.financial-calendar .fc-events {
+  background: #fff;
+}
+
+.financial-calendar .fc-events-headline {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.financial-calendar .fc-events-headline h2 {
+  margin: 20px 10px 0;
+  color: var(--primary-color);
+  font-family: var(--ff-roman);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+}
+
+.financial-calendar .fc-events-header {
+  display: none;
+}
+
+.financial-calendar .fc-events-list {
+  overflow-y: auto;
+}
+
+.financial-calendar .fc-event {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 10px;
+  border-bottom: 1px solid var(--grey-mid);
+}
+
+.financial-calendar .fc-event-header {
+  display: flex;
+  gap: 16px;
+}
+
+.financial-calendar .fc-event-date {
+  margin: 15px 0 0;
+  color: var(--primary-color);
+  font-family: var(--ff-roman);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.financial-calendar .fc-event-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.financial-calendar .fc-event-media {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.financial-calendar .fc-more {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  height: 36px;
+  border-radius: 100px;
+  background: var(--secondary-color);
+}
+
+.financial-calendar .fc-more a {
+  display: flex;
+  padding: 0 18px;
+  color: #fff;
+  font-family: var(--ff-roman);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.financial-calendar .fc-ics a,
+.financial-calendar .fc-downloads > a,
+.financial-calendar .fc-popover-toggle {
+  display: flex;
+  align-items: center;
+  color: var(--font-color);
+  font-family: var(--ff-roman);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 22px;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.financial-calendar .fc-ics a:hover,
+.financial-calendar .fc-downloads > a:hover,
+.financial-calendar .fc-popover-toggle:hover {
+  color: var(--secondary-color);
+}
+
+.financial-calendar .fc-ics i,
+.financial-calendar .fc-downloads i {
+  width: 16px;
+  height: 22px;
+  margin-right: 10px;
+  font-size: 16px;
+}
+
+.financial-calendar .fc-popover-toggle i.icon-chevron-down {
+  margin: 0 0 0 4px;
+  font-size: 14px;
+}
+
+.financial-calendar .fc-downloads {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 10px;
+}
+
+.financial-calendar .fc-popover-list {
+  margin: 8px 0 0;
+  padding: 0 0 0 26px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.financial-calendar .fc-popover-list li + li {
+  margin-top: 6px;
+}
+
+.financial-calendar .fc-popover-link {
+  color: var(--primary-color);
+}
+
+.financial-calendar .fc-more:hover {
+  background: var(--secondary-hover-color);
+}
+
+/* source .icon-bold */
+.financial-calendar .fc-slider-button i::before {
+  font-weight: bold !important;
+}
+
+.financial-calendar i.icon-arrow-prev::before { content: "\f105"; }
+.financial-calendar i.icon-arrow-next::before { content: "\f104"; }
+.financial-calendar i.icon-dbg-icon-date::before { content: "\f123"; }
+.financial-calendar i.icon-dbg-icon-calendar::before { content: "\f121"; }
+.financial-calendar i.icon-download::before { content: "\f125"; }
+
+.financial-calendar.fc-list-only .fc-grid {
+  display: none;
+}
+
+/* ---- desktop (source breakpoint-desktop: tabs, slider, year grid beside the list) ---- */
+@media (width >= 769px) {
+  .financial-calendar .fc-inner {
+    padding: 25px 0;
+  }
+
+  .financial-calendar .fc-tabs {
+    display: block;
+    height: 79px;
+  }
+
+  .financial-calendar .fc-tab {
+    display: inline-block;
+    margin: 0 80px 52px 0;
+    padding: 1px 6px;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .financial-calendar .fc-tab.active {
+    border-bottom: 3px solid var(--primary-color);
+    color: var(--primary-color);
+  }
+
+  .financial-calendar .fc-month-select {
+    display: none;
+  }
+
+  .financial-calendar .fc-header {
+    padding: 0;
+  }
+
+  .financial-calendar .fc-slider {
+    display: flex;
+    align-items: center;
+    height: 58px;
+  }
+
+  .financial-calendar .fc-slider-button {
+    display: block;
+    width: 42px;
+    height: 32px;
+    padding: 1px 6px;
+  }
+
+  .financial-calendar .fc-slider-button i {
+    width: 30px;
+    height: 30px;
+    font-size: 30px;
+  }
+
+  .financial-calendar .fc-slider-items {
+    display: flex;
+    gap: 40px;
+    margin: 10px 0;
+    padding: 10px;
+  }
+
+  .financial-calendar .fc-slider-item {
+    min-width: 112px;
+    padding: 1px 6px;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .financial-calendar .fc-tools {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    margin: 10px 0 0;
+  }
+
+  .financial-calendar .fc-tool {
+    width: 17px;
+    height: 17px;
+    font-size: 17px;
+  }
+
+  .financial-calendar .fc-tool i {
+    width: 17px;
+    height: 17px;
+  }
+
+  .financial-calendar .fc-tool.active {
+    color: var(--primary-color);
+  }
+
+  .financial-calendar .fc-content {
+    display: flex;
+    gap: 40px;
+    padding: 40px 0 0;
+  }
+
+  .financial-calendar .fc-grid {
+    flex: 1 1 auto;
+    gap: 15px;
+    align-content: flex-start;
+    min-width: 0;
+  }
+
+  .financial-calendar .fc-grid .fc-cal {
+    flex: 1 1 250px;
+    width: auto;
+    padding: 12px;
+  }
+
+  .financial-calendar .fc-grid.month .fc-cal {
+    flex-basis: 100%;
+  }
+
+  .financial-calendar .fc-cal h2 {
+    margin: 0 0 6px;
+    font-size: 17px;
+    line-height: 24px;
+  }
+
+  .financial-calendar .fc-grid.year .fc-cal h2 span,
+  .financial-calendar .fc-grid.quarter .fc-cal h2 span {
+    display: none;
+  }
+
+  .financial-calendar .fc-month {
+    padding: 0;
+  }
+
+  .financial-calendar .fc-weekday {
+    padding: 0;
+  }
+
+  .financial-calendar .fc-weekday abbr,
+  .financial-calendar .fc-day abbr {
+    padding: 6px 0;
+    font-size: 15px;
+  }
+
+  .financial-calendar .fc-day.fc-now abbr {
+    width: auto;
+    height: 30px;
+    flex: 1 1 auto;
+  }
+
+  .financial-calendar .fc-events {
+    display: flex;
+    flex: 0 1 400px;
+    flex-direction: column;
+    align-self: flex-start;
+    min-width: 0;
+    max-height: 1245px;
+  }
+
+  .financial-calendar .fc-events-headline h2 {
+    margin: 19.92px 30px;
+  }
+
+  .financial-calendar .fc-events-list {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .financial-calendar .fc-event {
+    margin: 0 30px;
+  }
+
+  .financial-calendar .fc-event-title {
+    font-size: 17px;
+    line-height: 24px;
+  }
+
+  .financial-calendar.fc-list-only .fc-events {
+    flex-basis: 100%;
+    max-height: none;
+  }
+}
+
+@media (width >= 769px) and (width < 1261px) {
+  .financial-calendar .fc-content {
+    flex-wrap: wrap;
+  }
+
+  .financial-calendar .fc-events {
+    flex-basis: 100%;
+  }
+}
+
+@media (width >= 1261px) {
+  .financial-calendar .fc-grid.year .fc-cal,
+  .financial-calendar .fc-grid.quarter .fc-cal {
+    flex: 0 0 calc((100% - 30px) / 3);
+  }
+
+  .financial-calendar .fc-grid {
+    flex: 0 0 785px;
+  }
+
+  .financial-calendar .fc-events {
+    flex: 0 0 400px;
+  }
+}

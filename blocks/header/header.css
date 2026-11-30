@@ -1,0 +1,689 @@
+/* stylelint-disable no-descending-specificity -- source cascade order kept from canon.css */
+
+/* Deutsche Börse Group header — lifted from stardust/prototypes/canon.css (#header, mega menu,
+   burger drawer), written mobile-first: the phone layout is the base, 769 px+ the desktop. */
+
+header .header {
+  position: relative;
+  z-index: 1000;
+}
+
+/* an open flyout or drawer pushes the page down (in flow), unless the header is sticky */
+header:has(.dbg-header:not(.sticky) .flyout:not([hidden])),
+header:has(.dbg-header.is-open:not(.sticky)) {
+  height: auto;
+}
+
+header .dbg-header {
+  position: static;
+  background: var(--background-color);
+}
+
+header.sticky {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  height: auto;
+}
+
+header .container {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+header .container > .inner {
+  width: var(--inner-width);
+}
+
+header .header-content {
+  background-color: var(--background-color);
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
+header .header-grid {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gutter);
+}
+
+header .header-grid > * {
+  width: calc((var(--inner-width) - var(--gutter)) / 2);
+  max-height: 78px;
+}
+
+header .dbg-header.sticky .header-grid > * {
+  max-height: 60px;
+}
+
+/* branding */
+header .branding {
+  margin-top: 28px;
+  height: 32px;
+}
+
+header .branding a {
+  display: block;
+}
+
+header .branding .logo {
+  display: block;
+  width: 176px;
+  height: 32.14px;
+  max-width: none;
+  pointer-events: none;
+}
+
+header .dbg-header.sticky .branding {
+  margin-top: 0;
+}
+
+/* top bar: clock, meta, language */
+header .header-top {
+  position: relative;
+  top: 0;
+  display: flex;
+  gap: 20px;
+  justify-content: flex-end;
+  align-items: flex-start;
+  min-height: 15px;
+  font-size: 12px;
+  line-height: 14px;
+  text-transform: uppercase;
+}
+
+header .dbg-header.sticky .header-top {
+  top: -30px;
+}
+
+header .header-top time {
+  display: none;
+  height: 15px;
+  color: #333;
+  font-family: var(--ff-roman);
+  font-size: 12px;
+  line-height: 14px;
+}
+
+header .header-top ul {
+  display: flex;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--ff-bold);
+}
+
+header .header-top ul a {
+  position: relative;
+  top: 1px;
+  display: inline;
+  font-size: 12px;
+  line-height: 14px;
+}
+
+header .header-top ul li.sep {
+  position: relative;
+  top: 1px;
+}
+
+header .header-top ul a:hover {
+  color: var(--secondary-color);
+}
+
+header .header-top ul.lang {
+  gap: 4px;
+}
+
+header .header-top ul.lang li.sep {
+  font-size: 17px;
+  line-height: 14px;
+}
+
+header .header-top ul.lang a.active {
+  color: var(--primary-color);
+  font-family: var(--ff-roman);
+  font-weight: bold;
+}
+
+/* icon row */
+header .header-icons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 20px;
+  padding-top: 14px;
+  margin-right: 5px;
+}
+
+header .dbg-header.sticky .header-icons {
+  padding-top: 0;
+  margin-top: -14px;
+}
+
+header .header-icons button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--font-color);
+  font-family: var(--ff-bold);
+  font-size: 16px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+header .header-icons button:hover span {
+  color: var(--secondary-color);
+}
+
+header .header-icons .icon {
+  height: 32px;
+  color: var(--secondary-color);
+  font-size: 24px;
+}
+
+header .header-icons .icon-search {
+  transform: scaleX(-1);
+}
+
+header .header-icons .icon-eye-able {
+  font-size: 24px;
+}
+
+header .header-icons > div {
+  position: relative;
+}
+
+header .header-icons .search > button span,
+header .header-icons .account {
+  display: none;
+}
+
+header .header-icons .burger {
+  display: flex;
+}
+
+/* search panel (phone: fixed card) */
+header .nav-search[hidden],
+header .popover[hidden] {
+  display: none;
+}
+
+header .nav-search {
+  position: fixed;
+  top: 30px;
+  right: 30px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  width: 330px;
+  height: 170px;
+  margin: 0;
+  padding: 16px;
+  list-style: none;
+  background: var(--background-color);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+}
+
+header .nav-search li {
+  flex: 1;
+}
+
+header .nav-search form {
+  display: flex;
+  height: 100%;
+  border: 1px solid var(--grey-mid);
+}
+
+header .nav-search input {
+  flex: 1;
+  border: none;
+  padding: 10px;
+  font-family: var(--ff-roman);
+  font-size: 16px;
+}
+
+header .nav-search button .icon {
+  height: 32px;
+  font-size: 20px;
+}
+
+/* account popover */
+header .popover {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 10;
+  margin: 0;
+  padding: 12px 16px;
+  list-style: none;
+  background: var(--background-color);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+  white-space: nowrap;
+}
+
+header .popover li + li {
+  margin-top: 8px;
+}
+
+header .popover a:hover {
+  color: var(--secondary-color);
+}
+
+/* primary navigation (desktop only) */
+header .main-navigation {
+  display: none;
+  padding-bottom: 12px;
+}
+
+header .nav-primary {
+  display: flex;
+  flex-wrap: nowrap;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--ff-bold);
+  font-size: 16px;
+  line-height: 22px;
+}
+
+header .nav-primary li {
+  line-height: 22px;
+}
+
+header .nav-primary a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 16px;
+  line-height: 18px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+header .nav-primary a .icon {
+  color: var(--font-color);
+  font-size: 12px;
+}
+
+header .nav-primary a:hover,
+header .nav-primary a:hover .icon {
+  color: var(--secondary-color);
+}
+
+header .nav-primary a.active {
+  color: var(--primary-color);
+}
+
+header .nav-primary a.active:hover .icon {
+  color: var(--font-color);
+}
+
+header .nav-primary a[aria-expanded="true"],
+header .nav-primary a[aria-expanded="true"] .icon {
+  color: var(--primary-color);
+}
+
+header .nav-primary .spacer {
+  min-width: 5px;
+  width: 60px;
+  max-width: 60px;
+}
+
+/* mega menu flyouts (desktop only) */
+header .flyouts {
+  display: none;
+  justify-content: center;
+}
+
+header .flyout[hidden] {
+  display: none;
+}
+
+header .flyout {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  border-top: 1px solid var(--grey-mid);
+  background: var(--background-color);
+}
+
+header .flyout > .inner {
+  box-sizing: content-box;
+  display: flex;
+  flex-direction: column;
+  row-gap: 30px;
+  width: var(--inner-width);
+  max-height: calc(100vh - 300px);
+  margin-top: 12px;
+  padding: 30px 0 67px;
+  overflow: auto;
+}
+
+header .fo-overview {
+  display: flex;
+  gap: 12px;
+  color: var(--font-color);
+  font-family: var(--ff-bold);
+  font-size: 16px;
+  line-height: 22px;
+  text-transform: uppercase;
+}
+
+header .fo-overview .icon {
+  color: var(--secondary-color);
+  font-size: 20px;
+}
+
+header .fo-menu {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 40px 60px;
+}
+
+header .fo-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+header .fo-sub {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--grey-mid);
+  color: var(--font-color);
+  font-family: var(--ff-bold);
+  font-size: 15px;
+  line-height: 22px;
+  text-transform: uppercase;
+}
+
+header .fo-subsub {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+header .fo-subsub-link {
+  color: var(--font-color);
+  font-family: var(--ff-demi);
+  font-size: 14px;
+  line-height: 16px;
+}
+
+header .fo-overview:hover,
+header .fo-sub:hover,
+header .fo-subsub-link:hover {
+  color: var(--secondary-color);
+}
+
+header .fo-teaser {
+  position: relative;
+  grid-column: 4 / 6;
+  min-height: 247px;
+  overflow: hidden;
+  background: var(--grey-mid);
+  color: #fff;
+}
+
+header .fo-teaser picture,
+header .fo-teaser img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+header .fo-teaser h3,
+header .fo-teaser p,
+header .fo-teaser .btn-row {
+  position: relative;
+  margin: 20px 20px 0;
+}
+
+header .fo-teaser h3 {
+  font-family: var(--ff-bold);
+  font-size: 32px;
+  line-height: 30px;
+}
+
+header .fo-teaser .btn {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 12px;
+  border-radius: 100px;
+  padding: 13px 26px;
+  background-color: var(--secondary-color);
+  color: #fff;
+  font-family: var(--ff-bold);
+  font-size: 14px;
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+header .fo-teaser .btn:hover {
+  background-color: var(--secondary-hover-color);
+}
+
+header .fo-close {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  border: none;
+  background: transparent;
+  color: var(--secondary-color);
+  font-size: 24px;
+  cursor: pointer;
+}
+
+/* burger drawer (phone only) */
+header .burger-drawer {
+  display: block;
+  height: 0;
+  overflow: hidden;
+  background: var(--background-color);
+  transition: height 1s ease;
+}
+
+header .dbg-header.is-open .burger-drawer {
+  max-height: calc(100vh - 93px);
+  border-top: 1px solid var(--grey-light);
+  overflow: auto;
+}
+
+header .burger-panels {
+  margin: 0 16px 100px;
+  padding-top: 24px;
+}
+
+header .bn-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+header .bn-panel[hidden] {
+  display: none;
+}
+
+header .bn-item {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--font-color);
+  text-align: start;
+  cursor: pointer;
+}
+
+header .bn-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 16px;
+}
+
+header .bn-label p {
+  margin: 0;
+  font-family: var(--ff-bold);
+  font-size: 16px;
+  line-height: 18px;
+  text-transform: uppercase;
+}
+
+header .bn-label .icon {
+  font-size: 16px;
+}
+
+header .bn-item:hover p {
+  color: var(--secondary-color);
+}
+
+header .bn-back {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+header .bn-back button {
+  padding: 0 16px 0 0;
+  border: none;
+  background: transparent;
+  color: var(--primary-color);
+  cursor: pointer;
+}
+
+header .bn-back a {
+  color: var(--primary-color);
+  font-family: var(--ff-bold);
+  font-size: 16px;
+  line-height: 18px;
+  text-transform: uppercase;
+}
+
+header .bn-overview {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+  font-family: var(--ff-demi);
+  font-size: 16px;
+  line-height: 22px;
+}
+
+header .bn-overview p {
+  margin: 0;
+}
+
+header .bn-overview-icon {
+  padding: 0 12px 0 0;
+  color: var(--secondary-color);
+  font-size: 20px;
+}
+
+@media (width >= 769px) {
+  header .header-content {
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+
+  header .dbg-header.sticky .header-content {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+
+  header .branding {
+    margin-top: 0;
+    height: auto;
+  }
+
+  header .branding .logo {
+    width: 315px;
+    height: 57.53px;
+  }
+
+  header .dbg-header.sticky .branding .logo {
+    width: 264px;
+    height: 48.22px;
+  }
+
+  header .header-top {
+    transition: top 0.5s ease-in-out;
+  }
+
+  header .header-top time {
+    display: block;
+  }
+
+  header .header-top ul.lang a.active {
+    font-family: var(--ff-bold);
+    font-weight: 400;
+  }
+
+  header .header-icons {
+    gap: 14px;
+    padding-top: 20px;
+  }
+
+  header .dbg-header.sticky .header-icons {
+    padding-top: 2px;
+    margin-top: 0;
+  }
+
+  header .header-icons .icon {
+    height: 44px;
+    font-size: 28px;
+  }
+
+  header .header-icons .icon-eye-able {
+    font-size: 24px;
+  }
+
+  header .header-icons .search > button span {
+    display: inline;
+  }
+
+  header .header-icons .account {
+    display: block;
+  }
+
+  header .header-icons .burger {
+    display: none;
+  }
+
+  header .nav-search {
+    position: absolute;
+    top: -1px;
+    right: 0;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 8px;
+    width: 540px;
+    height: 44px;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  header .main-navigation {
+    display: flex;
+  }
+
+  header .flyouts {
+    display: flex;
+  }
+
+  header .burger-drawer {
+    display: none;
+  }
+}

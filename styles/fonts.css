@@ -1,0 +1,31 @@
+/* Brand faces — loaded by loadFonts() after first paint; captured face names kept verbatim.
+   Licensing: fonts/LICENSING.md. */
+@font-face {
+  font-family: "newsGothic_roman";
+  src: url("../fonts/news-gothic-roman.woff2") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "newsGothic_demi";
+  src: url("../fonts/news-gothic-demi.woff2") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "newsGothic_bold";
+  src: url("../fonts/news-gothic-bold.woff2") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: dbg-icon-font;
+  src: url("../fonts/dbg-icon-font.woff2") format("woff2");
+  font-display: block;
+}

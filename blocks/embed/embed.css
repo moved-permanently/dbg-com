@@ -1,0 +1,43 @@
+/* embed — third-party iframes (prototype dbg-de.css "Market data embeds", ".social") */
+.embed {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 40px var(--gutter);
+}
+
+.embed .embed-title :is(h1, h2, h3, h4, h5, h6) {
+  margin: 18px 0;
+  color: var(--font-color);
+  font-family: var(--ff-bold);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 22px;
+}
+
+.embed iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
+.embed.social .embed-title :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1em 0;
+  color: var(--primary-color);
+  font-size: 22px;
+  line-height: 28px;
+}
+
+@media (width >= 769px) {
+  .embed {
+    grid-template-columns: repeat(var(--embed-cols, 3), 1fr);
+  }
+
+  .embed.social {
+    grid-template-columns: 1fr;
+  }
+
+  .embed.social .embed-title :is(h1, h2, h3, h4, h5, h6) {
+    font-size: 24px;
+    line-height: 30px;
+  }
+}

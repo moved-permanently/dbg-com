@@ -1,0 +1,251 @@
+/* stylelint-disable no-descending-specificity -- block parts listed in source order */
+
+/* values-brands — half/half band (prototype canon.css .half-row + dbg-de.css "Values +
+   brands"); mobile-first */
+main > .section.values-brands-container {
+  padding: 0;
+}
+
+.values-brands {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.values-brands .slot {
+  display: flex;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--section-pad) 0;
+}
+
+.values-brands .slot > .inner {
+  width: var(--inner-width);
+}
+
+.values-brands .slot-blue-1 {
+  height: 1343px;
+  background-color: var(--blue-light-1);
+}
+
+.values-brands .slot:not(.slot-blue-1) {
+  height: 700px;
+}
+
+.values-brands .slot-title :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0 0 30px;
+  color: var(--primary-color);
+  font-family: var(--ff-bold);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 32px;
+}
+
+.values-brands .values-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.values-brands .values-list li {
+  display: flex;
+  margin: 10px 0;
+}
+
+.values-brands .value-icon {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  margin-top: 10px;
+}
+
+.values-brands .value-icon picture,
+.values-brands .value-icon img {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+
+.values-brands .desc {
+  margin: 10px 0 0 25px;
+}
+
+.values-brands .desc p {
+  margin: 0 0 5px;
+  color: #000;
+  font-size: 17px;
+  line-height: 24px;
+}
+
+.values-brands .desc .name p {
+  font-family: var(--ff-bold);
+  font-size: 18px;
+  line-height: 22px;
+}
+
+.values-brands .brand-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 50.4px var(--gutter);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.values-brands .brand-grid li {
+  height: 60px;
+}
+
+.values-brands .brand-grid a {
+  display: block;
+}
+
+.values-brands .brand-grid img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.values-brands .brand-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.values-brands .more-link p {
+  margin: 0;
+}
+
+.values-brands .more-link a:any-link {
+  display: flex;
+  box-sizing: content-box;
+  align-items: center;
+  height: 54px;
+  margin: 0 0 15px;
+  padding: 15px;
+  color: var(--font-color);
+  font-family: var(--ff-bold);
+  font-size: 16px;
+  line-height: 22px;
+  text-decoration: none;
+}
+
+.values-brands .more-link a::before {
+  content: "\f108";
+  padding-right: 10px;
+  color: var(--secondary-color);
+  font-family: dbg-icon-font, sans-serif;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.values-brands .more-link a:hover {
+  color: var(--secondary-color);
+}
+
+.values-brands .values-more {
+  margin-top: 26px;
+}
+
+.values-brands .brands-more {
+  margin-top: 50.4px;
+}
+
+@media (width >= 769px) {
+  .values-brands {
+    flex-direction: row;
+  }
+
+  .values-brands .slot {
+    width: 50%;
+    height: auto;
+  }
+
+  .values-brands .slot-blue-1 {
+    justify-content: flex-end;
+    height: auto;
+  }
+
+  .values-brands .slot:not(.slot-blue-1) {
+    justify-content: flex-start;
+    height: auto;
+  }
+
+  .values-brands .slot > .inner {
+    width: calc(var(--inner-width) / 2 - var(--gutter) / 2);
+  }
+
+  .values-brands .slot-blue-1 > .inner {
+    margin-right: calc(var(--gutter) / 2);
+  }
+
+  .values-brands .slot:not(.slot-blue-1) > .inner {
+    margin-left: calc(var(--gutter) / 2);
+  }
+
+  .values-brands .slot-title :is(h1, h2, h3, h4, h5, h6) {
+    font-size: 30px;
+    line-height: 40px;
+  }
+
+  .values-brands .desc .name p {
+    line-height: 24px;
+  }
+
+  .values-brands .brand-grid {
+    grid-template-columns: repeat(2, 280px);
+  }
+
+  .values-brands .brand-grid li {
+    height: 112px;
+  }
+
+  .values-brands .more-link a:any-link {
+    height: 58px;
+    font-size: 17px;
+    line-height: 24px;
+  }
+
+  .values-brands .values-more {
+    margin-top: 110px;
+  }
+
+  .values-brands .brands-more {
+    width: 355px;
+  }
+}
+
+@media (width >= 1261px) {
+  .values-brands .slot,
+  .values-brands .slot-blue-1,
+  .values-brands .slot:not(.slot-blue-1) {
+    height: 1001px;
+  }
+}
+
+@media (width >= 1601px) {
+  .values-brands .slot,
+  .values-brands .slot-blue-1,
+  .values-brands .slot:not(.slot-blue-1) {
+    height: auto;
+  }
+}
+
+/* ---------- variant: plain (source icon-collection half rows, 25-jahre-ipo: two white halves,
+   row-slot title + icon/text list; no blue ground, no fixed band height) ---------- */
+.values-brands.plain .slot,
+.values-brands.plain .slot-blue-1,
+.values-brands.plain .slot:not(.slot-blue-1) {
+  height: auto;
+  background-color: transparent;
+}
+
+.values-brands.plain .desc .name p {
+  color: var(--primary-color);
+}

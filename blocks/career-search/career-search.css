@@ -1,0 +1,170 @@
+/* career-search — prototype dbg-de.css "Career teaser"; mobile-first */
+main > .section.career-search-container {
+  padding: 0;
+}
+
+.career-search {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - 1px);
+  background-color: var(--blue-light-2);
+}
+
+.career-search .career-media picture,
+.career-search .career-media img {
+  display: block;
+  width: 100%;
+  max-width: none;
+}
+
+.career-search .career-media img {
+  height: 400px;
+  object-fit: cover;
+  object-position: 100% 50%;
+}
+
+.career-search .overlay {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: var(--section-pad) 0;
+}
+
+.career-search .overlay > .inner {
+  width: var(--inner-width);
+}
+
+.career-search .career-headline :is(h1, h2, h3, h4, h5, h6) {
+  margin: 20px 0 40px;
+  color: var(--primary-color);
+  font-family: var(--ff-bold);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 28px;
+}
+
+.career-search .claim p {
+  margin: 20px 0;
+  color: var(--primary-color);
+  font-family: var(--ff-bold);
+  font-size: 28px;
+  line-height: 32px;
+}
+
+.career-search .sub p {
+  width: 60%;
+  margin: 40px 0 10px;
+  color: var(--font-color);
+  font-family: var(--ff-bold);
+  font-size: 28px;
+  line-height: 30px;
+}
+
+.career-search .job-search {
+  display: flex;
+  width: 100%;
+  height: 64px;
+  margin: 13px 0 15px;
+  background: #fff;
+}
+
+.career-search .job-search input {
+  flex: 1;
+  min-width: 0;
+  margin-left: 24px;
+  padding: 10px;
+  border: none;
+  background: #fff;
+  color: #000;
+  font-family: var(--ff-roman);
+  font-size: 13px;
+  outline: none;
+}
+
+.career-search .job-search button {
+  width: 57px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.career-search .job-search .icon {
+  color: var(--secondary-color);
+  font-size: 24px;
+  transform: scaleX(-1);
+}
+
+.career-search .btn-row {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.career-search .btn-row p {
+  margin: 0;
+}
+
+.career-search .btn-row a.button:any-link {
+  display: flex;
+  margin: 0 40px 20px 0;
+}
+
+.career-search .btn-row a.button::after {
+  content: "\f108";
+  font-family: dbg-icon-font, sans-serif;
+  font-size: inherit;
+  line-height: 1;
+}
+
+@media (width >= 769px) {
+  .career-search {
+    flex-direction: row;
+  }
+
+  .career-search .career-media {
+    width: 100%;
+  }
+
+  .career-search .career-media img {
+    height: auto;
+  }
+
+  .career-search .overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  .career-search .career-headline :is(h1, h2, h3, h4, h5, h6) {
+    margin: 35px 0 80px;
+    font-size: 32px;
+    line-height: 30px;
+  }
+
+  .career-search .claim p {
+    margin: 40px 0;
+    font-size: 40px;
+    line-height: 40px;
+  }
+
+  .career-search .sub p {
+    margin: 80px 0 20px;
+    font-size: 32px;
+    line-height: 30px;
+  }
+
+  .career-search .job-search {
+    width: 50%;
+    margin: 26px 0 30px;
+  }
+
+  .career-search .job-search input {
+    font-size: 17px;
+  }
+
+  .career-search .job-search button {
+    width: 70px;
+  }
+}

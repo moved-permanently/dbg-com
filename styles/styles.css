@@ -1,0 +1,447 @@
+/* stylelint-disable no-descending-specificity -- source cascade order kept from canon.css */
+
+/*
+ * Copyright 2020 Adobe. All rights reserved.
+ * This file is licensed to you under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License. You may obtain a copy
+ * of the License at http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+ * OF ANY KIND, either express or implied. See the License for the specific language
+ * governing permissions and limitations under the License.
+ */
+
+/*
+ * FONT LICENSING REQUIRED BEFORE GOING LIVE ON THE FINAL DOMAIN
+ * News Gothic BT (Bitstream / Monotype, proprietary) — fonts/news-gothic-*.woff2, lifted from
+ * the source site's own webfonts (NGT55/65/75__W). dbg-icon-font is the source's icon font.
+ * Remove path: fonts/LICENSING.md. Without them every stack falls back to the metric-matched
+ * news-gothic-fallback faces below.
+ *
+ * Deutsche Börse Group replica foundation. Tokens and global rules lifted from
+ * stardust/prototypes/canon.css (gated archetypes). Source breakpoints 768 / 1100 / 1260 / 1600,
+ * written mobile-first: 769 / 1101 / 1261 / 1600.
+ */
+
+:root {
+  /* colours */
+  --primary-color: #009;
+  --secondary-color: #09f;
+  --secondary-hover-color: #33adff;
+  --font-color: #404040;
+  --grey-light: #f5f5f5;
+  --grey-mid: #bdbdbd;
+  --grey-dark: #404040;
+  --blue-light-1: #f3f9ff;
+  --blue-light-2: #d7ebff;
+  --background-color: #fff;
+
+  /* fonts (captured face names first, metric-matched fallback second) */
+  --ff-roman: "newsGothic_roman", news-gothic-fallback, "News Gothic BT Web", arimo,
+    "Liberation Sans", sans-serif;
+  --ff-bold: "newsGothic_bold", news-gothic-bold-fallback, "News Gothic BT Web", arimo,
+    "Liberation Sans", sans-serif;
+  --ff-demi: "newsGothic_demi", news-gothic-fallback, "News Gothic BT Web", arimo,
+    "Liberation Sans", sans-serif;
+  --body-font-family: var(--ff-roman);
+
+  /* layout (source grid tiers) */
+  --inner-width: 328px;
+  --gutter: 12px;
+  --section-pad: 20px;
+  --max-width: 1280px;
+
+  /* chrome reservation: resting header height (93 phone, 148 from 769) */
+  --nav-height: 93px;
+}
+
+@media (width >= 769px) {
+  :root {
+    --inner-width: 704px;
+    --gutter: 24px;
+    --section-pad: 25px;
+    --nav-height: 148px;
+  }
+}
+
+@media (width >= 1101px) {
+  :root {
+    --inner-width: 1090px;
+    --gutter: 26px;
+  }
+}
+
+@media (width >= 1261px) {
+  :root {
+    --inner-width: 1225px;
+    --gutter: 35px;
+  }
+}
+
+@media (width >= 1600px) {
+  :root {
+    --inner-width: 1280px;
+    --gutter: 40px;
+  }
+}
+
+/* metric-matched fallbacks (News Gothic BT Web advance widths + hhea metrics vs Arial/Arimo) */
+@font-face {
+  font-family: news-gothic-fallback;
+  src: local("Arial"), local("Arimo"), local("Liberation Sans");
+  size-adjust: 95.83%;
+  ascent-override: 106.1%;
+  descent-override: 38.5%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: news-gothic-bold-fallback;
+  src: local("Arial Bold"), local("Arimo Bold"), local("Liberation Sans Bold");
+  size-adjust: 92.8%;
+  ascent-override: 109.6%;
+  descent-override: 39.8%;
+  line-gap-override: 0%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: auto;
+}
+
+body {
+  display: none;
+  margin: 0;
+  background-color: var(--background-color);
+  color: var(--font-color);
+  font-family: var(--body-font-family);
+  font-size: 17px;
+}
+
+body.appear {
+  display: block;
+}
+
+header {
+  height: var(--nav-height);
+  background: var(--background-color);
+}
+
+header .header,
+footer .footer {
+  visibility: hidden;
+}
+
+header .header[data-block-status="loaded"],
+footer .footer[data-block-status="loaded"] {
+  visibility: visible;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  font-weight: 400;
+  scroll-margin: 100px;
+}
+
+p,
+dl,
+ol,
+ul,
+pre,
+blockquote {
+  margin: 0;
+}
+
+input,
+textarea,
+select,
+button {
+  font: inherit;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a:any-link {
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: break-word;
+}
+
+p sup {
+  position: relative;
+  top: -5px;
+  vertical-align: inherit;
+}
+
+::selection {
+  background: var(--secondary-color);
+  color: #fff;
+}
+
+/* ---------- icon font glyphs: <i class="icon icon-name"> (decorated <span class="icon"> = svg) */
+span.icon {
+  display: inline-block;
+  height: 24px;
+  width: 24px;
+}
+
+span.icon img {
+  height: 100%;
+  width: 100%;
+}
+
+i.icon {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-style: normal;
+}
+
+i.icon::before {
+  font-family: dbg-icon-font, sans-serif !important;
+  font-style: normal;
+  font-weight: normal !important;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+i.icon-arrow-right::before { content: "\f108"; }
+i.icon-arrow-right-down::before { content: "\f106"; }
+i.icon-arrow-up::before { content: "\f109"; }
+i.icon-burger-menue::before { content: "\f10c"; }
+i.icon-chevron-down::before { content: "\f113"; }
+i.icon-chevron-left::before { content: "\f114"; }
+i.icon-chevron-right::before { content: "\f115"; }
+i.icon-chevron-up::before { content: "\f116"; }
+i.icon-close::before { content: "\f119"; }
+i.icon-external-link::before { content: "\f126"; }
+i.icon-eye-able::before { content: "\f127"; }
+i.icon-home::before { content: "\f131"; }
+i.icon-mail::before { content: "\f139"; }
+i.icon-minus::before { content: "\f13c"; }
+i.icon-person-circle::before { content: "\f143"; }
+i.icon-phone::before { content: "\f147"; }
+i.icon-plus::before { content: "\f14a"; }
+i.icon-print::before { content: "\f14c"; }
+i.icon-search::before { content: "\f151"; }
+i.icon-share::before { content: "\f152"; }
+
+/* ---------- sections + default content (source .container.padding > .inner) ---------- */
+main > .section {
+  padding: var(--section-pad) 0;
+  width: calc(100% - 1px);
+}
+
+main > .section > div {
+  width: var(--inner-width);
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+/* full-bleed escape: blocks that paint their own ground and centre their own inner column */
+main > .section.full-bleed > div,
+main > .section > div:where(
+  .stage-wrapper, .teaser-wrapper, .sub-navigation-wrapper, .values-brands-wrapper,
+  .career-search-wrapper
+) {
+  width: 100%;
+}
+
+main > .section:empty {
+  display: none;
+}
+
+main .default-content-wrapper h1 {
+  max-width: 1060px;
+  margin: 30px 0 0;
+  color: var(--primary-color);
+  font-family: var(--ff-bold);
+  font-size: 30px;
+  line-height: 34px;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+main .default-content-wrapper h2 {
+  margin: 0.83em 0;
+  color: var(--primary-color);
+  font-family: var(--ff-bold);
+  font-size: 28px;
+  line-height: 32px;
+}
+
+/* subheadline directly under the page title */
+main .default-content-wrapper h1 + h2 {
+  margin: 0.83em 0 0;
+  font-family: var(--ff-roman);
+  font-size: 18px;
+  line-height: 24px;
+}
+
+main .default-content-wrapper h3 {
+  margin: 1em 0;
+  font-family: var(--ff-bold);
+  font-size: 17px;
+  line-height: 24px;
+}
+
+main .default-content-wrapper :is(p, ul, ol) {
+  max-width: 100%;
+  margin: 1em 0;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+main .default-content-wrapper :is(ul, ol) {
+  padding-left: 17px;
+}
+
+main .default-content-wrapper a:any-link {
+  color: var(--primary-color);
+}
+
+main .default-content-wrapper a:hover {
+  color: var(--secondary-color);
+}
+
+@media (width >= 769px) {
+  main .default-content-wrapper h1 {
+    margin-right: 30px;
+    font-size: 36px;
+    line-height: 40px;
+  }
+
+  main .default-content-wrapper h2 {
+    font-size: 30px;
+    line-height: 40px;
+  }
+
+  main .default-content-wrapper h1 + h2 {
+    font-size: 24px;
+    line-height: 28px;
+  }
+
+  /* detail text: 10 of 12 grid columns */
+  main .default-content-wrapper :is(p, ul, ol) {
+    max-width: calc((var(--inner-width) - 11 * var(--gutter)) / 12 * 10 + 9 * var(--gutter));
+    font-size: 17px;
+    line-height: 24px;
+  }
+}
+
+/* ---------- buttons (source .button-target-link) ---------- */
+p.button-wrapper {
+  margin: 12px 0;
+}
+
+a.button:any-link,
+button.button {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  margin: 0;
+  border: none;
+  border-radius: 100px;
+  padding: 13px 26px;
+  background-color: var(--secondary-color);
+  color: #fff;
+  font-family: var(--ff-bold);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+a.button:hover,
+a.button:focus-visible,
+button.button:hover,
+button.button:focus-visible {
+  background-color: var(--secondary-hover-color);
+  color: #fff;
+}
+
+a.button.secondary,
+button.button.secondary {
+  background-color: transparent;
+  color: var(--font-color);
+  padding-left: 0;
+  padding-right: 0;
+}
+
+a.button.secondary:hover,
+button.button.secondary:hover {
+  background-color: transparent;
+  color: var(--secondary-color);
+}
+
+a.button[aria-disabled="true"],
+button.button:disabled {
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.show-on-print {
+  display: none;
+}
+
+@media print {
+  .show-on-print {
+    display: block;
+  }
+}
+
+/* ---------- Experience Workspace edit mode (scoped to the da.live editor only) ---------- */
+.prosemirror-editor p > :is(strong, em) > a:any-link,
+.prosemirror-editor p > a:any-link:has(> :is(strong, em):only-child) {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 100px;
+  padding: 13px 26px;
+  font-family: var(--ff-bold);
+  font-size: 14px;
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+.prosemirror-editor p > a:any-link > :is(strong, em) {
+  font-weight: inherit;
+  font-style: inherit;
+}
+
+.prosemirror-editor p > strong > a:any-link,
+.prosemirror-editor p > a:any-link:has(> strong:only-child) {
+  background-color: var(--secondary-color);
+  color: #fff;
+}
+
+.prosemirror-editor p > em > a:any-link,
+.prosemirror-editor p > a:any-link:has(> em:only-child) {
+  background-color: transparent;
+  color: var(--font-color);
+}
+
+a .prosemirror-editor a:any-link {
+  color: inherit;
+  text-decoration: none;
+}

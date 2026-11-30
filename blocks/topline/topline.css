@@ -1,0 +1,31 @@
+@import url("../topline/article-body.css");
+
+/* topline — article publication line (source .topline, dbg-refresh.css L15851;
+   paragraph metrics from the gated article prototype) */
+.topline .topline-row {
+  display: flex;
+  align-items: center;
+  justify-content: left;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 18px;
+  text-align: left;
+}
+
+.topline .topline-row :is(p, .topline-item) {
+  margin: 1em 0;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.topline .space {
+  margin-right: 5px;
+  margin-left: 5px;
+}
+
+@media (width >= 769px) {
+  .topline .topline-row :is(p, .topline-item) {
+    font-size: 17px;
+    line-height: 24px;
+  }
+}

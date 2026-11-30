@@ -1,0 +1,502 @@
+/* Teaser grid — source teaserStandard / contact-block cards on the 12-column grid.
+   Mobile-first: one card per row, 769 px+ the source column count. */
+.teaser-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px var(--gutter);
+}
+
+.teaser-grid .teaser-grid-card {
+  min-width: 0;
+}
+
+.teaser-grid .teaser-grid-media :is(picture, img) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.teaser-grid .teaser-grid-media p {
+  margin: 0;
+}
+
+.teaser-grid .teaser-grid-body a:any-link {
+  color: var(--primary-color);
+}
+
+.teaser-grid .teaser-grid-body a:hover {
+  color: var(--secondary-color);
+}
+
+.teaser-grid .teaser-grid-body :is(h2, h3) {
+  margin: 20px 0 10px;
+  color: var(--primary-color);
+  font-family: var(--ff-bold);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 28px;
+}
+
+.teaser-grid .teaser-grid-body :is(h2, h3) a:any-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.teaser-grid .teaser-grid-body :is(p, ul, ol) {
+  margin: 0 0 10px;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.teaser-grid .teaser-grid-body :is(ul, ol) {
+  padding-left: 17px;
+  list-style: square;
+}
+
+/* contact boxes (source .contact-block.normal-contact: padding 40px, grey ground) */
+.teaser-grid.contact .teaser-grid-card {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 40px;
+  background-color: #f5f5f5;
+}
+
+.teaser-grid.contact .teaser-grid-media {
+  order: 2;
+  flex: none;
+  width: 100px;
+}
+
+.teaser-grid.contact .teaser-grid-body :is(h2, h3) {
+  margin-top: 0;
+  color: var(--font-color);
+  font-size: 17px;
+  line-height: 24px;
+}
+
+@media (width >= 769px) {
+  .teaser-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 50px;
+  }
+
+  .teaser-grid.cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .teaser-grid.cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .teaser-grid .teaser-grid-body :is(p, ul, ol) {
+    font-size: 17px;
+    line-height: 24px;
+  }
+}
+
+/* variant special (added by cluster-listing, additive): source .teaser-content.teaserSpecial —
+   grey box, padding 30, icon at its natural size, 28/32 (30/40 from 769) bold title with
+   0.83em margins, 16/22 (17/24) text with 1em margins; measured live ueber-uns/engagement */
+.teaser-grid.special .teaser-grid-card {
+  padding: 30px;
+  background-color: #f5f5f5;
+}
+
+.teaser-grid.special .teaser-grid-media :is(picture, img) {
+  width: auto;
+  max-width: 100%;
+}
+
+.teaser-grid.special .teaser-grid-body :is(h2, h3) {
+  margin: 0.83em 0;
+  font-size: 28px;
+  line-height: 32px;
+}
+
+.teaser-grid.special .teaser-grid-body p {
+  margin: 1em 0;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+@media (width >= 769px) {
+  .teaser-grid.special .teaser-grid-body :is(h2, h3) {
+    font-size: 30px;
+    line-height: 40px;
+  }
+
+  .teaser-grid.special .teaser-grid-body p {
+    font-size: 17px;
+    line-height: 24px;
+  }
+}
+
+/* variant person (with contact; added by cluster-static) — source .contact-block.normal-contact
+   (dbg-refresh.css L7505–7765): round 140 px portrait LEFT of the text (40 px), column and
+   centred below 769; 24/36 bold name, 17/24 department, 20 px after the title block, icon rows
+   17/24 with 8 px between (phone / mail / LinkedIn glyphs added by the block JS) */
+.teaser-grid.contact.person .teaser-grid-card {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.teaser-grid.contact.person .teaser-grid-media {
+  order: 0;
+  width: auto;
+  margin: 0 0 20px;
+}
+
+.teaser-grid.contact.person .teaser-grid-media img {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.teaser-grid.contact.person .teaser-grid-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.teaser-grid.contact.person .teaser-grid-body :is(h2, h3) {
+  margin: 0;
+  color: var(--font-color);
+  font-family: var(--ff-bold);
+  font-size: 24px;
+  line-height: 36px;
+}
+
+.teaser-grid.contact.person .teaser-grid-body p {
+  margin: 0 0 8px;
+  color: var(--font-color);
+  font-size: 17px;
+  line-height: 24px;
+}
+
+.teaser-grid.contact.person .teaser-grid-body p.person-dept {
+  margin: 2px 0 0;
+}
+
+.teaser-grid.contact.person .teaser-grid-body :is(h2, h3, p.person-dept) + p:not(.person-dept) {
+  margin-top: 20px;
+}
+
+.teaser-grid.contact.person .teaser-grid-body a:any-link {
+  color: var(--font-color);
+}
+
+.teaser-grid.contact.person .teaser-grid-body a:hover {
+  color: var(--secondary-color);
+}
+
+.teaser-grid.contact.person .teaser-grid-body p.person-icon {
+  display: flex;
+  gap: 13.25px;
+  overflow-wrap: anywhere;
+}
+
+.teaser-grid.contact.person p.person-icon::before {
+  flex: none;
+  width: 17.5px;
+  height: 17.5px;
+  margin: 3px;
+  font-family: dbg-icon-font, sans-serif;
+  font-size: 17.5px;
+  font-style: normal;
+  line-height: 17.5px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.teaser-grid.contact.person p.person-phone::before {
+  content: "\f147";
+}
+
+.teaser-grid.contact.person p.person-mail::before {
+  content: "\f139";
+}
+
+.teaser-grid.contact.person p.person-social::before {
+  background: var(--font-color);
+  color: #fff;
+  content: "\f137";
+}
+
+@media (width >= 769px) {
+  .teaser-grid.contact.person .teaser-grid-card {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .teaser-grid.contact.person .teaser-grid-media {
+    margin: 0 40px 0 0;
+  }
+
+  .teaser-grid.contact.person .teaser-grid-body p {
+    font-size: 17px;
+    line-height: 24px;
+  }
+}
+
+/* cols-1 + special inline (added by cluster-static): the source's embedded teaserSpecial
+   (teaserBox embeddedTeaser) spans the text column; its icon sits in flow between title
+   and list at natural size */
+.teaser-grid.special.inline .teaser-grid-body img {
+  width: auto;
+  max-width: 100%;
+}
+
+@media (width >= 769px) {
+  .teaser-grid.cols-1 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* variant special blue (added by cluster-landing, additive): source .teaserSpecial.blue —
+   the primary-blue box with white title and text (hauptversammlung-2020) */
+.teaser-grid.special.blue .teaser-grid-card {
+  background-color: var(--primary-color);
+}
+
+.teaser-grid.special.blue .teaser-grid-body :is(h2, h3, p, li, a) {
+  color: #fff;
+}
+
+/* stylelint-disable no-descending-specificity -- variant appended after the others (additive) */
+
+/* variant dated (added by cluster-landing, additive): source teaserStandard with a two-column
+   date | entry table (investor-relations Finanzkalender / Berichte; measured live: title 28/32
+   (30/40 from 769) with 23.24 / 24.9 px margins, an empty 40 px header row, rows padded
+   20 × 13.6 px with the date column at its content width, every other row #f5f5f5 starting
+   with the first, the "Weitere …" link 60 + 16/17 px below the table) */
+.teaser-grid.dated .teaser-grid-body {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.teaser-grid.dated .teaser-grid-body > :is(h2, h3) {
+  grid-column: 1 / -1;
+  margin: 23.24px 0 63.24px;
+  font-size: 28px;
+  line-height: 32px;
+}
+
+.teaser-grid.dated .teaser-grid-body > p {
+  margin: 0;
+  padding: 20px 13.6px;
+}
+
+.teaser-grid.dated .teaser-grid-body > p:nth-child(4n + 2),
+.teaser-grid.dated .teaser-grid-body > p:nth-child(4n + 3) {
+  background-color: #f5f5f5;
+}
+
+.teaser-grid.dated .teaser-grid-body > p:last-child:nth-child(even) {
+  grid-column: 1 / -1;
+  margin: 76px 0 16px;
+  padding: 0;
+  background-color: transparent;
+}
+
+@media (width >= 769px) {
+  .teaser-grid.dated .teaser-grid-body > :is(h2, h3) {
+    margin: 24.9px 0 64.9px;
+    font-size: 30px;
+    line-height: 40px;
+  }
+
+  .teaser-grid.dated .teaser-grid-body > p {
+    font-size: 17px;
+    line-height: 24px;
+  }
+
+  .teaser-grid.dated .teaser-grid-body > p:last-child:nth-child(even) {
+    margin: 77px 0 17px;
+  }
+}
+/* stylelint-enable no-descending-specificity */
+
+/* static template, phone (cluster-static): the source's grid3Col teaserStandard keeps its
+   3 of 4 phone columns (dbg-refresh L3140) — 243 of 328 px — with h2.teaser-title 28/32
+   (0.83em margins) and 17 px list text; measured live finanzberichte/archiv-ueberlick at 360 */
+@media (width < 769px) {
+  body.static .teaser-grid.cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  body.static .teaser-grid.cols-4 > .teaser-grid-card {
+    grid-column: span 3;
+  }
+
+  body.static .teaser-grid.cols-4 .teaser-grid-body :is(h2, h3) {
+    margin: 23.24px 0;
+    font-size: 28px;
+    line-height: 32px;
+  }
+
+  body.static .teaser-grid.cols-4 .teaser-grid-body :is(ul, ol) {
+    margin-bottom: 0;
+    font-size: 17px;
+    line-height: 23px;
+  }
+}
+
+/* static template, 769 px+ (cluster-static): a portrait opening an embedded teaserSpecial is
+   the source's div.image.float--left (img margin 0 20 20 0) — the quote wraps beside it;
+   measured media strategie 1440 (346 px portrait, quote at its right) */
+@media (width >= 769px) {
+  body.static .teaser-grid.special.inline .teaser-grid-body {
+    display: flow-root;
+  }
+
+  body.static .teaser-grid.special.inline .teaser-grid-body > p:first-child:has(> picture:only-child) {
+    float: left;
+    margin: 0 20px 20px 0;
+  }
+}
+
+/* stylelint-disable no-descending-specificity -- variant appended after the others (additive) */
+
+/* variant media (added by residual-b): the source's media-library album (Mediathek) —
+   .media-lib-album-header (h2 + uppercase "Alle anzeigen" link on one row) over
+   .teaser-media-minimalistic cards: 3:2 image, grey body with the share/download row
+   (45 / 28 px) above an h3 24/30 (22/28 phone), padding 0 24 28 (0 12 14 phone); below
+   769 px a one-card slider. Measured live media/mediathek/audio at 1440 / 360: album
+   167 / 156 px under the intro text, header 90 / 38 px, cards 385×406 / 328×333, the
+   engagement teaser 140 / 130 px under the cards. The header is the authored section
+   right before the block. */
+main > .section:has(+ .section .teaser-grid.media) {
+  padding-top: 120px;
+  padding-bottom: 0;
+}
+
+main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child > h2 {
+  margin: 0;
+}
+
+main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child > p {
+  flex: none;
+  margin: 8px 0;
+}
+
+main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--font-color);
+  font-family: var(--ff-bold);
+  font-size: 17px;
+  line-height: 22px;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child a::before {
+  color: var(--secondary-color);
+  font-family: dbg-icon-font, sans-serif;
+  font-size: 20px;
+  content: "\f108";
+}
+
+main > .section:has(.teaser-grid.media) {
+  padding-top: 0;
+  padding-bottom: 110px;
+}
+
+.teaser-grid.media {
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.teaser-grid.media > .teaser-grid-card {
+  flex: 0 0 100%;
+  background-color: #f5f5f5;
+  scroll-snap-align: start;
+}
+
+.teaser-grid.media .teaser-grid-body {
+  padding: 20px 12px 6px;
+}
+
+.teaser-grid.media .teaser-grid-body :is(h2, h3) {
+  margin: 8px 0;
+  font-size: 22px;
+  line-height: 28px;
+}
+
+@media (width >= 769px) {
+  main > .section:has(+ .section .teaser-grid.media) {
+    padding-top: 125px;
+  }
+
+  main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child > h2 {
+    margin: 24.9px 0;
+  }
+
+  main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child > p {
+    margin: 0;
+  }
+
+  main > .section:has(.teaser-grid.media) {
+    padding-bottom: 105px;
+  }
+
+  .teaser-grid.media {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 35px;
+    overflow: visible;
+  }
+
+  .teaser-grid.media .teaser-grid-body {
+    padding: 37px 24px 20px;
+  }
+
+  .teaser-grid.media .teaser-grid-body :is(h2, h3) {
+    font-size: 24px;
+    line-height: 30px;
+  }
+}
+/* stylelint-enable no-descending-specificity */
+
+/* variant natural (residual-ipo): an image-only card shows its image at its natural size,
+   inline in a 17/24 paragraph box with the paragraph margins — the source's key-figure GIFs
+   (25-jahre-ipo "25 Jahre Wachstum": img 238 x 85 in a p h 92, card h 126 at 1440, w 243 x
+   h 123 at 360) */
+.teaser-grid.natural .teaser-grid-card .teaser-grid-media {
+  margin: 16px 0;
+  font-size: 17px;
+  line-height: 24px;
+}
+
+.teaser-grid.natural .teaser-grid-card .teaser-grid-media picture {
+  display: inline;
+}
+
+.teaser-grid.natural .teaser-grid-card .teaser-grid-media img {
+  display: inline;
+  width: auto;
+  max-width: 100%;
+}
+
+@media (width >= 769px) {
+  .teaser-grid.natural .teaser-grid-card .teaser-grid-media {
+    margin: 17px 0;
+  }
+}
