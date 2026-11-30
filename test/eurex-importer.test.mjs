@@ -49,3 +49,9 @@ test('order 2 pages are imported too: landing pages, FGBL, ODAX, News Center', (
   assert.equal(rewriteHref('/ex-en/clear'), 'https://www.eurex.com/ex-en/clear');
   assert.equal(rewriteHref('/ex-en/find/news-center/news'), 'https://www.eurex.com/ex-en/find/news-center/news');
 });
+
+test('the source search page is our /ex-en/find/search', () => {
+  assert.equal(rewriteHref('/ex-en/search/2432!search'), '/ex-en/find/search');
+  assert.equal(rewriteHref('https://www.eurex.com/ex-en/search/2432!search'), '/ex-en/find/search');
+  assert.equal(rewriteHref('/ex-en/search/2432!search?query=dax'), 'https://www.eurex.com/ex-en/search/2432!search?query=dax');
+});
