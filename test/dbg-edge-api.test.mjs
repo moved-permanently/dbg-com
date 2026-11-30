@@ -62,6 +62,32 @@ test('GET /api/market/eurex/futures/FDAX: quotes with settlement, delayed, CORS'
   assert.equal(typeof body.meta.tookMs, 'number');
 });
 
+test('GET /api/market/eurex/futures/FGBL: Euro-Bund futures with two decimals', async () => {
+  const calls = withFetch((url) => {
+    if (url.includes('/government-bonds/34656!fullOrderBook')) return new Response(fixture('eurex-fgbl-fullorderbook.html'), { headers: { 'content-type': 'text/html' } });
+    if (url.includes('/overallstatistics/34656')) return new Response(fixture('eurex-fgbl-overallstatistics.json'), { headers: { 'content-type': 'application/json' } });
+    return new Response('nope', { status: 500 });
+  });
+  const res = await worker.fetch(new Request('https://eurex.goeslive.today/api/market/eurex/futures/FGBL'), env);
+  assert.equal(res.status, 200);
+  assert.ok(calls.every((c) => c.url.startsWith('https://www.eurex.com/')));
+  const body = await res.json();
+  assert.equal(body.product, 'FGBL');
+  assert.equal(body.name, 'Euro-Bund Futures');
+  assert.equal(body.currency, 'EUR');
+  assert.match(body.url, /Euro-Bund-Futures-137298$/);
+  const dec = body.expiries[0];
+  assert.equal(dec.expiry, '2026-12');
+  assert.equal(dec.last, 123.26);
+  assert.equal(dec.changePercent, 0.29);
+  assert.equal(dec.change, 0.36);
+  assert.equal(dec.settlement, 123.07);
+  assert.equal(dec.volume, 1338012);
+  assert.equal(dec.openInterest, 1544676);
+  assert.equal(body.expiries.length, 3);
+  assert.equal(body.meta.delayMinutes, 15);
+});
+
 test('unknown products and unknown /api paths answer 404 JSON; other methods 405', async () => {
   withFetch(() => new Response('x'));
   const p = await worker.fetch(new Request('https://eurex.goeslive.today/api/market/eurex/futures/NOPE'), env);
