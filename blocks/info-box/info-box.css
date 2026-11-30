@@ -54,6 +54,12 @@ main .section > .info-box-wrapper {
   color: var(--secondary-color);
 }
 
+/* links inside running text are underlined, as in default content (WCAG 1.4.1) */
+.info-box .info-box-body :is(p, li) a:any-link:not(.button) {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 .info-box .info-box-body img {
   float: left;
   max-width: 100%;

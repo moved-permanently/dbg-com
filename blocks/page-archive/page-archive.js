@@ -62,7 +62,7 @@ export default function decorate(block) {
   const result = el('div', 'page-archive-result');
   result.setAttribute('aria-live', 'polite');
   const frames = el('div', 'page-archive-frames');
-  const listHead = el('h3', '', 'Fassungen dieser Seite');
+  const listHead = el('h2', '', 'Fassungen dieser Seite');
   listHead.id = ids.list;
   const list = el('ol', 'page-archive-versions');
   list.setAttribute('aria-labelledby', ids.list);

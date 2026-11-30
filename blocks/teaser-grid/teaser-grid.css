@@ -53,6 +53,18 @@
   list-style: square;
 }
 
+/* links inside running text are underlined, as in default content: their blue alone is too close
+   to the text (WCAG 1.4.1); list links are 24 px high, so stacked ones are easy to hit (2.5.8) */
+.teaser-grid .teaser-grid-body li a:any-link {
+  display: inline-block;
+  padding-block: 1px;
+}
+
+.teaser-grid .teaser-grid-body :is(p, li) a:any-link:not(.button) {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 /* contact boxes (source .contact-block.normal-contact: padding 40px, grey ground) */
 .teaser-grid.contact .teaser-grid-card {
   display: flex;
