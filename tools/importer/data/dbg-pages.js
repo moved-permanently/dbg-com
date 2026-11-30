@@ -397,6 +397,193 @@ export default {
     "Template": "static",
     "footer-brands": "off"
    }
+  },
+  {
+   "de": "/dbg-de/investor-relations/mitteilungen-und-services",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services",
+   "en": "/dbg-en/investor-relations/announcements-and-services",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/announcements-and-services",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/aktie-und-anleihen/kennzahlen-und-dividende",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/aktie-und-anleihen/kennzahlen-und-dividende",
+   "en": "/dbg-en/investor-relations/share-and-bonds/key-figures-and-dividend",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/key-figures-and-dividend",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/abschlusspruefer",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/abschlusspruefer",
+   "en": "/dbg-en/investor-relations/corporate-governance/auditor",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/auditor",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/aktie-und-anleihen/kredit-ratings",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/aktie-und-anleihen/kredit-ratings",
+   "en": "/dbg-en/investor-relations/share-and-bonds/credit-ratings",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/credit-ratings",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/satzung",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/satzung",
+   "en": "/dbg-en/investor-relations/corporate-governance/articles-of-incorporation",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/articles-of-incorporation",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/auf-einen-blick/esg-profil",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/auf-einen-blick/esg-profil",
+   "en": "/dbg-en/investor-relations/at-a-glance/esg-profile",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/at-a-glance/esg-profile",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/aktie-und-anleihen/stammdaten",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/aktie-und-anleihen/stammdaten",
+   "en": "/dbg-en/investor-relations/share-and-bonds/master-data",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/master-data",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/auf-einen-blick/unternehmenskennzahlen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/auf-einen-blick/unternehmenskennzahlen",
+   "en": "/dbg-en/investor-relations/at-a-glance/company-figures",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/at-a-glance/company-figures",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/hauptversammlung-2026/hv-archiv",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/hauptversammlung-2026/hv-archiv",
+   "en": "/dbg-en/investor-relations/annual-general-meeting-2026/agm-archive",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/annual-general-meeting-2026/agm-archive",
+   "meta": {
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/compliance",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/compliance",
+   "en": "/dbg-en/investor-relations/corporate-governance/compliance",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/compliance",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/entsprechenserklaerung",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/entsprechenserklaerung",
+   "en": "/dbg-en/investor-relations/corporate-governance/declaration-of-conformity",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/declaration-of-conformity",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/finanzkalender/capital-markets-days",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/finanzkalender/capital-markets-days",
+   "en": "/dbg-en/investor-relations/financial-calendar/capital-markets-days",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/financial-calendar/capital-markets-days",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/aktie-und-anleihen/anleihen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/aktie-und-anleihen/anleihen",
+   "en": "/dbg-en/investor-relations/share-and-bonds/bonds",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/bonds",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/investor-relations/finanzberichte/archiv-ueberlick",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/finanzberichte/archiv-ueberlick",
+   "en": "/dbg-en/investor-relations/financial-reports/archive-overview",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/financial-reports/archive-overview",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-ir-en"
+   }
+  },
+  {
+   "de": "/dbg-de/media/deutsche-boerse-group-auf-einen-blick/strategie",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/deutsche-boerse-group-auf-einen-blick/strategie",
+   "en": "/dbg-en/media/group-at-a-glance/strategy",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/group-at-a-glance/strategy",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-media-en"
+   }
+  },
+  {
+   "de": "/dbg-de/ueber-uns/nachhaltigkeit",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/nachhaltigkeit",
+   "en": "/dbg-en/about-us/sustainability",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/sustainability",
+   "meta": {}
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung",
+   "en": "/dbg-en/about-us/regulation",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation",
+   "meta": {
+    "Template": "static"
+   }
+  },
+  {
+   "de": "/dbg-de/ueber-uns/kontakt/contact-for-whistleblowers",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/kontakt/contact-for-whistleblowers",
+   "en": "/dbg-en/about-us/contact/contact-for-whistleblowers",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/contact/contact-for-whistleblowers",
+   "meta": {
+    "Template": "static"
+   }
+  },
+  {
+   "de": "/dbg-de/ueber-uns/kontakt/meldung-von-schwachstellen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/kontakt/meldung-von-schwachstellen",
+   "en": "/dbg-en/about-us/contact/report-vulnerabilities",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/contact/report-vulnerabilities",
+   "meta": {
+    "Template": "static"
+   }
+  },
+  {
+   "de": "/dbg-de/ueber-uns/deutsche-boerse-group/veranstaltungen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/deutsche-boerse-group/veranstaltungen",
+   "en": "/dbg-en/about-us/deutsche-boerse-group/events",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/deutsche-boerse-group/events",
+   "meta": {}
   }
  ]
 };
