@@ -7,7 +7,8 @@
  *
  * Fonts: www.eurex.com uses Replica (Lineto, headings and UI) and Noto Sans (body copy).
  * Noto Sans is open-licensed (SIL OFL 1.1, fonts/noto-sans-OFL.txt): the three weights Eurex uses
- * (400, 600, 700; Google Fonts v42, latin subset) are in fonts/ and load only for this theme.
+ * (400, 600, 700; Google Fonts v42, latin subset) are in fonts/ and load only for this theme;
+ * font-display: optional, so a late font never reflows the text (CLS 0.215 on DAX, desktop).
  * Replica is commercial and not in the repo: it falls back to local system grotesques
  * (Arial / Liberation Sans / Arimo), aliased as eurex-sans.
  */
@@ -17,7 +18,7 @@
   src: url("../fonts/noto-sans-regular.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -26,7 +27,7 @@
   src: url("../fonts/noto-sans-semibold.woff2") format("woff2");
   font-weight: 600;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -35,7 +36,7 @@
   src: url("../fonts/noto-sans-bold.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
