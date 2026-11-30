@@ -64,6 +64,25 @@ test('GET /api/news?source=all merges both lists, newest first, limited', async 
   assert.equal(bad.status, 400);
 });
 
+test('GET /api/news.rss: the same news as RSS 2.0 for feed readers', async () => {
+  withFetch((url) => (url.includes('/dbg-de/') ? new Response(fixture('dbg-press-de.html')) : new Response('x', { status: 404 })));
+  const res = await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/news.rss?source=dbg-press&lang=de&limit=3'), env);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /^application\/rss\+xml/);
+  assert.match(res.headers.get('cache-control'), /max-age=300\b/);
+  assert.equal(res.headers.get('x-robots-tag'), 'noindex, nofollow');
+  const xml = await res.text();
+  assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<rss version="2.0">/);
+  assert.match(xml, /<title>Deutsche Börse press releases<\/title>/);
+  assert.match(xml, /<link>https:\/\/deutsche-boerse\.goeslive\.today\/dbg-de\/media<\/link>/);
+  assert.equal((xml.match(/<item>/g) || []).length, 3);
+  assert.match(xml, /<pubDate>\w{3}, \d{2} \w{3} \d{4} \d{2}:\d{2}:\d{2} GMT<\/pubDate>/);
+  assert.match(xml, /<guid isPermaLink="true">https:\/\/www\.deutsche-boerse\.com\//);
+  assert.doesNotMatch(xml, /&(?!amp;|lt;|gt;|quot;|apos;|#)/, 'text and links are escaped');
+  const bad = await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/news.rss?source=nope'), env);
+  assert.equal(bad.status, 400);
+});
+
 test('GET /api/search-index.json merges both query indexes with brand and host URLs', async () => {
   const calls = withFetch((url) => {
     if (url.startsWith('https://main--dbg-com--moved-permanently.aem.live/query-index.json')) {
