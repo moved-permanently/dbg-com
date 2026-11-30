@@ -227,3 +227,61 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* the instruments panel spans both columns */
+@media (width >= 900px) {
+  .import-center .ic-panel-instruments {
+    grid-column: 1 / -1;
+  }
+}
+
+/* the last step: waiting for the search index */
+.import-center .ic-index .ic-timeline {
+  margin-top: 4px;
+}
+
+.import-center .ic-step-bar.is-waiting {
+  width: 100%;
+  opacity: 0.35;
+  animation: ic-index-wait 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes ic-index-wait {
+  to {
+    opacity: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .import-center .ic-step-bar.is-waiting {
+    animation: none;
+  }
+}
+
+.import-center .ic-index-wait,
+.import-center .ic-index-note {
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.import-center .ic-isins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 14px;
+}
+
+.import-center .ic-isins a:any-link {
+  color: var(--primary-color);
+  text-decoration: underline;
+}
+
+.import-center .ic-faulty:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
