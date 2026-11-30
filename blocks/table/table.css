@@ -135,3 +135,27 @@ main > .section > .table-wrapper:has(> .table.spaced):not(:last-child) {
     max-width: none;
   }
 }
+
+/* links in cells: the source's text-link style in data tables (table.dataTable a: #000099,
+   underlined), so a link is not told apart by position alone (WCAG 1.4.1); buttons keep theirs */
+.table .table-cell a:any-link:not(.button) {
+  color: var(--primary-color);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+
+.table .table-cell a:any-link:not(.button):hover {
+  color: var(--secondary-color);
+}
+
+.table .table-cell a:any-link:not(.button):focus-visible {
+  outline: 2px solid var(--secondary-color);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* code in cells (route names, paths, URLs) breaks anywhere instead of widening the table */
+.table .table-cell code {
+  overflow-wrap: anywhere;
+}
