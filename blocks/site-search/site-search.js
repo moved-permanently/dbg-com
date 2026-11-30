@@ -176,7 +176,8 @@ export default async function decorate(block) {
         entry.other ? el('span', { class: 'site-search-result-lang', lang: lang === 'de' ? 'en' : 'de' }, t.otherLang) : null,
         entry.date ? el('time', { datetime: new Date(entry.date * 1000).toISOString() }, formatDate(entry.date)) : null,
       ),
-      el('h3', { class: 'site-search-result-title' }, el('a', { href }, marked(item.title || item.path, current.words))),
+      // h2: the results follow the page's h1 directly (heading order)
+      el('h2', { class: 'site-search-result-title' }, el('a', { href }, marked(item.title || item.path, current.words))),
       item.description ? el('p', { class: 'site-search-result-description' }, marked(item.description, current.words)) : null,
       el('p', { class: 'site-search-result-url' }, `${url.host}${url.pathname}`),
     );

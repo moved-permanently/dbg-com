@@ -20,12 +20,6 @@
 
 import { pageLabel } from '../../scripts/labels.js';
 
-const SHARE_ICONS = {
-  linkedin: 'share-linkedin.png',
-  twitter: 'share-twitter.png',
-  facebook: 'share-facebook.png',
-};
-
 const getMeta = (name) => {
   const meta = document.head.querySelector(`meta[name="${name}"]`);
   return meta ? meta.content.trim() : '';
@@ -86,41 +80,18 @@ function shareUrl() {
 }
 
 function buildSiteFunctions(title) {
-  const base = `${(window.hlx && window.hlx.codeBasePath) || ''}/blocks/breadcrumb/`;
   const url = shareUrl();
   const t = encodeURIComponent(title);
   const u = encodeURIComponent(url);
-  const shareImg = (key) => el('img', {
-    src: `${base}${SHARE_ICONS[key]}`, alt: '', width: '24', height: '24', loading: 'lazy',
-  });
+  // the source's share icons were never part of the code (their files 404ed): the networks by
+  // name instead; the Google+ link is gone with the service (2019)
+  const share = (name, href) => el('a', {
+    class: 'share-link', href, target: '_blank', rel: 'noopener',
+  }, name);
   const links = [
-    el('a', {
-      class: 'share-link',
-      href: `https://www.linkedin.com/shareArticle?mini=true&url=${u}&title=${t}`,
-      target: '_blank',
-      rel: 'noopener',
-      'aria-label': 'LinkedIn',
-    }, shareImg('linkedin')),
-    el('a', {
-      class: 'share-link',
-      href: `https://twitter.com/home?status=${t}+${u}`,
-      target: '_blank',
-      rel: 'noopener',
-      'aria-label': 'X',
-    }, shareImg('twitter')),
-    el('a', {
-      class: 'share-link',
-      href: `https://www.facebook.com/sharer.php?s=100&p[url]=${u}&p[title]=${t}`,
-      target: '_blank',
-      rel: 'noopener',
-      'aria-label': 'Facebook',
-    }, shareImg('facebook')),
-    el('a', {
-      class: 'share-link',
-      href: `https://plus.google.com/share?url=${u}`,
-      target: '_blank',
-      rel: 'noopener',
-    }, el('span', { class: 'share-as-text' })),
+    share('LinkedIn', `https://www.linkedin.com/shareArticle?mini=true&url=${u}&title=${t}`),
+    share('X', `https://twitter.com/home?status=${t}+${u}`),
+    share('Facebook', `https://www.facebook.com/sharer.php?s=100&p[url]=${u}&p[title]=${t}`),
   ];
   const trigger = el(
     'button',
