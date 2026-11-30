@@ -23,9 +23,11 @@ Every answer is JSON with a `meta` object:
 - `tookMs`: server time for the answer; search blocks show it ("1,234 results in 87 ms").
 
 Errors: HTTP 4xx/5xx with `{ "error": "<code>", "message": "<text>" }`. Blocks show a short
-inline message and keep the rest of the page working.
+inline message and keep the rest of the page working. `503 busy` with a `retry-after` header (seconds)
+means the instrument database is briefly overloaded: retry once after that time.
 
-Caching: the Worker caches upstream data (quotes 20-60 s, lists 10 min, reference data 1 h).
+Caching: the Worker caches upstream data (quotes and pages 60 s, settlement statistics and news lists
+10 min); the browser cache time is set per answer (`cache-control`).
 Blocks that refresh poll at the interval given per endpoint, and only while the tab is visible.
 
 ## Market data
@@ -63,11 +65,12 @@ Eurex futures quotes per expiry, 15 minutes delayed. `{product}`: `FDAX`, `FESX`
 Example: `examples/eurex-futures-FDAX.json`
 
 ```json
-{ "product": "FDAX", "name": "DAX Futures", "currency": "EUR", "underlying": "DAX",
+{ "product": "FDAX", "name": "DAX Futures", "currency": "EUR", "underlying": "DAX", "url": "https://www.eurex.com/...",
   "expiries": [ { "expiry": "2026-12", "bid": 25390, "bidSize": 3, "ask": 25392, "askSize": 5, "last": 25391,
-    "change": -61, "changePercent": -0.24, "volume": 41234, "openInterest": 98765, "settlement": 25452,
-    "time": "2026-11-30T16:59:00Z" } ], "meta": { ... } }
+    "change": -61, "changePercent": -0.24, "volume": 41234, "openInterest": 98765, "settlement": 25452 } ],
+  "meta": { ... } }
 ```
+The quote time of all expiries is `meta.asOf` (Eurex publishes one time per order book page).
 
 ## Search
 
@@ -76,7 +79,8 @@ Structured instrument search (shares, ETFs, ETPs, Eurex products, certificates a
 
 Query: `q` (ISIN, WKN or words of the name), `type`, `issuer`, `underlying`, `currency`, `venue`
 (each may repeat for OR inside one facet), `maturityFrom`, `maturityTo` (YYYY-MM-DD),
-`sort` (`relevance`, `name`, `maturity`), `limit` (default 20, max 100), `offset`.
+`sort` (`relevance`, `name`, `maturity`), `limit` (default 20, max 100), `offset`,
+`scope` (`eurex`: Eurex products only; `all`, the default: everything).
 
 ```json
 { "total": 1834211, "estimated": false, "offset": 0, "limit": 20,
