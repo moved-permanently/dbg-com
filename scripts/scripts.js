@@ -167,6 +167,9 @@ function decorateSectionMetadata(main) {
  */
 // eslint-disable-next-line import/prefer-default-export
 export function decorateMain(main) {
+  // BYOM pages (feed imports via the Worker overlay) keep their metadata block in the body after
+  // the admin copied it into the head; left in, it is loaded as a block that does not exist (404)
+  main.querySelectorAll(':scope > div > .metadata').forEach((meta) => meta.remove());
   decorateIcons(main);
   buildAutoBlocks(main);
   decorateSections(main);
