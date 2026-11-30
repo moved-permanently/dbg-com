@@ -4,7 +4,8 @@
  * path prefix) live in the address (?since=&brand=&action=&path=) so a filtered view can be
  * shared; the table refreshes every 30 s while the tab is visible. The route needs the Adobe
  * sign-in of the brand host (same origin, like the import routes): elsewhere the block shows a
- * note with a link there. decorate(block, { fetchFn, pathname }) takes stubs for a browser check.
+ * note with a link there, without asking. decorate(block, { fetchFn, pathname, hostname }) takes
+ * stubs for a browser check.
  */
 import { loadCSS } from '../../scripts/aem.js';
 import {
@@ -12,7 +13,7 @@ import {
 } from '../../scripts/market.js';
 import {
   SINCE, BRANDS, ACTIONS, REFRESH_MS, parseState, stateQuery, auditRows, errorState, summaryLine,
-  loadAudit, label, actionLabel,
+  loadAudit, label, actionLabel, isAuditHost,
 } from './audit-core.js';
 
 function select(id, options, value) {
@@ -43,7 +44,9 @@ function link(href, text) {
 
 export default function decorate(block, options = {}) {
   loadCSS(`${window.hlx.codeBasePath}/styles/data-blocks.css`);
-  const { fetchFn, pathname = window.location.pathname } = options;
+  const {
+    fetchFn, pathname = window.location.pathname, hostname = window.location.hostname,
+  } = options;
   const deps = fetchFn ? { fetchFn } : {};
   const lang = pageLang();
   const t = (key) => label(key, lang);
@@ -133,7 +136,8 @@ export default function decorate(block, options = {}) {
     request += 1;
     const mine = request;
     if (!items) message.replaceChildren(el('p', 'data-loading', t('loading')));
-    const r = await loadAudit(state, deps);
+    // elsewhere (aem.page previews, localhost) there is no session: the sign-in note, no request
+    const r = isAuditHost(hostname) ? await loadAudit(state, deps) : { status: 401 };
     if (mine !== request) return;
     if (r.items) {
       items = r.items;
@@ -182,5 +186,5 @@ export default function decorate(block, options = {}) {
   });
 
   load();
-  pollWhileVisible(load, REFRESH_MS);
+  if (isAuditHost(hostname)) pollWhileVisible(load, REFRESH_MS);
 }

@@ -108,6 +108,9 @@ const LABELS = {
   },
 };
 
+/** true on the group brand host, the only place where the Adobe sign-in session lives */
+export const isAuditHost = (hostname) => String(hostname || '').toLowerCase() === new URL(SIGN_IN_HOST).hostname;
+
 const isEnglish = (lang) => String(lang || '').slice(0, 2).toLowerCase() === 'en';
 
 /** a label in the page language (German unless English) */
