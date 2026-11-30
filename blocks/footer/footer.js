@@ -145,7 +145,8 @@ function buildContact(nodes) {
   let cur = null;
   const group = () => {
     cur = el('div', { class: 'sidebar-contact' });
-    if (!groups.length) cur.append(el('div', { class: 'sidebar-contact-title' }, 'KONTAKT'));
+    const contactTitle = (document.documentElement.lang || 'de').startsWith('de') ? 'KONTAKT' : 'CONTACT';
+    if (!groups.length) cur.append(el('div', { class: 'sidebar-contact-title' }, contactTitle));
     groups.push(cur);
     return cur;
   };

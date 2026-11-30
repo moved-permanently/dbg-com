@@ -37,3 +37,17 @@ export function activeIndex(labels, lang) {
   const i = (labels || []).findIndex((l) => String(l).trim().toLowerCase() === want);
   return i < 0 ? 0 : i;
 }
+
+const LABELS = {
+  de: {
+    overview: 'Überblick', mainNav: 'Hauptnavigation', close: 'Schließen', back: 'Zurück',
+  },
+  en: {
+    overview: 'Overview', mainNav: 'Main navigation', close: 'Close', back: 'Back',
+  },
+};
+
+/** the header's own words in the page language (German unless the page is English) */
+export function headerLabels(lang) {
+  return String(lang || '').slice(0, 2).toLowerCase() === 'en' ? LABELS.en : LABELS.de;
+}
