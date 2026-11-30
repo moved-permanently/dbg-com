@@ -15,6 +15,7 @@ import parsers from './parsers/index.js';
 import PAGES from './data/dbg-pages.js';
 import DE_PATHS from './data/dbg-de-paths.js';
 import { sanitizePath, localPath, WWW } from './lib/paths.js';
+import { fixDeadLink } from './lib/dead-links.js';
 import { decodeEntities } from './lib/text.js';
 
 const transformers = [cleanupTransformer];
@@ -49,6 +50,18 @@ function localizeLinks(root, set, url) {
   root.querySelectorAll('a[href]').forEach((a) => {
     const href = a.getAttribute('href');
     if (/^(mailto|tel|javascript):/i.test(href) || href.startsWith('#') || /^\/media(-da)?\//.test(href)) return;
+    // dead links (tools/importer/lib/dead-links.js): to the live page, or unlinked with their text
+    let absolute = null;
+    try { absolute = new URL(href, url).href; } catch (e) { /* keep */ }
+    const fixed = fixDeadLink(absolute);
+    if (fixed === '') {
+      a.replaceWith(...a.childNodes);
+      return;
+    }
+    if (fixed) {
+      a.setAttribute('href', fixed);
+      return;
+    }
     const local = localPath(href, set, url);
     if (local) a.setAttribute('href', local);
     else {
