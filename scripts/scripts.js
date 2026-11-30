@@ -10,7 +10,9 @@ import {
   loadSections,
   loadCSS,
   buildBlock,
+  getMetadata,
 } from './aem.js';
+import { pageLanguage } from './lang.js';
 
 if (window.trustedTypes && window.trustedTypes.createPolicy) {
   const innerTT = window.trustedTypes.createPolicy('tt-inner', {
@@ -161,7 +163,9 @@ export function decorateMain(main) {
  */
 async function loadEager(doc) {
   import('./martech.js').then((m) => m.loadConsent());
-  document.documentElement.lang = 'de';
+  document.documentElement.lang = pageLanguage({
+    meta: getMetadata('lang'), path: window.location.pathname, hostname: window.location.hostname,
+  });
   decorateTemplateAndTheme();
   const main = doc.querySelector('main');
   if (main) {
