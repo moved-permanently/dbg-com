@@ -1,0 +1,223 @@
+/*
+ * score-bars: a before and an after score per category as two bars side by side (meta pages such
+ * as /migration-status/psi-scores, not a www.deutsche-boerse.com component). Colours as in PageSpeed
+ * Insights; the before bar is striped, a dashed extension shows the score without a penalty, and
+ * the bar takes that score's colour.
+ */
+.score-bars {
+  --score-bars-track: 72px;
+  --score-bars-fail: #ff4e42;
+  --score-bars-average: #ffa400;
+  --score-bars-pass: #0cce6b;
+  --score-bars-label-width: 280px;
+  --score-bars-line-label-width: 72px;
+  --score-bars-bar-width: 40px;
+  --score-bars-text-xxs: 12px;
+  --score-bars-text-xs: 14px;
+  --score-bars-text-s: 16px;
+  --score-bars-text-m: 18px;
+
+  margin: 32px 0 40px;
+}
+
+.score-bars.large {
+  --score-bars-track: 150px;
+  --score-bars-bar-width: 64px;
+}
+
+.score-bars-head,
+.score-bars-item {
+  display: grid;
+  grid-template-columns: var(--score-bars-label-width) minmax(0, 1fr);
+  gap: 12px 24px;
+}
+
+.score-bars-head {
+  align-items: end;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--grey-mid);
+}
+
+.score-bars-item {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--grey-light);
+}
+
+.score-bars-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--score-bars-text-xs);
+  line-height: 1.3;
+}
+
+.score-bars-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.score-bars-swatch {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background: var(--grey-dark);
+}
+
+.score-bars-key-before .score-bars-swatch {
+  background: repeating-linear-gradient(135deg, var(--grey-dark) 0 3px, var(--grey-light) 3px 6px);
+}
+
+.score-bars-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.score-bars-line {
+  display: grid;
+  grid-template-columns: var(--score-bars-line-label-width) repeat(var(--score-bars-columns, 5), minmax(0, 1fr));
+  align-items: end;
+}
+
+.score-bars-category {
+  padding: 0 4px;
+  font-size: var(--score-bars-text-xs);
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.score-bars-line-label {
+  padding-bottom: 2px;
+  color: var(--grey-dark);
+  font-size: var(--score-bars-text-xs);
+  line-height: 1.3;
+}
+
+.score-bars-label {
+  font-size: var(--score-bars-text-s);
+  line-height: 1.4;
+}
+
+.score-bars-label > :first-child {
+  margin-top: 0;
+  font-weight: 700;
+}
+
+.score-bars-label > :last-child {
+  margin-bottom: 0;
+}
+
+.score-bars-label p {
+  margin: 4px 0;
+}
+
+.score-bars-label > :not(:first-child) {
+  font-size: var(--score-bars-text-xs);
+}
+
+.score-bars-group {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: calc(var(--score-bars-track) + 40px);
+  margin: 0 6px;
+  border-bottom: 1px solid var(--grey-mid);
+}
+
+.score-bars-bar {
+  display: flex;
+  flex: 0 1 var(--score-bars-bar-width);
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  min-width: 0;
+}
+
+.score-bars-value {
+  padding-bottom: 4px;
+  font-size: var(--score-bars-text-xs);
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.score-bars-value small {
+  display: block;
+  color: var(--grey-dark);
+  font-size: var(--score-bars-text-xxs);
+}
+
+.score-bars-after .score-bars-value {
+  font-weight: 700;
+}
+
+.score-bars.large .score-bars-value {
+  font-size: var(--score-bars-text-m);
+}
+
+.score-bars-fail {
+  --score-bars-color: var(--score-bars-fail);
+}
+
+.score-bars-average {
+  --score-bars-color: var(--score-bars-average);
+}
+
+.score-bars-pass {
+  --score-bars-color: var(--score-bars-pass);
+}
+
+.score-bars-fill {
+  width: 100%;
+  height: max(3px, calc(var(--score) * var(--score-bars-track) / 100));
+  border-radius: 3px 3px 0 0;
+  background: var(--score-bars-color);
+}
+
+.score-bars-before .score-bars-fill {
+  background: repeating-linear-gradient(135deg, var(--score-bars-color) 0 4px, color-mix(in srgb, var(--score-bars-color) 35%, #fff) 4px 8px);
+}
+
+.score-bars-ghost {
+  box-sizing: border-box;
+  width: 100%;
+  height: calc((var(--adjusted) - var(--score)) * var(--score-bars-track) / 100);
+  border: 2px dashed var(--score-bars-color);
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+}
+
+@media (width < 900px) {
+  .score-bars {
+    --score-bars-line-label-width: 56px;
+  }
+
+  .score-bars-head,
+  .score-bars-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .score-bars-group {
+    gap: 3px;
+    margin: 0 3px;
+  }
+
+  .score-bars-category,
+  .score-bars-value,
+  .score-bars-line-label {
+    font-size: var(--score-bars-text-xxs);
+  }
+
+  .score-bars-category {
+    padding: 0 1px;
+  }
+
+  .score-bars.large .score-bars-value {
+    font-size: var(--score-bars-text-xxs);
+  }
+}
