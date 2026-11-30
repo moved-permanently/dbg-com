@@ -8,7 +8,8 @@
  * GET /_overlay/{path}.html, the site's BYOM overlay (content.overlay in the site config), which
  * answers only for /dbg-de/feeds/ and only with OVERLAY_TOKEN; every other path falls back to DA.
  * Each step is timed; GET /api/import/runs lists the last runs, GET /api/import/sample/{feed}
- * shows the demo item.
+ * shows the demo item, GET /api/import/indexed?path= says whether the published page is in the
+ * query index yet (so the site search finds it) and keeps how long that took after the run.
  */
 import { ApiError, errorBody } from '../api/http.js';
 import { verifySession } from '../gate.js';
@@ -20,7 +21,8 @@ import { sampleEqs, sampleFiguresCsv } from './samples.js';
 export const SCHEMA = `CREATE TABLE IF NOT EXISTS docs (path TEXT PRIMARY KEY, feed TEXT NOT NULL, title TEXT,
   html TEXT NOT NULL, created TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY AUTOINCREMENT, feed TEXT NOT NULL, path TEXT, url TEXT,
-  title TEXT, ok INTEGER NOT NULL, steps TEXT NOT NULL, total_ms INTEGER, at TEXT NOT NULL, by TEXT);`;
+  title TEXT, ok INTEGER NOT NULL, steps TEXT NOT NULL, total_ms INTEGER, at TEXT NOT NULL, by TEXT,
+  indexed_ms INTEGER);`;
 
 const ADMIN = 'https://admin.hlx.page';
 const SITE = 'moved-permanently/dbg-com/main';
@@ -157,9 +159,31 @@ async function run(feed, request, env, by) {
 
 async function runs(env) {
   const { results } = await env.IMPORTS.prepare(`SELECT feed, path, url, title, ok, steps,
-    total_ms AS totalMs, at, by FROM runs ORDER BY id DESC LIMIT 20`).bind().all();
+    total_ms AS totalMs, at, by, indexed_ms AS indexedMs FROM runs ORDER BY id DESC LIMIT 20`).bind().all();
   const items = results.map((r) => ({ ...r, ok: Boolean(r.ok), steps: JSON.parse(r.steps) }));
   return reply({ items });
+}
+
+/** Whether the query index lists the last published run of `path`, and how long after the run. */
+async function indexed(url, env) {
+  const path = url.searchParams.get('path');
+  if (!path) return reply(errorBody('bad-request', 'path is required'), 400);
+  const last = await env.IMPORTS.prepare(`SELECT id, at, total_ms, indexed_ms FROM runs
+    WHERE path = ? AND ok = 1 ORDER BY id DESC LIMIT 1`).bind(path).first();
+  if (!last) return reply(errorBody('not-found', `no published import at ${path}`), 404);
+  let ms = last.indexed_ms;
+  if (ms === null || ms === undefined) {
+    const resp = await fetch(`${LIVE}/query-index.json?limit=10000`, {
+      headers: { 'cache-control': 'no-cache' },
+      cf: { cacheTtlByStatus: { '200-299': 0, '300-599': 0 }, cacheEverything: true },
+    });
+    const { data = [] } = resp.ok ? await resp.json() : {};
+    if (data.some((row) => row.path === path)) {
+      ms = Date.now() - (Date.parse(last.at) + (last.total_ms || 0));
+      await env.IMPORTS.prepare('UPDATE runs SET indexed_ms = ? WHERE id = ?').bind(ms, last.id).run();
+    } else ms = null;
+  }
+  return reply({ path, indexed: ms !== null, indexedAfterMs: ms });
 }
 
 /** /api/import/* */
@@ -173,15 +197,16 @@ export async function importApi(request, env) {
         ? { feed, contentType: 'application/json', body: JSON.stringify(sampleEqs(now), null, 2) }
         : { feed, contentType: 'text/csv', body: sampleFiguresCsv(berlinMonth(now)) });
     }
-    const known = what === 'runs' || FEEDS.includes(what);
+    const known = ['runs', 'indexed'].includes(what) || FEEDS.includes(what);
     if (!known || feed !== undefined) return reply(errorBody('not-found', `no import at ${pathname}`), 404);
     const by = await caller(request, env);
     if (!by) return reply(errorBody('unauthorized', 'sign in or send the import token'), 401);
     if (!env.IMPORTS || !env.ADMIN_API_KEY || !env.OVERLAY_TOKEN) {
       return reply(errorBody('unavailable', 'the import is not set up'), 503);
     }
-    if (what === 'runs') {
-      return request.method === 'GET' ? runs(env) : reply(errorBody('method-not-allowed', 'only GET'), 405);
+    if (what === 'runs' || what === 'indexed') {
+      if (request.method !== 'GET') return reply(errorBody('method-not-allowed', 'only GET'), 405);
+      return what === 'runs' ? runs(env) : await indexed(new URL(request.url), env);
     }
     if (request.method !== 'POST') return reply(errorBody('method-not-allowed', 'only POST'), 405);
     return await run(what, request, env, by);

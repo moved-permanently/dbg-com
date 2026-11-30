@@ -1,6 +1,7 @@
 /**
  * GET /api/search-index.json: the query indexes of all brand sites, merged, with brand and
- * host URL.
+ * host URL. Short cache times (30 s here, 60 s in the browser): a page the query index lists
+ * (about 35 s after publishing) is searchable within about two minutes.
  */
 import { brands } from '../origins.js';
 
@@ -11,7 +12,7 @@ export default async function searchIndex(url, env) {
   const lists = await Promise.all(sites.map(async ({ brand, host, origin }) => {
     try {
       const resp = await fetch(`https://${origin}/query-index.json?limit=10000`, {
-        cf: { cacheTtlByStatus: { '200-299': 300, '300-599': 0 }, cacheEverything: true },
+        cf: { cacheTtlByStatus: { '200-299': 30, '300-599': 0 }, cacheEverything: true },
       });
       if (!resp.ok) throw new Error(String(resp.status));
       const { data = [] } = await resp.json();
@@ -35,6 +36,6 @@ export default async function searchIndex(url, env) {
       mock: false,
       ...(missing.length ? { missing } : {}),
     },
-    maxAge: 300,
+    maxAge: 60,
   };
 }
