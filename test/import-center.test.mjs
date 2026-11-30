@@ -117,6 +117,7 @@ test('runRows: time, feed, linked title, total, ok, by; tolerant of missing fiel
     title: 'Mainufer Solar AG erhöht Prognose',
     href: OK.url,
     total: '5.9 s',
+    searchable: '',
     ok: true,
     by: 'someone@adobe.com',
   });
