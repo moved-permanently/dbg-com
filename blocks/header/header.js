@@ -1,5 +1,7 @@
 import { getMetadata } from '../../scripts/aem.js';
 import { loadFragment } from '../fragment/fragment.js';
+import { chromePath } from '../../scripts/lang.js';
+import { languageTargets, activeIndex } from './lang-switch.js';
 
 /*
  * Deutsche Börse Group header — template-slotted from the gated prototype chrome
@@ -426,9 +428,24 @@ function wire(root, items) {
  * loads and decorates the header
  * @param {Element} block The header block element
  */
+/** DE/EN links to the page's counterpart (DA sheet /language-map), else the other homepage */
+async function setLanguageLinks(items) {
+  let rows = [];
+  try {
+    const resp = await fetch('/language-map.json');
+    if (resp.ok) rows = (await resp.json()).data || [];
+  } catch (e) { /* no map: homepages */ }
+  const targets = languageTargets(rows, window.location.pathname);
+  if (!targets) return;
+  items.forEach((li) => {
+    const a = li.querySelector('a');
+    const key = clean(li.textContent).toLowerCase();
+    if (a && targets[key]) a.href = targets[key];
+  });
+}
+
 export default async function decorate(block) {
-  const navMeta = getMetadata('nav');
-  const navPath = navMeta ? new URL(navMeta, window.location).pathname : '/nav';
+  const navPath = chromePath('nav', { meta: getMetadata('nav'), path: window.location.pathname });
   const fragment = await loadFragment(navPath);
   if (!fragment) return;
   const sections = [...fragment.querySelectorAll(':scope > .section')];
@@ -453,11 +470,15 @@ export default async function decorate(block) {
   const meta = lists[0] || el('ul');
   const lang = lists[1] || el('ul');
   lang.classList.add('lang');
-  [...lang.querySelectorAll(':scope > li')].forEach((li, i) => {
+  const langItems = [...lang.querySelectorAll(':scope > li')];
+  const labels = langItems.map((li) => clean(li.textContent));
+  const current = activeIndex(labels, document.documentElement.lang);
+  langItems.forEach((li, i) => {
     if (i) li.before(el('li', { class: 'sep' }, '/'));
     const a = li.querySelector('a');
-    if (a && i === 0) a.classList.add('active');
+    if (a && i === current) a.classList.add('active');
   });
+  setLanguageLinks(langItems);
   const top = el(
     'div',
     { class: 'header-top' },

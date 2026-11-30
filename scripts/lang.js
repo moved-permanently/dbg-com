@@ -20,3 +20,19 @@ export function pageLanguage({ meta = '', path = '/', hostname = '' } = {}) {
 }
 
 export default pageLanguage;
+
+/**
+ * The path of a chrome fragment (kind "nav" or "footer") for a page: a `nav`/`footer`
+ * metadata value wins, then the English group site (/dbg-en/...) has its own (/dbg-en/nav),
+ * every other page the root one (/nav). Unit tests: test/lang-switch.test.mjs.
+ */
+export function chromePath(kind, { meta = '', path = '/' } = {}) {
+  if (meta) {
+    try {
+      return new URL(meta, 'https://x.invalid').pathname;
+    } catch (e) {
+      return meta;
+    }
+  }
+  return /^\/dbg-en(\/|$)/.test(path || '') ? `/dbg-en/${kind}` : `/${kind}`;
+}

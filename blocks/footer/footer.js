@@ -1,5 +1,6 @@
 import { getMetadata } from '../../scripts/aem.js';
 import { loadFragment } from '../fragment/fragment.js';
+import { chromePath } from '../../scripts/lang.js';
 
 /*
  * Deutsche Börse Group footer — template-slotted from the gated prototype chrome
@@ -260,8 +261,7 @@ async function buildSidebar(section) {
  * @param {Element} block The footer block element
  */
 export default async function decorate(block) {
-  const footerMeta = getMetadata('footer');
-  const footerPath = footerMeta ? new URL(footerMeta, window.location).pathname : '/footer';
+  const footerPath = chromePath('footer', { meta: getMetadata('footer'), path: window.location.pathname });
   const fragment = await loadFragment(footerPath);
   if (!fragment) return;
   const sections = [...fragment.querySelectorAll(':scope > .section')];
