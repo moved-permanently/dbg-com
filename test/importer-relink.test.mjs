@@ -25,6 +25,17 @@ test('showcaseHref: everything else stays (null)', () => {
   assert.equal(showcaseHref('', EN), null);
 });
 
+test('showcaseHref: German www links map to the German showcase pages they are given (query index)', () => {
+  const DE = ['/dbg-de', '/dbg-de/maerkte-services', '/dbg-de/investor-relations/finanzkalender'];
+  assert.equal(showcaseHref('https://www.deutsche-boerse.com/dbg-de/maerkte-services/', DE), '/dbg-de/maerkte-services');
+  assert.equal(showcaseHref('https://www.deutsche-boerse.com/dbg-de', DE), '/dbg-de');
+  assert.equal(showcaseHref('https://www.deutsche-boerse.com/dbg-de/media', DE), null, 'not in the index');
+  assert.equal(showcaseHref('https://www.deutsche-boerse.com/dbg-en/media', DE), null, 'English link, German set');
+  assert.equal(showcaseHref('https://www.deutsche-boerse.com/ex-en/x', ['/ex-en/x']), null, 'only the group site');
+  const { changed } = retargetLinks('<a href="https://www.deutsche-boerse.com/dbg-de/investor-relations/finanzkalender">F</a>', DE);
+  assert.equal(changed, 1);
+});
+
 test('retargetLinks: rewrites href attributes in DA HTML and counts them', () => {
   const html = '<p><a href="https://www.deutsche-boerse.com/dbg-en/media?a=1&amp;b=2">M</a> '
     + '<a href="https://www.deutsche-boerse.com/dbg-en/media/reg">R</a> '
