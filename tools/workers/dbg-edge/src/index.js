@@ -4,7 +4,10 @@
  * Adobe's reference Worker (adobe/aem-cloudflare-prod-worker) does: query cleanup, forwarded host,
  * no push invalidation. Pages, code and sheets get a one-minute browser cache, so a publish shows
  * within a minute; media keep their immutable headers. Every answer says noindex.
+ * /migration-status* and /_dbg-auth/* go through the IMS sign-in gate (gate.js).
  */
+import { gate } from './gate.js';
+
 const MEDIA = /\/media_[0-9a-f]{40,}[/a-zA-Z0-9_-]*\.[0-9a-z]+$/;
 const PAGE_CACHE = 'max-age=60, must-revalidate';
 
@@ -37,12 +40,8 @@ function originUrl(url, origin) {
   return target;
 }
 
-async function handle(request, env) {
+async function proxy(request, origin) {
   const url = new URL(request.url);
-  const origin = originFor(url.hostname, env);
-  if (!origin || url.pathname.startsWith('/drafts/')) {
-    return new Response('Not Found', { status: 404, headers: { 'x-robots-tag': 'noindex, nofollow' } });
-  }
   const req = new Request(originUrl(url, origin), request);
   req.headers.set('x-forwarded-host', url.hostname);
   req.headers.set('x-byo-cdn-type', 'cloudflare');
@@ -57,6 +56,15 @@ async function handle(request, env) {
   resp.headers.delete('age');
   resp.headers.set('x-robots-tag', 'noindex, nofollow');
   return resp;
+}
+
+async function handle(request, env) {
+  const url = new URL(request.url);
+  const origin = originFor(url.hostname, env);
+  if (!origin || url.pathname.startsWith('/drafts/')) {
+    return new Response('Not Found', { status: 404, headers: { 'x-robots-tag': 'noindex, nofollow' } });
+  }
+  return gate(request, env, (req) => proxy(req, origin));
 }
 
 export default { fetch: handle };

@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths:
       - 'tools/workers/dbg-edge/**'
-      - 'test/dbg-edge.test.mjs'
+      - 'test/dbg-edge*.test.mjs'
       - '.github/workflows/deploy-dbg-edge.yaml'
   workflow_dispatch:
 
