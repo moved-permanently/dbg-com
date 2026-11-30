@@ -313,11 +313,16 @@ main .default-content-wrapper :is(ul, ol) {
   padding-left: 17px;
 }
 
-main .default-content-wrapper a:any-link {
+/* long addresses and paths in code break anywhere instead of widening the page */
+main .default-content-wrapper code {
+  overflow-wrap: anywhere;
+}
+
+main .default-content-wrapper a:any-link:not(.button) {
   color: var(--primary-color);
 }
 
-main .default-content-wrapper a:hover {
+main .default-content-wrapper a:not(.button):hover {
   color: var(--secondary-color);
 }
 
@@ -381,18 +386,45 @@ button.button:focus-visible {
   color: #fff;
 }
 
+a.button:focus-visible,
+button.button:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+/* secondary (italic link): the source's outlined control (.hits-per-page-button,
+   .consent-layover-button: 1 px #000099 border and text on white, #0099FF fill on hover) */
 a.button.secondary,
 button.button.secondary {
-  background-color: transparent;
-  color: var(--font-color);
-  padding-left: 0;
-  padding-right: 0;
+  border: 1px solid var(--primary-color);
+  padding: 12px 25px;
+  background-color: var(--background-color);
+  color: var(--primary-color);
 }
 
 a.button.secondary:hover,
-button.button.secondary:hover {
-  background-color: transparent;
-  color: var(--secondary-color);
+a.button.secondary:focus-visible,
+button.button.secondary:hover,
+button.button.secondary:focus-visible {
+  border-color: var(--secondary-color);
+  background-color: var(--secondary-color);
+  color: #fff;
+}
+
+/* accent (bold and italic link): the source's selected state (.facet-blog-button.selected:
+   #000099 fill, white text), #0099FF on hover like the primary button */
+a.button.accent,
+button.button.accent {
+  background-color: var(--primary-color);
+  color: #fff;
+}
+
+a.button.accent:hover,
+a.button.accent:focus-visible,
+button.button.accent:hover,
+button.button.accent:focus-visible {
+  background-color: var(--secondary-color);
+  color: #fff;
 }
 
 a.button[aria-disabled="true"],
@@ -437,8 +469,24 @@ button.button:disabled {
 
 .prosemirror-editor p > em > a:any-link,
 .prosemirror-editor p > a:any-link:has(> em:only-child) {
-  background-color: transparent;
-  color: var(--font-color);
+  border: 1px solid var(--primary-color);
+  padding: 12px 25px;
+  background-color: var(--background-color);
+  color: var(--primary-color);
+}
+
+.prosemirror-editor p > strong > em > a:any-link,
+.prosemirror-editor p > em > strong > a:any-link {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 100px;
+  padding: 13px 26px;
+  background-color: var(--primary-color);
+  color: #fff;
+  font-family: var(--ff-bold);
+  font-size: 14px;
+  line-height: 22px;
+  white-space: nowrap;
 }
 
 a .prosemirror-editor a:any-link {
