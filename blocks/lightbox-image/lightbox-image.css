@@ -14,11 +14,20 @@ main .section > .lightbox-image-wrapper {
   position: relative;
 }
 
+/* no width: auto here: it would override the img's width attribute, so the floated figure had
+   no size until the file arrived and the text around it jumped (CLS 0.09 on the company page) */
 .lightbox-image .lightbox-trigger img {
   display: block;
-  width: auto;
   max-width: 100%;
   height: auto;
+}
+
+/* the www originals are 346 px wide: at most 300 px on phones keeps them sharp at 1.5x
+   (Lighthouse image-size-responsive needs 1.5 x 0.75 x the shown width; 308 px missed by 1 px) */
+@media (width < 600px) {
+  .lightbox-image .lightbox-trigger img {
+    max-width: min(100%, 300px);
+  }
 }
 
 .lightbox-image .lightbox-zoom,
