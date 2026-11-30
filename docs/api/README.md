@@ -160,7 +160,16 @@ EQS item fields: `type` (`ad-hoc` or `press`), `issuer`, `isin`, `wkn`, `headlin
 
 ### `GET /api/import/runs`
 The last 20 imports (same auth), newest first: `{ "items": [ { "feed", "path", "url", "title", "ok",
-"steps", "totalMs", "at", "by" } ] }`.
+"steps", "totalMs", "at", "by", "indexedMs" } ] }`. `indexedMs` is `null` until
+`/api/import/indexed` has seen the page in the query index.
+
+### `GET /api/import/indexed?path={path}`
+Whether the query index lists the last published import of `path` yet, so the site search finds it
+(same auth): `{ "path", "indexed": true, "indexedAfterMs": 34900 }`, measured from the end of the
+import run; measured once, then kept with the run. Poll every 3-5 s after an import, up to about 2
+minutes. 400 without `path`, 404 when no published import has that path. Measured on 30 Nov 2026:
+the page was listed about 35 s after publishing; `/api/search-index.json` (cached 30 s, browser
+60 s) then has it within about two minutes.
 
 ### `GET /api/import/sample/{feed}`
 The demo item an empty import would use, to show the raw feed: `{ "feed", "contentType", "body" }`.
