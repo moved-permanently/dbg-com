@@ -1,0 +1,79 @@
+import { fetchApi } from '../../scripts/api.js';
+import {
+  readRows, pollWhileVisible, renderError, renderSource, pageLang, localeFor, el,
+} from '../../scripts/market.js';
+import {
+  feedConfig, newsPath, formatDay, safeUrl, REFRESH_MS,
+} from './feed.js';
+
+/*
+ * news-feed — the latest items of public news lists (/api/news, docs/api/README.md): date,
+ * title with link, tags, and the source line. Authored rows (key | value), both optional:
+ *   source | dbg-press, eurex-circulars or all (default all)
+ *   limit  | 5 (1-50)
+ * Refreshes every 10 minutes while the tab is visible; on an error the last items stay.
+ */
+
+const LABELS = {
+  de: { empty: 'Zurzeit keine Meldungen.', 'dbg-press': 'Pressemitteilung', 'eurex-circulars': 'Eurex-Rundschreiben' },
+  en: { empty: 'No news right now.', 'dbg-press': 'Press release', 'eurex-circulars': 'Eurex circular' },
+};
+
+function renderItem(item, config, locale, t) {
+  const li = el('li', `news-feed-item source-${item.source || 'other'}`);
+  const meta = el('p', 'news-feed-meta');
+  if (item.date) {
+    const time = el('time', 'news-feed-date', formatDay(item.date, locale));
+    time.setAttribute('datetime', item.date);
+    meta.append(time);
+  }
+  if (config.source === 'all' && t[item.source]) meta.append(el('span', 'news-feed-source', t[item.source]));
+  if (meta.children.length) li.append(meta);
+  const title = el('h3', 'news-feed-title');
+  const href = safeUrl(item.url);
+  if (href) {
+    const a = el('a', '', item.title || href);
+    a.href = href;
+    title.append(a);
+  } else {
+    title.textContent = item.title || '';
+  }
+  li.append(title);
+  const tags = (item.tags || []).filter(Boolean);
+  if (tags.length) {
+    const ul = el('ul', 'news-feed-tags');
+    tags.forEach((tag) => ul.append(el('li', 'news-feed-tag', tag)));
+    li.append(ul);
+  }
+  return li;
+}
+
+export default function decorate(block) {
+  const config = feedConfig(readRows(block));
+  const lang = pageLang();
+  const locale = localeFor(lang);
+  const t = LABELS[locale.startsWith('de') ? 'de' : 'en'];
+  const list = el('ul', 'news-feed-items');
+  list.setAttribute('aria-live', 'polite');
+  block.append(list);
+  block.dataset.source = config.source;
+  let hasData = false;
+
+  async function load() {
+    try {
+      const body = await fetchApi(newsPath(config, lang));
+      const items = (body.items || []).slice(0, config.limit);
+      list.replaceChildren(...(items.length
+        ? items.map((item) => renderItem(item, config, locale, t))
+        : [el('li', 'news-feed-empty', t.empty)]));
+      hasData = true;
+      renderError(block, null);
+      renderSource(block, body.meta, lang);
+    } catch (e) {
+      renderError(block, e, lang, hasData);
+    }
+  }
+
+  load();
+  pollWhileVisible(load, REFRESH_MS);
+}

@@ -1,0 +1,36 @@
+/**
+ * news-feed core, no DOM: authored config, the /api/news request and date formatting.
+ * Unit tests: test/news-feed.test.mjs.
+ */
+
+export const SOURCES = ['dbg-press', 'eurex-circulars', 'all'];
+export const REFRESH_MS = 10 * 60 * 1000;
+
+/** { source, limit } from the block's key | value rows; source "all", limit 5 by default */
+export function feedConfig(rows = {}) {
+  const source = String(rows.source || '').trim().toLowerCase();
+  const limit = parseInt(rows.limit, 10);
+  return {
+    source: SOURCES.includes(source) ? source : 'all',
+    limit: Number.isNaN(limit) ? 5 : Math.min(Math.max(limit, 1), 50),
+  };
+}
+
+/** the /api/news path for a config in the page language (de or en) */
+export function newsPath({ source, limit }, lang = 'de') {
+  const params = new URLSearchParams({ source, limit: String(limit), lang: String(lang).startsWith('de') ? 'de' : 'en' });
+  return `/api/news?${params}`;
+}
+
+/** "30.11.2026" / "30 Nov 2026" for a YYYY-MM-DD day, read as a calendar day (no UTC shift) */
+export function formatDay(day, locale) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day || '');
+  if (!m) return day || '';
+  const de = locale.startsWith('de');
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString(locale, {
+    day: de ? '2-digit' : 'numeric', month: de ? '2-digit' : 'short', year: 'numeric',
+  });
+}
+
+/** the link if it is http(s), else '' */
+export const safeUrl = (url) => (/^https?:\/\//i.test(url || '') ? url : '');
