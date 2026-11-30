@@ -81,6 +81,11 @@ main > .section > .press-teaser-wrapper {
   background: var(--grey-light);
 }
 
+/* hidden while its own page loads and lays itself out (scripts/deferred-frame.js) */
+.press-teaser .cube-box iframe.frame-loading {
+  visibility: hidden;
+}
+
 .press-teaser .slot-title :is(h1, h2, h3, h4, h5, h6) {
   margin: 0 0 30px;
   color: var(--primary-color);
