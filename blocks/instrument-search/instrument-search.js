@@ -12,7 +12,7 @@ import {
 } from '../../scripts/market.js';
 import {
   FACETS, SORTS, parseState, pageQuery, apiQuery, toggleValue, facetOptions, pagerItems,
-  totalPages, resultSummary,
+  totalPages, resultSummary, formatCount,
 } from './query.js';
 
 const LIMIT = 20;
@@ -118,7 +118,7 @@ export default function decorate(block) {
         any.value = '';
         select.append(any);
         options.forEach((o) => {
-          const option = el('option', '', `${o.value} (${formatNumber(o.count, locale, 0)})`);
+          const option = el('option', '', `${o.value} (${formatCount(o.count, lang, data?.estimated)})`);
           option.value = o.value;
           option.selected = o.selected;
           select.append(option);
@@ -148,7 +148,7 @@ export default function decorate(block) {
           label.append(
             box,
             el('span', 'instrument-search-option', o.value),
-            el('span', 'instrument-search-count', formatNumber(o.count, locale, 0)),
+            el('span', 'instrument-search-count', formatCount(o.count, lang, data?.estimated)),
           );
           li.append(label);
           list.append(li);
@@ -294,7 +294,7 @@ export default function decorate(block) {
         go({ ...state, page: pages }, { push: false, focus });
         return;
       }
-      status.textContent = resultSummary(total, data.meta?.tookMs, lang);
+      status.textContent = resultSummary(total, data.meta?.tookMs, lang, Boolean(data.estimated));
       renderFacets(data);
       renderTable(items);
       renderPager(total, limit);
@@ -307,7 +307,20 @@ export default function decorate(block) {
       tableSlot.replaceChildren();
       note.textContent = '';
       pager.replaceChildren();
-      renderError(block, error, lang, false);
+      if (error.code === 'too-broad') {
+        // a sort over too many hits: say so with the API's message, keep filters, offer relevance
+        renderError(block, null);
+        const box = el('div', 'instrument-search-broad');
+        box.setAttribute('role', 'status');
+        box.append(el('p', '', t('tooBroad', lang)), el('p', 'data-sub', error.message));
+        const relevance = el('button', 'button secondary', t('sortRelevance', lang));
+        relevance.type = 'button';
+        relevance.addEventListener('click', () => go({ ...state, sort: 'relevance', page: 1 }, { focus: `#${ids.sort}` }));
+        box.append(relevance);
+        tableSlot.replaceChildren(box);
+      } else {
+        renderError(block, error, lang, false);
+      }
     } finally {
       if (mine === request) results.removeAttribute('aria-busy');
     }

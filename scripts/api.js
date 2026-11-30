@@ -13,11 +13,19 @@ export function apiUrl(path, hostname = window.location.hostname) {
   return `${HOSTS[brandFor(hostname)]}${path}`;
 }
 
-/** GET an /api path as JSON; throws an Error with the API's message on a non-2xx answer. */
+/**
+ * GET an /api path as JSON; on a non-2xx answer throws an Error with the API's message, the HTTP
+ * status (error.status) and the API's error code (error.code, e.g. 'too-broad').
+ */
 export async function fetchApi(path, options = {}) {
   const resp = await fetch(apiUrl(path), { ...options, headers: { accept: 'application/json', ...options.headers } });
   const body = await resp.json().catch(() => ({}));
-  if (!resp.ok) throw new Error(body.message || `${resp.status} ${resp.statusText}`);
+  if (!resp.ok) {
+    const error = new Error(body.message || `${resp.status} ${resp.statusText}`);
+    error.status = resp.status;
+    if (body.error) error.code = body.error;
+    throw error;
+  }
   return body;
 }
 

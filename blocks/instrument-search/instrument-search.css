@@ -246,3 +246,17 @@
     grid-template-columns: 260px minmax(0, 1fr);
   }
 }
+
+.instrument-search .instrument-search-broad {
+  padding: 12px 16px;
+  border-left: 3px solid var(--data-accent-2);
+  background: var(--data-head-bg);
+}
+
+.instrument-search .instrument-search-broad p {
+  margin: 0 0 8px;
+}
+
+.instrument-search .instrument-search-broad .button {
+  margin: 4px 0 0;
+}

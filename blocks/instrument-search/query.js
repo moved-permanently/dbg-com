@@ -115,9 +115,16 @@ export function pagerItems(page, pages) {
   return items;
 }
 
-/** "1,834,211 results in 87 ms" / "1.834.211 Treffer in 87 ms". */
-export function resultSummary(total, tookMs, lang) {
-  const count = new Intl.NumberFormat(localeFor(lang)).format(total || 0);
+/** "812.345" / "ca. 812.345" (estimated) / "about 812,345". */
+export function formatCount(value, lang, estimated = false) {
+  const count = new Intl.NumberFormat(localeFor(lang)).format(value || 0);
+  if (!estimated) return count;
+  return `${String(lang).toLowerCase().startsWith('de') ? 'ca.' : 'about'} ${count}`;
+}
+
+/** "1,834,211 results in 87 ms" / "ca. 1.834.211 Treffer in 87 ms" when estimated. */
+export function resultSummary(total, tookMs, lang, estimated = false) {
+  const count = formatCount(total, lang, estimated);
   const de = String(lang).toLowerCase().startsWith('de');
   const noun = de ? 'Treffer' : `result${total === 1 ? '' : 's'}`;
   const text = `${count} ${noun}`;

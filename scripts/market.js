@@ -68,6 +68,8 @@ const LABELS = {
     page: 'Seite {page}',
     pages: 'Seiten',
     eurexOnly: 'Nur Eurex-Produkte',
+    tooBroad: 'Zu viele Treffer für diese Sortierung. Grenzen Sie die Suche mit Filtern oder weiteren Wörtern ein oder sortieren Sie nach Relevanz.',
+    sortRelevance: 'Nach Relevanz sortieren',
   },
   en: {
     loading: 'Loading data …',
@@ -128,6 +130,8 @@ const LABELS = {
     page: 'Page {page}',
     pages: 'Pages',
     eurexOnly: 'Eurex products only',
+    tooBroad: 'Too many results for this sort order. Narrow the search with filters or more words, or sort by relevance.',
+    sortRelevance: 'Sort by relevance',
   },
 };
 
