@@ -19,7 +19,9 @@ function card(wrap, document) {
   if (h.textContent) body.append(h);
   const inner = tc.querySelector('.teaser-innerContent') || tc;
   inner.querySelectorAll('table').forEach((table) => {
-    table.querySelectorAll('tr').forEach((tr) => [...tr.children].forEach((td) => {
+    table.querySelectorAll('tr').forEach((tr) => [...tr.children].forEach((cell) => {
+      const td = cell.cloneNode(true);
+      td.querySelectorAll('br').forEach((br) => br.replaceWith(' '));
       if (!text(td)) return;
       const a = td.querySelector('a[href]');
       const p = document.createElement('p');
@@ -41,7 +43,9 @@ export default function parse(element, { document }) {
   const wraps = [element];
   let next = element.nextElementSibling;
   while (next && next.querySelector(CARD)) { wraps.push(next); next = next.nextElementSibling; }
-  const dated = wraps.some((w) => [...w.querySelectorAll('table td')].some((td) => /^\d{2}\.\d{2}\.\d{4}$/.test(text(td))));
+  // dates as the German (30.11.2026) and English (Jan 07, 2027 / 7 Jan 2027) pages write them
+  const DATE = /^(\d{2}\.\d{2}\.\d{4}|[A-Z][a-z]{2} \d{1,2}, \d{4}|\d{1,2} [A-Z][a-z]{2} \d{4})$/;
+  const dated = wraps.some((w) => [...w.querySelectorAll('table td')].some((td) => DATE.test(text(td))));
   const rows = wraps.map((w) => card(w, document));
   wraps.slice(1).forEach((w) => w.replaceChildren());
   const cls = String(element.className);
