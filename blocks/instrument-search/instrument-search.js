@@ -302,8 +302,12 @@ export default function decorate(block) {
       renderError(block, null);
     } catch (error) {
       if (mine !== request) return;
+      // the search does not poll: drop the rows of the previous search, keep filters and chips
       status.textContent = '';
-      renderError(block, error, lang, Boolean(last));
+      tableSlot.replaceChildren();
+      note.textContent = '';
+      pager.replaceChildren();
+      renderError(block, error, lang, false);
     } finally {
       if (mine === request) results.removeAttribute('aria-busy');
     }
