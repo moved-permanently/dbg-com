@@ -61,7 +61,7 @@ Example: `examples/index-DE0008469008-intraday.json`
 ```
 
 ### `GET /api/market/eurex/futures/{product}`
-Eurex futures quotes per expiry, 15 minutes delayed. `{product}`: `FDAX`, `FESX`. Poll every 60 s.
+Eurex futures quotes per expiry, 15 minutes delayed. `{product}`: `FDAX`, `FESX`, `FGBL` (Euro-Bund, prices with two decimals). Poll every 60 s.
 Example: `examples/eurex-futures-FDAX.json`
 
 ```json

@@ -24,6 +24,15 @@ export const PRODUCTS = {
     fragment: '/ex-en/markets/idx/stx/euro-stoxx-50-derivatives/products/34652',
     page: '/ex-en/markets/idx/stx/euro-stoxx-50-derivatives/products/EURO-STOXX-50-Index-Futures-160088',
   },
+  FGBL: {
+    id: '34656',
+    name: 'Euro-Bund Futures',
+    underlying: 'Euro-Bund',
+    currency: 'EUR',
+    decimals: 2,
+    fragment: '/ex-en/markets/int/long-term-interest-rates/fix/government-bonds/34656',
+    page: '/ex-en/markets/int/long-term-interest-rates/fix/government-bonds/Euro-Bund-Futures-137298',
+  },
 };
 
 const MONTHS = {
@@ -82,16 +91,18 @@ export async function futures(code) {
     upstream(`${BASE}/api/v1/overallstatistics/${product.id}?filtertype=overview`, 600, { accept: 'application/json', as: 'json' }),
   ]);
   const book = parseOrderBook(html);
+  const scale = 10 ** (product.decimals ?? 1);
+  const round = (n) => (n == null ? null : Math.round(n * scale) / scale);
   const settle = {};
   (stats.dataRows || []).forEach((r) => {
-    settle[`${String(r.date).slice(0, 4)}-${String(r.date).slice(4, 6)}`] = r.dSettle || null;
+    settle[`${String(r.date).slice(0, 4)}-${String(r.date).slice(4, 6)}`] = round(r.dSettle || null);
   });
   const expiries = book.rows.map((r) => {
     const known = r.last != null && r.changePercent != null;
     const prev = known ? r.last / (1 + r.changePercent / 100) : null;
     return {
       ...r,
-      change: prev == null ? null : Math.round((r.last - prev) * 10) / 10,
+      change: prev == null ? null : round(r.last - prev),
       settlement: settle[r.expiry] ?? null,
     };
   });
