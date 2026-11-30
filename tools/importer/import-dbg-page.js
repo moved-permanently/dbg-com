@@ -17,6 +17,7 @@ import DE_PATHS from './data/dbg-de-paths.js';
 import { sanitizePath, localPath, WWW } from './lib/paths.js';
 import { fixDeadLink } from './lib/dead-links.js';
 import { decodeEntities } from './lib/text.js';
+import { headingLevels } from './lib/headings.js';
 
 const transformers = [cleanupTransformer];
 
@@ -164,6 +165,16 @@ export default {
     sections.forEach((s, i) => {
       if (i) result.append(document.createElement('hr'));
       result.append(...s.childNodes);
+    });
+    // no skipped heading level (Lighthouse heading-order): an h3 right after the h1 becomes an h2
+    const heads = [...result.querySelectorAll('h1, h2, h3, h4, h5, h6')];
+    headingLevels(heads.map((h) => Number(h.tagName[1]))).forEach((level, i) => {
+      const h = heads[i];
+      if (Number(h.tagName[1]) === level) return;
+      const n = document.createElement(`h${level}`);
+      [...h.attributes].forEach((a) => n.setAttribute(a.name, a.value));
+      n.append(...h.childNodes);
+      h.replaceWith(n);
     });
     result.append(document.createElement('hr'));
     result.append(metadataBlock(document, path));
