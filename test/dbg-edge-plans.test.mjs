@@ -260,3 +260,37 @@ test('POST /api/import/plans/run runs a plan now; the plan routes need the sign-
   assert.equal(body.url, 'https://deutsche-boerse.goeslive.today/dbg-de/produktsuche?q=DE0005933931');
   assert.ok(calls.length > 0);
 });
+
+test('one ISIN on several Xetra lines (one per currency) is compared per line; a damaged copy heals', async () => {
+  // as in the real list: IE000JTHNWF0 trades on four lines; here three, and the database holds the
+  // EUR line twice (a damaged copy) while the GBP line is missing
+  const lines = [['PCL0', 'EUR'], ['PCL1', 'USD'], ['PCL2', 'GBP']];
+  const e = env({
+    INSTRUMENTS: instrumentsDb(`INSERT INTO instruments (isin, wkn, symbol, name, type, venue, currency, segment)
+      VALUES ('IE000JTHNWF0', 'A3DN8D', 'PCL0', 'ETF LINE', 'ETF', 'Xetra', 'EUR', 'ETF'),
+             ('IE000JTHNWF0', 'A3DN8D', 'PCL1', 'ETF LINE', 'ETF', 'Xetra', 'USD', 'ETF'),
+             ('IE000JTHNWF0', 'A3DN8D', 'PCL0', 'ETF LINE', 'ETF', 'Xetra', 'EUR', 'ETF');`),
+  });
+  const file = xetraCsv([
+    row('DE0007164600', '000716460', 'SAP', 'SAP SE O.N.'),
+    row('DE0007236101', '000723610', 'SIE', 'SIEMENS AG NA O.N.'),
+    row('DE000A1EWWW0', '000A1EWWW', 'ADS', 'ADIDAS AG NA O.N.'),
+    ...lines.map(([symbol, currency]) => ({
+      ...row('IE000JTHNWF0', '000A3DN8D', symbol, 'ETF LINE', 'ETF', 'ETF'), 'Settlement Currency': currency,
+    })),
+  ]);
+  withFetch([XETRA_PLAN], { file });
+  const res = await call(e, '/api/import/plans/run?plan=Xetra%20instruments', { method: 'POST' });
+  const body = await res.json();
+  assert.equal(res.status, 200, body.error);
+  assert.deepEqual(body.summary, {
+    fileDate: '2026-11-30', checked: 6, added: 1, changed: 0, removed: 1,
+  });
+  const found = await search(e, '?q=IE000JTHNWF0');
+  assert.deepEqual(found.items.map((i) => `${i.symbol} ${i.currency}`).sort(), ['PCL0 EUR', 'PCL1 USD', 'PCL2 GBP']);
+  const again = await (await call(e, '/api/import/plans/run?plan=Xetra%20instruments', { method: 'POST' })).json();
+  assert.deepEqual(again.summary, {
+    fileDate: '2026-11-30', checked: 6, added: 0, changed: 0, removed: 0,
+  }, 'a second run finds nothing to do');
+  assert.equal(again.ok, true);
+});
