@@ -66,6 +66,8 @@ main .news-list-wrapper + .default-content-wrapper p.button-wrapper a {
   }
 }
 
+/* different elements than the button-wrapper links above */
+/* stylelint-disable-next-line no-descending-specificity */
 .news-list .news-list-date a:any-link {
   color: inherit;
   text-decoration: none;
