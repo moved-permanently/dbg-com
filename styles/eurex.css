@@ -65,6 +65,8 @@ body.eurex {
   --eurex-navy: #1c1854;
   --eurex-ink: #201751;
   --eurex-green: #00ce7d;
+  --eurex-green-large: #00a162; /* large text on white / #f3f3f3: 3.35 / 3.02 : 1 */
+  --eurex-green-text: #00804e; /* normal text on white / #f3f3f3: 5.0 / 4.51 : 1 */
   --eurex-grey: #f3f3f3;
   --eurex-grey-line: #ccc;
   --eurex-text: #000;
@@ -102,7 +104,7 @@ body.eurex main h1 {
 
 body.eurex main .default-content-wrapper h2 {
   margin: 40px 0 24px;
-  color: var(--eurex-green);
+  color: var(--eurex-green-large);
   font-size: 24px;
   font-weight: 700;
   line-height: 30px;
@@ -222,6 +224,7 @@ body.eurex header .header-icons .icon {
 }
 
 body.eurex header .nav-primary a {
+  padding-block: 3px;
   color: var(--eurex-ink);
   font-family: var(--ff-noto);
   font-size: 18px;
@@ -233,7 +236,7 @@ body.eurex header .nav-primary a {
 body.eurex header .nav-primary a:hover,
 body.eurex header .nav-primary a.active,
 body.eurex header .nav-primary a[aria-expanded="true"] {
-  color: var(--eurex-green);
+  color: var(--eurex-green-text);
 }
 
 /* from 1024px the primary navigation sits in the logo row, as on www.eurex.com (which keeps
@@ -364,7 +367,7 @@ body.eurex header .bn-label p {
 }
 
 body.eurex header .fo-sub {
-  color: var(--eurex-green);
+  color: var(--eurex-green-text);
 }
 
 /* ---------- breadcrumb, sub-navigation ---------- */
@@ -393,7 +396,7 @@ body.eurex main .sub-navigation a:any-link {
 
 body.eurex main .sub-navigation a.active,
 body.eurex main .sub-navigation a[aria-current] {
-  color: var(--eurex-green);
+  color: var(--eurex-green-text);
   font-weight: 700;
 }
 
@@ -676,7 +679,7 @@ body.eurex main .teaser-grid .teaser-grid-body ul li a:any-link {
 
 /* first cell of a list card ("Find it fast"): green heading, as the source's link list */
 body.eurex main .teaser-grid .teaser-grid-body:has(> ul) :is(h2, h3) {
-  color: var(--eurex-green);
+  color: var(--eurex-green-large);
   font-weight: 400;
 }
 
@@ -697,7 +700,7 @@ body.eurex main .further-information .further-information-inner {
 }
 
 body.eurex main .further-information :is(h2, h3) {
-  color: var(--eurex-green);
+  color: var(--eurex-green-large);
   font-family: var(--ff-replica);
   font-size: 30px;
   font-weight: 400;
@@ -737,7 +740,7 @@ body.eurex main .tabs .tabs-item.active,
 body.eurex main .tabs .tabs-item[aria-selected="true"] {
   border-bottom-color: var(--eurex-green);
   background: transparent;
-  color: var(--eurex-green);
+  color: var(--eurex-green-text);
 }
 
 /* ---------- news-list ---------- */
@@ -757,7 +760,7 @@ body.eurex main .news-list .news-list-title a:any-link {
 }
 
 body.eurex main .news-list .news-list-date {
-  color: #999;
+  color: #767676;
   font-family: var(--ff-replica);
   font-size: 12px;
 }
@@ -796,6 +799,11 @@ body.eurex main .section:has(.columns.facts) {
   background: var(--eurex-navy);
 }
 
+body.eurex main .section:has(.columns.facts) .page-header .site-fn,
+body.eurex main .section:has(.columns.facts) .page-header .site-fn .icon {
+  color: #fff;
+}
+
 body.eurex main .section:has(.columns.facts) h1 {
   margin: 40px 0 24px;
   color: var(--eurex-green);
@@ -828,10 +836,41 @@ body.eurex main .section:has(.columns.facts) .columns strong {
   font-size: 16px;
 }
 
+/* ---------- data blocks: keep their loaded height while the data is on its way, so the
+   newsletter band under them does not jump (CLS 0.27-0.61 on circulars and product search).
+   Heights as measured with the default lists (5 circulars, 20 products). ---------- */
+body.eurex main .news-feed:not(:has(.news-feed-items > li, .data-error)) {
+  min-height: 1000px;
+}
+
+body.eurex main .instrument-search:not(:has(tbody tr, .data-error)) {
+  min-height: 2300px;
+}
+
+@media (width >= 769px) {
+  body.eurex main .news-feed:not(:has(.news-feed-items > li, .data-error)) {
+    min-height: 700px;
+  }
+
+  body.eurex main .instrument-search:not(:has(tbody tr, .data-error)) {
+    min-height: 2100px;
+  }
+}
+
+@media (width >= 1261px) {
+  body.eurex main .news-feed:not(:has(.news-feed-items > li, .data-error)) {
+    min-height: 600px;
+  }
+
+  body.eurex main .instrument-search:not(:has(tbody tr, .data-error)) {
+    min-height: 1650px;
+  }
+}
+
 /* ---------- topline (circular date and source) ---------- */
 body.eurex main .topline,
 body.eurex main .topline p {
-  color: #999;
+  color: #767676;
   font-family: var(--ff-replica);
   font-size: 14px;
 }
