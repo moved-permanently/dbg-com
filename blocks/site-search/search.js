@@ -57,6 +57,43 @@ export function prepare(items = []) {
   }));
 }
 
+/** the language of an index item: its lang, else its language folder, else English for Eurex */
+export function entryLang(item = {}) {
+  const lang = String(item.lang || '').slice(0, 2).toLowerCase();
+  if (lang) return lang;
+  const folder = (/^\/[a-z]+-(de|en)(\/|$)/.exec(item.path || '') || [])[1];
+  if (folder) return folder;
+  return item.brand === 'eurex' ? 'en' : '';
+}
+
+/** path -> its other-language twin, both ways, from the language map rows ({ de, en }) */
+export function twinMap(rows) {
+  const twins = new Map();
+  (rows || []).forEach((r) => {
+    if (!r || !r.de || !r.en) return;
+    twins.set(r.de, r.en);
+    twins.set(r.en, r.de);
+  });
+  return twins;
+}
+
+/**
+ * The entries a page in `lang` searches: group pages in the page language; a page in the other
+ * language only when it has no twin in the index (then marked `other`, ranked after); Eurex
+ * pages as they are (findable from both languages, labelled with their brand).
+ */
+export function languageView(entries, lang, twins = new Map()) {
+  const want = String(lang || '').slice(0, 2).toLowerCase();
+  const present = new Set(entries.map((e) => e.item.path));
+  return entries.flatMap((entry) => {
+    const l = entryLang(entry.item);
+    if (entry.brand === 'eurex' || !l || !want || l === want) return [{ ...entry, other: false }];
+    const twin = twins.get(entry.item.path);
+    if (twin && present.has(twin)) return [];
+    return [{ ...entry, other: true }];
+  });
+}
+
 function score(entry, words, phrase) {
   let total = 0;
   for (let i = 0; i < words.length; i += 1) {
@@ -101,7 +138,9 @@ export function search(entries, state = {}, now = Date.now()) {
     if (inBrand && inType) items.push({ entry, score: s });
   });
   const byDate = !words.length || sort === 'date';
-  items.sort((a, b) => (byDate
+  // the page language first (languageView marks the other language), then score or date
+  const tier = (x) => (x.entry.other ? 1 : 0);
+  items.sort((a, b) => tier(a) - tier(b) || (byDate
     ? b.entry.date - a.entry.date || b.score - a.score
     : b.score - a.score || b.entry.date - a.entry.date));
   return {

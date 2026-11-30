@@ -1,6 +1,7 @@
 import { fetchApi, sourceLine } from '../../scripts/api.js';
 import {
   BRANDS, TYPES, DATES, prepare, search, highlight, readState, writeState, resultUrl,
+  languageView, twinMap,
 } from './search.js';
 
 /*
@@ -33,6 +34,7 @@ const LABELS = {
     error: 'Die Suche ist gerade nicht verfügbar.',
     missing: (b) => `${b}: noch keine Seiten im Index.`,
     more: 'Weitere Treffer',
+    otherLang: 'English',
     reset: 'Filter zurücksetzen',
   },
   en: {
@@ -55,6 +57,7 @@ const LABELS = {
     error: 'Search is not available right now.',
     missing: (b) => `${b}: no pages in the index yet.`,
     more: 'More results',
+    otherLang: 'Deutsch',
     reset: 'Reset filters',
   },
 };
@@ -63,11 +66,14 @@ const BRAND_NAMES = { dbg: 'Deutsche Börse Group', eurex: 'Eurex' };
 
 let indexPromise;
 /** the index, loaded once per page; resolves to { entries, meta, ms } */
-function loadIndex() {
+function loadIndex(lang) {
   if (!indexPromise) {
     const start = performance.now();
-    indexPromise = fetchApi('/api/search-index.json').then((body) => ({
-      entries: prepare(body.items || []),
+    // the language map (DA sheet /language-map) pairs German and English twins of a page
+    const map = fetch('/language-map.json').then((r) => (r.ok ? r.json() : {})).then((j) => j.data || [])
+      .catch(() => []);
+    indexPromise = Promise.all([fetchApi('/api/search-index.json'), map]).then(([body, rows]) => ({
+      entries: languageView(prepare(body.items || []), lang, twinMap(rows)),
       meta: body.meta || {},
       ms: Math.round(performance.now() - start),
     }));
@@ -167,6 +173,7 @@ export default async function decorate(block) {
         { class: 'site-search-result-meta' },
         el('span', { class: 'site-search-result-brand' }, BRAND_NAMES[entry.brand] || entry.brand),
         el('span', { class: 'site-search-result-type' }, t.types[entry.type]),
+        entry.other ? el('span', { class: 'site-search-result-lang', lang: lang === 'de' ? 'en' : 'de' }, t.otherLang) : null,
         entry.date ? el('time', { datetime: new Date(entry.date * 1000).toISOString() }, formatDate(entry.date)) : null,
       ),
       el('h3', { class: 'site-search-result-title' }, el('a', { href }, marked(item.title || item.path, current.words))),
@@ -245,7 +252,7 @@ export default async function decorate(block) {
 
   syncControls();
   try {
-    index = await loadIndex();
+    index = await loadIndex(lang);
     const notes = (index.meta.missing || []).map((b) => t.missing(BRAND_NAMES[b] || b));
     timing.textContent = [t.loaded(num(index.entries.length), num(index.ms), index.meta.tookMs), ...notes].join(' · ');
     source.textContent = sourceLine(index.meta, locale);

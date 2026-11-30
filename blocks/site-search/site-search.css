@@ -133,6 +133,13 @@
   color: var(--primary-color);
 }
 
+.site-search .site-search-result-lang {
+  padding: 0 6px;
+  border: 1px solid var(--grey-mid);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
 .site-search .brand-eurex .site-search-result-brand {
   color: #14826d;
 }
