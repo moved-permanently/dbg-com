@@ -1,0 +1,57 @@
+/* Showcase notice (scripts/showcase-notice.js): native modal <dialog>, top layer */
+
+html.showcase-notice-open {
+  overflow: hidden;
+}
+
+dialog.showcase-notice {
+  box-sizing: border-box;
+  width: calc(100% - 32px);
+  max-width: 640px;
+  max-height: calc(100% - 32px);
+  margin: auto;
+  border: 0;
+  border-radius: 4px;
+  padding: 32px 24px 24px;
+  background-color: var(--background-color);
+  color: var(--font-color);
+  box-shadow: 0 12px 40px rgb(0 0 51 / 35%);
+  font-family: var(--body-font-family);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-y: auto;
+}
+
+dialog.showcase-notice::backdrop {
+  background-color: rgb(0 0 51 / 60%);
+}
+
+dialog.showcase-notice .showcase-notice-title {
+  margin: 0 0 16px;
+  font-family: var(--ff-bold);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--primary-color);
+}
+
+dialog.showcase-notice .showcase-notice-text {
+  margin: 0 0 24px;
+}
+
+dialog.showcase-notice button.showcase-notice-button {
+  width: 100%;
+  justify-content: center;
+  white-space: normal;
+}
+
+@media (width >= 768px) {
+  dialog.showcase-notice {
+    padding: 40px 40px 32px;
+    font-size: 18px;
+  }
+
+  dialog.showcase-notice .showcase-notice-title {
+    font-size: 28px;
+  }
+}

@@ -207,6 +207,10 @@ async function loadLazy(doc) {
 function loadDelayed() {
   import('./consent-check.js');
   // load anything that can be postponed to the latest here
+  // showcase notice ("keine offizielle Website"), or the demo badge once acknowledged
+  window.setTimeout(() => {
+    import('./showcase-notice.js').then(({ default: showShowcaseNotice }) => showShowcaseNotice());
+  }, 1500);
 }
 
 async function loadPage() {
