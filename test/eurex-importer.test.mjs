@@ -55,3 +55,19 @@ test('the source search page is our /ex-en/find/search', () => {
   assert.equal(rewriteHref('https://www.eurex.com/ex-en/search/2432!search'), '/ex-en/find/search');
   assert.equal(rewriteHref('/ex-en/search/2432!search?query=dax'), 'https://www.eurex.com/ex-en/search/2432!search?query=dax');
 });
+
+test('a moved www.eurex.com page is linked at its current address', () => {
+  assert.equal(
+    rewriteHref('https://www.eurex.com/ex-en/rules-regs/eurex-rules-regulations/03.-Contract-Specifications-53644'),
+    'https://www.eurex.com/ex-en/rules-regs/eurex-rules-regulations/03.-Contract-Specifications-4347288',
+  );
+});
+
+test('outlineLevels: no heading more than one level below its parent, siblings stay siblings', async () => {
+  const { outlineLevels } = await import('../tools/importer/transformers/eurex-cleanup.js');
+  assert.deepEqual(outlineLevels([1, 3, 3, 2]), [1, 2, 2, 2]); // Trade: h1, two card h3s, teaser h2
+  assert.deepEqual(outlineLevels([1, 3, 4, 3]), [1, 2, 3, 2]);
+  assert.deepEqual(outlineLevels([1, 2, 3, 2, 3]), [1, 2, 3, 2, 3]); // already fine
+  assert.deepEqual(outlineLevels([2, 2, 4]), [2, 2, 3]); // no h1: the first level is kept
+  assert.deepEqual(outlineLevels([]), []);
+});
