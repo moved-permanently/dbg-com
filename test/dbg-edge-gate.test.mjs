@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../tools/workers/dbg-edge/src/index.js';
-import { safeReturn, signSession, newTabLinks } from '../tools/workers/dbg-edge/src/gate.js';
+import {
+  safeReturn, signSession, verifySession, newTabLinks,
+} from '../tools/workers/dbg-edge/src/gate.js';
 
 const ADOBE = 'EE9332B3547CC74E0A4C98A1@AdobeOrg';
 const CASHUB = '138A07885EE042D20A495CFA@AdobeOrg';
@@ -120,13 +122,14 @@ test('return targets stay on the gated path (no open redirect)', () => {
   assert.equal(safeReturn('/dbg-de'), '/migration-status');
 });
 
-async function callback(orgs) {
+async function callback(orgs, claims = { email: 'm@adobe.com', sub: 's1' }, profile = null) {
   withFetch((url) => {
     if (url.endsWith('/ims/token/v3')) {
-      const idToken = `x.${btoa(JSON.stringify({ email: 'm@adobe.com', sub: 's1' })).replace(/=+$/, '')}.y`;
+      const idToken = `x.${btoa(JSON.stringify(claims)).replace(/=+$/, '')}.y`;
       return Response.json({ access_token: 'at', id_token: idToken });
     }
     if (url.endsWith('/ims/organizations/v5')) return Response.json(orgs);
+    if (url.endsWith('/ims/profile/v1') && profile) return profile();
     return new Response('unexpected', { status: 500 });
   });
   const login = await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/_dbg-auth/login?return=/migration-status/tech-guide'), env);
@@ -140,6 +143,30 @@ test('a member of an allowed org gets a session and goes back to the page', asyn
   assert.equal(res.status, 302);
   assert.equal(res.headers.get('location'), '/migration-status/tech-guide');
   assert.match(res.headers.get('set-cookie'), /dbg_gate=[^;]+; Path=\/; Max-Age=28800; Secure; HttpOnly; SameSite=Lax/);
+});
+
+test('without an email in the id token the session takes the email from the IMS profile', async () => {
+  const res = await callback(
+    [{ orgRef: { ident: '138A07885EE042D20A495CFA', authSrc: 'AdobeOrg' }, orgName: 'CAS Hub' }],
+    { sub: 'D3CB81D36A4B8B910A495EFE@ab2d481d62dcbd88495c61.e' },
+    () => Response.json({ email: 'Editor@Adobe.com', userId: 'D3CB81D36A4B8B910A495EFE@ab2d481d62dcbd88495c61.e' }),
+  );
+  assert.equal(res.status, 302);
+  const value = res.headers.get('set-cookie').split(';')[0].slice('dbg_gate='.length);
+  const sessionData = await verifySession(value, env.GATE_COOKIE_KEY);
+  assert.equal(sessionData.user, 'editor@adobe.com');
+  assert.equal(sessionData.sub, 'D3CB81D36A4B8B910A495EFE@ab2d481d62dcbd88495c61.e');
+});
+
+test('when the IMS profile fails the sign-in still works with the account id', async () => {
+  const res = await callback(
+    [{ orgRef: { ident: '138A07885EE042D20A495CFA', authSrc: 'AdobeOrg' }, orgName: 'CAS Hub' }],
+    { sub: 's9@AdobeID' },
+    () => new Response('nope', { status: 401 }),
+  );
+  assert.equal(res.status, 302);
+  const value = res.headers.get('set-cookie').split(';')[0].slice('dbg_gate='.length);
+  assert.equal((await verifySession(value, env.GATE_COOKIE_KEY)).user, 's9@AdobeID');
 });
 
 test('an account in no allowed org gets 403 and a way to switch profiles', async () => {
