@@ -206,6 +206,36 @@ Every row of the sheet with its state (same auth as the imports): `{ "sheet", "i
 "at", "state", "error", "status", "attempts", "doneAt", "ms" } ] }`. `state`: `planned`, `due`,
 `published`, `retrying`, `failed` (five failed tries) or `invalid` (`error` says why).
 
+## Import plans
+
+Editors list the feeds to import in the DA sheet `/import-plans` of the group site (columns `plan`,
+`feed`, `every` such as `30m`, `6h` or `1d`, at least `15m`, and `active` yes or no) and preview
+the sheet. The same one-minute cron reads the previewed sheet
+(`https://main--dbg-com--moved-permanently.aem.page/import-plans.json`, uncached) and runs every
+active plan whose interval has passed since its last run; a failed run is tried again after 15
+minutes at the latest. Each run is listed under `GET /api/import/runs` (feed `xetra`). Code:
+`tools/workers/dbg-edge/src/plans.js`.
+
+Feed `xetra-instruments`: Deutsche Börse's public list of all instruments tradable on Xetra
+("All tradable instruments", updated every exchange day), found through the link on
+`https://www.cashmarket.deutsche-boerse.com/cash-en/trading/Tradable-Instruments-Xetra/Downloads`
+(the file path changes with every file). Its active instruments are compared with the real Xetra
+rows of the product search: new ones are added, changed ones updated, delisted ones removed, with
+their full-text entries and facet counts. A file that would remove or change more than a tenth of
+them (and more than 50) is refused and nothing is written. Steps: `source`, `parse`, `compare`,
+`store`, `verify`.
+
+### `GET /api/import/plans`
+Every row of the sheet with its state (same auth as the imports): `{ "sheet", "items": [ { "plan",
+"feed", "every", "active", "error", "state", "nextAt", "lastRun": { "at", "ok", "ms", "summary":
+{ "fileDate", "checked", "added", "changed", "removed" }, "error" } } ] }`. `state`: `due`,
+`waiting`, `running`, `inactive` or `invalid` (`error` says why).
+
+### `POST /api/import/plans/run?plan={name}`
+Runs one plan of the sheet now, also an inactive one (same auth). Answers the run: `{ "ok",
+"plan", "feed", "summary", "title", "path", "url", "steps", "totalMs", "at", "by", "error" }`, 200
+or 502 when the source failed or the file was refused; 404 for a plan the sheet does not have.
+
 ## Page archive
 
 The same cron copies every new published version of the group site's pages (the live query index

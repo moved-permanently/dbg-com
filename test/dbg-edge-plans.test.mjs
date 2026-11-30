@@ -117,6 +117,9 @@ const cron = async (e, at) => {
   await worker.scheduled({ scheduledTime: Date.parse(at), cron: '* * * * *' }, e, { waitUntil: (p) => waits.push(p) });
   await Promise.all(waits);
 };
+// cron runs on the next full minute from now, so states that compare with the clock stay right
+const T0 = Math.ceil(Date.now() / 60000) * 60000 + 60000;
+const at = (minutes) => new Date(T0 + minutes * 60000).toISOString();
 const auth = { authorization: 'Bearer import-token' };
 const call = (e, path, { method = 'GET', headers = auth } = {}) => worker.fetch(
   new Request(`https://deutsche-boerse.goeslive.today${path}`, { method, headers }),
@@ -185,7 +188,7 @@ test('an active plan runs on the cron: new, changed and removed instruments reac
   const calls = withFetch([XETRA_PLAN]);
   const before = await search(e, '?venue=Xetra');
   assert.equal(before.total, 3);
-  await cron(e, '2026-11-30T20:00:00Z');
+  await cron(e, at(0));
   assert.ok(calls.some((c) => c.url === CSV_URL), 'the CSV comes from the link on the Downloads page');
   assert.equal((await search(e, '?q=DE0005933931')).total, 1, 'new ETF is searchable');
   const etf = (await search(e, '?q=DE0005933931')).items[0];
@@ -207,12 +210,12 @@ test('an active plan runs on the cron: new, changed and removed instruments reac
   const plans = await (await call(e, '/api/import/plans')).json();
   assert.equal(plans.items[0].plan, 'Xetra instruments');
   assert.equal(plans.items[0].state, 'waiting');
-  assert.equal(plans.items[0].nextAt, '2026-12-01T20:00:00.000Z');
+  assert.equal(plans.items[0].nextAt, at(24 * 60));
   assert.deepEqual(plans.items[0].lastRun.summary, {
     fileDate: '2026-11-30', checked: 3, added: 1, changed: 1, removed: 1,
   });
   const fetches = calls.length;
-  await cron(e, '2026-11-30T20:01:00Z');
+  await cron(e, at(1));
   assert.equal(calls.filter((c) => c.url === CSV_URL).length, 1, 'not due again within its interval');
   assert.ok(calls.length > fetches, 'the sheet is read every minute');
 });
@@ -229,13 +232,13 @@ test('a file that would change too much is refused and writes nothing; inactive 
     { plan: 'Bad', feed: 'eqs-sftp', every: '1h', active: 'yes' },
   ]);
   const before = await search(e, '?venue=Xetra');
-  await cron(e, '2026-11-30T20:00:00Z');
+  await cron(e, at(0));
   assert.equal(calls.filter((c) => c.url === CSV_URL).length, 1, 'only the active, valid plan ran');
   assert.equal((await search(e, '?venue=Xetra')).total, before.total, 'nothing written');
   const runs = await (await call(e, '/api/import/runs')).json();
   assert.equal(runs.items[0].ok, false);
   const plans = await (await call(e, '/api/import/plans')).json();
-  assert.match(plans.items[0].lastRun.error, /would remove or change 61 of 63/);
+  assert.match(plans.items[0].lastRun.error, /would remove or change 62 of 63/);
   assert.deepEqual(plans.items.map((p) => p.state), ['waiting', 'inactive', 'invalid']);
 });
 

@@ -91,7 +91,9 @@ const COLUMNS = ['isin', 'wkn', 'symbol', 'name', 'type', 'issuer', 'underlying'
 
 const values = (row) => {
   const r = {
-    ...row, maturity_year: row.maturity ? Number(row.maturity.slice(0, 4)) : null, synthetic: 1,
+    ...row,
+    maturity_year: row.maturity ? Number(row.maturity.slice(0, 4)) : null,
+    synthetic: row.synthetic ?? 1,
   };
   return COLUMNS.map((c) => (r[c] === undefined ? null : r[c]));
 };
@@ -102,35 +104,54 @@ const ftsInsert = (db, id, r) => db.prepare(`INSERT INTO instruments_fts (rowid,
 const cube = (row) => [row.type, row.issuer, row.underlying, row.currency, row.venue, row.maturity,
   row.maturity ? Number(row.maturity.slice(0, 4)) : null].map((v) => (v === undefined ? null : v));
 
-/** Writes one row; true when it was new. */
-async function store(db, row) {
-  const old = await db.prepare('SELECT id, name, isin, wkn, symbol FROM instruments WHERE isin = ?')
-    .bind(row.isin).first();
+/** Statements that count a row in (delta 1) or out (delta -1) of facet_all and facet_cube. */
+function facetDelta(db, row, delta) {
+  const r = { ...row, maturity_year: row.maturity ? row.maturity.slice(0, 4) : null };
+  const counts = FACETS.filter((c) => r[c]).flatMap((c) => [
+    db.prepare(`INSERT INTO facet_all (facet, value, n) SELECT ?, ?, 0
+      WHERE NOT EXISTS (SELECT 1 FROM facet_all WHERE facet = ? AND value = ?)`).bind(c, String(r[c]), c, String(r[c])),
+    db.prepare('UPDATE facet_all SET n = n + ? WHERE facet = ? AND value = ?').bind(delta, c, String(r[c])),
+  ]);
+  // the search sums n per combination, so a row of -1 counts one out
+  return [...counts, db.prepare(`INSERT INTO facet_cube (type, issuer, underlying, currency, venue, maturity,
+    maturity_year, n) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(...cube(row), delta)];
+}
+
+const ftsDelete = (db, old) => db.prepare(`INSERT INTO instruments_fts (instruments_fts, rowid, name, isin, wkn, symbol)
+  VALUES ('delete', ?, ?, ?, ?, ?)`).bind(old.id, old.name, old.isin, old.wkn, old.symbol);
+
+const OLD = `SELECT id, ${COLUMNS.filter((c) => c !== 'maturity_year').join(', ')} FROM instruments WHERE isin = ?`;
+
+/**
+ * Writes one row (`synthetic` 1 unless the row says otherwise); true when it was new. A known
+ * ISIN is updated, its full-text entry replaced and its facet counts moved when they changed.
+ */
+export async function store(db, row) {
+  const old = await db.prepare(OLD).bind(row.isin).first();
   if (old) {
+    const moved = JSON.stringify(cube(old)) !== JSON.stringify(cube(row));
     await db.batch([
-      db.prepare(`INSERT INTO instruments_fts (instruments_fts, rowid, name, isin, wkn, symbol)
-        VALUES ('delete', ?, ?, ?, ?, ?)`).bind(old.id, old.name, old.isin, old.wkn, old.symbol),
+      ftsDelete(db, old),
       db.prepare(`UPDATE instruments SET ${COLUMNS.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
         .bind(...values(row), old.id),
       ftsInsert(db, old.id, row),
+      ...(moved ? [...facetDelta(db, old, -1), ...facetDelta(db, row, 1)] : []),
     ]);
     return false;
   }
   const { id } = await db.prepare(`INSERT INTO instruments (${COLUMNS.join(', ')})
     VALUES (${COLUMNS.map(() => '?').join(', ')}) RETURNING id`).bind(...values(row)).first();
-  const r = { ...row, maturity_year: row.maturity ? row.maturity.slice(0, 4) : null };
-  const counts = FACETS.filter((c) => r[c]).flatMap((c) => [
-    db.prepare(`INSERT INTO facet_all (facet, value, n) SELECT ?, ?, 0
-      WHERE NOT EXISTS (SELECT 1 FROM facet_all WHERE facet = ? AND value = ?)`).bind(c, String(r[c]), c, String(r[c])),
-    db.prepare('UPDATE facet_all SET n = n + 1 WHERE facet = ? AND value = ?').bind(c, String(r[c])),
-  ]);
-  await db.batch([
-    ftsInsert(db, id, row),
-    ...counts,
-    db.prepare(`INSERT INTO facet_cube (type, issuer, underlying, currency, venue, maturity, maturity_year, n)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 1)`).bind(...cube(row)),
-  ]);
+  await db.batch([ftsInsert(db, id, row), ...facetDelta(db, row, 1)]);
   return true;
+}
+
+/** Deletes one row (as read from instruments, with its id), its full-text entry and its counts. */
+export async function remove(db, old) {
+  await db.batch([
+    ftsDelete(db, old),
+    db.prepare('DELETE FROM instruments WHERE id = ?').bind(old.id),
+    ...facetDelta(db, old, -1),
+  ]);
 }
 
 /** POST /api/import/instruments: parse, store, verify (each ISIN through the product search). */

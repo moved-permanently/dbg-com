@@ -9,7 +9,7 @@
  * showcase's data APIs (api/, docs/api/README.md); /api/import/* and /_overlay/* turn feed items
  * into published pages (import/). A cron trigger publishes the pages of the DA sheet /schedule when
  * they are due (schedule.js) and copies new page versions into the archive, /_archive/* shows them
- * (archive.js).
+ * (archive.js). Import plans listed in the DA sheet /import-plans run on the same cron (plans.js).
  */
 import { gate, redirect, GATED_PREFIX } from './gate.js';
 import api from './api/index.js';
@@ -17,6 +17,7 @@ import { overlay, importApi } from './import/index.js';
 import { originFor, brands } from './origins.js';
 import { runSchedule } from './schedule.js';
 import { captureArchive, archivePage } from './archive.js';
+import { runPlans } from './plans.js';
 
 export { originFor };
 
@@ -83,10 +84,12 @@ const logged = (name, promise) => promise.catch((e) => {
   console.error(name, e);
 });
 
-/** Cron (every minute): scheduled publishing, then the page archive. */
+/** Cron (every minute): scheduled publishing, the page archive, then the import plans. */
 function scheduled(event, env, ctx) {
-  ctx.waitUntil(logged('schedule', runSchedule(env, new Date(event.scheduledTime)))
-    .then(() => logged('archive', captureArchive(env))));
+  const now = new Date(event.scheduledTime);
+  ctx.waitUntil(logged('schedule', runSchedule(env, now))
+    .then(() => logged('archive', captureArchive(env)))
+    .then(() => logged('plans', runPlans(env, now))));
 }
 
 export default { fetch: handle, scheduled };
