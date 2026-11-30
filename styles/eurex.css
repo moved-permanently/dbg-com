@@ -5,10 +5,39 @@
  * scripts/scripts.js), and every rule is scoped under body.eurex as well, so the group site
  * (dbg-com) never sees it. Colours, type and spacing follow www.eurex.com ("dbx" design system).
  *
- * Fonts: www.eurex.com uses Replica (Lineto, headings and UI) and Noto Sans (body copy). Neither is
- * in fonts/, so the faces below alias local system grotesques (Arial / Liberation Sans / Arimo)
- * as the closest fallback; no font files are loaded for Eurex.
+ * Fonts: www.eurex.com uses Replica (Lineto, headings and UI) and Noto Sans (body copy).
+ * Noto Sans is open-licensed (SIL OFL 1.1, fonts/noto-sans-OFL.txt): the three weights Eurex uses
+ * (400, 600, 700; Google Fonts v42, latin subset) are in fonts/ and load only for this theme.
+ * Replica is commercial and not in the repo: it falls back to local system grotesques
+ * (Arial / Liberation Sans / Arimo), aliased as eurex-sans.
  */
+
+@font-face {
+  font-family: "Noto Sans";
+  src: url("../fonts/noto-sans-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Noto Sans";
+  src: url("../fonts/noto-sans-semibold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Noto Sans";
+  src: url("../fonts/noto-sans-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 @font-face {
   font-family: eurex-sans;
@@ -157,6 +186,8 @@ body.eurex a.button:any-link {
   font-weight: 700;
   line-height: 20px;
   text-transform: none;
+  white-space: normal;
+  max-width: 100%;
 }
 
 body.eurex a.button:hover,
@@ -205,32 +236,43 @@ body.eurex header .nav-primary a[aria-expanded="true"] {
   color: var(--eurex-green);
 }
 
-/* wide screens: the primary navigation sits in the logo row, as on www.eurex.com */
-@media (width >= 1261px) {
+/* from 1024px the primary navigation sits in the logo row, as on www.eurex.com (which keeps
+   40px side margins up to 1280px content); the header block's JS is unchanged */
+@media (width >= 1024px) {
   body.eurex {
     --nav-height: 118px;
+  }
+
+  body.eurex header {
+    --inner-width: min(1280px, calc(100vw - 80px));
   }
 
   body.eurex header .dbg-header {
     position: relative;
   }
 
+  body.eurex header .branding .logo,
+  body.eurex header .dbg-header.sticky .branding .logo {
+    width: 140px;
+    height: 30px;
+  }
+
   body.eurex header .main-navigation {
     position: absolute;
-    top: 26px;
-    left: calc((100% - var(--inner-width)) / 2 + 226px);
+    top: 30px;
+    left: calc((100% - var(--inner-width)) / 2 + 172px);
     width: max-content;
     background: transparent;
   }
 
   body.eurex header .dbg-header.sticky .main-navigation {
-    top: 12px;
+    top: 18px;
   }
 
   body.eurex header .nav-primary {
     width: auto;
     height: auto;
-    gap: 0 34px;
+    gap: 0 20px;
   }
 
   body.eurex header .nav-primary .spacer {
@@ -238,7 +280,72 @@ body.eurex header .nav-primary a[aria-expanded="true"] {
   }
 
   body.eurex header .nav-primary a {
+    font-size: 16px;
+  }
+}
+
+@media (width >= 1261px) {
+  body.eurex header .branding .logo,
+  body.eurex header .dbg-header.sticky .branding .logo {
+    width: 166px;
+    height: 36px;
+  }
+
+  body.eurex header .main-navigation {
+    top: 26px;
+    left: calc((100% - var(--inner-width)) / 2 + 226px);
+  }
+
+  body.eurex header .dbg-header.sticky .main-navigation {
+    top: 14px;
+  }
+
+  body.eurex header .nav-primary {
+    gap: 0 34px;
+  }
+
+  body.eurex header .nav-primary a {
     font-size: 20px;
+  }
+}
+
+/* glass header: pages that open with a stage (no breadcrumb first), as www.eurex.com does on the
+   homepage, About us and Support. From 1024px, while not sticky and no mega menu is open, the
+   header is see-through over the stage, with white type on a dark top shade for legibility. */
+@media (width >= 1024px) {
+  body.eurex:has(main > .section:first-child > .stage-wrapper:first-child) main {
+    margin-top: calc(-1 * var(--nav-height));
+  }
+
+  body.eurex:has(main > .section:first-child > .stage-wrapper:first-child) header:not(.sticky) .dbg-header:not(:has(.flyout:not([hidden]))),
+  body.eurex:has(main > .section:first-child > .stage-wrapper:first-child) header:not(.sticky) .dbg-header:not(:has(.flyout:not([hidden]))) :is(.header-content, .main-navigation) {
+    background: transparent;
+  }
+
+  body.eurex:has(main > .section:first-child > .stage-wrapper:first-child) header:not(.sticky) .dbg-header:not(:has(.flyout:not([hidden]))) {
+    background: linear-gradient(to bottom, rgb(10 9 40 / 60%), rgb(10 9 40 / 0%));
+  }
+
+  body.eurex:has(main > .section:first-child > .stage-wrapper:first-child) header:not(.sticky) .dbg-header:not(:has(.flyout:not([hidden]))) .branding .logo {
+    content: url("../icons/eurex-logo-white.svg");
+  }
+
+  body.eurex:has(main > .section:first-child > .stage-wrapper:first-child) header:not(.sticky) .dbg-header:not(:has(.flyout:not([hidden]))) :is(.nav-primary a, .nav-primary a .icon, .header-top ul a, .header-top ul li, .header-icons button, .header-icons .icon) {
+    color: #fff;
+  }
+
+  body.eurex:has(main > .section:first-child > .stage-wrapper:first-child) header:not(.sticky) .dbg-header:not(:has(.flyout:not([hidden]))) .nav-primary a:is(:hover, .active) {
+    color: var(--eurex-green);
+  }
+
+  /* the stage runs under the header: 770px high as on the source, copy kept below the header */
+  body.eurex main > .section:first-child > .stage-wrapper:first-child .stage :is(.stage-media, .stage-media img) {
+    height: 770px;
+    max-height: none;
+  }
+
+  body.eurex main > .section:first-child > .stage-wrapper:first-child .stage .stage-content {
+    padding-top: var(--nav-height);
   }
 }
 
@@ -249,22 +356,6 @@ body.eurex header .flyout {
 body.eurex header :is(.fo-overview, .fo-sub, .fo-subsub-link) {
   color: var(--eurex-ink);
   font-family: var(--ff-noto);
-}
-
-/* the header block writes "Überblick" itself (its JS is not changed tonight): English via CSS */
-html[lang="en"] body.eurex header .fo-overview,
-html[lang="en"] body.eurex header .bn-overview p {
-  font-size: 0;
-}
-
-html[lang="en"] body.eurex header .fo-overview .icon {
-  font-size: 14px;
-}
-
-html[lang="en"] body.eurex header .fo-overview::after,
-html[lang="en"] body.eurex header .bn-overview p::after {
-  content: "Overview";
-  font-size: 14px;
 }
 
 body.eurex header .bn-label,
