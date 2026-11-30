@@ -18,7 +18,10 @@ export function newsList(element, { document }) {
 
 export function topline(element, { document }) {
   const top = element.querySelector('.dbx-tagline-date__topline') || element;
-  const items = [txt(top.querySelector('span')), txt(top.querySelector('.dbx-tagline-date__items'))].filter(Boolean);
+  // the importer unwraps <span>s, so the date may be a bare text node of the topline
+  const own = [...top.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ');
+  const date = [own, ...[...top.querySelectorAll('span, time')].map(txt)].find((t) => /\d{4}/.test(t)) || '';
+  const items = [date, txt(top.querySelector('.dbx-tagline-date__items'))].filter(Boolean);
   const cell = document.createElement('div');
   items.forEach((t) => cell.append(p(document, t)));
   top.replaceWith(block(document, 'Topline', [[cell]]));

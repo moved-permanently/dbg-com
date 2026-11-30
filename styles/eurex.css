@@ -66,9 +66,9 @@ body.eurex main :is(h1, h2, h3, h4) {
 }
 
 body.eurex main h1 {
-  margin: 0 0 40px;
-  font-size: 36px;
-  line-height: 42px;
+  margin: 0 0 32px;
+  font-size: 30px;
+  line-height: 36px;
 }
 
 body.eurex main .default-content-wrapper h2 {
@@ -100,6 +100,7 @@ body.eurex main .default-content-wrapper ul {
 
 body.eurex main .default-content-wrapper ul > li {
   position: relative;
+  list-style: none;
   padding-left: 26px;
 }
 
@@ -112,6 +113,11 @@ body.eurex main .default-content-wrapper ul > li::before {
   height: 8px;
   background: var(--eurex-green);
   transform: rotate(45deg);
+}
+
+body.eurex main :is(strong, b) {
+  font-family: inherit;
+  font-weight: 700;
 }
 
 body.eurex main a:any-link {
@@ -243,6 +249,27 @@ body.eurex header .flyout {
 body.eurex header :is(.fo-overview, .fo-sub, .fo-subsub-link) {
   color: var(--eurex-ink);
   font-family: var(--ff-noto);
+}
+
+/* the header block writes "Überblick" itself (its JS is not changed tonight): English via CSS */
+html[lang="en"] body.eurex header .fo-overview,
+html[lang="en"] body.eurex header .bn-overview p {
+  font-size: 0;
+}
+
+html[lang="en"] body.eurex header .fo-overview .icon {
+  font-size: 14px;
+}
+
+html[lang="en"] body.eurex header .fo-overview::after,
+html[lang="en"] body.eurex header .bn-overview p::after {
+  content: "Overview";
+  font-size: 14px;
+}
+
+body.eurex header .bn-label,
+body.eurex header .bn-label p {
+  text-transform: none;
 }
 
 body.eurex header .fo-sub {
@@ -434,6 +461,15 @@ body.eurex main .teaser.shapes::after {
 }
 
 @media (width < 769px) {
+  body.eurex main .teaser.shapes h2 {
+    font-size: 28px;
+    line-height: 32px;
+  }
+
+  body.eurex main .teaser.shapes .teaser-copy {
+    padding: 40px 0 24px;
+  }
+
   body.eurex main .teaser.shapes::after {
     position: relative;
     display: block;
@@ -708,6 +744,19 @@ body.eurex footer :is(h2, h3) {
   font-weight: 400;
   line-height: 36px;
   text-transform: none;
+}
+
+/* link columns: one per row on phones, two on tablets, four from 1101px (source layout) */
+@media (width < 769px) {
+  body.eurex footer .cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (769px <= width < 1101px) {
+  body.eurex footer .cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 body.eurex footer .link-list li {
