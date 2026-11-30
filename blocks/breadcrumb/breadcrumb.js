@@ -9,13 +9,16 @@
  * the source's fit algorithm: items fitted from the last one backwards, a "…" item shown when
  * anything was hidden. Re-runs on resize.
  *
- * Site functions: the source renders "Teilen" (share popup: LinkedIn, X, Facebook, Google+)
+ * Site functions (labels in the page language, scripts/labels.js): the source renders "Teilen"
+ * (share popup: LinkedIn, X, Facebook, Google+)
  * and "Drucken" (print) beside the page h1 on every page that carries a breadcrumb. They are
  * derived from the page URL + h1 (no authored text), so this block owns them: it wraps the
  * first `main h1` in `.page-headline > .page-header` and appends `.site-functions`.
  * Page metadata `site-functions: off` suppresses them. The share popup follows the source's
  * popup state machine: one document click handler, any click outside closes it.
  */
+
+import { pageLabel } from '../../scripts/labels.js';
 
 const SHARE_ICONS = {
   linkedin: 'share-linkedin.png',
@@ -123,11 +126,11 @@ function buildSiteFunctions(title) {
     'button',
     { type: 'button', class: 'site-fn share-trigger', 'aria-expanded': 'false' },
     icon('share'),
-    ' Teilen ',
+    ` ${pageLabel('share')} `,
     icon('chevron-down', 'share-chevron'),
   );
   const overlay = el('div', { class: 'share-overlay', hidden: '' }, links);
-  const print = el('button', { type: 'button', class: 'site-fn' }, icon('print'), ' Drucken');
+  const print = el('button', { type: 'button', class: 'site-fn' }, icon('print'), ` ${pageLabel('print')}`);
   print.addEventListener('click', () => window.print());
 
   const close = () => {

@@ -12,6 +12,8 @@
  * stripped; the authored link stays the first copy in DOM order).
  */
 
+import { pageLabel } from '../../scripts/labels.js';
+
 function stripInstrumentation(node) {
   [node, ...node.querySelectorAll('*')].forEach((n) => {
     [...n.attributes].forEach((a) => {
@@ -96,7 +98,7 @@ export default function decorate(block) {
 
   const nav = document.createElement('nav');
   nav.className = 'sub-navigation-inner';
-  nav.setAttribute('aria-label', 'Unternavigation');
+  nav.setAttribute('aria-label', pageLabel('subnav'));
   nav.append(list);
   block.replaceChildren(nav);
 }

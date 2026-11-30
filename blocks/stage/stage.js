@@ -16,6 +16,8 @@
  * @ew-exempt video link — read as the <video> source, never displayed
  */
 
+import { pageLabel } from '../../scripts/labels.js';
+
 function wrapNode(node, className) {
   const w = document.createElement('div');
   w.className = className;
@@ -154,8 +156,8 @@ function setupCarousel(block, track, slideCount) {
   };
   if (slideCount > 1) {
     const arrows = wrapNode(null, 'stage-arrows');
-    const prev = el('button', { type: 'button', class: 'prev', 'aria-label': 'Zurück' });
-    const next = el('button', { type: 'button', class: 'next', 'aria-label': 'Weiter' });
+    const prev = el('button', { type: 'button', class: 'prev', 'aria-label': pageLabel('previous') });
+    const next = el('button', { type: 'button', class: 'next', 'aria-label': pageLabel('next') });
     prev.append(icon('chevron-left'));
     next.append(icon('chevron-right'));
     prev.addEventListener('click', () => go(idx - 1));
@@ -163,7 +165,7 @@ function setupCarousel(block, track, slideCount) {
     arrows.append(prev, next);
     const dots = wrapNode(null, 'stage-bullets');
     for (let j = 0; j < slideCount; j += 1) {
-      const b = el('button', { type: 'button', 'aria-label': `Bild ${j + 1}` });
+      const b = el('button', { type: 'button', 'aria-label': `${pageLabel('slide')} ${j + 1}` });
       if (j === 0) b.classList.add('active');
       b.addEventListener('click', () => go(j));
       bullets.push(b);
