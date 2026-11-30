@@ -33,7 +33,8 @@ function site() {
     if (url.startsWith(`${LIVE}/query-index.json`)) return Response.json({ data: s.index });
     const path = url.startsWith(LIVE) ? new URL(url).pathname : null;
     if (path && s.pages[path]) {
-      return new Response(`<html><head><title>${s.pages[path]}</title></head><body><header></header><main><h1>${s.pages[path]}</h1></main></body></html>`, { headers: { 'content-type': 'text/html' } });
+      return new Response(`<html><head><title>${s.pages[path]}</title></head><body><header></header><main><h1>${s.pages[path]}</h1>`
+        + '<picture><source srcset="./media_abc.jpg?width=750"><img src="./media_abc.jpg?width=750" alt=""></picture></main></body></html>', { headers: { 'content-type': 'text/html' } });
     }
     return new Response('nf', { status: 404 });
   };
@@ -109,6 +110,8 @@ test('/_archive/{id}{path} shows the stored page with a notice, never indexed; w
   const html = await res.text();
   assert.match(html, /<h1>Media A<\/h1>/);
   assert.match(html, /<body><div class="archive-notice"[^>]*>[\s\S]*Archiv[\s\S]*href="\/dbg-de\/media"/);
+  assert.match(html, /<img src="\/dbg-de\/media_abc\.jpg\?width=750"/, 'media resolve against the page, not /_archive/');
+  assert.match(html, /<source srcset="\/dbg-de\/media_abc\.jpg\?width=750">/);
   assert.equal((await get(e, `/_archive/${v.id}/dbg-de/other`)).status, 404);
   assert.equal((await get(e, '/_archive/999/dbg-de/media')).status, 404);
 });
