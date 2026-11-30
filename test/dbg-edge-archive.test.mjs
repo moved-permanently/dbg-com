@@ -1,0 +1,126 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import worker from '../tools/workers/dbg-edge/src/index.js';
+import { SCHEMA } from '../tools/workers/dbg-edge/src/import/index.js';
+
+// Cloudflare D1 on node:sqlite, as in the import tests.
+function d1() {
+  const db = new DatabaseSync(':memory:');
+  db.exec(SCHEMA);
+  const statement = (sql, args = []) => ({
+    bind: (...a) => statement(sql, a),
+    all: async () => ({ results: db.prepare(sql).all(...args).map((r) => ({ ...r })) }),
+    first: async () => { const r = db.prepare(sql).get(...args); return r ? { ...r } : null; },
+    run: async () => { db.prepare(sql).run(...args); return { success: true }; },
+  });
+  return { prepare: (sql) => statement(sql), batch: async (list) => Promise.all(list.map((s) => s.all())), sql: db };
+}
+
+const LIVE = 'https://main--dbg-com--moved-permanently.aem.live';
+const env = (extra = {}) => ({
+  ORIGINS: 'deutsche-boerse.goeslive.today=main--dbg-com--moved-permanently.aem.live,eurex.goeslive.today=main--dbg-eurex--moved-permanently.aem.live',
+  IMPORTS: d1(),
+  ...extra,
+});
+
+/** The published site: `index` rows (path, lastModified in seconds) and the text of each page. */
+function site() {
+  const s = { index: [], pages: {}, calls: [] };
+  globalThis.fetch = async (req, init = {}) => {
+    const url = typeof req === 'string' ? req : req.url;
+    s.calls.push({ url, init });
+    if (url.startsWith(`${LIVE}/query-index.json`)) return Response.json({ data: s.index });
+    const path = url.startsWith(LIVE) ? new URL(url).pathname : null;
+    if (path && s.pages[path]) {
+      return new Response(`<html><head><title>${s.pages[path]}</title></head><body><header></header><main><h1>${s.pages[path]}</h1></main></body></html>`, { headers: { 'content-type': 'text/html' } });
+    }
+    return new Response('nf', { status: 404 });
+  };
+  return s;
+}
+
+const cron = async (e, at = '2026-11-30T20:00:00Z') => {
+  const waits = [];
+  await worker.scheduled({ scheduledTime: Date.parse(at), cron: '* * * * *' }, e, { waitUntil: (p) => waits.push(p) });
+  await Promise.all(waits);
+};
+const get = (e, path) => worker.fetch(new Request(`https://deutsche-boerse.goeslive.today${path}`), e);
+
+test('the cron keeps a copy of every published page version; unchanged pages are not fetched again', async () => {
+  const e = env();
+  const s = site();
+  s.index = [
+    { path: '/dbg-de', lastModified: '1796050000' },
+    { path: '/dbg-de/media', lastModified: '1796050100' },
+    { path: '/migration-status', lastModified: '1796050200' },
+  ];
+  s.pages = { '/dbg-de': 'Start A', '/dbg-de/media': 'Media A', '/migration-status': 'Status' };
+  await cron(e);
+  const index = s.calls.find((c) => c.url.startsWith(`${LIVE}/query-index.json`));
+  assert.equal(index.init.cf.cacheTtlByStatus['200-299'], 0, 'the index is read uncached');
+  let versions = await (await get(e, '/api/archive?path=/dbg-de')).json();
+  assert.equal(versions.items.length, 1);
+  assert.equal((await (await get(e, '/api/archive?path=/migration-status')).json()).items.length, 0, 'gated pages are not archived');
+  s.calls.length = 0;
+  await cron(e);
+  assert.equal(s.calls.filter((c) => !c.url.includes('query-index') && c.url.startsWith(LIVE)).length, 0);
+  s.index[0].lastModified = '1796060000';
+  s.pages['/dbg-de'] = 'Start B';
+  await cron(e);
+  versions = await (await get(e, '/api/archive?path=/dbg-de')).json();
+  assert.deepEqual(versions.items.map((v) => [v.title, v.validFrom]), [
+    ['Start B', new Date(1796060000 * 1000).toISOString()],
+    ['Start A', new Date(1796050000 * 1000).toISOString()],
+  ], 'newest first');
+  assert.equal(typeof versions.items[0].capturedAt, 'string');
+  assert.match(versions.items[0].sha, /^[0-9a-f]{64}$/);
+});
+
+test('?at= gives the version that was published at that time, with a link to view it', async () => {
+  const e = env();
+  const s = site();
+  s.index = [{ path: '/dbg-de', lastModified: '1796050000' }];
+  s.pages = { '/dbg-de': 'Start A' };
+  await cron(e);
+  s.index[0].lastModified = '1796060000';
+  s.pages['/dbg-de'] = 'Start B';
+  await cron(e);
+  const at = async (iso) => get(e, `/api/archive?path=/dbg-de&at=${iso}`);
+  const between = await (await at(new Date(1796055000 * 1000).toISOString())).json();
+  assert.equal(between.version.title, 'Start A');
+  assert.match(between.version.url, /^https:\/\/deutsche-boerse\.goeslive\.today\/_archive\/\d+\/dbg-de$/);
+  assert.equal((await (await at(new Date(1796070000 * 1000).toISOString())).json()).version.title, 'Start B');
+  assert.equal((await at(new Date(1796040000 * 1000).toISOString())).status, 404, 'nothing before the first version');
+  assert.equal((await at('yesterday')).status, 400);
+  assert.equal((await get(e, '/api/archive')).status, 400);
+});
+
+test('/_archive/{id}{path} shows the stored page with a notice, never indexed; wrong id or path is 404', async () => {
+  const e = env();
+  const s = site();
+  s.index = [{ path: '/dbg-de/media', lastModified: '1796050000' }];
+  s.pages = { '/dbg-de/media': 'Media A' };
+  await cron(e);
+  const { items: [v] } = await (await get(e, '/api/archive?path=/dbg-de/media')).json();
+  const res = await get(e, `/_archive/${v.id}/dbg-de/media`);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('x-robots-tag'), 'noindex, nofollow');
+  const html = await res.text();
+  assert.match(html, /<h1>Media A<\/h1>/);
+  assert.match(html, /<body><div class="archive-notice"[^>]*>[\s\S]*Archiv[\s\S]*href="\/dbg-de\/media"/);
+  assert.equal((await get(e, `/_archive/${v.id}/dbg-de/other`)).status, 404);
+  assert.equal((await get(e, '/_archive/999/dbg-de/media')).status, 404);
+});
+
+test('a run copies at most ARCHIVE_BATCH new versions; the rest follow on the next runs', async () => {
+  const e = env({ ARCHIVE_BATCH: '2' });
+  const s = site();
+  s.index = ['/a', '/b', '/c'].map((p, i) => ({ path: `/dbg-de${p}`, lastModified: String(1796050000 + i) }));
+  s.pages = { '/dbg-de/a': 'A', '/dbg-de/b': 'B', '/dbg-de/c': 'C' };
+  await cron(e);
+  const count = async () => Promise.all(['a', 'b', 'c'].map(async (p) => (await (await get(e, `/api/archive?path=/dbg-de/${p}`)).json()).items.length));
+  assert.deepEqual(await count(), [1, 1, 0], 'oldest first');
+  await cron(e);
+  assert.deepEqual(await count(), [1, 1, 1]);
+});
