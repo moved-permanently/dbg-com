@@ -1,0 +1,32 @@
+/**
+ * /api/* of the showcase hosts (contract: docs/api/README.md). Read-only JSON with CORS so
+ * aem.page previews and localhost can read it too.
+ */
+import {
+  ApiError, CORS, errorBody, json,
+} from './http.js';
+import { futures } from './eurex.js';
+
+const ROUTES = [
+  [/^\/api\/market\/eurex\/futures\/([^/]+)$/, (m) => futures(decodeURIComponent(m[1]))],
+];
+
+export default async function api(request) {
+  const started = Date.now();
+  const url = new URL(request.url);
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  if (!['GET', 'HEAD'].includes(request.method)) {
+    return json(errorBody('method-not-allowed', 'only GET'), { status: 405 });
+  }
+  const route = ROUTES.map(([re, handle]) => [re.exec(url.pathname), handle]).find(([m]) => m);
+  if (!route) return json(errorBody('not-found', `no API at ${url.pathname}`), { status: 404 });
+  try {
+    const { body, meta, maxAge } = await route[1](route[0], url, request);
+    return json({ ...body, meta: { ...meta, tookMs: Date.now() - started } }, { maxAge });
+  } catch (e) {
+    if (e instanceof ApiError) return json(errorBody(e.code, e.message), { status: e.status });
+    // eslint-disable-next-line no-console
+    console.error('api', url.pathname, e);
+    return json(errorBody('internal', 'internal error'), { status: 500 });
+  }
+}
