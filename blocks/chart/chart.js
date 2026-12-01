@@ -13,7 +13,8 @@
  * added by residual-b): the first row names the series (cell 1 empty, then one cell per
  * series), every further row is a category — cell 1 the label (e.g. a year), then one value
  * per series. Columns stack the series bottom-up in the source palette on a gridded value
- * axis, each segment labelled with its value; the legend sits under the category axis.
+ * axis, each segment labelled with its value; the legend sits under the category axis: one row
+ * when it fits, else centred rows (legendRows; from the third row on the chart grows).
  * Series colours: --chart-color-1 … --chart-color-8 when set (e.g. the Eurex palette), else the
  * group palette.
  *
@@ -114,6 +115,24 @@ function niceStep(max) {
  */
 const seriesFill = (j) => `fill: var(--chart-color-${(j % COLORS.length) + 1}, ${COLORS[j % COLORS.length]})`;
 
+/**
+ * the legend entries (their widths) in rows of at most `available` px, `gap` between entries on
+ * a row, in the authored order; an entry wider than the space gets a row of its own
+ */
+export function legendRows(widths, available, gap) {
+  const rows = [];
+  widths.forEach((wd, i) => {
+    const row = rows[rows.length - 1];
+    if (row && row.width + gap + wd <= available) {
+      row.items.push(i);
+      row.width += gap + wd;
+    } else {
+      rows.push({ items: [i], width: wd });
+    }
+  });
+  return rows;
+}
+
 function drawStacked(box, series, cats, lang) {
   const fmt = (n) => n.toLocaleString(chartLocale(lang));
   const w = box.clientWidth;
@@ -175,9 +194,14 @@ function drawStacked(box, series, cats, lang) {
     t.textContent = c.label;
     svg.append(t);
   });
+  // in the document already, so the legend texts can be measured
+  box.replaceChildren(svg);
   const legend = el('g', { class: 'chart-legend' });
   let lx = 0;
+  const offsets = [];
+  const texts = [];
   series.forEach((name, j) => {
+    offsets.push(lx);
     const g = el('g', { transform: `translate(${lx} 0)` });
     g.append(el('rect', {
       x: 0,
@@ -192,12 +216,31 @@ function drawStacked(box, series, cats, lang) {
     t.textContent = name;
     g.append(t);
     legend.append(g);
+    texts.push(t);
     lx += 17 + name.length * 6.6 + 30;
   });
   const lx0 = pad.left + (pw - lx + 30) / 2;
   legend.setAttribute('transform', `translate(${lx0} ${pad.top + ph + 28})`);
   svg.append(legend);
-  box.replaceChildren(svg);
+  // the entries as drawn (swatch and measured text; the estimate when the box is not rendered)
+  const widths = texts.map((t, j) => 17 + (t.getComputedTextLength() || series[j].length * 6.6));
+  const fits = lx0 >= 0 && widths.every((wd, j) => lx0 + offsets[j] + wd <= w);
+  if (fits) return; // one row as before
+  // too wide for the chart (phones, long series names): rows, each centred
+  const rows = legendRows(widths, w - 16, 30);
+  rows.forEach((row, r) => {
+    let x = Math.max(8, (w - row.width) / 2);
+    row.items.forEach((j) => {
+      legend.children[j].setAttribute('transform', `translate(${x} ${r * 20})`);
+      x += widths[j] + 30;
+    });
+  });
+  legend.setAttribute('transform', `translate(0 ${pad.top + ph + (rows.length > 1 ? 26 : 28)})`);
+  const extra = Math.max(0, rows.length - 2) * 20; // a third row and more: the chart grows
+  if (extra) {
+    svg.setAttribute('height', h + extra);
+    svg.setAttribute('viewBox', `0 0 ${w} ${h + extra}`);
+  }
 }
 
 function decorateStacked(block) {
