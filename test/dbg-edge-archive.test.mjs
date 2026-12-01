@@ -242,3 +242,74 @@ test('a newer last-modified with the same HTML is no new version, and the page i
   const gets = s.calls.filter((c) => (c.init.method || 'GET') === 'GET' && c.url === `${LIVE}/dbg-de/x`);
   assert.equal(gets.length, 0, 'known as seen, not fetched again');
 });
+
+/* order 39: one version per publish, and Worker publishes copied at once */
+test('pageContent: the page itself (title and main), not the head the code puts around it', async () => {
+  const { pageContent } = await import('../tools/workers/dbg-edge/src/archive.js');
+  const a = '<html><head><title>T</title><script src="/scripts/a.js"></script></head><body><header></header><main><h1>X</h1></main><footer></footer></body></html>';
+  assert.equal(pageContent(a), pageContent(a.replace('/scripts/a.js', '/scripts/b.js?v=2')), 'a code change in the head is no new version');
+  assert.notEqual(pageContent(a), pageContent(a.replace('<h1>X', '<h1>Y')));
+  assert.notEqual(pageContent(a), pageContent(a.replace('<title>T', '<title>U')));
+  assert.equal(pageContent('<p>no main</p>'), '<p>no main</p>', 'without a main the whole text counts');
+});
+
+test('distinctVersions: one entry per publish time, the newest copy', async () => {
+  const { distinctVersions } = await import('../tools/workers/dbg-edge/src/archive.js');
+  const rows = [{ id: 808, valid: 100 }, { id: 695, valid: 100 }, { id: 401, valid: 100 }, { id: 110, valid: 90 }, { id: 108, valid: 80 }];
+  assert.deepEqual(distinctVersions(rows).map((r) => r.id), [808, 110, 108]);
+  assert.deepEqual(distinctVersions([]), []);
+});
+
+test('the versions list shows each publish once, even when the same publish was copied again', async () => {
+  const e = env();
+  const insert = e.IMPORTS.sql.prepare(`INSERT INTO archive (path, last_modified, published_at, captured_at, title, sha, html)
+    VALUES (?, ?, ?, ?, ?, ?, ?)`);
+  insert.run('/dbg-de/x', 100, 1796076240, '2026-11-30T22:07:00Z', 'X', 'a'.repeat(64), '<main>1</main>');
+  insert.run('/dbg-de/x', 200, 1796076240, '2026-12-01T00:21:00Z', 'X', 'b'.repeat(64), '<main>1</main>');
+  insert.run('/dbg-de/x', 50, 1796070000, '2026-11-30T20:24:00Z', 'X', 'c'.repeat(64), '<main>0</main>');
+  const { items } = await (await get(e, '/api/archive?path=/dbg-de/x')).json();
+  assert.equal(items.length, 2);
+  assert.equal(items[0].capturedAt, '2026-12-01T00:21:00Z', 'the newest copy of that publish');
+});
+
+test('a page whose head changed but whose content did not is no new version', async () => {
+  const e = env();
+  let head = '<script src="/scripts/a.js"></script>';
+  globalThis.fetch = async (req) => {
+    const url = typeof req === 'string' ? req : req.url;
+    if (url.startsWith(`${LIVE}/query-index.json`)) return Response.json({ data: [{ path: '/dbg-de/y', lastModified: head.includes('a.js') ? '1796050000' : '1796060000' }] });
+    if (url.startsWith(`${LIVE}/dbg-de/y`)) return new Response(`<html><head><title>Y</title>${head}</head><body><main><h1>Y</h1></main></body></html>`);
+    return new Response('nf', { status: 404 });
+  };
+  await cron(e);
+  head = '<script src="/scripts/b.js"></script><meta name="x" content="1">';
+  await cron(e, '2026-11-30T20:01:00Z');
+  const { items } = await (await get(e, '/api/archive?path=/dbg-de/y')).json();
+  assert.equal(items.length, 1);
+});
+
+test('a page the Worker publishes from the schedule is copied into the archive at once', async () => {
+  const e = env({ ADMIN_API_KEY: 'admin-key' });
+  const published = Date.parse('2026-12-09T10:05:02Z');
+  globalThis.fetch = async (req, init = {}) => {
+    const url = typeof req === 'string' ? req : req.url;
+    if (url === 'https://main--dbg-com--moved-permanently.aem.page/schedule.json') {
+      return Response.json({ data: [{ path: '/dbg-de/demo/geplante-veroeffentlichung', 'publish at': '2026-12-09 11:05' }] });
+    }
+    if (url.startsWith('https://admin.hlx.page/live/')) return new Response('{}', { status: 200 });
+    if (url.startsWith('https://admin.hlx.page/status/')) return Response.json({ live: { lastModified: new Date(published).toUTCString() } });
+    if (url.startsWith(`${LIVE}/query-index.json`)) return Response.json({ data: [] });
+    if (url.startsWith(`${LIVE}/dbg-de/demo/geplante-veroeffentlichung`)) {
+      return new Response('<html><head><title>Q4</title></head><body><main><h1>Quartalszahlen</h1></main></body></html>', {
+        headers: { 'last-modified': new Date(published).toUTCString() },
+      });
+    }
+    if ((init.method || 'GET') === 'HEAD') return new Response(null, { status: 404 });
+    return new Response('{"data":[]}', { headers: { 'content-type': 'application/json' } });
+  };
+  await cron(e, '2026-12-09T10:05:00Z');
+  const { items } = await (await get(e, '/api/archive?path=/dbg-de/demo/geplante-veroeffentlichung')).json();
+  assert.equal(items.length, 1, 'copied right after the publish, not only when the probe reaches the page');
+  assert.equal(items[0].title, 'Q4');
+  assert.equal(items[0].validFrom, new Date(Math.floor(published / 1000) * 1000).toISOString());
+});
