@@ -59,6 +59,10 @@ This page only covers getting the site ready and what to do when something is of
   Worker asks the log again every minute and at every decision, so a log that was only late fixes
   itself. If it stays: reject the request, change the row's time (a new time is a new request),
   and preview the sheet yourself in DA (signed in, not through an import or the Worker).
+- **The GraphQL demo pages** (`/dbg-de/demo/graphql`, `/dbg-en/demo/graphql`): open each once
+  within 30 min before showing them, on the demo network. A news list nobody at that Cloudflare
+  location asked for in the last 35 min waits once for www (0.3-1.5 s); after that its answers
+  come from the cache (0.1-0.3 s) for any limit (since order 91).
 - **The "Technische Demo" notice**: click "Verstanden" once on both hosts, or show it on purpose
   in a private window.
 
