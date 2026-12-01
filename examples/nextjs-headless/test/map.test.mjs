@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  htmlToNodes, contentView, pageView, PAGE_QUERY, pressList, instrumentView, pressQuery, INSTRUMENT_QUERY, KNOWN_BLOCKS,
+  htmlToNodes, contentView, pageView, PAGE_QUERY, pressList, instrumentView, pressQuery, INSTRUMENT_QUERY, KNOWN_BLOCKS, CARD_BLOCKS,
 } from '../lib/map.mjs';
 
 const HOST = 'https://deutsche-boerse.goeslive.today';
@@ -132,6 +132,43 @@ const GQL_PAGE = {
             variants: ['background'],
             html: null,
             cells: [{ row: 0, column: 0, html: `<img src="${HOST}/t.jpg" alt="Teaser" width="800" height="450">` }, { row: 0, column: 1, html: '<h3>Careers</h3><p>Join us.</p>' }, { row: 1, column: 0, html: '<p>More</p>' }],
+            // the structured form (order 116)
+            form: 'items',
+            entries: [{
+              title: 'Careers',
+              text: 'Join us.\nMore',
+              image: {
+                src: `${HOST}/t.jpg`, alt: 'Teaser', width: 800, height: 450,
+              },
+              link: { href: `${HOST}/careers`, label: 'Careers' },
+            }],
+          },
+          {
+            section: 1,
+            kind: 'block',
+            name: 'lightbox-image',
+            variants: [],
+            html: null,
+            cells: [{ row: 0, column: 0, html: `<img src="${HOST}/l.jpg" alt="Chart">` }],
+            form: 'items',
+            entries: [{ title: null, text: null, image: { src: `${HOST}/l.jpg`, alt: 'Chart' }, link: null }],
+          },
+          {
+            section: 1,
+            kind: 'block',
+            name: 'cards',
+            variants: [],
+            html: null,
+            cells: [],
+            form: 'items',
+            entries: [
+              {
+                title: 'Strategy', text: null, image: null, link: { href: 'javascript:alert(1)', label: 'Strategy' },
+              },
+              {
+                title: null, text: 'A figure', image: { src: 'data:image/png;base64,x', alt: '' }, link: null,
+              },
+            ],
           },
         ],
       },
@@ -143,16 +180,27 @@ test('pageView: the page from GraphQL page(path:) { content } (order 111), the s
   const v = pageView(GQL_PAGE);
   assert.deepEqual([v.path, v.url, v.title, v.description, v.lang], ['/dbg-en/about-us/deutsche-boerse-group', `${HOST}/dbg-en/about-us/deutsche-boerse-group`, 'Deutsche Börse Group', 'About us', 'en']);
   assert.equal(v.sections.length, 2, 'grouped by section');
-  assert.deepEqual(v.sections.map((s) => s.items.map((i) => (i.type === 'block' ? `${i.name}:${i.known}` : i.type))), [['breadcrumb:false'], ['content', 'teaser:true']]);
+  assert.deepEqual(v.sections.map((s) => s.items.map((i) => (i.type === 'block' ? `${i.name}:${i.known}` : i.type))), [['breadcrumb:false'], ['content', 'teaser:true', 'lightbox-image:true', 'cards:true']]);
+  // order 116: card-like blocks from their structured entries, no cell parsing
+  assert.deepEqual(CARD_BLOCKS, ['cards', 'teaser', 'teaser-grid', 'columns']);
   const teaser = v.sections[1].items[1];
-  assert.deepEqual(teaser.cells.map((row) => row.map((n) => n.type)), [['image', 'heading', 'paragraph'], ['paragraph']], 'one node list per row, as contentView');
-  assert.deepEqual(teaser.cells[0][0], {
-    type: 'image', src: `${HOST}/t.jpg`, alt: 'Teaser', width: 800, height: 450,
-  });
+  assert.equal(teaser.cells, undefined, 'a card-like block is rendered from its entries');
+  assert.deepEqual(teaser.entries, [{
+    title: 'Careers',
+    text: ['Join us.', 'More'],
+    image: {
+      src: `${HOST}/t.jpg`, alt: 'Teaser', width: 800, height: 450,
+    },
+    link: { href: `${HOST}/careers`, label: 'Careers' },
+  }]);
+  const lightbox = v.sections[1].items[2];
+  assert.deepEqual(lightbox.cells.flat().map((n) => n.type), ['image'], 'other known blocks keep their cells');
+  const cards = v.sections[1].items[3].entries;
+  assert.deepEqual([cards[0].link, cards[1].image, cards[1].text], [null, null, ['A figure']], 'unsafe links and images are left out');
   assert.throws(() => pageView({ data: { page: null } }), /no page/);
   assert.throws(() => pageView({ errors: [{ message: 'content is only available on page(path:)' }] }), /only available/);
   assert.match(PAGE_QUERY, /query \(\$path: String!\) \{ page\(path: \$path\)/);
-  assert.match(PAGE_QUERY, /content \{ title description lang items \{ section kind name variants html cells \{ row column html \} \} \}/);
+  assert.match(PAGE_QUERY, /content \{ title description lang items \{ section kind name variants html cells \{ row column html \} form entries \{ title text image \{ src alt width height \} link \{ href label \} \} \} \}/);
 });
 
 test('instrumentView: one instrument by ISIN as facts; null when GraphQL finds none', () => {
