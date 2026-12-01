@@ -242,6 +242,25 @@ function addSkipLink(main) {
     if (e.key === 'Tab') document.documentElement.classList.add('keyboard-nav');
   });
   document.addEventListener('pointerdown', () => document.documentElement.classList.remove('keyboard-nav'));
+  // a frame that has focus matches neither :focus nor :focus-within in this page (its content
+  // is another document): while focus is inside one, it carries frame-focus (styles.css)
+  const markFrame = () => {
+    document.querySelectorAll('iframe.frame-focus').forEach((f) => f.classList.remove('frame-focus'));
+    if (document.activeElement?.tagName === 'IFRAME') document.activeElement.classList.add('frame-focus');
+  };
+  // focus moving from one frame into the next sends this page no event: while focus is outside
+  // the page, the mark follows document.activeElement every 200 ms; it stops on the way back
+  let watch;
+  window.addEventListener('blur', () => {
+    setTimeout(markFrame);
+    clearInterval(watch);
+    watch = setInterval(markFrame, 200);
+  });
+  window.addEventListener('focus', () => {
+    clearInterval(watch);
+    markFrame();
+  });
+  document.addEventListener('focusin', markFrame);
 }
 
 /**
