@@ -115,6 +115,9 @@ test('OpenAPI 3.1 with the router\'s public routes, all of them and nothing else
   assert.deepEqual(described, [...PUBLIC_ROUTES].sort());
   ['/api/import', '/api/darksite/switch', '/api/approvals'].forEach((p) => assert.ok(!described.some((d) => d.includes(p)), `${p} is not public`));
   assert.equal(new Set(operations().map((o) => o.op.operationId)).size, operations().length, 'one operationId each');
+  // explicitly public (no authentication) and licensed, as OpenAPI linters (Redocly recommended) want
+  assert.deepEqual(OPENAPI.security, []);
+  assert.ok(OPENAPI.info.license?.name);
 });
 
 test('every described route reaches a handler of the router; anything else is the router\'s 404', async () => {
