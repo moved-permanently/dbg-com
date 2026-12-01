@@ -190,11 +190,43 @@ test('a search answers with Server-Timing: the database time of each statement a
     const [name, ...rest] = p.split(';');
     return [name, rest.join(';')];
   }));
-  ['count', 'count-db', 'batch', 'items-db', 'stats-db', 'total'].forEach((name) => assert.ok(name in parts, name));
+  ['batch', 'items-db', 'stats-db', 'total'].forEach((name) => assert.ok(name in parts, name));
+  assert.ok(!('count' in parts), 'no separate hit count round trip');
   assert.equal(parts['items-db'], 'dur=1.5', 'D1 meta.duration of the statement');
   assert.match(parts.total, /^dur=\d+(\.\d)?$/);
   const isin = await search('?q=DE0007164600');
   const codes = isin.res.headers.get('server-timing');
   assert.ok(!/\bcount\b/.test(codes), 'an ISIN search has no hit count round trip');
   assert.match(codes, /items-db;dur=1\.5/);
+});
+
+test('a word search is one D1 round trip: the items and the counts in one batch', async () => {
+  const db = d1(ROWS);
+  let batches = 0;
+  let direct = 0;
+  const { prepare, batch } = db;
+  db.prepare = (sql) => {
+    const wrap = (st) => ({
+      bind: (...a) => wrap(st.bind(...a)),
+      all: () => { direct += 1; return st.all(); },
+      first: () => { direct += 1; return st.first(); },
+      inner: st,
+    });
+    return wrap(prepare(sql));
+  };
+  db.batch = (list) => { batches += 1; return batch(list.map((st) => st.inner)); };
+  const { status, body } = await search('?q=turbo%20dax', { ...base, INSTRUMENTS: db });
+  assert.equal(status, 200);
+  assert.equal(body.total, 2);
+  assert.equal(batches, 1);
+  assert.equal(direct, 0, 'no statement outside the batch');
+});
+
+test('broad words: the counts read the first hits in id order (no scan of every hit), weighted by the exact hit count', async () => {
+  const env = { ...base, INSTRUMENTS: d1(ROWS), INSTRUMENTS_SAMPLE: '1' };
+  const { body } = await search('?q=dax', env);
+  assert.equal(body.total, 3, 'the hit count stays exact');
+  assert.equal(body.estimated, true);
+  assert.deepEqual(body.facets.type, { Future: 3 }, 'the first hit (the DAX future) stands for all three');
+  assert.deepEqual(body.items.map((i) => i.isin), ['DE0008469594', 'QZTVXF3Q7L67', 'QZVGNGCXNL20'], 'items unchanged');
 });
