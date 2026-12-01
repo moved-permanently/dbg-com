@@ -24,6 +24,17 @@ const LABELS = {
     account: 'Konto',
     accessibility: 'Barrierefreiheit (Eye-Able)',
     menu: 'Menü',
+    // the glossary (blocks/glossary/glossary.js), Börsenlexikon
+    glossaryPlaceholder: 'Vertrauen in Märkte finden.',
+    glossaryMissing: 'Input is missing',
+    glossaryReset: 'Reset',
+    glossaryResults: 'Ergebnisse',
+    glossaryPerPage: 'Ergebnisse pro Seite',
+    glossarySort: 'Sortieren',
+    glossaryTitleAsc: 'Titel aufsteigend',
+    glossaryTitleDesc: 'Titel absteigend',
+    glossaryRelevance: 'Relevanz',
+    glossaryPages: 'Seiten',
   },
   en: {
     share: 'Share',
@@ -44,6 +55,17 @@ const LABELS = {
     account: 'Account',
     accessibility: 'Accessibility (Eye-Able)',
     menu: 'Menu',
+    // the glossary, as the English page on www words it
+    glossaryPlaceholder: 'Find trust in markets.',
+    glossaryMissing: 'Input is missing',
+    glossaryReset: 'Reset',
+    glossaryResults: 'results',
+    glossaryPerPage: 'Hits per page',
+    glossarySort: 'Sort',
+    glossaryTitleAsc: 'Title ascending',
+    glossaryTitleDesc: 'Title descending',
+    glossaryRelevance: 'Relevance',
+    glossaryPages: 'Pages',
   },
 };
 

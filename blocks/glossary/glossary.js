@@ -9,17 +9,24 @@
  * index (letters without terms disabled), hits per page, sort order and pagination.
  */
 
-const I18N = {
-  placeholder: 'Vertrauen in Märkte finden.',
-  missing: 'Input is missing',
-  search: 'Suchen',
-  reset: 'Reset',
-  results: 'Ergebnisse',
-  perPage: 'Ergebnisse pro Seite',
-  sort: 'Sortieren',
-  sorts: [['sTitle asc', 'Titel aufsteigend'], ['sTitle desc', 'Titel absteigend'], ['relevance', 'Relevanz']],
+import { pageLabel } from '../../scripts/labels.js';
+
+/** the block's words in the page language (scripts/labels.js; Börsenlexikon / Glossary) */
+const i18n = () => ({
+  placeholder: pageLabel('glossaryPlaceholder'),
+  missing: pageLabel('glossaryMissing'),
+  search: pageLabel('search'),
+  reset: pageLabel('glossaryReset'),
+  results: pageLabel('glossaryResults'),
+  perPage: pageLabel('glossaryPerPage'),
+  sort: pageLabel('glossarySort'),
+  sorts: [['sTitle asc', pageLabel('glossaryTitleAsc')], ['sTitle desc', pageLabel('glossaryTitleDesc')], ['relevance', pageLabel('glossaryRelevance')]],
   pageSizes: [10, 20, 25, 50],
-};
+  pages: pageLabel('glossaryPages'),
+  previous: pageLabel('previous'),
+  next: pageLabel('next'),
+});
+let I18N;
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 const el = (tag, cls, html) => {
@@ -82,6 +89,7 @@ function pageItems(page, total) {
 }
 
 export default function decorate(block) {
+  I18N = i18n(); // <html lang> is set by now
   const terms = readTerms(block);
   const state = {
     query: '', letter: '', size: 20, sort: 'sTitle asc', page: 0,
@@ -162,12 +170,12 @@ export default function decorate(block) {
   line1.append(count, sortBox);
   const line2 = el('div', 'gl-line gl-line-pages');
   const topNav = el('nav', 'gl-pagination');
-  topNav.setAttribute('aria-label', 'Seiten');
+  topNav.setAttribute('aria-label', I18N.pages);
   line2.append(topNav);
   head.append(line1, line2);
   const hits = el('div', 'gl-hits');
   const bottomNav = el('nav', 'gl-pagination gl-pagination-bottom');
-  bottomNav.setAttribute('aria-label', 'Seiten');
+  bottomNav.setAttribute('aria-label', I18N.pages);
   results.append(head, hits, bottomNav);
   block.append(band, results);
 
@@ -213,14 +221,14 @@ export default function decorate(block) {
       return c;
     };
     const prevBtn = add(icon('arrow-prev'), 'gl-prev', page > 0 ? page - 1 : undefined, true);
-    prevBtn.setAttribute('aria-label', 'Zurück');
+    prevBtn.setAttribute('aria-label', I18N.previous);
     pageItems(page, total).forEach((it) => {
       if (it.gap) add('...', 'gl-gap');
       else if (it.p === page) add(String(it.p + 1), 'gl-current').setAttribute('aria-current', 'page');
       else add(String(it.p + 1), it.wide ? 'gl-wide' : '', it.p);
     });
     const nextBtn = add(icon('arrow-next'), 'gl-next', page < total - 1 ? page + 1 : undefined, true);
-    nextBtn.setAttribute('aria-label', 'Weiter');
+    nextBtn.setAttribute('aria-label', I18N.next);
     nav.append(ul);
   };
 
