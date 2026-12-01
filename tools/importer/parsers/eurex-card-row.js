@@ -35,6 +35,15 @@ export function rowVariants(kinds) {
   return variants;
 }
 
+/**
+ * The cards with www's decorative shapes (.dbx-card--shape: a diagonal band and squares in the
+ * lower right corner) by their place: `shape-2` = the second card; drawn by styles/eurex.css,
+ * no images from www
+ */
+export function shapeVariants(flags) {
+  return flags.flatMap((shaped, i) => (shaped ? [`shape-${i + 1}`] : []));
+}
+
 const kindOf = (it) => {
   if (it.matches('aside')) return 'list';
   const m = [...it.classList].find((c) => /^dbx-card--(highlight|default|background|small|picture|video)$/.test(c));
@@ -53,6 +62,7 @@ export default function parse(element, { document }) {
     return;
   }
   const rows = items.map((it) => (it.matches('aside') ? listCell(document, it) : cardCells(document, it)));
-  const variants = rowVariants(items.map(kindOf));
+  const variants = [...rowVariants(items.map(kindOf)),
+    ...shapeVariants(items.map((it) => it.matches('.dbx-card--shape')))];
   element.replaceWith(block(document, `Teaser-grid (${variants.join(', ')})`, rows));
 }

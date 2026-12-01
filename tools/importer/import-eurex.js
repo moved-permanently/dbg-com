@@ -23,6 +23,7 @@ import homeBandParser from './parsers/eurex-home-band.js';
 import chartPairParser from './parsers/eurex-chart-pair.js';
 import textColumnsParser from './parsers/eurex-text-columns.js';
 import tocParser from './parsers/eurex-toc.js';
+import tabsAsideParser from './parsers/eurex-tabs-aside.js';
 import {
   accordions, newsList, linkList, picture, topline,
 } from './parsers/eurex-misc.js';
@@ -43,6 +44,8 @@ const PAGE_TEMPLATE = {
     { name: 'eurex-text-box', instances: ['.dbx-row-equalized:has(> [class*="dbx-col-xl-8"] .dbx-richtext h1):has(> [class*="dbx-col-xl-4"] :is(aside.dbx-linklist, .dbx-card))'] },
     { name: 'eurex-resource-hub', instances: ['.resource-hub-collection'] },
     { name: 'eurex-chart-pair', instances: ['.dbx-row-equalized:has(> [class*="dbx-col"]:nth-child(1) .dbx-chart):has(> [class*="dbx-col"]:nth-child(2) .dbx-chart)'] },
+    // in-page tabs beside a link list (home: Prices beside Products)
+    { name: 'eurex-tabs-aside', instances: ['.dbx-row-equalized:has(> [class*="dbx-col-xl-8"] .dbx-tabs):has(> [class*="dbx-col-xl-4"] aside.dbx-linklist)'] },
     // two half columns of rich text only (Repo, Sustainability); not the contact pairs
     { name: 'eurex-text-columns', instances: ['.dbx-row-equalized:has(> [class*="dbx-col-xl-6"]:first-child .dbx-richtext):has(> [class*="dbx-col-xl-6"]:nth-child(2):last-child .dbx-richtext):not(:has(.dbx-search-result, .dbx-card, table, .dbx-tabs, .dbx-accordion, aside.dbx-linklist, .dbx-chart, .tableOfContents, figure, img, .dbx-row-equalized))'] },
     { name: 'eurex-tabs', instances: ['.dbx-tabs'] },
@@ -71,6 +74,7 @@ const parsers = {
   'eurex-text-box': textBoxParser,
   'eurex-resource-hub': resourceHubParser,
   'eurex-chart-pair': chartPairParser,
+  'eurex-tabs-aside': tabsAsideParser,
   'eurex-text-columns': textColumnsParser,
   'eurex-tabs': tabsParser,
   'eurex-card-group': cardGroupParser,

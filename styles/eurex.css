@@ -902,6 +902,10 @@ body.eurex main .teaser-grid .teaser-grid-body :is(p, li) {
 }
 
 body.eurex main .teaser-grid.special.blue .teaser-grid-card {
+  --eurex-shape-band: #fff;
+  --eurex-shape-clip: polygon(76px 0, 100% 0, 0 100%, 0 78px);
+  --eurex-shape-green: right bottom;
+
   background: var(--eurex-navy);
 }
 
@@ -922,6 +926,10 @@ body.eurex main :is(.teaser-grid.highlight-1 > .teaser-grid-card:nth-child(1),
   .teaser-grid.highlight-4 > .teaser-grid-card:nth-child(4),
   .teaser-grid.highlight-5 > .teaser-grid-card:nth-child(5),
   .teaser-grid.highlight-6 > .teaser-grid-card:nth-child(6)) {
+  --eurex-shape-band: #fff;
+  --eurex-shape-clip: polygon(76px 0, 100% 0, 0 100%, 0 78px);
+  --eurex-shape-green: right bottom;
+
   background: var(--eurex-navy);
 }
 
@@ -987,6 +995,51 @@ body.eurex main .teaser-grid.contact .teaser-grid-body :is(p, a) {
 
 body.eurex main .teaser-grid.contact .teaser-grid-body {
   padding: 0;
+}
+
+/* www's decorative card shapes (.dbx-card--shape; the importer names the card shape-N): in a
+   158 × 240 px corner at the lower right, a 45° band above two 80 px squares: on a grey card a
+   navy band falling to the right, green left of navy; on a navy card (all-navy rows and
+   highlight-N set --eurex-shape-*) a white band falling to the left, green at the corner; as
+   on www's home (measured at 1280: "Ready for credit?", "Eurex continues
+   ..."); CSS only, no images; the card keeps the corner free below its text */
+body.eurex main :is(.teaser-grid.shape-1 > .teaser-grid-card:nth-child(1),
+  .teaser-grid.shape-2 > .teaser-grid-card:nth-child(2),
+  .teaser-grid.shape-3 > .teaser-grid-card:nth-child(3),
+  .teaser-grid.shape-4 > .teaser-grid-card:nth-child(4)) {
+  position: relative;
+  padding-bottom: 240px;
+}
+
+body.eurex main :is(.teaser-grid.shape-1 > .teaser-grid-card:nth-child(1),
+  .teaser-grid.shape-2 > .teaser-grid-card:nth-child(2),
+  .teaser-grid.shape-3 > .teaser-grid-card:nth-child(3),
+  .teaser-grid.shape-4 > .teaser-grid-card:nth-child(4))::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 158px;
+  height: 160px;
+  background:
+    linear-gradient(var(--eurex-green), var(--eurex-green)) var(--eurex-shape-green, left top) / 80px 80px no-repeat,
+    linear-gradient(var(--eurex-navy), var(--eurex-navy)) right bottom / 80px 80px no-repeat;
+  pointer-events: none;
+}
+
+body.eurex main :is(.teaser-grid.shape-1 > .teaser-grid-card:nth-child(1),
+  .teaser-grid.shape-2 > .teaser-grid-card:nth-child(2),
+  .teaser-grid.shape-3 > .teaser-grid-card:nth-child(3),
+  .teaser-grid.shape-4 > .teaser-grid-card:nth-child(4))::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 82px;
+  width: 158px;
+  height: 158px;
+  background: var(--eurex-shape-band, var(--eurex-navy));
+  clip-path: var(--eurex-shape-clip, polygon(0 0, 80px 0, 100% 78px, 100% 100%));
+  pointer-events: none;
 }
 
 /* ---------- further-information: the grey "Find it fast" / "Further information" box ---------- */
