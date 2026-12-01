@@ -11,15 +11,23 @@ import defaultParse, { flow } from './default.js';
 import { profileBlock } from './profile.js';
 import { furtherBlock } from './further-information.js';
 import teaserGridParse from './teaser-grid.js';
+import { contactGridBlock } from './contact-grid.js';
 
 const CARD = '.dbg-grid-container > div:has(> .teaser-content)';
+const CONTACT = '.grid-item:has(> .contact-block.normal-contact)';
 
 /* the parts of an active page-tab panel, each a section: headline, profiles, article text */
 function panelParts(panel, document) {
   const parts = [];
-  panel.querySelectorAll(`.dbg-headline-container, .contact-big-teaser, .eurex-document-teaser-container, .teaserBox.furtherInformation, .furtherInformation-outer-container, ${CARD}`).forEach((el) => {
+  panel.querySelectorAll(`.dbg-headline-container, .contact-big-teaser, .eurex-document-teaser-container, .teaserBox.furtherInformation, .furtherInformation-outer-container, ${CARD}, ${CONTACT}`).forEach((el) => {
     if (el.parentElement.closest('.teaserBox.furtherInformation, .furtherInformation-outer-container')) return;
     if (el.matches('.contact-big-teaser')) { parts.push([profileBlock(el, document)]); return; }
+    // contact tiles (Strategic event formats, Team): a run of them is one contact teaser-grid
+    if (el.matches(CONTACT)) {
+      if (el.closest('.detailText') || el.previousElementSibling?.matches(CONTACT) || !el.textContent.trim()) return;
+      parts.push([contactGridBlock(el, document)]);
+      return;
+    }
     // teaser cards (Aufsichtsratsmitglieder: "Zusätzliche Mandate"): a run of them is one teaser-grid
     if (el.matches(CARD)) {
       if (el.closest('.teaserBox.embeddedTeaser, .eurex-document-teaser-container, .furtherInformation-outer-container') || el.previousElementSibling?.matches(':has(> .teaser-content)')) return;

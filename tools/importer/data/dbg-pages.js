@@ -1299,6 +1299,62 @@ export default {
    "en": "/dbg-en/markets-services/ps-technology/service-status",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/service-status",
    "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/meta/weitere-logins-55326",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/meta/Weitere-Logins-55326",
+   "en": "/dbg-en/meta/more-logins-82830",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/meta/More-Logins-82830",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-c7",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-c7",
+   "en": "/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-c7",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-c7",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-n7",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-n7",
+   "en": "/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-n7",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-n7",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-m7",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-m7",
+   "en": "/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-m7",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-m7",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-f7",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-f7",
+   "en": "/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-f7",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-f7",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-a7",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-a7",
+   "en": "/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-a7",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-a7",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-preipo-listing/strategische-veranstaltungsformate/eventflaeche",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-preipo-listing/strategische-veranstaltungsformate/eventflaeche",
+   "en": "/dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats/venue",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats/venue",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-preipo-listing/strategische-veranstaltungsformate/team",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-preipo-listing/strategische-veranstaltungsformate/team",
+   "en": "/dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats/team",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats/team",
+   "meta": "auto"
   }
  ]
 };
