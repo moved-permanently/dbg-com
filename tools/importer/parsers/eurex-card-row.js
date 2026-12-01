@@ -21,6 +21,26 @@ function listCell(document, aside) {
   return [body];
 }
 
+/**
+ * The teaser-grid variants of a row from its items' kinds (highlight = the source's navy
+ * .dbx-card--highlight, default = .dbx-card--default, else list, background, small, video):
+ * all navy `special blue`, all default `special`, otherwise each navy card by its place
+ * (`highlight-2` = the second card is navy; styles/eurex.css)
+ */
+export function rowVariants(kinds) {
+  const variants = [`cols-${Math.min(Math.max(kinds.length, 1), 4)}`];
+  if (kinds.length && kinds.every((k) => k === 'highlight')) return [...variants, 'special', 'blue'];
+  if (kinds.length && kinds.every((k) => k === 'default')) return [...variants, 'special'];
+  kinds.forEach((k, i) => { if (k === 'highlight') variants.push(`highlight-${i + 1}`); });
+  return variants;
+}
+
+const kindOf = (it) => {
+  if (it.matches('aside')) return 'list';
+  const m = [...it.classList].find((c) => /^dbx-card--(highlight|default|background|small|picture|video)$/.test(c));
+  return m ? m.replace('dbx-card--', '') : 'other';
+};
+
 export default function parse(element, { document }) {
   const items = element.matches('.dbx-card') ? [element] : [...element.querySelectorAll('.dbx-card, aside.dbx-linklist')]
     .filter((n) => !n.parentElement.closest('.dbx-card, aside.dbx-linklist'));
@@ -33,10 +53,6 @@ export default function parse(element, { document }) {
     return;
   }
   const rows = items.map((it) => (it.matches('aside') ? listCell(document, it) : cardCells(document, it)));
-  const n = Math.min(Math.max(items.length, 1), 4);
-  const variants = [`cols-${n}`];
-  const cards = items.filter((it) => it.matches('.dbx-card'));
-  if (cards.length === items.length && cards.every((c) => c.matches('.dbx-card--highlight'))) variants.push('special', 'blue');
-  else if (cards.length === items.length && cards.every((c) => c.matches('.dbx-card--default'))) variants.push('special');
+  const variants = rowVariants(items.map(kindOf));
   element.replaceWith(block(document, `Teaser-grid (${variants.join(', ')})`, rows));
 }
