@@ -42,7 +42,9 @@ CREATE TABLE IF NOT EXISTS plan_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, plan
   at TEXT NOT NULL, ok INTEGER, ms INTEGER, summary TEXT, error TEXT);
 CREATE TABLE IF NOT EXISTS approvals (id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL, note TEXT,
   requested_by TEXT NOT NULL, requested_at TEXT NOT NULL, preview_modified TEXT, status TEXT NOT NULL,
-  decided_by TEXT, decided_at TEXT, decision_note TEXT, publish_status INTEGER);`;
+  decided_by TEXT, decided_at TEXT, decision_note TEXT, publish_status INTEGER);
+CREATE TABLE IF NOT EXISTS approval_schedule (approval_id INTEGER PRIMARY KEY, publish_at TEXT NOT NULL,
+  published_at TEXT, attempts INTEGER NOT NULL DEFAULT 0);`;
 
 const ADMIN = 'https://admin.hlx.page';
 const SITE = 'moved-permanently/dbg-com/main';

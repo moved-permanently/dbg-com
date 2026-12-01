@@ -8,8 +8,10 @@
  *
  * The Worker's own previews and publishes (made with the site key) show the key's identity in the
  * log (helix@adobe.com). For dbg-com they are matched with what asked for them in D1 IMPORTS
- * (withSources): an approved four-eyes request (requestedBy, approvedBy), a done row of the
- * schedule sheet, an import run or a plan run (feed, plan, startedBy). `user` stays as logged; the
+ * (withSources): an approved four-eyes request (requestedBy, approvedBy), a scheduled and
+ * approved one (via scheduled-four-eyes, at its publish time, since order 83), a done row of the
+ * schedule sheet from before order 83, an import run or a plan run (feed, plan, startedBy).
+ * `user` stays as logged; the
  * user filter (part of an address, any case) also finds requestedBy, approvedBy and startedBy.
  */
 import { ApiError } from './api/http.js';
@@ -71,10 +73,14 @@ function candidates(item, sources) {
   const out = [];
   if (item.action === 'publish') {
     (sources.approvals || []).filter(same).forEach((r) => {
-      const delta = Math.abs(t - ms(r.decided_at));
-      if (delta <= AROUND) {
-        out.push({ delta, fields: { via: 'four-eyes', requestedBy: r.requested_by, approvedBy: r.decided_by } });
-      }
+      // a scheduled, approved request publishes at its time (published_at), not at the decision
+      const delta = Math.abs(t - ms(r.published_at || r.decided_at));
+      if (delta > AROUND) return;
+      const who = { requestedBy: r.requested_by, approvedBy: r.decided_by };
+      out.push({
+        delta,
+        fields: r.publish_at ? { via: 'scheduled-four-eyes', scheduledAt: r.publish_at, ...who } : { via: 'four-eyes', ...who },
+      });
     });
     (sources.schedule || []).filter(same).forEach((r) => {
       const delta = Math.abs(t - ms(r.done_at));
@@ -114,8 +120,9 @@ async function readSources(env, sinceIso) {
   if (typeof db?.prepare !== 'function' || typeof db?.batch !== 'function') return {};
   try {
     const [approvals, schedule, runs] = await db.batch([
-      db.prepare(`SELECT path, requested_by, decided_by, decided_at FROM approvals
-        WHERE status = 'approved' AND decided_at >= ?`).bind(sinceIso),
+      db.prepare(`SELECT a.path, a.requested_by, a.decided_by, a.decided_at, s.publish_at, s.published_at
+        FROM approvals a LEFT JOIN approval_schedule s ON s.approval_id = a.id
+        WHERE a.status = 'approved' AND COALESCE(s.published_at, a.decided_at) >= ?`).bind(sinceIso),
       db.prepare(`SELECT path, at, done_at FROM schedule
         WHERE done_at >= ? AND status BETWEEN 200 AND 299`).bind(sinceIso),
       db.prepare(`SELECT r.feed, r.path, r.at, r.total_ms, r.by, p.plan FROM runs r

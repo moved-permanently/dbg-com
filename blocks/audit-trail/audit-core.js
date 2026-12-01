@@ -222,12 +222,14 @@ export function resultView(status, lang) {
 const PROVENANCE = {
   de: {
     approval: (a, b) => `Freigabe: angefragt von ${a}, freigegeben von ${b}`,
+    scheduledApproval: (a, b) => `Zeitplan, Freigabe: angefragt von ${a}, freigegeben von ${b}`,
     schedule: 'Zeitplan',
     startedBy: (who) => `gestartet von ${who}`,
     token: 'gestartet mit dem Import-Token',
   },
   en: {
     approval: (a, b) => `Approval: requested by ${a}, approved by ${b}`,
+    scheduledApproval: (a, b) => `Schedule, approval: requested by ${a}, approved by ${b}`,
     schedule: 'Schedule',
     startedBy: (who) => `started by ${who}`,
     token: 'started with the import token',
@@ -241,6 +243,7 @@ const PROVENANCE = {
 export function provenanceLabel(item, lang) {
   const w = isEnglish(lang) ? PROVENANCE.en : PROVENANCE.de;
   if (item?.via === 'four-eyes') return w.approval(item.requestedBy || '–', item.approvedBy || '–');
+  if (item?.via === 'scheduled-four-eyes') return w.scheduledApproval(item.requestedBy || '–', item.approvedBy || '–');
   if (item?.via === 'schedule') return w.schedule;
   if (item?.via !== 'import') return null;
   const what = `Import: ${item.feed || '–'}${item.plan ? ` (Plan ${item.plan})` : ''}`;

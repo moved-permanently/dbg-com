@@ -291,10 +291,15 @@ test('a page whose head changed but whose content did not is no new version', as
 test('a page the Worker publishes from the schedule is copied into the archive at once', async () => {
   const e = env({ ADMIN_API_KEY: 'admin-key' });
   const published = Date.parse('2026-12-09T10:05:02Z');
+  // since order 83 a scheduled publish is an approved request for its time (approvals.js)
+  e.IMPORTS.sql.exec(`INSERT INTO approvals (id, path, requested_by, requested_at, preview_modified, status, decided_by, decided_at)
+    VALUES (1, '/dbg-de/demo/geplante-veroeffentlichung', 'editor@example.com', '2026-12-08T09:00:00Z', NULL, 'scheduled',
+      'lead@example.com', '2026-12-08T10:00:00Z');
+    INSERT INTO approval_schedule (approval_id, publish_at) VALUES (1, '2026-12-09T10:05:00.000Z');`);
   globalThis.fetch = async (req, init = {}) => {
     const url = typeof req === 'string' ? req : req.url;
     if (url === 'https://main--dbg-com--moved-permanently.aem.page/schedule.json') {
-      return Response.json({ data: [{ path: '/dbg-de/demo/geplante-veroeffentlichung', 'publish at': '2026-12-09 11:05' }] });
+      return Response.json({ data: [] });
     }
     if (url.startsWith('https://admin.hlx.page/live/')) return new Response('{}', { status: 200 });
     if (url.startsWith('https://admin.hlx.page/status/')) return Response.json({ live: { lastModified: new Date(published).toUTCString() } });

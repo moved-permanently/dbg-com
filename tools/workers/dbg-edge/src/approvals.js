@@ -14,16 +14,44 @@
  * the page was previewed again since, approving refuses it as stale, so what gets published is
  * what was approved. The import token may name a demo editor as requester (requestedBy).
  * State in D1 IMPORTS, table approvals.
+ *
+ * Scheduled publishing (order 83): a request may name a time (`at`: Frankfurt "YYYY-MM-DD HH:MM"
+ * or ISO with a zone, in the future); the rows of the DA sheet /schedule become such requests
+ * (schedule.js). Approved before its time, a request is `scheduled`; the cron publishes it at the
+ * time (runScheduledApprovals), only if the page was not previewed again since the request (else
+ * `stale`), five tries at most (then `failed`). Approved after its time, it publishes at once.
+ * Not approved, nothing is published. The time and the publish in table approval_schedule.
  */
 import { archiveNow } from './archive.js';
 import { ApiError } from './api/http.js';
+import { berlinToIso } from './api/eurex.js';
 
 const STATUS = 'https://admin.hlx.page/status/moved-permanently/dbg-com/main';
 const LIVE = 'https://admin.hlx.page/live/moved-permanently/dbg-com/main';
 const HOST = 'https://deutsche-boerse.goeslive.today';
 const TOKEN = 'import token';
 const NOTE_MAX = 500;
-const STATES = ['pending', 'approved', 'rejected', 'stale', 'failed'];
+const STATES = ['pending', 'scheduled', 'approved', 'rejected', 'stale', 'failed'];
+const MAX_ATTEMPTS = 5;
+const SCHEDULE_TABLE = `CREATE TABLE IF NOT EXISTS approval_schedule (approval_id INTEGER PRIMARY KEY,
+  publish_at TEXT NOT NULL, published_at TEXT, attempts INTEGER NOT NULL DEFAULT 0)`;
+let scheduleReady = false;
+
+/** creates approval_schedule on first use (the live database had no such table before order 83) */
+export async function ensureSchedule(env) {
+  if (scheduleReady) return;
+  await env.IMPORTS.prepare(SCHEDULE_TABLE).bind().run();
+  scheduleReady = true;
+}
+
+/** a publish time: Frankfurt "YYYY-MM-DD HH:MM" or ISO with a zone, as ISO UTC; null otherwise */
+export function publishTime(value) {
+  const v = String(value || '').trim();
+  const local = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})$/.exec(v);
+  if (local) return berlinToIso(`${local[1]}T${local[2]}:${local[3]}:00`);
+  const zoned = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(v);
+  return zoned ? new Date(v).toISOString() : null;
+}
 
 /** The group page a request is for, or null: /dbg-de or /dbg-en pages only. */
 export function approvalPath(value) {
@@ -63,10 +91,12 @@ const item = (r) => ({
   decidedAt: r.decided_at,
   decisionNote: r.decision_note,
   publishStatus: r.publish_status,
+  publishAt: r.publish_at ?? null,
+  publishedAt: r.published_at ?? null,
 });
 
 /** When the page was last previewed (ISO), or null when it has no preview. */
-async function previewModified(env, path) {
+export async function previewModified(env, path) {
   const resp = await fetch(`${STATUS}${path}`, { headers: { authorization: `token ${env.ADMIN_API_KEY}` } });
   if (!resp.ok) {
     if (resp.status === 404) return null;
@@ -77,7 +107,12 @@ async function previewModified(env, path) {
   return preview?.status === 200 && !Number.isNaN(time) ? new Date(time).toISOString() : null;
 }
 
-const byId = (env, id) => env.IMPORTS.prepare('SELECT * FROM approvals WHERE id = ?').bind(id).first();
+const JOINED = `SELECT a.*, s.publish_at, s.published_at, s.attempts FROM approvals a
+  LEFT JOIN approval_schedule s ON s.approval_id = a.id`;
+const byId = async (env, id) => {
+  await ensureSchedule(env);
+  return env.IMPORTS.prepare(`${JOINED} WHERE a.id = ?`).bind(id).first();
+};
 
 async function body(request) {
   try {
@@ -90,9 +125,10 @@ async function body(request) {
 async function list(url, env, by) {
   const status = url.searchParams.get('status');
   const filter = STATES.includes(status) ? status : null;
+  await ensureSchedule(env);
   const stmt = filter
-    ? env.IMPORTS.prepare('SELECT * FROM approvals WHERE status = ? ORDER BY id DESC LIMIT 100').bind(filter)
-    : env.IMPORTS.prepare('SELECT * FROM approvals ORDER BY id DESC LIMIT 100').bind();
+    ? env.IMPORTS.prepare(`${JOINED} WHERE a.status = ? ORDER BY a.id DESC LIMIT 100`).bind(filter)
+    : env.IMPORTS.prepare(`${JOINED} ORDER BY a.id DESC LIMIT 100`).bind();
   const { results } = await stmt.all();
   return {
     status: 200,
@@ -114,6 +150,24 @@ async function settle(env, id, fields) {
   return item(await byId(env, id));
 }
 
+/** a pending request (with its publish time, if any); used by ask and by the /schedule sheet */
+export async function createRequest(env, {
+  path, note: text = null, requester, modified, publishAt = null,
+}) {
+  await ensureSchedule(env);
+  const at = new Date().toISOString();
+  const res = await env.IMPORTS.prepare(`INSERT INTO approvals (path, note, requested_by, requested_at,
+    preview_modified, status) VALUES (?, ?, ?, ?, ?, 'pending')`)
+    .bind(path, text, requester, at, modified).run();
+  let id = res?.meta?.last_row_id;
+  if (!id) id = (await env.IMPORTS.prepare('SELECT id FROM approvals WHERE path = ? ORDER BY id DESC LIMIT 1').bind(path).first())?.id;
+  if (publishAt) {
+    await env.IMPORTS.prepare('INSERT INTO approval_schedule (approval_id, publish_at) VALUES (?, ?)')
+      .bind(id, publishAt).run();
+  }
+  return byId(env, id);
+}
+
 async function ask(request, env, by) {
   const input = await body(request);
   const path = approvalPath(input.path);
@@ -132,13 +186,16 @@ async function ask(request, env, by) {
     await settle(env, pending.id, { status: 'stale', by: 'system', note: replaced });
   }
   const requester = by === TOKEN ? (note(input.requestedBy) || TOKEN) : by;
-  const at = new Date().toISOString();
-  const res = await env.IMPORTS.prepare(`INSERT INTO approvals (path, note, requested_by, requested_at,
-    preview_modified, status) VALUES (?, ?, ?, ?, ?, 'pending')`)
-    .bind(path, note(input.note), requester, at, modified).run();
-  const id = res?.meta?.last_row_id;
-  const row = id ? await byId(env, id)
-    : await env.IMPORTS.prepare('SELECT * FROM approvals WHERE path = ? ORDER BY id DESC LIMIT 1').bind(path).first();
+  let publishAt = null;
+  if (input.at !== undefined && input.at !== null && String(input.at).trim()) {
+    publishAt = publishTime(input.at);
+    if (!publishAt || Date.parse(publishAt) <= Date.now()) {
+      throw new ApiError(400, 'bad-time', 'the time must be in the future: YYYY-MM-DD HH:MM (Frankfurt time)');
+    }
+  }
+  const row = await createRequest(env, {
+    path, note: note(input.note), requester, modified, publishAt,
+  });
   return { status: 201, body: { item: item(row) } };
 }
 
@@ -165,14 +222,64 @@ async function decide(request, env, by) {
     await settle(env, row.id, { ...fields, status: 'stale' });
     throw new ApiError(409, 'changed', `${row.path} was previewed again after the request: ask again`);
   }
+  // a request for a later time waits for it; the cron publishes it then (runScheduledApprovals)
+  if (row.publish_at && Date.parse(row.publish_at) > Date.now()) {
+    return { status: 200, body: { item: await settle(env, row.id, { ...fields, status: 'scheduled' }) } };
+  }
   const resp = await fetch(`${LIVE}${row.path}`, {
     method: 'POST',
     headers: { authorization: `token ${env.ADMIN_API_KEY}` },
   });
   const status = resp.ok ? 'approved' : 'failed';
+  if (row.publish_at) {
+    await env.IMPORTS.prepare('UPDATE approval_schedule SET published_at = ?, attempts = attempts + 1 WHERE approval_id = ?')
+      .bind(resp.ok ? new Date().toISOString() : null, row.id).run();
+  }
   const result = await settle(env, row.id, { ...fields, status, publish: resp.status });
   if (resp.ok) await archiveNow(env, row.path);
   return { status: resp.ok ? 200 : 502, body: { item: result } };
+}
+
+/**
+ * cron: publishes every scheduled request whose time has come, with the site key, if the page is
+ * still the version that was asked for (else stale); a failed publish is tried again, five times
+ */
+export async function runScheduledApprovals(env, now = new Date()) {
+  if (!env.IMPORTS || !env.ADMIN_API_KEY) return [];
+  await ensureSchedule(env);
+  const { results } = await env.IMPORTS.prepare(`${JOINED} WHERE a.status = 'scheduled'
+    AND s.published_at IS NULL AND s.publish_at <= ?`).bind(now.toISOString()).all();
+  const done = [];
+  await (results || []).reduce((prev, row) => prev.then(async () => {
+    const set = (status, publish) => env.IMPORTS.prepare('UPDATE approvals SET status = ?, publish_status = ? WHERE id = ?')
+      .bind(status, publish, row.id).run();
+    if (await previewModified(env, row.path) !== row.preview_modified) {
+      await set('stale', null);
+      done.push({ id: row.id, status: 'stale' });
+      return;
+    }
+    const resp = await fetch(`${LIVE}${row.path}`, {
+      method: 'POST',
+      headers: { authorization: `token ${env.ADMIN_API_KEY}` },
+    });
+    await env.IMPORTS.prepare('UPDATE approval_schedule SET attempts = attempts + 1, published_at = ? WHERE approval_id = ?')
+      .bind(resp.ok ? now.toISOString() : null, row.id).run();
+    if (resp.ok) {
+      await set('approved', resp.status);
+      await archiveNow(env, row.path);
+    } else {
+      await set((row.attempts || 0) + 1 >= MAX_ATTEMPTS ? 'failed' : 'scheduled', resp.status);
+    }
+    done.push({ id: row.id, status: resp.status });
+  }), Promise.resolve());
+  return done;
+}
+
+/** the latest request for a page and time (a /schedule row), or null */
+export async function requestFor(env, path, publishAt) {
+  await ensureSchedule(env);
+  return env.IMPORTS.prepare(`${JOINED} WHERE a.path = ? AND s.publish_at = ? ORDER BY a.id DESC LIMIT 1`)
+    .bind(path, publishAt).first();
 }
 
 /** /api/import/approvals[/decide]; `by` is the caller from the import API. */

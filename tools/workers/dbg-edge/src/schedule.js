@@ -1,17 +1,20 @@
 /**
- * Scheduled publishing for the group site. Authors list pages and times in the DA sheet
- * /schedule (columns "path" and "publish at": Frankfurt time "YYYY-MM-DD HH:MM", or ISO with a
- * zone) and preview the sheet. A cron trigger runs every minute, reads the previewed sheet and
- * publishes every due page once through the admin API with the site key; publishing takes the
- * page as last previewed. A failed publish is tried again on the next runs, five times at most.
- * State per row (path and time) in D1 IMPORTS, table schedule; GET /api/import/schedule shows it.
+ * Scheduled publishing for the group site, behind the four-eyes approval (order 83). Authors list
+ * pages and times in the DA sheet /schedule (columns "path", "publish at": Frankfurt time
+ * "YYYY-MM-DD HH:MM" or ISO with a zone, and optionally "requested by") and preview the sheet.
+ * A cron trigger runs every minute and reads the previewed sheet: each row with a future time
+ * becomes one approval request for that time (approvals.js; requester: the "requested by" column,
+ * else "Zeitplan-Sheet"), for the page's current preview. A second person approves it on
+ * /migration-status/freigaben; the cron publishes it at the time only if approved and still the
+ * version asked for. Nothing is published without approval. Rows published before order 83 (the
+ * schedule table) keep their state. GET /api/import/schedule shows every row with its state.
  */
-import { archiveNow } from './archive.js';
 import { berlinToIso } from './api/eurex.js';
+import {
+  createRequest, previewModified, requestFor, runScheduledApprovals,
+} from './approvals.js';
 
 export const SCHEDULE_SHEET = 'https://main--dbg-com--moved-permanently.aem.page/schedule.json';
-const LIVE = 'https://admin.hlx.page/live/moved-permanently/dbg-com/main';
-const MAX_ATTEMPTS = 5;
 
 const key = (k) => k.toLowerCase().replace(/[\s_-]/g, '');
 
@@ -34,7 +37,9 @@ export function scheduleRows(sheet) {
       let error = null;
       if (!path.startsWith('/') || path.includes('..')) error = 'the path must start with /';
       else if (!at) error = 'the time must be YYYY-MM-DD HH:MM (Frankfurt time)';
-      return { path, at, error };
+      return {
+        path, at, error, ...(row.requestedby ? { requestedBy: row.requestedby } : {}),
+      };
     });
 }
 
@@ -49,57 +54,62 @@ async function readSheet() {
 }
 
 const published = (s) => s && s.status >= 200 && s.status < 300;
+const SHEET_REQUESTER = 'Zeitplan-Sheet';
 
-/** One cron run: publish what is due and not published yet. */
+/** One cron run: each new future row becomes a request; approved requests that are due publish. */
 export async function runSchedule(env, now = new Date()) {
   if (!env.IMPORTS || !env.ADMIN_API_KEY) return [];
-  const due = (await readSheet()).filter((r) => !r.error && Date.parse(r.at) <= now.getTime());
-  const done = [];
-  await due.reduce((prev, row) => prev.then(async () => {
-    const state = await env.IMPORTS.prepare('SELECT status, attempts FROM schedule WHERE path = ? AND at = ?')
-      .bind(row.path, row.at).first();
-    if (published(state) || (state && state.attempts >= MAX_ATTEMPTS)) return;
-    const started = Date.now();
-    const resp = await fetch(`${LIVE}${row.path}`, {
-      method: 'POST',
-      headers: { authorization: `token ${env.ADMIN_API_KEY}` },
+  const rows = (await readSheet()).filter((r) => !r.error && Date.parse(r.at) > now.getTime());
+  const asked = [];
+  await rows.reduce((prev, row) => prev.then(async () => {
+    if (await requestFor(env, row.path, row.at)) return;
+    const modified = await previewModified(env, row.path).catch(() => null);
+    if (!modified) return; // not previewed yet: the next run tries again
+    await createRequest(env, {
+      path: row.path,
+      note: 'Zeitplan /schedule',
+      requester: row.requestedBy || SHEET_REQUESTER,
+      modified,
+      publishAt: row.at,
     });
-    const ms = Date.now() - started;
-    await env.IMPORTS.prepare(`INSERT INTO schedule (path, at, status, attempts, done_at, ms)
-      VALUES (?, ?, ?, 1, ?, ?) ON CONFLICT(path, at) DO UPDATE SET status = excluded.status,
-      attempts = attempts + 1, done_at = excluded.done_at, ms = excluded.ms`)
-      .bind(row.path, row.at, resp.status, new Date().toISOString(), ms).run();
-    if (resp.ok) await archiveNow(env, row.path);
-    done.push({ ...row, status: resp.status });
+    asked.push(row);
   }), Promise.resolve());
-  return done;
+  const publishedNow = await runScheduledApprovals(env, now);
+  return { asked, published: publishedNow };
 }
 
-/** GET /api/import/schedule: every row of the sheet with its state. */
+const STATE_OF = {
+  pending: 'awaiting-approval', scheduled: 'scheduled', approved: 'published', rejected: 'rejected', stale: 'stale', failed: 'failed',
+};
+
+/** GET /api/import/schedule: every row of the sheet with the state of its approval. */
 export async function scheduleList(env) {
   const rows = await readSheet();
   const { results } = await env.IMPORTS.prepare('SELECT path, at, status, attempts, done_at, ms FROM schedule')
     .bind().all();
-  const states = new Map(results.map((r) => [`${r.path} ${r.at}`, r]));
+  const legacy = new Map(results.map((r) => [`${r.path} ${r.at}`, r]));
   const now = Date.now();
-  const items = rows.map((r) => {
-    const s = states.get(`${r.path} ${r.at}`);
-    let state = 'planned';
+  const items = await Promise.all(rows.map(async (r) => {
+    const old = legacy.get(`${r.path} ${r.at}`);
+    const req = r.error ? null : await requestFor(env, r.path, r.at);
+    let state;
     if (r.error) state = 'invalid';
-    else if (published(s)) state = 'published';
-    else if (s && s.attempts >= MAX_ATTEMPTS) state = 'failed';
-    else if (s) state = 'retrying';
-    else if (Date.parse(r.at) <= now) state = 'due';
+    else if (req) state = STATE_OF[req.status] || req.status;
+    else if (published(old)) state = 'published';
+    else if (Date.parse(r.at) <= now) state = 'missed';
+    else state = (await previewModified(env, r.path).catch(() => null)) ? 'planned' : 'not-previewed';
     return {
       path: r.path,
       at: r.at,
       state,
       error: r.error,
-      status: s?.status ?? null,
-      attempts: s?.attempts ?? 0,
-      doneAt: s?.done_at ?? null,
-      ms: s?.ms ?? null,
+      requestId: req?.id ?? null,
+      requestedBy: req?.requested_by ?? r.requestedBy ?? null,
+      approvedBy: req && ['scheduled', 'approved'].includes(req.status) ? req.decided_by : null,
+      status: req?.publish_status ?? old?.status ?? null,
+      attempts: req?.attempts ?? old?.attempts ?? 0,
+      doneAt: req?.published_at ?? old?.done_at ?? null,
     };
-  });
+  }));
   return { sheet: SCHEDULE_SHEET, items };
 }
