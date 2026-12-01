@@ -108,6 +108,8 @@ function buildSearch(li) {
         method: 'get',
         action: url.href,
         role: 'search',
+        // two search landmarks need their own names: the website, then the securities
+        'aria-label': pageLabel(i ? 'searchSecurities' : 'searchSite'),
         target: blank ? '_blank' : null,
       },
       el('label', {}, input),
