@@ -14,6 +14,8 @@ import {
 import { schema } from './graphql-schema.js';
 
 export const GRAPHQL_VERSION = version;
+const IR_NEWS = ['DBG_AD_HOC', 'DBG_VOTING_RIGHTS', 'DBG_REGULATORY'];
+const NEWS_LIMIT = 50;
 export const LIMITS = {
   length: 8000, depth: 6, rootFields: 5, cost: 500,
 };
@@ -163,7 +165,27 @@ export function limitRules(variables = {}, limits = LIMITS) {
     };
   };
 
-  return [readOnlyRule, depthRule, costRule, maxRule];
+  // news: up to 300 for the three IR lists (their further www pages, order 105), 50 for the rest
+  const newsRule = (context) => {
+    let defaults = new Map();
+    return {
+      OperationDefinition(node) { defaults = defaultsOf(node); },
+      Field(node) {
+        if (node.name.value !== 'news' || context.getParentType()?.name !== 'Query') return;
+        const arg = (name) => node.arguments?.find((a) => a.name.value === name)?.value;
+        const limit = numberOf(arg('limit'), variables, defaults);
+        if (limit === null || limit <= NEWS_LIMIT) return;
+        const sourceNode = arg('source');
+        let source = 'ALL';
+        if (sourceNode?.kind === Kind.ENUM) source = sourceNode.value;
+        else if (sourceNode?.kind === Kind.VARIABLE) source = String(variables?.[sourceNode.name.value] ?? 'ALL');
+        if (IR_NEWS.includes(source)) return;
+        error(context, `Argument "limit" of "Query.news": the limit is ${NEWS_LIMIT} for ${source} (300 for ${IR_NEWS.join(', ')}) (found ${limit})`, node);
+      },
+    };
+  };
+
+  return [readOnlyRule, depthRule, costRule, maxRule, newsRule];
 }
 
 /** the messages of the limit rules alone for a query (for tests and the README) */

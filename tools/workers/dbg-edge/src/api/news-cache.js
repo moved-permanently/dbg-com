@@ -56,7 +56,11 @@ export function cutNews(text, url) {
     return text;
   }
   if (!body || !Array.isArray(body.items)) return text;
-  return JSON.stringify({ ...body, items: body.items.slice(0, limitOf(url)) });
+  const limit = limitOf(url);
+  // cut to a smaller limit: there is more beyond this answer (order 108)
+  const cut = body.items.length > limit;
+  const more = 'more' in body || cut ? { more: Boolean(body.more) || cut } : {};
+  return JSON.stringify({ ...body, items: body.items.slice(0, limit), ...more });
 }
 
 /** how long an answer is fresh and how long it may be served stale after that */

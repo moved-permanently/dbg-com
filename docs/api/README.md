@@ -165,6 +165,14 @@ the press releases' markup, `lang` again picking the German or English page:
 | `dbg-voting-rights` | `stimmrechtsmitteilungen` | `notifications-of-major-holdings` |
 | `dbg-regulatory` | `sonstige-regulatorische-meldungen` | `other-regulatory-announcements` |
 
+Since order 108 a news answer says whether it has everything: `total` is how many entries the
+sources have (the count www states on each list page, "3,527 results"; the sum for `all`; `null`
+when a source states none, as the feed imports, or a `tag` filters), `more` is `true` when entries
+exist beyond this answer: cut off by the `limit`, by www's first page (10 for the press, circulars
+and Eurex news lists), or by the IR lists' 3-year cap. So `limit=20` with 10 items and
+`"more": true` is "cut off", with `"more": false` it is "that is all". `meta.partial` (below) says a
+list was read only in part. The fields are new; nothing was removed or renamed.
+
 Each www list page shows its 10 newest entries. Since order 105 the Worker reads further pages of
 these three lists: after the first page (which names the list's search action) pages of 50 from
 www's list search (`…!search?query=&hitsPerPage=50&pageNum=N`; 100 falls back to 10), one at a
@@ -222,7 +230,10 @@ links the feed of its page language (a visible link and a `<link rel="alternate"
 ### `GET /api/content/{path}`
 The published page at `{path}` as JSON: metadata, then sections with default content and blocks
 (block name, variants, rows and cells as HTML). Lets a separate frontend read the same content the
-site renders. Example: `test/fixtures/api/content-dbg-de-investor-relations-live.json`
+site renders. `lang` is the page's own (`<html lang>`, which the showcase's pages do not set) or,
+since order 108, its language folder: `/dbg-de/…` de, `/dbg-en/…` and `/ex-en/…` en; `null` only
+for paths without one (`/`, `/library/…`). Example:
+`test/fixtures/api/content-dbg-de-investor-relations-live.json`
 
 ## Status
 
@@ -310,7 +321,7 @@ since; the first GraphQL request of an instance pays the ~23 ms once. Demo pages
 |---|---|---|
 | `pages` | `/api/search-index.json` (both brands) | `brand: DBG\|EUREX`, `lang: DE\|EN`, `type`, `query` (words in title, description or path), `limit` (20, max 100), `offset` |
 | `page` | `/api/search-index.json` | `path: String!` |
-| `news` | `/api/news` | `source` (`ALL`, `DBG_PRESS`, `DBG_AD_HOC`, `DBG_VOTING_RIGHTS`, `DBG_REGULATORY`, `EUREX_CIRCULARS`, `EUREX_NEWS`, `FEEDS`), `lang` (EN), `limit` (10, max 50), `tag` |
+| `news` | `/api/news` | `source` (`ALL`, `DBG_PRESS`, `DBG_AD_HOC`, `DBG_VOTING_RIGHTS`, `DBG_REGULATORY`, `EUREX_CIRCULARS`, `EUREX_NEWS`, `FEEDS`), `lang` (EN), `limit` (10, max 50; 300 for `DBG_AD_HOC`, `DBG_VOTING_RIGHTS`, `DBG_REGULATORY` since order 108), `tag`; answers `items`, `total`, `more`, `meta` |
 | `instruments` | `/api/instruments/search` | `query`, `isin`, `wkn`, `type`, `issuer`, `underlying`, `currency`, `venue` (lists), `maturityFrom`, `maturityTo`, `sort: RELEVANCE\|NAME\|MATURITY`, `limit` (20, max 100), `offset` |
 | `instrument` | `/api/instruments/search` | `isin` or `wkn` (the exact match, or `null`) |
 
@@ -391,8 +402,13 @@ curl -s 'https://deutsche-boerse.goeslive.today/api/graphql?query=%7B%20pages(li
 
 So: a 400 answer has `errors` and no `data` (nothing ran); a 200 answer has `data`, and `errors`
 only for fields whose route failed, with the route's code in `extensions.code`; the 429 has the
-shape of every other API error. GraphQL's `news(limit:)` stays at most 50, also for the IR lists
-(`/api/news` itself gives them up to 300 since order 105). The OpenAPI description
+shape of every other API error. Since order 108 GraphQL's `news(limit:)` goes up to 300 for the
+three IR lists, as `/api/news` does (50 for the others: `news(source: DBG_PRESS, limit: 60)` is a
+400 with "Argument "limit" of "Query.news": the limit is 50 for DBG_PRESS (300 for DBG_AD_HOC,
+DBG_VOTING_RIGHTS, DBG_REGULATORY) (found 60)"); the cost model needs no change, because a field
+costs 1 plus its limit: `news(limit: 300)` costs 301, so one such query fits the cost cap of 500
+and four of them the group's 1,200 units a minute. `NewsList` has `total` and `more` (below) and
+`meta { partial }`. The OpenAPI description
 (`/api/openapi.json`, operations `getGraphql` and `postGraphql`) says the same.
 
 Tests: `test/dbg-edge-graphql.test.mjs` (schema, resolvers, validation, limits, introspection, the

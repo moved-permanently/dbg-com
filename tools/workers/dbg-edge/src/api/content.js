@@ -107,6 +107,15 @@ export function pageToJson(html, pageUrl) {
   };
 }
 
+/**
+ * the page's language (order 108): what its html says, else its language folder (/dbg-de, /dbg-en,
+ * /ex-en, …: the showcase's pages carry no lang of their own), else null
+ */
+export function pageLanguage(htmlLang, path) {
+  if (htmlLang && String(htmlLang).trim()) return String(htmlLang).trim();
+  return /^\/[a-z]+-(de|en)(\/|$)/.exec(path || '')?.[1] ?? null;
+}
+
 export async function content(match, url, env) {
   // an encoded slash (%2F, as OpenAPI viewers send a path parameter) is a slash (order 99)
   const path = `/${match[1].replace(/%2f/gi, '/')}`.replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/';
@@ -116,8 +125,11 @@ export async function content(match, url, env) {
   const origin = originFor(url.hostname, env);
   const page = `https://${url.hostname}${path}`;
   const html = await upstream(`https://${origin}${path}`, 60, { accept: 'text/html', notFound: true });
+  const json = pageToJson(html, page);
   return {
-    body: { path, url: page, ...pageToJson(html, page) },
+    body: {
+      path, url: page, ...json, lang: pageLanguage(json.lang, path),
+    },
     meta: {
       source: 'Published page (Edge Delivery Services)', asOf: new Date().toISOString(), delayMinutes: null, mock: false,
     },

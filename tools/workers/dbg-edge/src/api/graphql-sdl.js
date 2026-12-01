@@ -26,7 +26,8 @@ type Query {
   news(
     source: NewsSource = ALL
     lang: Lang = EN
-    limit: Int = 10 @max(value: 50)
+    """at most 50; for DBG_AD_HOC, DBG_VOTING_RIGHTS and DBG_REGULATORY up to 300 (the last 3 years)"""
+    limit: Int = 10 @max(value: 300)
     tag: String
   ): NewsList
   """The instrument search (as /api/instruments/search): words, an ISIN or a WKN, and filters."""
@@ -71,6 +72,10 @@ type Page {
 
 type NewsList {
   items: [NewsItem!]!
+  """how many entries the source has (www's count); null when unknown (a tag filter, the feed imports)"""
+  total: Int
+  """entries exist beyond this answer: cut off by the limit, the 3-year cap or a source read only in part"""
+  more: Boolean!
   meta: Meta
 }
 
@@ -113,6 +118,8 @@ type Meta {
   asOf: String
   stale: Boolean
   mock: Boolean
+  """the list was read only in part (a page of the source failed): what was read"""
+  partial: Boolean
 }
 
 enum Brand {

@@ -489,7 +489,12 @@ export const OPENAPI = {
       NewsItem: object({
         source: str, date: strOrNull, time: strOrNull, title: str, url: strOrNull, tags: arrayOf(str),
       }, ['source', 'title', 'tags']),
-      NewsList: object({ items: arrayOf(ref('NewsItem')), meta: ref('Meta') }),
+      NewsList: object({
+        items: arrayOf(ref('NewsItem')),
+        total: { type: ['integer', 'null'], description: 'how many entries the source has (www\'s count); null when unknown (a tag filter, the feed imports)' },
+        more: { type: 'boolean', description: 'entries exist beyond this answer: cut off by the limit, the 3-year cap of the IR lists or a source read only in part' },
+        meta: ref('Meta'),
+      }, ['items', 'meta']),
       Instrument: object({
         isin: str, wkn: strOrNull, symbol: strOrNull, name: str, type: strOrNull, issuer: strOrNull, underlying: strOrNull, currency: strOrNull, venue: strOrNull, maturity: strOrNull, strike: numOrNull, segment: strOrNull, testData: bool,
       }, ['isin', 'name', 'testData']),

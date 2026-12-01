@@ -44,6 +44,14 @@ const ALL = ['eurex-circulars', 'dbg-press'];
 
 const absolute = (href, base) => new URL(decode(href), base).href;
 
+/** how many entries a www list page says it has ("3,527 results", "3.571 Ergebnisse"), or null */
+export function listTotal(html) {
+  const m = /class="(?:hits-sl-result-count|result-counter)"[^>]*>\s*([\d.,]+)\s/i.exec(String(html));
+  if (!m) return null;
+  const n = Number(m[1].replace(/[.,]/g, ''));
+  return Number.isFinite(n) ? n : null;
+}
+
 /** The items of one list page. */
 export function parseNews(source, html) {
   if (source === 'eurex-circulars' || source === 'eurex-news') {
@@ -108,7 +116,11 @@ export async function readIrList(source, lang, {
   const first = await fetchPage(LISTS[source](lang));
   const firstItems = parseNews(source, first);
   const action = irSearchAction(first);
-  if (!action) return { items: firstItems, partial: true, pages: 1 };
+  if (!action) {
+    return {
+      items: firstItems, partial: true, pages: 1, total: listTotal(first),
+    };
+  }
   const cutoff = new Date(now - IR_PAGING.years * 365.25 * 86400000)
     .toISOString().slice(0, 10);
   const seen = new Set();
@@ -143,7 +155,9 @@ export async function readIrList(source, lang, {
     if (items.length >= IR_PAGING.maxItems || short || tooOld) break;
   }
   const read = items.length ? items : firstItems;
-  return { items: read.slice(0, IR_PAGING.maxItems), partial, pages };
+  return {
+    items: read.slice(0, IR_PAGING.maxItems), partial, pages, total: listTotal(first),
+  };
 }
 
 const berlinDay = (iso) => new Intl.DateTimeFormat('en-CA', {
@@ -212,23 +226,33 @@ export async function news(url, env = {}) {
     throw new ApiError(400, 'unknown-source', `source must be one of ${known.join(', ')}, all`);
   }
   let partial = false;
+  // each source's items and, where www states it, how many entries the source has (order 108)
   const read = async (s) => {
-    if (s === 'feeds') return feeds(env, limit);
+    if (s === 'feeds') return { items: await feeds(env, limit), total: null };
     if (IR_PAGES[s]) {
       const r = await readIrList(s, lang, { fetchPage: (u) => upstream(u, 600, { accept: 'text/html' }) });
       partial ||= r.partial;
-      return r.items;
+      return { items: r.items, total: r.total ?? null };
     }
-    return parseNews(s, await upstream(LISTS[s](lang), 600, { accept: 'text/html' }));
+    const html = await upstream(LISTS[s](lang), 600, { accept: 'text/html' });
+    return { items: parseNews(s, html), total: listTotal(html) };
   };
   const lists = await Promise.all(sources.map(read));
   const key = (i) => `${i.date}|${i.time || ''}`;
-  const items = lists.flat()
+  const matching = lists.flatMap((l) => l.items)
     .filter((i) => !tag || (i.tags || []).some((t) => t.toLowerCase() === tag))
-    .sort((a, b) => key(b).localeCompare(key(a))).slice(0, limit);
+    .sort((a, b) => key(b).localeCompare(key(a)));
+  const items = matching.slice(0, limit);
+  // total: what the sources have (www's counts), when every source states it and no tag filters;
+  // more: entries exist beyond this answer (the limit, www's first page only, the 3-year cap)
+  const totalsKnown = !tag && lists.every((l) => l.total !== null);
+  const total = totalsKnown ? lists.reduce((s, l) => s + l.total, 0) : null;
+  const more = total !== null
+    ? total > items.length
+    : matching.length > items.length || items.length >= limit;
   return {
     sources,
-    body: { items },
+    body: { items, total, more },
     meta: {
       source: sources.map((s) => CHANNEL.en.names[s]).join(', '),
       asOf: new Date().toISOString(),

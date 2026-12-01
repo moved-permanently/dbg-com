@@ -44,7 +44,11 @@ const pageOf = (row) => ({
 });
 
 const metaOf = (m = {}) => ({
-  source: m.source ?? null, asOf: m.asOf ?? null, stale: m.stale ?? false, mock: m.mock ?? false,
+  source: m.source ?? null,
+  asOf: m.asOf ?? null,
+  stale: m.stale ?? false,
+  mock: m.mock ?? false,
+  partial: m.partial ?? false,
 });
 
 const instrumentPath = (args, limit) => {
@@ -95,6 +99,8 @@ export const resolvers = {
         url: i.url ?? null,
         tags: i.tags || [],
       })),
+      total: r.body.total ?? null,
+      more: Boolean(r.body.more),
       meta: metaOf(r.meta),
     };
   },
