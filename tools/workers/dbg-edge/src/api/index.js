@@ -10,7 +10,7 @@ import { news, newsRss } from './news.js';
 import searchIndex from './search-index.js';
 import { content } from './content.js';
 import { snapshot, intraday, constituents } from './index-sim.js';
-import { instruments } from './instruments.js';
+import { instruments, timingHeader } from './instruments.js';
 import { archiveApi } from '../archive.js';
 
 // D1 refuses work when too many requests queue up; that is temporary, not an internal error
@@ -46,8 +46,12 @@ export default async function api(request, env) {
   const route = ROUTES.map(([re, handle]) => [re.exec(url.pathname), handle]).find(([m]) => m);
   if (!route) return json(errorBody('not-found', `no API at ${url.pathname}`), { status: 404 });
   try {
-    const { body, meta, maxAge } = await route[1](route[0], url, env);
-    return json({ ...body, meta: { ...meta, tookMs: Date.now() - started } }, { maxAge });
+    const {
+      body, meta, maxAge, timing,
+    } = await route[1](route[0], url, env);
+    const tookMs = Date.now() - started;
+    const headers = timing ? { 'server-timing': timingHeader([...timing, { name: 'total', dur: tookMs }]) } : {};
+    return json({ ...body, meta: { ...meta, tookMs } }, { maxAge, headers });
   } catch (e) {
     if (e instanceof ApiError) return json(errorBody(e.code, e.message), { status: e.status });
     if (BUSY.test(e?.message)) {

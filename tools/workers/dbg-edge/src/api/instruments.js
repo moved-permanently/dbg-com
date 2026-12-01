@@ -51,6 +51,21 @@ const ftsRows = (ph, k = 1) => `SELECT rowid FROM instruments_fts WHERE instrume
 
 const bad = (message) => new ApiError(400, 'bad-request', message);
 
+/**
+ * Server-Timing header value: [{ name, dur, desc }] -> 'count;dur=812.4, cache;desc="miss"'.
+ * The search reports each D1 round trip as the Worker sees it (count, batch) and the time D1
+ * spent on each statement (…-db, meta.duration): the difference is connection and queueing.
+ */
+export function timingHeader(parts) {
+  return parts.map(({ name, dur, desc }) => [
+    name,
+    ...(desc ? [`desc="${desc}"`] : []),
+    ...(Number.isFinite(dur) ? [`dur=${Math.round(dur * 10) / 10}`] : []),
+  ].join(';')).join(', ');
+}
+
+const dbTime = (result) => result?.meta?.duration;
+
 function whole(value, fallback, max, name) {
   if (value === null || value === '') return fallback;
   if (!/^\d+$/.test(value) || Number(value) > max) throw bad(`${name} must be a whole number up to ${max}`);
@@ -133,9 +148,14 @@ export async function instruments(url, env) {
   const words = list.find((c) => c.words);
   let k = 1;
   let hits = null;
+  const timing = [];
+  const clock = () => Date.now();
   if (words?.fts) {
-    hits = (await db.prepare('SELECT COUNT(*) AS n FROM instruments_fts WHERE instruments_fts MATCH ?')
-      .bind(words.fts).first())?.n ?? 0;
+    const start = clock();
+    const counted = await db.prepare('SELECT COUNT(*) AS n FROM instruments_fts WHERE instruments_fts MATCH ?')
+      .bind(words.fts).all();
+    hits = counted.results?.[0]?.n ?? 0;
+    timing.push({ name: 'count', dur: clock() - start }, { name: 'count-db', dur: dbTime(counted) });
     const sample = Number(env.INSTRUMENTS_SAMPLE) || SAMPLE;
     if (hits > sample) k = Math.ceil(hits / sample);
   }
@@ -150,18 +170,24 @@ export async function instruments(url, env) {
   const statsStatement = db.prepare(statsSql(list, k)).bind(...args);
   let rows;
   let stats;
+  const start = clock();
   if (sort === 'relevance') {
     [rows, stats] = await db.batch([itemsStatement, statsStatement]);
+    timing.push({ name: 'batch', dur: clock() - start });
   } else {
     // a sort reads every hit: count first, refuse what would overload the database
     stats = await statsStatement.all();
+    timing.push({ name: 'stats', dur: clock() - start });
     const sortMax = Number(env.INSTRUMENTS_SORT_MAX) || SORT_MAX;
     const found = stats.results[0]?.total ?? 0;
     if (found > sortMax) {
       throw new ApiError(400, 'too-broad', `sorting needs at most ${sortMax} hits, found ${found}: filter or add words`);
     }
+    const second = clock();
     rows = await itemsStatement.all();
+    timing.push({ name: 'items', dur: clock() - second });
   }
+  timing.push({ name: 'items-db', dur: dbTime(rows) }, { name: 'stats-db', dur: dbTime(stats) });
   const row = stats.results[0] || {};
   const exactWords = hits !== null && list.length === 1;
   const total = exactWords ? hits : (row.total ?? 0);
@@ -182,5 +208,6 @@ export async function instruments(url, env) {
       mock: items.some((i) => i.synthetic),
     },
     maxAge: 60,
+    timing,
   };
 }
