@@ -26,7 +26,9 @@ export function localPath(href, imported, base = WWW) {
   }
   if (!/^https?:$/.test(url.protocol) || !WWW_HOSTS.includes(url.hostname)) return null;
   const path = sanitizePath(url.pathname);
-  return imported.has(path) ? `${path}${url.hash}` : null;
+  if (!imported.has(path)) return null;
+  // a DA document named index (www's IMS Index, /ims/index) is served at its folder URL (/ims/)
+  return `${path.replace(/\/index$/, '/')}${url.hash}`;
 }
 
 /** the blob id of a www image URL, or null */
