@@ -1008,6 +1008,79 @@ body.eurex main .tabs .tabs-item[aria-selected="true"] {
   color: var(--eurex-green-text);
 }
 
+/* the live News tab of the homepage band (news-feed eurex-news, tag Focus) in the look of the
+   band's news lists: title first (22/28, 20/26 on phones), the date under it (12 px grey),
+   16 px per item, no tags and no rules; the source line stays */
+body.eurex main .section.aside-first .news-feed .news-feed-items {
+  min-height: 0;
+  margin: 0 0 25px;
+  border-top: 0;
+}
+
+body.eurex main .section.aside-first .news-feed .news-feed-item {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 0;
+  border: 0;
+}
+
+body.eurex main .section.aside-first .news-feed .news-feed-title {
+  order: -1;
+  margin: 0;
+  padding: 7px 0 0 10px;
+  font-family: var(--ff-replica);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 26px;
+}
+
+body.eurex main .section.aside-first .news-feed .news-feed-title a:any-link {
+  color: var(--eurex-navy);
+  text-decoration: none;
+}
+
+body.eurex main .section.aside-first .news-feed .news-feed-meta {
+  margin: 0 0 0 10px;
+}
+
+body.eurex main .section.aside-first .news-feed .news-feed-date {
+  color: #767676;
+  font-family: var(--ff-replica);
+  font-size: 12px;
+  line-height: 24px;
+}
+
+body.eurex main .section.aside-first .news-feed .news-feed-tags {
+  display: none;
+}
+
+body.eurex main .section.aside-first .news-feed :is(.news-feed-rss, .data-source) {
+  margin-left: 10px;
+}
+
+/* while the news load: about the loaded height of five Focus titles (808 px at 390, 644-672 from
+   769, 588-616 from 1261), so "All news" and the band do not move */
+body.eurex main .section.aside-first .news-feed:not(:has(.news-feed-items > li, .data-error)) {
+  min-height: 800px;
+}
+
+@media (width >= 769px) {
+  body.eurex main .section.aside-first .news-feed .news-feed-title {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  body.eurex main .section.aside-first .news-feed:not(:has(.news-feed-items > li, .data-error)) {
+    min-height: 660px;
+  }
+}
+
+@media (width >= 1261px) {
+  body.eurex main .section.aside-first .news-feed:not(:has(.news-feed-items > li, .data-error)) {
+    min-height: 600px;
+  }
+}
+
 /* ---------- news-list ---------- */
 body.eurex main .news-list .news-list-item {
   display: flex;

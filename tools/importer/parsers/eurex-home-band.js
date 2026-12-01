@@ -14,6 +14,28 @@ import cardRowParser from './eurex-card-row.js';
 import tabsParser from './eurex-tabs.js';
 import { rewriteHref } from '../transformers/eurex-cleanup.js';
 
+/**
+ * the News tab: its list becomes the live feed of the Eurex news with tag Focus (what the tab on
+ * www.eurex.com shows: the five newest Focus articles), so it does not freeze at import; the
+ * other tabs keep their lists. nodes: the tabs block, then one section per panel (hr between).
+ */
+function liveNews(document, nodes) {
+  const tabs = nodes.find((n) => n.nodeType === 1 && n.tagName === 'TABLE');
+  if (!tabs) return;
+  const labels = [...tabs.querySelectorAll('tr')].slice(1).map((tr) => txt(tr));
+  const index = labels.findIndex((l) => /^news$/i.test(l));
+  if (index < 0) return;
+  let panel = -1;
+  nodes.slice(nodes.indexOf(tabs) + 1).forEach((n) => {
+    if (n.nodeType !== 1) return;
+    if (n.tagName === 'HR') { panel += 1; return; }
+    if (panel !== index) return;
+    [n, ...n.querySelectorAll('table')]
+      .filter((t) => t.tagName === 'TABLE' && /^news-list$/i.test(txt(t.querySelector('tr'))))
+      .forEach((t) => t.replaceWith(block(document, 'News-feed', [['source', 'eurex-news'], ['tag', 'Focus'], ['limit', '5']])));
+  });
+}
+
 export default function parse(element, ctx) {
   const { document } = ctx;
   const out = [hr(document)];
@@ -49,6 +71,7 @@ export default function parse(element, ctx) {
     const wrap = holder.firstElementChild && holder.firstElementChild.tagName === 'DIV' ? holder.firstElementChild : holder;
     const nodes = [...wrap.childNodes];
     while (nodes.length && (nodes[0].nodeType !== 1 || nodes[0].tagName === 'HR')) nodes.shift().remove();
+    liveNews(document, nodes);
     const firstBreak = nodes.find((n) => n.nodeType === 1 && n.tagName === 'HR');
     const meta = block(document, 'Section Metadata', [['style', 'aside-first']]);
     if (firstBreak) firstBreak.before(meta); else wrap.append(meta);
