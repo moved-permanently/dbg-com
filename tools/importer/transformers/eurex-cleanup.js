@@ -596,6 +596,14 @@ export default function transform(hookName, element, payload) {
       out.append(para);
       box.replaceWith(out);
     });
+    // call-to-action links in rich text (a.btn-eurex-cta…: Buy-Side Services' green "Find out
+    // more") are the authored button, a bold link; they were plain links
+    element.querySelectorAll('a[class*="btn-eurex-cta"]').forEach((a) => {
+      if (a.closest('strong, b')) return;
+      const strong = document.createElement('strong');
+      a.replaceWith(strong);
+      strong.append(a);
+    });
     // the Forum's event statistics (five coloured tiles: number and label) -> Teaser-grid
     // (cols-5, stats), drawn in www's tile colours by styles/eurex.css; the tiles' icons are
     // decorative and left out
