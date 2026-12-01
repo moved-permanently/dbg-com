@@ -900,6 +900,111 @@ export default {
    "en": "/dbg-en/about-us/engagement/social-cohesion",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/engagement/social-cohesion",
    "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/mitteilungen-und-services/sign-up-service",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/sign-up-service",
+   "en": "/dbg-en/investor-relations/announcements-and-services/sign-up-service",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/announcements-and-services/sign-up-service",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/auf-einen-blick/ziele-und-ausblick",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/auf-einen-blick/ziele-und-ausblick",
+   "en": "/dbg-en/investor-relations/at-a-glance/aims-and-outlook",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/at-a-glance/aims-and-outlook",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/aufsichtsrat",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/aufsichtsrat",
+   "en": "/dbg-en/investor-relations/corporate-governance/supervisory-board",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/supervisory-board",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/verguetung-ueberlick",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/verguetung-ueberlick",
+   "en": "/dbg-en/investor-relations/corporate-governance/remuneration-overview",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/remuneration-overview",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/aktie-und-anleihen/analysten-analystinnen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/aktie-und-anleihen/analysten-analystinnen",
+   "en": "/dbg-en/investor-relations/share-and-bonds/analysts",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/analysts",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/aktie-und-anleihen/aktionaersstruktur",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/aktie-und-anleihen/aktionaersstruktur",
+   "en": "/dbg-en/investor-relations/share-and-bonds/shareholder-structure",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/shareholder-structure",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/aktie-und-anleihen/aktienrueckkauf",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/aktie-und-anleihen/aktienrueckkauf",
+   "en": "/dbg-en/investor-relations/share-and-bonds/share-buyback",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/share-buyback",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data",
+   "en": "/dbg-en/about-us/regulation/regulation-tcd",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-tcd",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-post-trading",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-post-trading",
+   "en": "/dbg-en/about-us/regulation/regulation-post-trading",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-post-trading",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-indices-esg",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-indices-esg",
+   "en": "/dbg-en/about-us/regulation/regulation-indices-esg",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-indices-esg",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-hd",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-hd",
+   "en": "/dbg-en/about-us/regulation/regulation-hd",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-hd",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-df",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-df",
+   "en": "/dbg-en/about-us/regulation/regulation-df",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-df",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulierung-nachhaltiger-finanzen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulierung-nachhaltiger-finanzen",
+   "en": "/dbg-en/about-us/regulation/regulation-sustainable-finance",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-sustainable-finance",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/publikationen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/publikationen",
+   "en": "/dbg-en/about-us/regulation/publications",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/publications",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/announcements-and-services/allfunds",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/announcements-and-services/allfunds",
+   "meta": "auto"
   }
  ]
 };
