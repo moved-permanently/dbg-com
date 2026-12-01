@@ -1024,6 +1024,57 @@ body.eurex main .further-information li::before {
   color: var(--eurex-green);
 }
 
+/* variant contents: www's "Overview of content" box (.tableOfContents): navy title, the
+   article's parts without arrows or rules, in two columns from 769 px, the part on this page
+   green and unlinked; 30 px in, title 30/36, parts 24/36 (measured www Connectivity) */
+body.eurex main .further-information.contents .further-information-inner {
+  padding: 30px;
+}
+
+body.eurex main .further-information.contents :is(h2, h3) {
+  margin: 0 0 32px;
+  color: var(--eurex-navy);
+  font-size: 30px;
+  line-height: 36px;
+}
+
+body.eurex main .further-information.contents ul {
+  padding: 0;
+  columns: 1;
+}
+
+body.eurex main .further-information.contents li {
+  break-inside: avoid;
+  padding: 0;
+  border: 0;
+  color: var(--eurex-green-text);
+  font-family: var(--ff-replica);
+  font-size: 24px;
+  line-height: 36px;
+}
+
+body.eurex main .further-information.contents li::before,
+body.eurex main .further-information.contents li a::before {
+  content: none;
+}
+
+body.eurex main .further-information.contents li a:any-link {
+  display: inline;
+  font-size: 24px;
+  line-height: 36px;
+}
+
+body.eurex main .further-information.contents li a:hover {
+  color: var(--eurex-green);
+}
+
+@media (width >= 769px) {
+  body.eurex main .further-information.contents ul {
+    columns: 2;
+    column-gap: 32px;
+  }
+}
+
 /* ---------- tabs ---------- */
 body.eurex main .tabs .tabs-strip {
   gap: 0 32px;

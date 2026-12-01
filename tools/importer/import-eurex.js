@@ -22,6 +22,7 @@ import resourceHubParser from './parsers/eurex-resource-hub.js';
 import homeBandParser from './parsers/eurex-home-band.js';
 import chartPairParser from './parsers/eurex-chart-pair.js';
 import textColumnsParser from './parsers/eurex-text-columns.js';
+import tocParser from './parsers/eurex-toc.js';
 import {
   accordions, newsList, linkList, picture, topline,
 } from './parsers/eurex-misc.js';
@@ -49,6 +50,7 @@ const PAGE_TEMPLATE = {
     { name: 'eurex-card-row', instances: ['.dbx-row-equalized:has(.dbx-card):not(:has(.dbx-richtext, .dbx-tabs, .dbx-chart, .dbx-card-group, .dbx-row-equalized .dbx-richtext))'] },
     { name: 'eurex-chart', instances: ['.dbx-chart'] },
     { name: 'eurex-accordion', instances: ['.dbx-accordion'] },
+    { name: 'eurex-toc', instances: ['.dbx-linklist.tableOfContents'] },
     { name: 'eurex-news-list', instances: ['aside.dbx-news-list'] },
     { name: 'eurex-link-list', instances: ['aside.dbx-linklist'] },
     { name: 'eurex-picture', instances: ['figure.dbx-picture'] },
@@ -75,6 +77,7 @@ const parsers = {
   'eurex-card-row': cardRowParser,
   'eurex-chart': chartParser,
   'eurex-accordion': accordions,
+  'eurex-toc': tocParser,
   'eurex-news-list': newsList,
   'eurex-link-list': linkList,
   'eurex-picture': picture,
