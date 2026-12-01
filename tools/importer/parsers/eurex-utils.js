@@ -92,7 +92,39 @@ export function newsList(document, el) {
 }
 
 /** a plain <table> (prices table, rich text table) -> table block; header cells kept bold */
+/**
+ * The colours of a www rich-text table as Table variants (styles/eurex.css): a header row whose
+ * cells with text are all navy (eurexTableBlue) or green (eurexTableGreen), body cells with text
+ * all grey (eurexTableGrey); empty spacer cells (LTIR's three strategy boxes) do not count.
+ * rows: [[{ cls, text }]], one entry per cell.
+ */
+export function tableTone(rows) {
+  const filled = (row) => (row || []).filter((c) => c.text);
+  const all = (cells, name) => cells.length > 0 && cells.every((c) => new RegExp(`\\b${name}\\b`).test(c.cls || ''));
+  const head = filled(rows[0]);
+  const body = rows.slice(1).flatMap(filled);
+  const out = [];
+  if (all(head, 'eurexTableBlue')) out.push('head-navy');
+  else if (all(head, 'eurexTableGreen')) out.push('head-green');
+  if (all(body, 'eurexTableGrey')) out.push('cells-grey');
+  return out;
+}
+
+/**
+ * www's column widths of a rich-text table (each cell's table-col-perc-N, in percent) as the
+ * table block's w- variant: LTIR's narrow spacer columns, FTSE's wide product column. Equal,
+ * missing or partial widths give '' (the table splits evenly anyway).
+ */
+export function tableWidths(classes) {
+  const nums = (classes || []).map((c) => (/\btable-col-perc-(\d+)\b/.exec(c || '') || [])[1]);
+  if (nums.length < 2 || nums.some((n) => !n)) return '';
+  return new Set(nums).size > 1 ? `w-${nums.join('-')}` : '';
+}
+
 export function tableBlock(document, table, variant = '') {
+  const tone = tableTone([...table.querySelectorAll('tr')].map((tr) => [...tr.children].map((td) => ({
+    cls: td.className || '', text: !!(txt(td) || td.querySelector('img, a')),
+  }))));
   const rows = [...table.querySelectorAll('tr')].map((tr) => [...tr.children].map((td) => {
     const cell = document.createElement('div');
     const isHead = td.tagName === 'TH';
@@ -109,7 +141,11 @@ export function tableBlock(document, table, variant = '') {
   if (!rows.length) return null;
   const width = Math.max(...rows.map((r) => r.length));
   rows.forEach((r) => { while (r.length < width) r.push(''); });
-  return block(document, variant ? `Table (${variant})` : 'Table', rows);
+  const trs = [...table.querySelectorAll('tr')];
+  const widest = trs.reduce((a, tr) => (tr.children.length > (a ? a.children.length : 0) ? tr : a), null);
+  const widths = widest ? tableWidths([...widest.children].map((td) => td.className || '')) : '';
+  const variants = [variant, widths, ...tone].filter(Boolean).join(', ');
+  return block(document, variants ? `Table (${variants})` : 'Table', rows);
 }
 
 /** aside.dbx-linklist -> further-information block (heading + list of links) */
@@ -138,7 +174,17 @@ export function cardCells(document, card) {
   // a heading without text (video cards) would be a nameless link: leave it out
   if (h && txt(h)) body.append(heading(document, 3, txt(h), hLink && hLink.getAttribute('href')));
   const short = card.querySelector('.dbx-card__short-text');
-  if (short && txt(short)) body.append(p(document, txt(short)));
+  // several paragraphs (FTSE, Country: a bold subtitle, then the text) stay apart; a paragraph
+  // that is all bold stays bold; one paragraph as before
+  const paras = short ? [...short.querySelectorAll('p')].filter((x) => txt(x)) : [];
+  if (paras.length > 1) {
+    paras.forEach((x) => {
+      const bold = x.children.length === 1 && /^(STRONG|B)$/.test(x.firstElementChild.tagName) && txt(x.firstElementChild) === txt(x);
+      const strong = document.createElement('strong');
+      strong.textContent = txt(x);
+      body.append(p(document, bold ? strong : txt(x)));
+    });
+  } else if (short && txt(short)) body.append(p(document, txt(short)));
   card.querySelectorAll('a.dbx-link--cta-btn, .space-cta a').forEach((a) => body.append(cta(document, a)));
   const cells = [];
   if (img && !card.matches('.dbx-card--highlight, .dbx-card--default')) cells.push(img);

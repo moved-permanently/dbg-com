@@ -498,6 +498,13 @@ export function imageSrc(src) {
 }
 
 /** the page title without the site suffix (" | Eurex Product Search", " I Eurex"), for an h1 */
+/** the address of a www link button (<button onclick="window.location.href='…'">), else '' */
+export function onclickHref(onclick) {
+  const m = /location\.href\s*=\s*(['"])(.*?)\1/.exec(String(onclick || ''));
+  const href = m ? m[2].trim() : '';
+  return /^(https?:\/\/|\/)/.test(href) ? href : '';
+}
+
 export function pageHeading(title) {
   return String(title || '').split(/\s*\|\s*|\s+I\s+(?=Eurex\b)/)[0].replace(/\s+/g, ' ').trim();
 }
@@ -538,6 +545,18 @@ function contactCards(document, table) {
 export default function transform(hookName, element, payload) {
   const { document } = payload;
   if (hookName === 'beforeTransform') {
+    // link buttons (MDS: "Find out more" as <button onclick="window.location.href=…">) become
+    // links before the buttons are removed below; the bold link is the authored button
+    element.querySelectorAll('button[onclick]').forEach((b) => {
+      const href = onclickHref(b.getAttribute('onclick'));
+      if (!href || !txt(b)) return;
+      const a = document.createElement('a');
+      a.href = href;
+      a.textContent = txt(b);
+      const strong = document.createElement('strong');
+      strong.append(a);
+      b.replaceWith(strong);
+    });
     // custom HTML boxes are dropped below; two of them on the Derivatives Forum page carry
     // content: the key topics (a list) and the save-the-date line (its countdown is left out)
     element.querySelectorAll('.htmlBox ul.ekt-key-topics-list').forEach((list) => {
@@ -577,6 +596,26 @@ export default function transform(hookName, element, payload) {
       out.append(para);
       box.replaceWith(out);
     });
+    // the Forum's event statistics (five coloured tiles: number and label) -> Teaser-grid
+    // (cols-5, stats), drawn in www's tile colours by styles/eurex.css; the tiles' icons are
+    // decorative and left out
+    element.querySelectorAll('.htmlBox .ehl-stats-boxes').forEach((boxes) => {
+      const rows = [...boxes.querySelectorAll('.ehl-stats-box')].map((b) => {
+        const cell = document.createElement('div');
+        const num = document.createElement('p');
+        const strong = document.createElement('strong');
+        strong.textContent = txt(b.querySelector('.ehl-stats-box-number'));
+        num.append(strong);
+        const label = document.createElement('p');
+        label.textContent = txt(b.querySelector('.ehl-stats-box-label'));
+        cell.append(num, label);
+        return [cell];
+      }).filter(([c]) => txt(c));
+      if (!rows.length) return;
+      const t = block(document, 'Teaser-grid (cols-5, stats)', rows);
+      t.setAttribute('data-eurex-block', '');
+      boxes.closest('.htmlBox').replaceWith(t);
+    });
     element.querySelectorAll('.htmlBox .countdown-heading').forEach((h) => {
       const box = h.closest('.htmlBox');
       const out = document.createElement('div');
@@ -608,7 +647,8 @@ export default function transform(hookName, element, payload) {
       inner.querySelectorAll('td, th').forEach((c) => box.append(...c.childNodes));
       inner.replaceWith(box);
     });
-    element.querySelectorAll('table').forEach((t) => t.setAttribute('data-eurex-table', ''));
+    element.querySelectorAll('table:not([data-eurex-block])').forEach((t) => t.setAttribute('data-eurex-table', ''));
+    element.querySelectorAll('table[data-eurex-block]').forEach((t) => t.removeAttribute('data-eurex-block'));
     // the breadcrumb's "..." overflow item
     element.querySelectorAll('.breadcrumb-brick__item.hidden').forEach((li) => li.remove());
     return;

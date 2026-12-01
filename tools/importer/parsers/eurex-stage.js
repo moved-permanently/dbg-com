@@ -1,6 +1,10 @@
 /* eslint-disable */
 /* global WebImporter */
-/** .dbx-stage-module -> stage (0): one slide, image | heading (highlight lines as <em>) + text + CTA | "white left" */
+/**
+ * .dbx-stage-module -> stage (0): one slide, image | heading (highlight lines as <em>) + text + CTA | "white left".
+ * www's full-size stage (770 px: the home page and Markets) gets `large`; the small stage
+ * (.dbx-stage-module--small, 549 px, every other page) is the Eurex default (styles/eurex.css).
+ */
 import { block, bgImage, cta, p, txt } from './eurex-utils.js';
 
 export default function parse(element, { document }) {
@@ -21,5 +25,6 @@ export default function parse(element, { document }) {
   const sub = element.querySelector('.dbx-stage-module__subtitle');
   if (sub && txt(sub)) copy.append(p(document, txt(sub)));
   element.querySelectorAll('a.dbx-stage-module__btn, .dbx-stage-module__text a').forEach((a) => copy.append(cta(document, a)));
-  element.replaceWith(block(document, 'Stage (0)', [[img || '', copy, 'white left']]));
+  const name = element.matches('.dbx-stage-module--small') ? 'Stage (0)' : 'Stage (0, large)';
+  element.replaceWith(block(document, name, [[img || '', copy, 'white left']]));
 }

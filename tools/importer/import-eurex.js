@@ -24,6 +24,8 @@ import chartPairParser from './parsers/eurex-chart-pair.js';
 import textColumnsParser from './parsers/eurex-text-columns.js';
 import tocParser from './parsers/eurex-toc.js';
 import tabsAsideParser from './parsers/eurex-tabs-aside.js';
+import contactGridParser from './parsers/eurex-contact-grid.js';
+import linkListPairParser from './parsers/eurex-linklist-pair.js';
 import {
   accordions, newsList, linkList, picture, topline,
 } from './parsers/eurex-misc.js';
@@ -44,6 +46,11 @@ const PAGE_TEMPLATE = {
     { name: 'eurex-text-box', instances: ['.dbx-row-equalized:has(> [class*="dbx-col-xl-8"] .dbx-richtext h1):has(> [class*="dbx-col-xl-4"] :is(aside.dbx-linklist, .dbx-card))'] },
     { name: 'eurex-resource-hub', instances: ['.resource-hub-collection'] },
     { name: 'eurex-chart-pair', instances: ['.dbx-row-equalized:has(> [class*="dbx-col"]:nth-child(1) .dbx-chart):has(> [class*="dbx-col"]:nth-child(2) .dbx-chart)'] },
+    // two link lists side by side (Margin calculators, TRF)
+    { name: 'eurex-linklist-pair', instances: [':is(.dbx-row, .dbx-row-equalized):has(> [class*="dbx-col-xl-6"]:first-child > aside.dbx-linklist):has(> [class*="dbx-col-xl-6"]:nth-child(2):last-child > aside.dbx-linklist)'] },
+    // www's contact grid (contact entries in xl-4 / xl-6 columns, often inside rich text)
+    // (:has() cannot nest: that every column holds entries is checked in the parser)
+    { name: 'eurex-contact-grid', instances: ['.dbx-row-equalized:has(> [class*="dbx-col-xl-"]:not([class*="dbx-col-xl-12"]) .dbx-search-result):not(:has(.dbx-card, aside, table, .dbx-tabs, .dbx-accordion, .dbx-chart, figure, .dbx-news-list, .on-site-search))'] },
     // in-page tabs beside a link list (home: Prices beside Products)
     { name: 'eurex-tabs-aside', instances: ['.dbx-row-equalized:has(> [class*="dbx-col-xl-8"] .dbx-tabs):has(> [class*="dbx-col-xl-4"] aside.dbx-linklist)'] },
     // two half columns of rich text only (Repo, Sustainability); not the contact pairs
@@ -74,6 +81,8 @@ const parsers = {
   'eurex-text-box': textBoxParser,
   'eurex-resource-hub': resourceHubParser,
   'eurex-chart-pair': chartPairParser,
+  'eurex-linklist-pair': linkListPairParser,
+  'eurex-contact-grid': contactGridParser,
   'eurex-tabs-aside': tabsAsideParser,
   'eurex-text-columns': textColumnsParser,
   'eurex-tabs': tabsParser,

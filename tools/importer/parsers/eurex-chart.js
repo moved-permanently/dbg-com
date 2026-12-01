@@ -5,6 +5,9 @@
  * chartbox endpoint (data-js-chart-path) with a synchronous same-origin request during import:
  *   column-line-mix (traded contracts + open interest)   -> chart (column-line)
  *   stacked-column (Top STOXX Europe 600 sector futures)  -> chart (stacked)
+ *   simple-column, one series (TRF: FTSE 100 TRF)         -> chart (stacked), one series named
+ *                                                            after the chart's heading
+ *   donut-chart, labels and values (TRF: Cleared volume)  -> chart (donut)
  *   any other type                                        -> table (compact)
  * The numbers stay authorable in the block's rows (English page: "." decimals, "," thousands).
  */
@@ -33,6 +36,22 @@ export function chartRows(data) {
   return { keys, rows };
 }
 
+/** the block a www chart becomes, from its type (data-js-type) and the number of data keys */
+export function chartBlockName(type, keyCount) {
+  if (type === 'column-line-mix' && keyCount === 3) return 'Chart (column-line)';
+  if (type === 'stacked-column' && keyCount > 2) return 'Chart (stacked)';
+  if (type === 'simple-column' && keyCount === 2) return 'Chart (stacked)';
+  if (type === 'donut-chart' && keyCount === 2) return 'Chart (donut)';
+  return 'Table (compact)';
+}
+
+/** the chart's own heading (www puts it just before the chart, in the same column) */
+function chartHeading(element) {
+  const col = element.closest('.dbx-col-12') || element.parentElement;
+  const h = col && col.querySelector('.dbx-card__heading, h2, h3');
+  return h ? h.textContent.replace(/\s+/g, ' ').trim() : '';
+}
+
 export default function parse(element, { document }) {
   const path = element.getAttribute('data-js-chart-path');
   let data = null;
@@ -58,13 +77,13 @@ export default function parse(element, { document }) {
   });
   const body = rows.map((r) => keys.map((k) => fmt(r[k])));
   const type = element.getAttribute('data-js-type') || '';
-  if (type === 'column-line-mix' && keys.length === 3) {
-    element.replaceWith(block(document, 'Chart (column-line)', [head, ...body]));
-    return;
+  const name = chartBlockName(type, keys.length);
+  if (type === 'simple-column' && name !== 'Table (compact)') {
+    // the data source's keys are amCharts' defaults (country, visits): the category column is
+    // the month, the one series is named after the chart's heading
+    head[0].textContent = 'Month';
+    head[1].textContent = chartHeading(element) || 'Value';
   }
-  if (type === 'stacked-column' && keys.length > 2) {
-    element.replaceWith(block(document, 'Chart (stacked)', [head, ...body]));
-    return;
-  }
-  element.replaceWith(block(document, 'Table (compact)', [head, ...body]));
+  // a donut is rows of label and value, without a header row
+  element.replaceWith(block(document, name, name === 'Chart (donut)' ? body : [head, ...body]));
 }

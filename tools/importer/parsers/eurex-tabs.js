@@ -9,6 +9,8 @@
 import {
   block, convertInner, frag, futuresPrices, heading, hr, link, p, txt,
 } from './eurex-utils.js';
+import chartParser from './eurex-chart.js';
+import cardRowParser from './eurex-card-row.js';
 
 /** products the /api/market/eurex/futures endpoint answers (docs/api/README.md) */
 const QUOTED = ['FDAX', 'FESX', 'FGBL'];
@@ -52,6 +54,25 @@ export default function parse(element, { document, params }) {
       return;
     }
     const app = isApp(content, labels[i]);
+    // charts in a panel (TRF: Cleared volume YTM) become chart blocks; they were dropped
+    // (a chart inside a list item, TRF's donut, moves after the list: a block cannot sit in a list)
+    if (!app) {
+      content.querySelectorAll('.dbx-chart').forEach((c) => {
+        const list = c.closest('ul, ol');
+        if (list) list.after(c);
+        chartParser(c, { document });
+      });
+    }
+    // card rows in a panel (Special & GC Repo: GC Baskets, Specials) become teaser-grids, as
+    // outside tabs; they came out as plain text
+    if (!app) {
+      // only rows of grey and navy cards: picture and video cards (TRF's videos) keep the
+      // conversion they had, with their thumbnails
+      [...content.querySelectorAll('.dbx-row-equalized:has(.dbx-card)')]
+        .filter((r) => !r.parentElement.closest('.dbx-row-equalized:has(.dbx-card)'))
+        .filter((r) => [...r.querySelectorAll('.dbx-card')].every((c) => c.matches('.dbx-card--default, .dbx-card--highlight')))
+        .forEach((r) => cardRowParser(r, { document, params }));
+    }
     if (!app) convertInner(document, content, { asOf: params.pricesAsOf });
     const t = txt(content).replace(/loading\.\.\./gi, '').trim();
     if (!t || app) {
