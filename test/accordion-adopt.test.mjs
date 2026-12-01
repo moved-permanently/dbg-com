@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { adoptableClasses } from '../blocks/accordion/accordion.js';
 
-test('adoptableClasses: group pages adopt default content, tables and lightbox images (unchanged)', () => {
-  assert.deepEqual(adoptableClasses(false), ['default-content-wrapper', 'table-wrapper', 'lightbox-image-wrapper']);
+test('adoptableClasses: group pages adopt default content, tables, lightbox images and charts', () => {
+  // charts since order 101: on www the Statistiken and Inklusion charts sit in closed items
+  assert.deepEqual(adoptableClasses(false), ['default-content-wrapper', 'table-wrapper', 'lightbox-image-wrapper', 'chart-wrapper']);
 });
 
 test('adoptableClasses: Eurex pages adopt only tables and lightbox images', () => {
