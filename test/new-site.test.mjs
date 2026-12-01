@@ -48,15 +48,23 @@ test('checkHost / checkTheme: a valid new host; a theme the code has', () => {
 test('fillDocument: brand, year and title filled in, media of the new site, the rest left for the author', () => {
   const nav = '<div><p><a href="/">[Brand name – links to the home page]</a></p></div><div><ul><li><a href="/">EN</a></li></ul></div><div><ul><li>Search<ul><li><a href="/search?q=">[Search the website]</a></li></ul></li><li>Menu</li></ul></div>';
   assert.equal(
-    fillDocument(nav, { title: 'A & B', lang: 'de', site: 'dbg-s-demo', year: 2027 }),
+    fillDocument(nav, {
+      title: 'A & B', lang: 'de', site: 'dbg-s-demo', year: 2027,
+    }),
     '<div><p><a href="/">A &amp; B</a></p></div><div><ul><li><a href="/">DE</a></li></ul></div><div><ul><li>Suchen<ul><li><a href="/search?q=">[Search the website]</a></li></ul></li><li>Menü</li></ul></div>',
   );
-  assert.equal(fillDocument(nav, { title: 'X', lang: 'en', site: 's', year: 2027 }), nav.replace('[Brand name – links to the home page]', 'X'));
+  assert.equal(fillDocument(nav, {
+    title: 'X', lang: 'en', site: 's', year: 2027,
+  }), nav.replace('[Brand name – links to the home page]', 'X'));
   const footer = '<li><a href="/legal/copyright">© [Year] [Brand]</a></li><p><a href="#top">Back to top</a></p>';
-  assert.equal(fillDocument(footer, { title: 'V', lang: 'de', site: 's', year: 2027 }), '<li><a href="/legal/copyright">© 2027 V</a></li><p><a href="#top">Nach oben</a></p>');
+  assert.equal(fillDocument(footer, {
+    title: 'V', lang: 'de', site: 's', year: 2027,
+  }), '<li><a href="/legal/copyright">© 2027 V</a></li><p><a href="#top">Nach oben</a></p>');
   const home = `<img src="${MEDIA}"><p><strong><a href="/landing">LEARN MORE</a></strong></p><div><div>Title</div><div>[Home page title, 60 characters at most]</div></div><li><a href="/">[Brand name]</a></li>`;
   assert.equal(
-    fillDocument(home, { title: 'V', lang: 'de', site: 'dbg-s-demo', year: 2027 }),
+    fillDocument(home, {
+      title: 'V', lang: 'de', site: 'dbg-s-demo', year: 2027,
+    }),
     '<img src="https://content.da.live/moved-permanently/dbg-s-demo/media/landing/2409804-charts-pen.jpg"><p><strong><a href="/landing">MEHR ERFAHREN</a></strong></p><div><div>Title</div><div>V</div></div><li><a href="/">V</a></li>',
   );
 });

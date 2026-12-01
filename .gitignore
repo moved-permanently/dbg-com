@@ -18,3 +18,6 @@ __pycache__/
 tools/importer/*.bundle.js
 tools/importer/reports/
 tools/importer/bd-snapshots/
+
+# new-site kit (order 89): dry-run plans, never committed
+tools/new-site/out/
