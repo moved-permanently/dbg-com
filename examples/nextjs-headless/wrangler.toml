@@ -1,0 +1,13 @@
+# The headless example (order 107/108, docs/headless.md): an assets-only Worker serving the static
+# export (out/). Deployed by .github/workflows/headless-example.yaml from main; the custom domain is
+# attached in the Cloudflare dashboard, so no hostname here or in the code (as for dbg-edge).
+name = "dbg-nextjs"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[assets]
+directory = "./out"
+# an address without a file answers out/404.html with status 404
+not_found_handling = "404-page"
+# /press/en and /press/en/ both answer press/en/index.html
+html_handling = "auto-trailing-slash"

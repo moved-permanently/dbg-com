@@ -3,7 +3,9 @@
 Since order 107, `examples/nextjs-headless/` is a small Next.js app (Next.js 16.4.6, React
 19.3.1, pinned exactly, its own `package.json` and lockfile; App Router, static export) that reads
 **only the showcase's public API**: no access to Document Authoring, no token, no second content
-source. It is code that builds, not a hosted site.
+source. Since order 108 it is hosted as its own Cloudflare Worker, **dbg-nextjs**, an assets-only
+Worker serving the static export, on its workers.dev address and (attached in Cloudflare by Ben)
+on dbg-nextjs.goeslive.today.
 
 ## What it shows
 
@@ -29,6 +31,8 @@ rate limit (docs/api/README.md): the two press lists 21 each and the instrument 
 
 ## Run it locally
 
+(The same as the deploy does, without the deploy.)
+
 ```sh
 cd examples/nextjs-headless
 npm ci
@@ -45,33 +49,48 @@ CI: the workflow "Headless example" (`.github/workflows/headless-example.yaml`) 
 `npm test` and `npm run build` in the folder on every push that changes it (and by hand) and
 writes the size of `out/` to its job summary. It deploys nothing.
 
-## What hosting it would take (not done)
+## Hosting: the dbg-nextjs Worker
 
-- **Any static host**: `out/` is plain files (HTML, JavaScript, CSS) with `trailingSlash: true`
-  (`/press/en/index.html`), so an object store with a CDN in front, GitHub Pages or any web server
-  serves it as is. A rebuild is needed to pick up new content: on a schedule, or triggered by the
-  publish event feed (`/api/changes`, docs/api/README.md) when a page or list changes.
-- **A path on the existing Worker**, e.g. `/headless/` on the brand host: add the build's `out/`
-  as static assets of dbg-edge (wrangler's `assets` setting), build it in the deploy workflow
-  before `wrangler deploy` and let the Worker answer `/headless/*` from the assets before its other
-  routes; `basePath: '/headless'` in `next.config.mjs`. That makes the deploy depend on the live
-  API at build time, adds the export's size to every deploy, and needs a decision about caching
-  and the rate limit for those pages.
+- **What runs**: `examples/nextjs-headless/wrangler.toml` defines the Worker `dbg-nextjs` with
+  static assets only (`[assets] directory = "./out"`, no script): the files of the export, an
+  address without a file answers `404.html` with status 404 (`not_found_handling = "404-page"`),
+  `/press/en` and `/press/en/` both answer the page (`html_handling = "auto-trailing-slash"`).
+  `public/_headers` adds `X-Robots-Tag: noindex, nofollow` to every answer; `robots.txt` says
+  `Disallow: /` and every page has a noindex meta: it is a demo. The hostname is in neither the
+  configuration nor the code; the custom domain dbg-nextjs.goeslive.today is attached in the
+  Cloudflare dashboard, as for dbg-edge. Links into the showcase go to the brand host
+  (deutsche-boerse.goeslive.today); the press items link to their source, www.deutsche-boerse.com.
+- **How it is deployed**: the workflow "Deploy dbg-nextjs (headless example)"
+  (`.github/workflows/headless-example.yaml`) runs `npm ci`, `npm test`, `npm run build` and, on
+  main only, `wrangler deploy` with the same pinned wrangler (4.170.0), secret
+  `CLOUDFLARE_API_TOKEN_BENPETER` and variable `CLOUDFLARE_ACCOUNT_ID_BENPETER` as dbg-edge. It
+  then reads the workers.dev address from wrangler's output, checks `/`, `/press/en/`,
+  `/robots.txt` (200) and a missing page (404), and writes them, the file count and the size to
+  the job summary; the job fails when `/` does not answer 200. It runs on every push to main that
+  changes the example or the workflow, by hand, and **daily at 04:20 UTC** (05:20 CET). One run at
+  a time (a later one waits). It is kept apart from Build.
+- **How fresh it is**: the pages are built from the API when the workflow runs, so the press list
+  is as fresh as the last build (at most a day, or the last push); the instrument and the page
+  likewise. For fresher pages: build more often, or rebuild when the publish event feed
+  (`/api/changes`) shows a change.
+- Other static hosts would serve `out/` as is (it is plain files).
 
-## What the API made awkward
+## What the API made awkward (and what order 108 fixed)
 
 - **Two APIs for one site.** Lists (news, instruments, page index) are in GraphQL; a page's
   content is only in `/api/content/<path>`, so a frontend talks to both.
 - **Blocks arrive as HTML in table cells** (Document Authoring's model): there is no structured
   schema per block, so a frontend has to parse HTML and know each block's cell layout to render it;
   the example knows four blocks and shows the rest as named boxes.
-- **No language on most pages.** `lang` in the page JSON is `null` unless the page sets `lang`
-  metadata; the example takes it from the path (`/dbg-en/…`).
+- **No language on most pages.** `lang` in the page JSON was `null` unless the page set it.
+  *Fixed in order 108*: the API now fills it from the language folder (`/dbg-en/…` en).
 - **Fewer news items than asked, silently.** `news(source: DBG_PRESS, limit: 20)` answers 10: the
-  press list is read from www's first page only (the IR lists read further pages since order 105),
-  and the answer does not say that more exist (no `total`, no `partial`).
+  press list is read from www's first page only. *Fixed in order 108* as far as a client needs it:
+  news answers say `total` (3,527 on www) and `more: true`, so a client can tell "cut off" from
+  "that is all"; the example shows "10 of 3,527".
 - **News links go to www**, not to the showcase's own press release pages, so a frontend cannot
   link inside the showcase without mapping the URLs itself.
 - **Instruments are reference data only**: no quote or price for a single instrument (only the DAX
   index and the Eurex futures have market data).
-- **GraphQL `news(limit:)` is at most 50**, while `/api/news` answers the IR lists with up to 300.
+- **GraphQL `news(limit:)` was at most 50**, while `/api/news` answers the IR lists with up to 300.
+  *Fixed in order 108*: up to 300 for the three IR sources in GraphQL too.

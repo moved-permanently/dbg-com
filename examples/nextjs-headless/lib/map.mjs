@@ -117,9 +117,9 @@ const failOn = (body) => {
 };
 
 /** the GraphQL query of the press list (newest 20) */
-export const pressQuery = (lang) => `{ news(source: DBG_PRESS, lang: ${lang === 'de' ? 'DE' : 'EN'}, limit: 20) { items { date title url } meta { source asOf stale } } }`;
+export const pressQuery = (lang) => `{ news(source: DBG_PRESS, lang: ${lang === 'de' ? 'DE' : 'EN'}, limit: 20) { total more items { date title url } meta { source asOf stale } } }`;
 
-/** the press list: { items: [{ date, title, url }], source, asOf, stale } */
+/** the press list: { items: [{ date, title, url }], source, asOf, stale, total, more } */
 export function pressList(body) {
   failOn(body);
   const news = body.data?.news;
@@ -128,6 +128,9 @@ export function pressList(body) {
     source: news?.meta?.source || '',
     asOf: news?.meta?.asOf || null,
     stale: Boolean(news?.meta?.stale),
+    // what the source has, and whether the list is cut off (the API says so since order 108)
+    total: news?.total ?? null,
+    more: Boolean(news?.more),
   };
 }
 

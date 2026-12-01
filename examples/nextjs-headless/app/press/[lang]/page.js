@@ -7,9 +7,14 @@ export function generateStaticParams() {
 }
 
 const TEXT = {
-  en: { title: 'Press releases', source: 'Source', asOf: 'as of' },
-  de: { title: 'Pressemitteilungen', source: 'Quelle', asOf: 'Stand' },
+  en: {
+    title: 'Press releases', source: 'Source', asOf: 'as of', of: 'of', more: 'the newest; the full list is on www.deutsche-boerse.com',
+  },
+  de: {
+    title: 'Pressemitteilungen', source: 'Quelle', asOf: 'Stand', of: 'von', more: 'die neuesten; die ganze Liste steht auf www.deutsche-boerse.com',
+  },
 };
+const fmt = (lang, n) => new Intl.NumberFormat(lang === 'de' ? 'de-DE' : 'en-GB').format(n);
 
 export default async function Press({ params }) {
   const { lang } = await params;
@@ -27,7 +32,12 @@ export default async function Press({ params }) {
           </li>
         ))}
       </ul>
-      <p className="note">{t.source}: {list.source}, {t.asOf} {list.asOf} (GraphQL <code>news(source: DBG_PRESS)</code>)</p>
+      {list.more ? (
+        <p className="note">
+          {list.items.length}{list.total ? ` ${t.of} ${fmt(lang, list.total)}` : ''}: {t.more}
+        </p>
+      ) : null}
+      <p className="note">{t.source}: {list.source}, {t.asOf} {list.asOf} (GraphQL <code>news(source: DBG_PRESS)</code>, read when this site was built)</p>
     </div>
   );
 }

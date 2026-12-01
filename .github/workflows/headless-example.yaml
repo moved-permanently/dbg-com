@@ -1,27 +1,33 @@
-name: Headless example
-# The headless Next.js example (order 107, examples/nextjs-headless, docs/headless.md): npm ci, its
-# mapping tests and next build (a static export; at build time it reads the public API a few
-# times, one request at a time, with one retry). Nothing is hosted or deployed. A workflow of its
-# own, so an API hiccup during its build never turns Build red (Build starts the Lighthouse runs).
+name: Deploy dbg-nextjs (headless example)
+# The headless Next.js example (orders 107/108, examples/nextjs-headless, docs/headless.md): its
+# mapping tests, npm ci, next build (a static export; at build time it reads the public API a few
+# times, one request at a time, with one retry), then wrangler deploy as the assets-only Worker
+# dbg-nextjs, from main only. Rebuilt daily, because the press list is read at build time. Kept
+# apart from Build, so an API hiccup during its build never turns Build red.
+# Ben's personal Cloudflare account, as for dbg-edge: secret CLOUDFLARE_API_TOKEN_BENPETER, var
+# CLOUDFLARE_ACCOUNT_ID_BENPETER. The custom domain is attached in Cloudflare, not here.
 on:
   push:
     branches: [main]
     paths:
       - 'examples/nextjs-headless/**'
       - '.github/workflows/headless-example.yaml'
+  schedule:
+    # daily 04:20 UTC (05:20 CET): a fresh press list
+    - cron: '20 4 * * *'
   workflow_dispatch:
 
 concurrency:
-  group: headless-example
-  cancel-in-progress: true
+  group: deploy-dbg-nextjs
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: examples/nextjs-headless
@@ -35,15 +41,35 @@ jobs:
     - run: npm ci
     - run: npm test
     - run: npm run build
-    - name: Size of the static export
+    - name: Deploy the static export (main only)
+      if: github.ref == 'refs/heads/main'
+      env:
+        CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_BENPETER }}
+        CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID_BENPETER }}
+      # the same pinned wrangler as deploy-dbg-edge.yaml
+      run: npx -y wrangler@4.170.0 deploy 2>&1 | tee deploy.log
+    - name: Check the workers.dev address and write the summary
+      if: github.ref == 'refs/heads/main'
       run: |
+        url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+        code() { curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$1"; }
+        root=000
+        for i in 1 2 3 4 5 6; do root=$(code "$url/"); [ "$root" = 200 ] && break; sleep 10; done
         {
-          echo "## Headless example (static export, not hosted)"
+          echo "## dbg-nextjs (headless example)"
           echo ""
           echo "| | |"
           echo "|---|---|"
-          echo "| out/ | $(du -sh out | cut -f1) |"
-          echo "| files | $(find out -type f | wc -l) |"
-          echo "| pages | $(find out -name '*.html' | wc -l) |"
-          echo "| of it, _next/ (JavaScript, CSS) | $(du -sh out/_next | cut -f1) |"
+          echo "| workers.dev | $url |"
+          echo "| / | $root |"
+          echo "| /press/en/ | $(code "$url/press/en/") |"
+          echo "| /robots.txt | $(code "$url/robots.txt") |"
+          echo "| /no-such-page/ (404 expected) | $(code "$url/no-such-page/") |"
+          echo "| files in out/ | $(find out -type f | wc -l) |"
+          echo "| size of out/ | $(du -sh out | cut -f1) |"
+          echo ""
+          echo '```'
+          grep -iE 'upload|asset|deployed|version' deploy.log || true
+          echo '```'
         } >> "$GITHUB_STEP_SUMMARY"
+        [ "$root" = 200 ]
