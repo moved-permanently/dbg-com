@@ -838,22 +838,26 @@ body.eurex main .section.aside-first .tabs .tabs-panels {
 body.eurex main .section.aside-first .tabs-panels .button-wrapper a.button:any-link {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 6px;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--eurex-navy);
   font-family: var(--ff-replica);
-  font-size: 24px;
+  font-size: 30px;
   font-weight: 700;
-  line-height: 30px;
+  line-height: 34px;
 }
 
+/* the source's 24px arrow icon in the Eurex green (decorative, not read out) */
 body.eurex main .section.aside-first .tabs-panels .button-wrapper a.button::after {
-  content: "→";
-  display: inline;
-  color: var(--eurex-green-text);
-  font-size: 24px;
+  content: "";
+  display: block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  background-color: #01ce7c;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 12h16M13 6l6 6-6 6' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 body.eurex main .section.aside-first .tabs-panels .button-wrapper a.button:hover {
