@@ -172,6 +172,41 @@ test('viaCount: change log entries with a given origin', async () => {
   assert.equal(viaCount(undefined, 'schedule'), 0);
 });
 
+/* order 95 */
+test('graphqlProblems: a small query answers with data, a mutation is refused', async () => {
+  const { graphqlProblems } = await import('../tools/smoke/checks.mjs');
+  const good = { status: 200, body: { data: { pages: { total: 210 } } } };
+  const refused = { status: 400, body: { errors: [{ message: 'The endpoint is read-only: mutation is not supported, only queries' }] } };
+  assert.deepEqual(graphqlProblems(good, refused), []);
+  assert.deepEqual(graphqlProblems({ status: 200, body: { data: { pages: null }, errors: [{ message: 'the route answered 502' }] } }, refused), ['query: the route answered 502']);
+  assert.deepEqual(graphqlProblems({ status: 503, body: null }, refused), ['query: HTTP 503']);
+  assert.deepEqual(graphqlProblems({ status: 200, body: { data: { pages: { total: 0 } } } }, refused), ['query: no pages']);
+  assert.deepEqual(graphqlProblems(good, { status: 200, body: { data: { pages: { total: 1 } } } }), ['mutation: not refused (HTTP 200)']);
+  assert.deepEqual(graphqlProblems(good, { status: 400, body: { errors: [{ message: 'Syntax Error' }] } }), ['mutation: refused, but not as read-only (Syntax Error)']);
+});
+
+test('oldPending: pending requests asked for more than 24 hours ago, oldest first', async () => {
+  const { oldPending } = await import('../tools/smoke/checks.mjs');
+  const now = Date.parse('2026-12-02T08:00:00Z');
+  const items = [
+    { id: 2, path: '/dbg-de/demo/vier-augen-zeitplan', status: 'pending', requestedAt: '2026-12-01T16:10:00Z' },
+    { id: 1, path: '/dbg-de/demo/geplante-veroeffentlichung', status: 'pending', requestedAt: '2026-11-30T21:00:00Z' },
+    { id: 3, path: '/dbg-de/x', status: 'rejected', requestedAt: '2026-11-29T10:00:00Z' },
+    { id: 4, path: '/dbg-de/y', status: 'pending', requestedAt: '2026-11-30T07:59:00Z' },
+    { id: 5, path: '/dbg-de/z', status: 'pending', requestedAt: null },
+  ];
+  assert.deepEqual(oldPending(items, now), [
+    '/dbg-de/y (request 4, asked 30.11.2026)',
+    '/dbg-de/demo/geplante-veroeffentlichung (request 1, asked 30.11.2026)',
+  ]);
+  assert.deepEqual(oldPending(items, now, 12), [
+    '/dbg-de/y (request 4, asked 30.11.2026)',
+    '/dbg-de/demo/geplante-veroeffentlichung (request 1, asked 30.11.2026)',
+    '/dbg-de/demo/vier-augen-zeitplan (request 2, asked 01.12.2026)',
+  ]);
+  assert.deepEqual(oldPending(undefined, now), []);
+});
+
 /* order 92 */
 test('unprovableRequests: pending schedule requests whose requester the admin log cannot name', async () => {
   const { unprovableRequests } = await import('../tools/smoke/checks.mjs');
