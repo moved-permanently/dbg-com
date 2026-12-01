@@ -672,3 +672,9 @@ main > .section:has(.teaser-grid.media) {
     right: -25px;
   }
 }
+
+/* variant light-blue (order 106): the first card on www's light-blue ground (.contact-block.light-blue:
+   AGM "Kontakt", Kontakt "Deutsche Börse AG"); the cards after it stay grey */
+.teaser-grid.contact.light-blue .teaser-grid-card:first-child {
+  background-color: var(--blue-light-1, #f3f9ff);
+}

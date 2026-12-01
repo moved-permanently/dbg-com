@@ -5,9 +5,10 @@
  * block teaser-grid, one row per contact: [<p>picture</p> |] name (<h3>; the highlighted address box
  * keeps it a paragraph), position or address lines, phone lines, mail and social links.
  * Variants: cols-2|3|4 from the tile width, "contact" with the highlighted address box (teaserSpecial),
- * otherwise "contact person".
+ * otherwise "contact person"; "light-blue" when the first box is www's light-blue one (lib/contact.js).
  */
 import { text, image, wrapperParts } from './utils.js';
+import { contactVariants } from '../lib/contact.js';
 
 function para(document, node) {
   const p = document.createElement('p');
@@ -45,10 +46,7 @@ export function contactGridBlock(element, document) {
   while (next && next.querySelector(TILE)) { tiles.push(next); next = next.nextElementSibling; }
   const blocks = tiles.map((t) => t.querySelector(TILE));
   const rows = blocks.map((b) => contact(b, document));
-  const cls = String(blocks[0]?.parentElement?.className || '');
-  const cols = /grid6Col|gridHalfCol/.test(cls) ? 'cols-2' : (/grid4Col/.test(cls) ? 'cols-3' : 'cols-4');
-  const variants = [cols];
-  if (blocks.some((b) => b.classList.contains('teaserSpecial'))) variants.push('contact'); else variants.push('contact', 'person');
+  const variants = contactVariants(blocks[0]?.parentElement?.className, blocks.map((b) => b?.className));
   tiles.slice(1).forEach((t) => t.replaceChildren());
   return WebImporter.Blocks.createBlock(document, { name: 'teaser-grid', variants, cells: rows });
 }
