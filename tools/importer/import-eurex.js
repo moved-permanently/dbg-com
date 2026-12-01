@@ -24,7 +24,7 @@ import chartPairParser from './parsers/eurex-chart-pair.js';
 import {
   accordions, newsList, linkList, picture, topline,
 } from './parsers/eurex-misc.js';
-import cleanupTransformer, { PATH_ALIASES } from './transformers/eurex-cleanup.js';
+import cleanupTransformer, { PATH_ALIASES, finishPage } from './transformers/eurex-cleanup.js';
 
 const PAGE_TEMPLATE = {
   name: 'eurex',
@@ -181,11 +181,13 @@ export default {
     addTheme(main, document);
     WebImporter.rules.transformBackgroundImages(main, document);
     WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
+    finishPage(document, main); // images the rules above made (background images) get their DA copies
 
     params.fragments.forEach(({ element }) => {
       executeTransformers('afterTransform', element, payload, earlyTransformers);
       WebImporter.rules.transformBackgroundImages(element, document);
       WebImporter.rules.adjustImageUrls(element, url, params.originalURL);
+      finishPage(document, element);
     });
 
     const rawPath = new URL(params.originalURL).pathname

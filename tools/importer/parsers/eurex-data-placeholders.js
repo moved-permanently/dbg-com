@@ -13,6 +13,10 @@
  *   limit 10 (live from www, as the source page)
  *   the contact search (Addresses: 107 contacts on five result pages) -> contact cards with every
  *   contact of all result pages (read during import), authorable
+ *   the media grid (News Center media: thumbnail, title, length and date, description) -> cards
+ *   (teaser-grid cols-3) with every entry of all result pages
+ *   document lists read all their result pages too (Webcast replays: 43 on 4 pages); an entry
+ *   without its own page (Forms) keeps its title as text next to its download
  */
 import {
   block, dataBlock, frag, link, p, txt,
@@ -80,10 +84,41 @@ export function circulars(element, { document, params }) {
     element.replaceWith(block(document, 'Teaser-grid (cols-4, contact)', entries.map((e) => [contactCell(document, e)])));
     return;
   }
+  if (element.querySelector('.dbx-search-result__title-media')) {
+    const cards = [element, ...otherResultPages(element)]
+      .flatMap((d) => [...d.querySelectorAll('.dbx-search-result')])
+      .filter((r) => r.querySelector('.dbx-search-result__title-media'))
+      .map((r) => {
+        const img = r.querySelector('img');
+        const media = document.createElement('div');
+        if (img) {
+          const pic = document.createElement('img');
+          pic.src = new URL(img.getAttribute('src'), 'https://www.eurex.com').href;
+          pic.alt = '';
+          media.append(pic);
+        }
+        const body = document.createElement('div');
+        const a = r.querySelector('a.dbx-search-result__title-url');
+        const h = document.createElement('h3');
+        if (a) h.append(link(document, a.getAttribute('href'), txt(r.querySelector('.dbx-search-result__title-media'))));
+        else h.textContent = txt(r.querySelector('.dbx-search-result__title-media'));
+        body.append(h);
+        const date = txt(r.querySelector('.dbx-search-result__date-media'));
+        if (date) body.append(p(document, date));
+        const desc = txt(r.querySelector('.dbx-search-result__description'));
+        if (desc) body.append(p(document, desc));
+        return img ? [media, body] : [body];
+      });
+    element.replaceWith(block(document, 'Teaser-grid (cols-3)', cards));
+    return;
+  }
   // per entry its title; the browser splits the source's link-in-link, so the entry link, the
   // date and the download are looked up around the title
-  const titles = [...element.querySelectorAll('.search-result-download-content .search-result-description')];
-  if (titles.length && !/\/find\/circulars/.test(new URL(params.originalURL || 'https://x/').pathname)) {
+  const isList = element.querySelector('.search-result-download-content .search-result-description')
+    && !/\/find\/circulars/.test(path);
+  const titles = isList ? [element, ...otherResultPages(element)]
+    .flatMap((d) => [...d.querySelectorAll('.search-result-download-content .search-result-description')]) : [];
+  if (titles.length) {
     const out = [...element.querySelectorAll('.on-site-search-detail-text p')]
       .filter((x) => txt(x)).map((x) => p(document, txt(x)));
     const ul = document.createElement('ul');
@@ -93,7 +128,8 @@ export function circulars(element, { document, params }) {
       if (!title || !a) return;
       const content = t.closest('.search-result-content') || t.parentElement;
       const li = document.createElement('li');
-      li.append(link(document, a.getAttribute('href'), title));
+      const href = (a.getAttribute('href') || '').trim();
+      li.append(href ? link(document, href, title) : title);
       const tags = [txt(content.querySelector('.search-result-date')),
         txt(content.querySelector('.search-result-tagline')).replace(/^Rules and Regulations \| /, '')].filter(Boolean);
       if (tags.length) li.append(` (${tags.join(', ')})`);

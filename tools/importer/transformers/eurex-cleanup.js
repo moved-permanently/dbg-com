@@ -90,6 +90,37 @@ export const IMPORTED = [
   '/ex-en/find/news-center/news',
   '/ex-en/find/about-us/management-boards',
   '/ex-en/data/statistics',
+  // order 61: batch 6, the nav's last level-2 pages, Find pages, the most linked level-3 pages
+  '/ex-en/data/deutsche-boerse-mds',
+  '/ex-en/data/free-reference-data-api',
+  '/ex-en/support/compliance',
+  '/ex-en/support/emergencies-and-safeguards',
+  '/ex-en/support/initiatives',
+  '/ex-en/support/onboarding',
+  '/ex-en/support/technology',
+  '/ex-en/support/trading-activity',
+  '/ex-en/find/news-center/forms',
+  '/ex-en/find/news-center/media',
+  '/ex-en/find/news-center/webcast-replays',
+  '/ex-en/find/about-us/eurex-clearing',
+  '/ex-en/find/about-us/sustainability',
+  '/ex-en/find/about-us/the-market-place',
+  '/ex-en/find/about-us/important-warning',
+  '/ex-en/markets/etf-etc/etc',
+  '/ex-en/markets/vol/vstoxx',
+  '/ex-en/rules-regs/eurex-derivatives-us/direct-market-access-from-the-us',
+  '/ex-en/trade/market-models/eurex-enlight',
+  '/ex-en/find/forum/derivatives-insights-asia',
+  '/ex-en/markets/did/eqt-idx-div-fut',
+  '/ex-en/markets/eurex-repo/gc-pooling',
+  '/ex-en/markets/int/long-term-interest-rates',
+  '/ex-en/markets/int/mon',
+  '/ex-en/rules-regs/eurex-derivatives-us/Eligible-foreign-security-futures-products-under-2009-SEC-Order-and-Commodity-Exchange-Act',
+  '/ex-en/rules-regs/eurex-derivatives-us/eurex-options-in-the-us-for-eligible-customers',
+  '/ex-en/rules-regs/regulations/priips-kids',
+  '/ex-en/trade/eurex-t7-entry-services/block-trades',
+  '/ex-en/trade/eurex-t7-entry-services/exchange-for-physicals',
+  '/ex-en/trade/market-models/eurex-plp',
 ];
 
 /** source pages imported under another path: the source's site search is /ex-en/find/search */
@@ -110,7 +141,11 @@ const MOVED = {
  */
 export function outlineLevels(levels) {
   const stack = [];
-  return levels.map((orig) => {
+  let h1 = false;
+  return levels.map((level0) => {
+    // one h1 per page: a later h1 (a video teaser title on Eurex PLP) counts as an h2
+    const orig = level0 === 1 && h1 ? 2 : level0;
+    if (level0 === 1) h1 = true;
     while (stack.length && stack[stack.length - 1].orig >= orig) stack.pop();
     const parent = stack[stack.length - 1];
     const level = parent ? Math.min(orig, parent.level + 1) : orig;
@@ -233,6 +268,97 @@ const IMAGE_OVERRIDES = {
   5398952: `${DA_MEDIA}/eurex-derivatives-forum-2027.jpg`,
   // order 61: the About us stage (the preview's fetch from www failed on 1 Dec)
   2264358: `${DA_MEDIA}/eurex-about-us-agave.jpg`,
+  // order 61: the images of batch 6
+  1517610: `${DA_MEDIA}/eurex-screen-20190327-exchange-for-swaps.jpg`,
+  1540950: `${DA_MEDIA}/eurex-screen-20190507-otc-clearing-cat3.jpg`,
+  1592480: `${DA_MEDIA}/eurex-socgen.jpg`,
+  1592494: `${DA_MEDIA}/eurex-socgen-2.jpg`,
+  1597896: `${DA_MEDIA}/eurex-requester.jpg`,
+  1597900: `${DA_MEDIA}/eurex-responder.jpg`,
+  1600848: `${DA_MEDIA}/eurex-20190808-pic-mini-dax-video-2.jpg`,
+  1600974: `${DA_MEDIA}/eurex-20190808-pic-mini-dax-video-1.jpg`,
+  1600984: `${DA_MEDIA}/eurex-20190808-pic-mini-dax-video-3.jpg`,
+  1600986: `${DA_MEDIA}/eurex-20190808-pic-mini-dax-video-4.jpg`,
+  1600988: `${DA_MEDIA}/eurex-20190808-pic-mini-dax-video-5.jpg`,
+  1655102: `${DA_MEDIA}/eurex-20191025-phil-benefits-picture.jpg`,
+  1655180: `${DA_MEDIA}/eurex-20191025-phil-keyfeatures-picture.jpg`,
+  1662924: `${DA_MEDIA}/eurex-20191104-advatages-of-isa-picture.jpg`,
+  1663010: `${DA_MEDIA}/eurex-20191104-benefits-for-swiss-life-asset-picture.jpg`,
+  1663042: `${DA_MEDIA}/eurex-20191101-most-important-steps-setting-up-isa-picture.jpg`,
+  1668510: `${DA_MEDIA}/eurex-20191108-higher-capital-efficiencies-with-innovative-clearing-solution.jpg`,
+  1668536: `${DA_MEDIA}/eurex-20191108-advantages-of-isa-direct-for-clearing-agents-picture.jpg`,
+  1668568: `${DA_MEDIA}/eurex-20191108-benefits-isa-direct-buy-side-clients-picture.jpg`,
+  1730800: `${DA_MEDIA}/eurex-20200110-picture-eurex-improve-full-execution-at-best-available-price.jpg`,
+  1739404: `${DA_MEDIA}/eurex-picture-picture-eurex-improve-how-it-works.jpg`,
+  1849386: `${DA_MEDIA}/eurex-2020-df-ffm-picture.jpg`,
+  1959172: `${DA_MEDIA}/eurex-20200429-trf-version2-thumbnail.jpg`,
+  1959186: `${DA_MEDIA}/eurex-20200506-trf-version3-thumbnail.jpg`,
+  2024996: `${DA_MEDIA}/eurex-20200526-plp-thumbnail.jpg`,
+  2244568: `${DA_MEDIA}/eurex-enlight-diver.jpg`,
+  2244612: `${DA_MEDIA}/eurex-repo-gc-pooling-market-concept.jpg`,
+  2263028: `${DA_MEDIA}/eurex-tech-1-stars-visual.jpg`,
+  2264232: `${DA_MEDIA}/eurex-w167-roadmap-eurex-exchange69.png`,
+  2264504: `${DA_MEDIA}/eurex-esg-focus-contracts-windmill-product-visual.jpg`,
+  2264680: `${DA_MEDIA}/eurex-w199-zero-hassle-300x250.png`,
+  2293658: `${DA_MEDIA}/eurex-direct-access-surfer-product-visual.jpg`,
+  2365312: `${DA_MEDIA}/eurex-20201208-etrf-part1-video-thumbnail.jpg`,
+  2426218: `${DA_MEDIA}/eurex-20210129-etrf-btrf-part2-thumbnail.jpg`,
+  2629594: `${DA_MEDIA}/eurex-20210429-t7-fx-video-thumbnail.jpg`,
+  2651696: `${DA_MEDIA}/eurex-micro-video-teaser-picture.jpg`,
+  2699236: `${DA_MEDIA}/eurex-esg-fi-water-drop-product-visual.jpg`,
+  2706048: `${DA_MEDIA}/eurex-shooting-stars.jpg`,
+  2713628: `${DA_MEDIA}/eurex-20210712-plp-graphic.png`,
+  2757342: `${DA_MEDIA}/eurex-20210826-plp-with-jonas-ullmann-thumbnail.jpg`,
+  2771520: `${DA_MEDIA}/eurex-20210908-fx-futures-scandinavia-thumbnail.jpg`,
+  2775520: `${DA_MEDIA}/eurex-20210913-bitcoin-launch-rr-thumbnail.jpg`,
+  2794638: `${DA_MEDIA}/eurex-20210929-bitcoin-keybenefits-ss-thumbnail.jpg`,
+  2824844: `${DA_MEDIA}/eurex-w14-1-terms-gcp-market.png`,
+  2844538: `${DA_MEDIA}/eurex-20211122-enlight-thumbnail.jpg`,
+  2950914: `${DA_MEDIA}/eurex-how-to-hedge-with-eurex-micro-futures.jpg`,
+  2951514: `${DA_MEDIA}/eurex-w37-risk-overview-1.png`,
+  2951516: `${DA_MEDIA}/eurex-w37-risk-overview-2.png`,
+  2951518: `${DA_MEDIA}/eurex-w37-risk-overview-3.png`,
+  2951520: `${DA_MEDIA}/eurex-w37-risk-overview-4.png`,
+  2951522: `${DA_MEDIA}/eurex-w37-risk-overview-5.png`,
+  2951524: `${DA_MEDIA}/eurex-w37-risk-overview-6.png`,
+  2951526: `${DA_MEDIA}/eurex-w37-risk-overview-7.png`,
+  3177174: `${DA_MEDIA}/eurex-esg-solar-lines-visual.jpg`,
+  3177248: `${DA_MEDIA}/eurex-esg-bamboo-forest.jpg`,
+  3177250: `${DA_MEDIA}/eurex-green-field-lines.jpg`,
+  3177252: `${DA_MEDIA}/eurex-general-usage-two-colored-forest-visual.jpg`,
+  3177254: `${DA_MEDIA}/eurex-rocky-atoll.jpg`,
+  3188808: `${DA_MEDIA}/eurex-thumbnail-membersection2-0-myprofile-requestpermissions.jpg`,
+  3201896: `${DA_MEDIA}/eurex-20220817-fx-emerging-markets-thumbnail.jpg`,
+  3299710: `${DA_MEDIA}/eurex-20221025-thumbnail-jonas-ullmann.jpg`,
+  3322758: `${DA_MEDIA}/eurex-repo-connecting-bridge-cropped.jpg`,
+  3358838: `${DA_MEDIA}/eurex-pool-large-scale-gc-pooling.jpg`,
+  3406650: `${DA_MEDIA}/eurex-20230404-pensionfundmatthiasgrau-pic.jpg`,
+  3432700: `${DA_MEDIA}/eurex-20230220-microdaxwebcast-sig-thumbnail.jpg`,
+  3452304: `${DA_MEDIA}/eurex-glacier-geeze.jpg`,
+  3516464: `${DA_MEDIA}/eurex-20230427-dff2023wrapup-pic.jpg`,
+  3573718: `${DA_MEDIA}/eurex-20230606-fxefp-tutorial-tbn.jpg`,
+  3574958: `${DA_MEDIA}/eurex-20230607-fxefp-bestoftwoworlds-tn.jpg`,
+  3637274: `${DA_MEDIA}/eurex-dailyoptions-thumbnail.jpg`,
+  4018864: `${DA_MEDIA}/eurex-20240702-vstoxx-asset-tv-thumbnail.jpg`,
+  4268640: `${DA_MEDIA}/eurex-20250220-estr-anniversary-thumbnail.jpg`,
+  4328268: `${DA_MEDIA}/eurex-02a-stoxx-europe-600-video-thumbnail.jpg`,
+  4333866: `${DA_MEDIA}/eurex-20250318-emir-client-video-3-reasons-to-activate-thumbnail.jpg`,
+  4587846: `${DA_MEDIA}/eurex-20250724-stoxx-europe-600-anniversary-thumbnail.jpg`,
+  4613856: `${DA_MEDIA}/eurex-beyond-the-trade-credit-picture.jpg`,
+  4663294: `${DA_MEDIA}/eurex-beyond-the-trade-euro-eu-bond-futures-picture.jpg`,
+  4764872: `${DA_MEDIA}/eurex-beyond-the-trade-stoxx-europe-600-thumbnail.jpg`,
+  4764884: `${DA_MEDIA}/eurex-mini-dax-anniversary-thumbnail.jpg`,
+  4833442: `${DA_MEDIA}/eurex-region-in-focus-asia-thumbnail.jpg`,
+  5016822: `${DA_MEDIA}/eurex-derivatives-insights-asia.jpg`,
+  5105182: `${DA_MEDIA}/eurex-bettina.jpg`,
+  5105186: `${DA_MEDIA}/eurex-amine.jpg`,
+  5105192: `${DA_MEDIA}/eurex-siddharth.jpg`,
+  5105196: `${DA_MEDIA}/eurex-rehmat.jpg`,
+  5105202: `${DA_MEDIA}/eurex-dennis.jpg`,
+  5105206: `${DA_MEDIA}/eurex-marcus.jpg`,
+  5105274: `${DA_MEDIA}/eurex-insights.png`,
+  5105426: `${DA_MEDIA}/eurex-see-all-speakers-link.jpg`,
+  5441250: `${DA_MEDIA}/eurex-enlight-video.jpg`,
 };
 
 /** the source id of a www.eurex.com image: /resource/blob/<id>/… and cropped /resource/image/<id>/… */
@@ -243,6 +369,24 @@ export function imageId(src) {
 /** an image's address in the documents: its DA media copy if it has one, else the cleaned www one */
 export function imageSrc(src) {
   return IMAGE_OVERRIDES[imageId(src)] || safeImageUrl(src);
+}
+
+/**
+ * heading levels without gaps (an h3 card title right after the page h1 becomes an h2, one h1)
+ * and the images' addresses (DA media copies); run again by the import script after its last
+ * rules, which turn CSS background images into images (the PLP video teaser)
+ */
+export function finishPage(document, root) {
+  const heads = [...root.querySelectorAll('h1, h2, h3, h4, h5, h6')];
+  outlineLevels(heads.map((h) => +h.tagName[1])).forEach((level, i) => {
+    const h = heads[i];
+    if (+h.tagName[1] === level) return;
+    const n = document.createElement(`h${level}`);
+    [...h.attributes].forEach((a) => n.setAttribute(a.name, a.value));
+    n.append(...h.childNodes);
+    h.replaceWith(n);
+  });
+  root.querySelectorAll('img[src]').forEach((img) => img.setAttribute('src', imageSrc(img.getAttribute('src'))));
 }
 
 function isContactTable(table) {
@@ -328,17 +472,7 @@ export default function transform(hookName, element, payload) {
       else if ((n.nodeType === 3 && n.textContent.trim()) || (n.nodeType === 1 && /^(IMG|PICTURE|TABLE)$/.test(n.tagName))) seen = false;
     }
     drop.forEach((n) => n.remove());
-    // heading levels without gaps (an h3 card title right after the page h1 becomes an h2)
-    const heads = [...element.querySelectorAll('h1, h2, h3, h4, h5, h6')];
-    outlineLevels(heads.map((h) => +h.tagName[1])).forEach((level, i) => {
-      const h = heads[i];
-      if (+h.tagName[1] === level) return;
-      const n = document.createElement(`h${level}`);
-      [...h.attributes].forEach((a) => n.setAttribute(a.name, a.value));
-      n.append(...h.childNodes);
-      h.replaceWith(n);
-    });
-    element.querySelectorAll('img[src]').forEach((img) => img.setAttribute('src', imageSrc(img.getAttribute('src'))));
+    finishPage(document, element);
     // links without text or image (download icons repeated next to a named link) have no name
     element.querySelectorAll('a').forEach((a) => {
       if (!txt(a) && !a.querySelector('img, picture')) a.remove();

@@ -195,8 +195,10 @@ export function futuresPrices(document, product) {
 
 /** convert Eurex components nested inside a container (tabs panels) in place */
 export function convertInner(document, root, ctx = {}) {
-  root.querySelectorAll('.consent-layover, .accept-cookies-link-container, button').forEach((n) => n.remove());
+  // accordions first: their titles are buttons (removed with the other buttons below, the titles
+  // came out empty: DAX, Crypto, Asia Markets Hub, Trading activity)
   root.querySelectorAll('.dbx-accordion').forEach((a) => a.replaceWith(frag(document, accordion(document, a))));
+  root.querySelectorAll('.consent-layover, .accept-cookies-link-container, button').forEach((n) => n.remove());
   root.querySelectorAll('aside.dbx-news-list').forEach((a) => a.replaceWith(frag(document, newsList(document, a))));
   root.querySelectorAll('.dbx-prices-table').forEach((pt) => {
     const t = pt.querySelector('table');
