@@ -18,7 +18,7 @@
  */
 import { ApiError } from './api/http.js';
 import { instruments as searchInstruments } from './api/instruments.js';
-import { insert, update, remove } from './import/instruments.js';
+import { writeAll, indexed } from './import/instruments.js';
 import { searchChanged } from './api/search-cache.js';
 
 export const PLANS_SHEET = 'https://main--dbg-com--moved-permanently.aem.page/import-plans.json';
@@ -164,11 +164,13 @@ async function runXetra(env, step) {
     throw new ApiError(502, 'refused', `the file would remove or change ${changed.length + removed.length} of `
       + `${existing.length} Xetra instruments (at most ${limit} per run); nothing was written`);
   }
-  // one row after the other: each full-text entry needs the id its row just got
-  await added.reduce((prev, row) => prev.then(() => insert(db, row)), Promise.resolve());
-  const overwrite = (row) => update(db, known.get(lineKey(row)), row);
-  await changed.reduce((prev, row) => prev.then(() => overwrite(row)), Promise.resolve());
-  await removed.reduce((prev, row) => prev.then(() => remove(db, row)), Promise.resolve());
+  // in a few D1 batches, as the instrument import (a run may change hundreds of rows; Cloudflare
+  // allows 1,000 D1 queries per invocation, a batch counting once)
+  await writeAll(db, {
+    inserts: added,
+    updates: changed.map((row) => [known.get(lineKey(row)), row]),
+    removes: removed,
+  });
   if (added.length + changed.length + removed.length) await searchChanged(env);
   step('store');
   const probe = added[0] || changed[0] || rows[0];
@@ -179,8 +181,11 @@ async function runXetra(env, step) {
   const found = (await lines(probe.isin)).includes(lineKey(probe));
   const [out] = delisted;
   const gone = out ? !(await lines(out.isin)).includes(lineKey(out)) : true;
-  const ok = found && gone;
-  step('verify', { found, removedGone: gone });
+  // every new and changed row in the full-text index with its new name (one batch)
+  const checked = [...added, ...changed];
+  const inIndex = checked.length ? await indexed(db, checked) : 0;
+  const ok = found && gone && inIndex === checked.length;
+  step('verify', { found, removedGone: gone, indexed: inIndex });
   const fmt = new Intl.NumberFormat('de-DE');
   return {
     ok,

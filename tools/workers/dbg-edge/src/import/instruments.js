@@ -107,51 +107,10 @@ const ftsInsert = (db, id, r) => db.prepare(`INSERT INTO instruments_fts (rowid,
 const cube = (row) => [row.type, row.issuer, row.underlying, row.currency, row.venue, row.maturity,
   row.maturity ? Number(row.maturity.slice(0, 4)) : null].map((v) => (v === undefined ? null : v));
 
-/** Statements that count a row in (delta 1) or out (delta -1) of facet_all and facet_cube. */
-function facetDelta(db, row, delta) {
-  const r = { ...row, maturity_year: row.maturity ? row.maturity.slice(0, 4) : null };
-  const counts = FACETS.filter((c) => r[c]).flatMap((c) => [
-    db.prepare(`INSERT INTO facet_all (facet, value, n) SELECT ?, ?, 0
-      WHERE NOT EXISTS (SELECT 1 FROM facet_all WHERE facet = ? AND value = ?)`).bind(c, String(r[c]), c, String(r[c])),
-    db.prepare('UPDATE facet_all SET n = n + ? WHERE facet = ? AND value = ?').bind(delta, c, String(r[c])),
-  ]);
-  // the search sums n per combination, so a row of -1 counts one out
-  return [...counts, db.prepare(`INSERT INTO facet_cube (type, issuer, underlying, currency, venue, maturity,
-    maturity_year, n) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(...cube(row), delta)];
-}
-
 const ftsDelete = (db, old) => db.prepare(`INSERT INTO instruments_fts (instruments_fts, rowid, name, isin, wkn, symbol)
   VALUES ('delete', ?, ?, ?, ?, ?)`).bind(old.id, old.name, old.isin, old.wkn, old.symbol);
 
 const OLD_COLUMNS = `id, ${COLUMNS.filter((c) => c !== 'maturity_year').join(', ')}`;
-
-/** Adds one row (test data unless it says `testData: false`), its full-text entry and counts. */
-export async function insert(db, row) {
-  const { id } = await db.prepare(`INSERT INTO instruments (${COLUMNS.join(', ')})
-    VALUES (${COLUMNS.map(() => '?').join(', ')}) RETURNING id`).bind(...values(row)).first();
-  await db.batch([ftsInsert(db, id, row), ...facetDelta(db, row, 1)]);
-}
-
-/** Overwrites one row (as read from instruments, with its id); counts move when they changed. */
-export async function update(db, old, row) {
-  const moved = JSON.stringify(cube(old)) !== JSON.stringify(cube(row));
-  await db.batch([
-    ftsDelete(db, old),
-    db.prepare(`UPDATE instruments SET ${COLUMNS.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
-      .bind(...values(row), old.id),
-    ftsInsert(db, old.id, row),
-    ...(moved ? [...facetDelta(db, old, -1), ...facetDelta(db, row, 1)] : []),
-  ]);
-}
-
-/** Deletes one row (as read from instruments, with its id), its full-text entry and its counts. */
-export async function remove(db, old) {
-  await db.batch([
-    ftsDelete(db, old),
-    db.prepare('DELETE FROM instruments WHERE id = ?').bind(old.id),
-    ...facetDelta(db, old, -1),
-  ]);
-}
 
 /*
  * A whole file in a few D1 queries (order 60). Cloudflare D1 allows 1,000 queries per Worker
@@ -159,7 +118,8 @@ export async function remove(db, old) {
  * (developers.cloudflare.com/d1/platform/limits); row by row, a 500-row file made 1,500. Now:
  * one batch reads the known rows (ISIN lists of at most LOOKUP), the writes go in batches of at
  * most BATCH statements with the facet counts summed over the file, and one batch checks the
- * full-text index for every ISIN. The plan runs (plans.js) keep insert/update/remove.
+ * full-text index for every ISIN. Since order 64 the plan runs (plans.js) write through writeAll
+ * and verify through indexed as well.
  */
 const LOOKUP = 100;
 const BATCH = 500;
@@ -205,32 +165,15 @@ const totalStatements = (db, { facets, cube: combos }) => [
     maturity, maturity_year, n) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(...v, n)),
 ];
 
-/** Writes all rows of a file (a known ISIN is updated) in a few batches; the number of new rows. */
-async function storeAll(db, rows) {
-  const lists = chunks(rows.map((r) => r.isin), LOOKUP);
-  const read = await db.batch(lists.map((l) => db.prepare(`SELECT ${OLD_COLUMNS} FROM instruments
-    WHERE isin IN (${l.map(() => '?').join(', ')}) ORDER BY id`).bind(...l)));
-  const known = new Map();
-  read.flatMap((r) => r.results || []).forEach((r) => {
-    if (!known.has(r.isin)) known.set(r.isin, r);
-  });
+/**
+ * Writes new rows, updates ([stored row with its id, new row]) and removals (stored rows) in
+ * batches of at most BATCH statements, in that order, the facet counts summed over all of them.
+ * Shared by the instrument import and the plan runs (order 64).
+ */
+export async function writeAll(db, { inserts = [], updates = [], removes = [] }) {
   const statements = [];
   const changes = [];
-  let inserted = 0;
-  rows.forEach((row) => {
-    const old = known.get(row.isin);
-    if (old) {
-      statements.push(
-        ftsDelete(db, old),
-        db.prepare(`UPDATE instruments SET ${COLUMNS.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
-          .bind(...values(row), old.id),
-        ftsInsert(db, old.id, row),
-      );
-      const moved = JSON.stringify(cube(old)) !== JSON.stringify(cube(row));
-      if (moved) changes.push([old, -1], [row, 1]);
-      return;
-    }
-    inserted += 1;
+  inserts.forEach((row) => {
     // the full-text entry finds the new row's id in the same batch (statements run in order)
     statements.push(
       db.prepare(`INSERT INTO instruments (${COLUMNS.join(', ')}) VALUES (${COLUMNS.map(() => '?').join(', ')})`)
@@ -241,14 +184,43 @@ async function storeAll(db, rows) {
     );
     changes.push([row, 1]);
   });
+  updates.forEach(([old, row]) => {
+    statements.push(
+      ftsDelete(db, old),
+      db.prepare(`UPDATE instruments SET ${COLUMNS.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
+        .bind(...values(row), old.id),
+      ftsInsert(db, old.id, row),
+    );
+    const moved = JSON.stringify(cube(old)) !== JSON.stringify(cube(row));
+    if (moved) changes.push([old, -1], [row, 1]);
+  });
+  removes.forEach((old) => {
+    statements.push(ftsDelete(db, old), db.prepare('DELETE FROM instruments WHERE id = ?').bind(old.id));
+    changes.push([old, -1]);
+  });
   statements.push(...totalStatements(db, facetTotals(changes)));
   await chunks(statements, BATCH)
     .reduce((prev, part) => prev.then(() => db.batch(part)), Promise.resolve());
-  return inserted;
+}
+
+/** Writes all rows of a file (a known ISIN is updated) in a few batches; the number of new rows. */
+async function storeAll(db, rows) {
+  const lists = chunks(rows.map((r) => r.isin), LOOKUP);
+  const read = await db.batch(lists.map((l) => db.prepare(`SELECT ${OLD_COLUMNS} FROM instruments
+    WHERE isin IN (${l.map(() => '?').join(', ')}) ORDER BY id`).bind(...l)));
+  const known = new Map();
+  read.flatMap((r) => r.results || []).forEach((r) => {
+    if (!known.has(r.isin)) known.set(r.isin, r);
+  });
+  const inserts = rows.filter((row) => !known.has(row.isin));
+  const updates = rows.filter((row) => known.has(row.isin))
+    .map((row) => [known.get(row.isin), row]);
+  await writeAll(db, { inserts, updates });
+  return inserts.length;
 }
 
 /** The ISINs of `rows` the full-text index finds with the file's values (one batch). */
-async function indexed(db, rows) {
+export async function indexed(db, rows) {
   const parts = chunks(rows, LOOKUP);
   const read = await db.batch(parts.map((p) => db.prepare(`SELECT isin, name, strike, maturity FROM instruments
     WHERE id IN (SELECT rowid FROM instruments_fts WHERE instruments_fts MATCH ?)`)
