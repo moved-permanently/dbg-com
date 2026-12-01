@@ -200,6 +200,10 @@ test('the real answers match the same schemas: the saved live answers and the Wo
   // dbg-edge-changes.test.mjs with a log; here the error answer and the described media types)
   assert.ok(op('getChanges').responses['200'].content['application/json'].schema);
   assert.ok(op('getChangesAtom').responses['200'].content['application/atom+xml']);
+  // order 104: the status answer (no runs yet in this setup: every check unknown)
+  const status = await answer('/api/status');
+  assert.equal(status.res.status, 200);
+  okFor(jsonSchemaOf(op('getStatus')), status.body, 'status');
   const err = await answer('/api/news?source=nope');
   okFor({ $ref: '#/components/schemas/Error' }, err.body, 'error');
 });
