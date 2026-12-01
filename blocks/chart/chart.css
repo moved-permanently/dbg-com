@@ -45,3 +45,35 @@
     max-width: calc((var(--inner-width) - 11 * var(--gutter)) / 12 * 10 + 9 * var(--gutter));
   }
 }
+
+/* variant column-line (Eurex traded contracts and open interest): columns on the left axis, a
+   line with points on the right axis; colours from the page's brand */
+.chart.column-line {
+  --chart-column-color: var(--primary-color);
+  --chart-line-color: var(--secondary-color);
+}
+
+.chart.column-line .chart-grid {
+  stroke: #e0e0e0;
+  stroke-width: 1;
+}
+
+.chart.column-line .chart-column {
+  fill: var(--chart-column-color);
+}
+
+.chart.column-line .chart-line {
+  fill: none;
+  stroke: var(--chart-line-color);
+  stroke-width: 2;
+}
+
+.chart.column-line .chart-point {
+  fill: #fff;
+  stroke: var(--chart-line-color);
+  stroke-width: 2;
+}
+
+.chart.column-line .chart-label {
+  font-size: 12px;
+}

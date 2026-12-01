@@ -14,6 +14,13 @@
  * series), every further row is a category — cell 1 the label (e.g. a year), then one value
  * per series. Columns stack the series bottom-up in the source palette on a gridded value
  * axis, each segment labelled with its value; the legend sits under the category axis.
+ *
+ * Variant `column-line` (source data-js-type="column-line-mix": Eurex traded contracts and open
+ * interest): authored as `stacked` (header row: category name, then two series; one row per
+ * category). The first series is drawn as columns on the left axis, the second as a line with
+ * points on the right axis, each axis with its own scale; colours --chart-column-color and
+ * --chart-line-color (default primary and secondary colour). The values stay in the block as a
+ * visually hidden table for assistive tech.
  */
 const COLORS = ['#000099', '#0099FF', '#7DCDFF', '#B4E1FF', '#6E6E6E', '#919191', '#AFAFAF', '#D2D2D2'];
 const NS = 'http://www.w3.org/2000/svg';
@@ -195,7 +202,151 @@ function decorateStacked(block) {
   }
 }
 
+const roundTop = (max) => {
+  const step = niceStep(max || 1);
+  return { step, top: Math.max(step, Math.ceil((max || 0) / step) * step) };
+};
+
+/**
+ * the column-line chart model from the authored rows: the first series as columns, the second as
+ * the line, numbers read in the page language, each axis with its own round top and step
+ */
+export function columnLineModel(head = [], rows = [], lang = '') {
+  const cats = rows.filter((r) => r && r[0]).map((r) => ({
+    label: r[0], texts: [r[1] || '', r[2] || ''], column: chartNumber(r[1], lang), line: chartNumber(r[2], lang),
+  }));
+  const col = roundTop(Math.max(0, ...cats.map((c) => c.column)));
+  const lin = roundTop(Math.max(0, ...cats.map((c) => c.line)));
+  return {
+    category: head[0] || '',
+    columns: { name: head[1] || '', ...col },
+    line: { name: head[2] || '', ...lin },
+    cats,
+  };
+}
+
+function drawColumnLine(box, m, lang) {
+  const fmt = (n) => n.toLocaleString(chartLocale(lang), { maximumFractionDigits: 4 });
+  const w = box.clientWidth;
+  if (!w || !m.cats.length) return;
+  const h = 400;
+  const pad = {
+    top: 15, right: 64, bottom: 62, left: 56,
+  };
+  const pw = w - pad.left - pad.right;
+  const ph = h - pad.top - pad.bottom;
+  const yl = (v) => pad.top + ph - (v / m.columns.top) * ph;
+  const yr = (v) => pad.top + ph - (v / m.line.top) * ph;
+  const svg = el('svg', {
+    width: w, height: h, viewBox: `0 0 ${w} ${h}`, role: 'img', 'aria-hidden': 'true',
+  });
+  for (let v = 0; v <= m.columns.top + 1e-9; v += m.columns.step) {
+    svg.append(el('path', { d: `M${pad.left} ${yl(v)}H${pad.left + pw}`, class: 'chart-grid' }));
+    const t = el('text', {
+      x: pad.left - 8, y: yl(v) + 4, 'text-anchor': 'end', class: 'chart-label',
+    });
+    t.textContent = fmt(+v.toFixed(6));
+    svg.append(t);
+  }
+  for (let v = 0; v <= m.line.top + 1e-9; v += m.line.step) {
+    const t = el('text', {
+      x: pad.left + pw + 8, y: yr(v) + 4, 'text-anchor': 'start', class: 'chart-label chart-label-line',
+    });
+    t.textContent = fmt(+v.toFixed(6));
+    svg.append(t);
+  }
+  const band = pw / m.cats.length;
+  const every = Math.max(1, Math.ceil(48 / band)); // narrow screens: every n-th category label
+  const points = [];
+  m.cats.forEach((c, i) => {
+    const x0 = pad.left + i * band;
+    const bw = band * 0.6;
+    svg.append(el('rect', {
+      x: x0 + (band - bw) / 2, y: yl(c.column), width: bw, height: Math.max(0, pad.top + ph - yl(c.column)), class: 'chart-column',
+    }));
+    points.push([x0 + band / 2, yr(c.line)]);
+    const t = el('text', {
+      x: x0 + band / 2, y: pad.top + ph + 16, 'text-anchor': 'middle', class: 'chart-label',
+    });
+    t.textContent = c.label;
+    if (i % every === 0) svg.append(t);
+  });
+  svg.append(el('path', { d: points.map(([x, yy], i) => `${i ? 'L' : 'M'}${x} ${yy}`).join(''), class: 'chart-line' }));
+  points.forEach(([x, yy]) => svg.append(el('circle', {
+    cx: x, cy: yy, r: 4, class: 'chart-point',
+  })));
+  const legend = el('g', { class: 'chart-legend' });
+  const g1 = el('g', {});
+  g1.append(el('rect', {
+    x: 0, y: 0, width: 12, height: 12, rx: 2, class: 'chart-column',
+  }));
+  const t1 = el('text', { x: 17, y: 11, class: 'chart-label' });
+  t1.textContent = m.columns.name;
+  g1.append(t1);
+  const w1 = 17 + m.columns.name.length * 6.6 + 30;
+  const w2 = 24 + m.line.name.length * 6.6;
+  const twoLines = w1 + w2 > w - 16; // the legend on two lines when it does not fit
+  const off = twoLines ? 0 : w1;
+  const g2 = el('g', { transform: `translate(${off} ${twoLines ? 20 : 0})` });
+  g2.append(el('path', { d: 'M0 6H18', class: 'chart-line' }));
+  g2.append(el('circle', {
+    cx: 9, cy: 6, r: 4, class: 'chart-point',
+  }));
+  const t2 = el('text', { x: 24, y: 11, class: 'chart-label' });
+  t2.textContent = m.line.name;
+  g2.append(t2);
+  legend.append(g1, g2);
+  const lw = twoLines ? Math.max(w1 - 30, w2) : w1 + w2;
+  legend.setAttribute('transform', `translate(${Math.max(8, pad.left + (pw - lw) / 2)} ${pad.top + ph + (twoLines ? 26 : 34)})`);
+  svg.append(legend);
+  box.replaceChildren(svg);
+}
+
+function decorateColumnLine(block) {
+  const lang = pageLang();
+  const [head, ...rows] = [...block.children].map((r) => [...r.children]
+    .map((c) => c.textContent.trim()));
+  const m = columnLineModel(head, rows, lang);
+  // the values for assistive tech: a real table, visually hidden (the SVG is aria-hidden)
+  const table = document.createElement('table');
+  table.className = 'chart-data';
+  const tr = document.createElement('tr');
+  [m.category, m.columns.name, m.line.name].forEach((n) => {
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.textContent = n;
+    tr.append(th);
+  });
+  const thead = document.createElement('thead');
+  thead.append(tr);
+  const tbody = document.createElement('tbody');
+  m.cats.forEach((c) => {
+    const row = document.createElement('tr');
+    const th = document.createElement('th');
+    th.scope = 'row';
+    th.textContent = c.label;
+    row.append(th);
+    c.texts.forEach((t) => {
+      const td = document.createElement('td');
+      td.textContent = t;
+      row.append(td);
+    });
+    tbody.append(row);
+  });
+  table.append(thead, tbody);
+  const box = document.createElement('div');
+  box.className = 'chart-canvas';
+  block.replaceChildren(box, table);
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => drawColumnLine(box, m, lang)).observe(box);
+  }
+}
+
 export default function decorate(block) {
+  if (block.classList.contains('column-line')) {
+    decorateColumnLine(block);
+    return;
+  }
   if (block.classList.contains('stacked')) {
     decorateStacked(block);
     return;
