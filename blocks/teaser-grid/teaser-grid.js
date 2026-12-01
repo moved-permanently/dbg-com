@@ -8,6 +8,7 @@
  * @variants block: cols-4 | cols-3 | cols-2 (grid width, default cols-4); contact (grey box)
  */
 import { addLinkContext } from '../../scripts/link-context.js';
+import { carousel } from './carousel.js';
 
 /**
  * variant `person` (added by cluster-static): tag the contact lines of a person card so CSS can
@@ -65,4 +66,6 @@ export default function decorate(block) {
     return card;
   });
   block.replaceChildren(...cards);
+  // variant carousel: a media library album, three cards in view from 769 px (./carousel.js)
+  if (block.classList.contains('carousel')) carousel(block);
 }

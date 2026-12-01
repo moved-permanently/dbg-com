@@ -563,3 +563,112 @@ main > .section:has(.teaser-grid.media) {
     margin: 17px 0;
   }
 }
+
+/* variant carousel (order 97): a media library album as on www, a strip that shows one card
+   below 769 px and three from 769 px, with round previous / next buttons over the pictures and
+   one dash per page below (the active one blue); no controls when all cards fit */
+.teaser-grid-wrapper:has(> .teaser-grid.carousel) {
+  position: relative;
+}
+
+.teaser-grid.carousel:focus-visible {
+  outline: 2px solid var(--secondary-color);
+  outline-offset: 4px;
+}
+
+.teaser-grid-carousel-controls {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.teaser-grid-carousel-controls[hidden] {
+  display: none;
+}
+
+.teaser-grid-carousel-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.teaser-grid-carousel-dot {
+  box-sizing: content-box;
+  width: 28px;
+  height: 4px;
+  padding: 10px 0;
+  border: none;
+  background: #696969 content-box;
+  cursor: pointer;
+}
+
+.teaser-grid-carousel-dot[aria-current="true"] {
+  background-color: var(--primary-color);
+}
+
+.teaser-grid-carousel-prev,
+.teaser-grid-carousel-next {
+  position: absolute;
+  top: 70px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 21px -4px rgb(0 0 0 / 61%);
+  color: #696969;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.teaser-grid-carousel-prev {
+  left: 6px;
+}
+
+.teaser-grid-carousel-next {
+  right: 6px;
+}
+
+.teaser-grid-carousel-prev:disabled,
+.teaser-grid-carousel-next:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.teaser-grid-carousel-controls button:focus-visible {
+  outline: 2px solid var(--secondary-color);
+  outline-offset: 2px;
+}
+
+@media (width >= 769px) {
+  .teaser-grid.media.carousel {
+    display: flex;
+    gap: 35px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+  }
+
+  .teaser-grid.media.carousel > .teaser-grid-card {
+    flex: 0 0 calc((100% - 70px) / 3);
+  }
+
+  .teaser-grid-carousel-prev,
+  .teaser-grid-carousel-next {
+    top: 95px;
+    width: 50px;
+    height: 50px;
+    font-size: 27px;
+  }
+
+  .teaser-grid-carousel-prev {
+    left: -25px;
+  }
+
+  .teaser-grid-carousel-next {
+    right: -25px;
+  }
+}
