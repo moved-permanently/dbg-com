@@ -117,6 +117,8 @@ const IMAGE_OVERRIDES = {
   5097742: `${DA_MEDIA}/eurex-eu-bonds-cliffs.jpg`,
   // fetched only now and then by the preview (three retries needed in orders 1, 13 and 25)
   5042242: `${DA_MEDIA}/eurex-region-in-focus-americas.png`,
+  // 5.9 MB interlaced PNG (Exchange membership stage): above the preview's image limit
+  2263016: `${DA_MEDIA}/eurex-exchange-membership.jpg`,
 };
 
 function imageSrc(src) {
