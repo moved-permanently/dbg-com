@@ -19,6 +19,7 @@ import { runSchedule } from './schedule.js';
 import { captureArchive, archivePage } from './archive.js';
 import { runPlans } from './plans.js';
 import { warmInstruments } from './api/instruments.js';
+import { secured, httpsRedirect } from './security.js';
 
 export { originFor };
 
@@ -94,4 +95,16 @@ function scheduled(event, env, ctx) {
     .then(() => logged('warm', warmInstruments(env, now))));
 }
 
-export default { fetch: handle, scheduled };
+/** Every answer: plain HTTP to HTTPS on the same host, then the security headers (security.js). */
+async function fetchSecured(request, env, ctx) {
+  const url = new URL(request.url);
+  const origin = originFor(url.hostname, env);
+  const https = httpsRedirect(url);
+  if (https) {
+    const headers = { location: https, 'x-robots-tag': 'noindex, nofollow' };
+    return secured(new Response(null, { status: 301, headers }), origin);
+  }
+  return secured(await handle(request, env, ctx), origin);
+}
+
+export default { fetch: fetchSecured, scheduled };
