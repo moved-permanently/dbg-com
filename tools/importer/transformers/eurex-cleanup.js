@@ -231,6 +231,8 @@ const IMAGE_OVERRIDES = {
   5050040: `${DA_MEDIA}/eurex-skyscraper-derivatives-insights-us-us-markets-hub.jpg`,
   5311672: `${DA_MEDIA}/eurex-eurex-podcast.jpg`,
   5398952: `${DA_MEDIA}/eurex-derivatives-forum-2027.jpg`,
+  // order 61: the About us stage (the preview's fetch from www failed on 1 Dec)
+  2264358: `${DA_MEDIA}/eurex-about-us-agave.jpg`,
 };
 
 /** the source id of a www.eurex.com image: /resource/blob/<id>/… and cropped /resource/image/<id>/… */

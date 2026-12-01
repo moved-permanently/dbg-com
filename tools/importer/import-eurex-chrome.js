@@ -153,7 +153,9 @@ function buildFooter(document) {
     img.src = imageSrc(new URL(logo.getAttribute('src'), SOURCE).href);
     img.alt = 'Deutsche Börse Group';
     const link = document.createElement('a');
-    link.href = 'https://www.deutsche-boerse.com/dbg-en/';
+    // the group page is on the showcase (the other host): order 61, the readiness check FAILs on
+    // www links to pages the showcase has
+    link.href = 'https://deutsche-boerse.goeslive.today/dbg-en';
     link.append(img);
     brands.push(p(document, link));
   }
