@@ -18,21 +18,38 @@ import { keepsLastGood, withLastGood } from './last-good.js';
 // the GraphQL engine (graphql-js) is imported on demand by the route below (order 95): fresh
 // instances of every other route do not evaluate it; the SDL alone is a plain string
 import { SCHEMA_SDL } from './graphql-sdl.js';
+import { OPENAPI } from './openapi.js';
 import { limitRequest } from '../ratelimit.js';
 
 // D1 refuses work when too many requests queue up; that is temporary, not an internal error
 const BUSY = /overloaded|too many requests/i;
 
+// [pattern, handler, OpenAPI path] (order 99: the path names the route in openapi.js)
 const ROUTES = [
-  [/^\/api\/market\/eurex\/futures\/([^/]+)$/, (m) => futures(decodeURIComponent(m[1]))],
-  [/^\/api\/market\/index\/([A-Z0-9]{12})$/, (m) => snapshot(m[1])],
-  [/^\/api\/market\/index\/([A-Z0-9]{12})\/intraday$/, (m, url) => intraday(m[1], url)],
-  [/^\/api\/market\/index\/([A-Z0-9]{12})\/constituents$/, (m, url) => constituents(m[1], url)],
-  [/^\/api\/news$/, (m, url, env) => news(url, env)],
-  [/^\/api\/search-index\.json$/, (m, url, env) => searchIndex(url, env)],
-  [/^\/api\/content\/(.+)$/, (m, url, env) => content(m, url, env)],
-  [/^\/api\/instruments\/search$/, (m, url, env) => instruments(url, env)],
-  [/^\/api\/archive$/, (m, url, env) => archiveApi(url, env)],
+  [/^\/api\/market\/eurex\/futures\/([^/]+)$/, (m) => futures(decodeURIComponent(m[1])), '/api/market/eurex/futures/{product}'],
+  [/^\/api\/market\/index\/([A-Z0-9]{12})$/, (m) => snapshot(m[1]), '/api/market/index/{isin}'],
+  [/^\/api\/market\/index\/([A-Z0-9]{12})\/intraday$/, (m, url) => intraday(m[1], url), '/api/market/index/{isin}/intraday'],
+  [/^\/api\/market\/index\/([A-Z0-9]{12})\/constituents$/, (m, url) => constituents(m[1], url), '/api/market/index/{isin}/constituents'],
+  [/^\/api\/news$/, (m, url, env) => news(url, env), '/api/news'],
+  [/^\/api\/search-index\.json$/, (m, url, env) => searchIndex(url, env), '/api/search-index.json'],
+  [/^\/api\/content\/(.+)$/, (m, url, env) => content(m, url, env), '/api/content/{path}'],
+  [/^\/api\/instruments\/search$/, (m, url, env) => instruments(url, env), '/api/instruments/search'],
+  [/^\/api\/archive$/, (m, url, env) => archiveApi(url, env), '/api/archive'],
+];
+
+/**
+ * Every public route this module answers, as "METHOD /path" (OpenAPI paths): the table above
+ * (GET) and the routes handled before it. openapi.js describes exactly these
+ * (test/dbg-edge-openapi.test.mjs).
+ */
+export const PUBLIC_ROUTES = [
+  ...ROUTES.map(([, , path]) => `GET ${path}`),
+  'GET /api/news.rss',
+  'GET /api/graphql',
+  'POST /api/graphql',
+  'GET /api/graphql/schema',
+  'GET /api/darksite',
+  'GET /api/openapi.json',
 ];
 
 async function answer(route, url, env, started) {
@@ -122,6 +139,8 @@ export default async function api(request, env, ctx) {
   if (env.UPSTREAM_TIMEOUT_MS) {
     UPSTREAM.timeoutMs = Number(env.UPSTREAM_TIMEOUT_MS) || UPSTREAM.timeoutMs;
   }
+  // the OpenAPI description of the routes above (order 99)
+  if (url.pathname === '/api/openapi.json') return json(OPENAPI, { maxAge: 300 });
   if (url.pathname === '/api/news.rss') {
     return withLastGood(url, env, async () => {
       try {

@@ -336,6 +336,25 @@ export const unprovableRequests = (items) => (items || [])
   .map((i) => `${i.path} (request ${i.id})`);
 
 /**
+ * order 99: /api/openapi.json answers 200, parses and describes OpenAPI 3.1 with the main routes.
+ * The problems, empty when fine.
+ */
+export function openapiProblems(status, text) {
+  if (status !== 200) return [`HTTP ${status}`];
+  let spec;
+  try {
+    spec = JSON.parse(text);
+  } catch (e) {
+    return ['not JSON'];
+  }
+  const problems = [];
+  if (!/^3\.1\./.test(spec?.openapi || '')) problems.push(`openapi ${spec?.openapi}, want 3.1.x`);
+  ['/api/news', '/api/graphql', '/api/instruments/search']
+    .forEach((p) => { if (!spec?.paths?.[p]) problems.push(`no ${p}`); });
+  return problems;
+}
+
+/**
  * order 96: one request per rate-limited API group answers 200; results [{ group, status }].
  * The problems, empty when every group answered 200.
  */

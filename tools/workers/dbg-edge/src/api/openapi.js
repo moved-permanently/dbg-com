@@ -1,0 +1,510 @@
+/**
+ * The OpenAPI 3.1 description of the public read API of dbg-edge (order 99), served at
+ * GET /api/openapi.json. Import, approval and dark-site switch routes are not described: they need
+ * the import token or a sign-in. test/dbg-edge-openapi.test.mjs keeps it honest: every public
+ * route of the router is described and nothing else, and the examples and the real answers
+ * (saved live answers, the Worker's own answers) match these schemas, which allow no other fields.
+ */
+// the examples are real answers, one object per line, so they read like the answers they mirror
+/* eslint-disable max-len */
+
+const str = { type: 'string' };
+const strOrNull = { type: ['string', 'null'] };
+const num = { type: 'number' };
+const numOrNull = { type: ['number', 'null'] };
+const int = { type: 'integer' };
+const bool = { type: 'boolean' };
+const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
+const object = (properties, required = Object.keys(properties), extra = {}) => ({
+  type: 'object', properties, required, additionalProperties: false, ...extra,
+});
+const arrayOf = (items) => ({ type: 'array', items });
+const mapOf = (values) => ({ type: 'object', additionalProperties: values });
+
+const META_EXAMPLE = (source, extra = {}) => ({
+  source, asOf: '2026-11-30T16:30:00.000Z', delayMinutes: null, mock: false, tookMs: 42, ...extra,
+});
+
+const json = (schema, example, description = 'OK') => ({
+  description, content: { 'application/json': { schema, ...(example ? { example } : {}) } },
+});
+const COMMON = {
+  400: { $ref: '#/components/responses/BadRequest' },
+  429: { $ref: '#/components/responses/TooMany' },
+  502: { $ref: '#/components/responses/Upstream' },
+};
+const query = (name, schema, example, description, required = false) => ({
+  name, in: 'query', required, schema, example, ...(description ? { description } : {}),
+});
+const pathParam = (name, schema, example, description) => ({
+  name, in: 'path', required: true, schema, example, ...(description ? { description } : {}),
+});
+const ISIN = pathParam('isin', { type: 'string', pattern: '^[A-Z0-9]{12}$' }, 'DE0008469008', 'ISIN of the index (DE0008469008 = DAX)');
+const NEWS_SOURCES = ['eurex-circulars', 'eurex-news', 'dbg-press', 'dbg-ad-hoc', 'dbg-voting-rights', 'dbg-regulatory', 'feeds', 'all'];
+const FILTER = (name, example, description) => query(name, { type: 'array', items: str }, example, `${description} (may repeat: OR inside the facet)`);
+
+export const OPENAPI = {
+  openapi: '3.1.0',
+  info: {
+    title: 'Deutsche Börse Group showcase: public read API (dbg-edge)',
+    version: '2026-12-01',
+    description: [
+      'Read-only data APIs of the showcase, answered by the Cloudflare Worker dbg-edge on both brand hosts.',
+      'Every answer is JSON with a `meta` object (`source`, `asOf`, `delayMinutes`, `mock`, `tookMs`); errors are',
+      '`{ "error": "<code>", "message": "<text>" }`. All routes answer CORS (`Access-Control-Allow-Origin: *`).',
+      'Rate limits per client address and route group (60 s, per Cloudflare location): GraphQL 1,200 cost units,',
+      'search, news and content 600 requests, other reads 1,200 requests; over the limit 429 with `Retry-After`.',
+      'Every counted answer carries `x-rate-limit: <group>; cost=<units>; <state>`.',
+      'Not described here: `/api/import/*` (feed and instrument import, approvals, schedule, audit) and',
+      '`POST /api/darksite/switch`, which need the import token or a sign-in.',
+      'Human-readable reference: docs/api/README.md in the repository moved-permanently/dbg-com.',
+    ].join(' '),
+  },
+  servers: [
+    { url: 'https://deutsche-boerse.goeslive.today', description: 'Deutsche Börse Group' },
+    { url: 'https://eurex.goeslive.today', description: 'Eurex' },
+  ],
+  tags: [
+    { name: 'market', description: 'Index and Eurex futures data' },
+    { name: 'news', description: 'News lists and feeds' },
+    { name: 'search', description: 'Instrument search and the search index of the pages' },
+    { name: 'content', description: 'Published pages as JSON, and their archive' },
+    { name: 'graphql', description: 'Read-only GraphQL over the routes above' },
+    { name: 'status', description: 'Dark site state and this description' },
+  ],
+  paths: {
+    '/api/market/index/{isin}': {
+      get: {
+        operationId: 'getIndexSnapshot',
+        tags: ['market'],
+        summary: 'Index snapshot (last, change, day range)',
+        parameters: [ISIN],
+        responses: {
+          200: json(ref('IndexSnapshot'), {
+            isin: 'DE0008469008',
+            name: 'DAX',
+            last: 25514.2,
+            change: 72.96,
+            changePercent: 0.29,
+            dayHigh: 25619.76,
+            dayLow: 25165.72,
+            prevClose: 25441.24,
+            currency: 'PTS',
+            time: '2026-11-30T16:30:00.000Z',
+            meta: META_EXAMPLE('Simulated index feed for the demo (previous close: Eurex)', { delayMinutes: 0, mock: true }),
+          }),
+          ...COMMON,
+        },
+      },
+    },
+    '/api/market/index/{isin}/intraday': {
+      get: {
+        operationId: 'getIndexIntraday',
+        tags: ['market'],
+        summary: 'Intraday points of an index',
+        parameters: [ISIN, query('resolution', { type: 'integer', enum: [1, 5, 15] }, 5, 'minutes between points')],
+        responses: {
+          200: json(ref('IndexIntraday'), {
+            isin: 'DE0008469008',
+            resolution: 5,
+            prevClose: 25441.24,
+            points: [{ t: '2026-11-30T08:00:00.000Z', v: 25441.24 }, { t: '2026-11-30T08:05:00.000Z', v: 25416.88 }],
+            meta: META_EXAMPLE('Simulated index feed for the demo (previous close: Eurex)', { delayMinutes: 0, mock: true }),
+          }),
+          ...COMMON,
+        },
+      },
+    },
+    '/api/market/index/{isin}/constituents': {
+      get: {
+        operationId: 'getIndexConstituents',
+        tags: ['market'],
+        summary: 'Constituents of an index',
+        parameters: [
+          ISIN,
+          query('sort', { type: 'string', enum: ['turnover', 'change', 'name'] }, 'turnover'),
+          query('order', { type: 'string', enum: ['desc', 'asc'] }, 'desc'),
+        ],
+        responses: {
+          200: json(ref('IndexConstituents'), {
+            isin: 'DE0008469008',
+            items: [{
+              isin: 'DE0007164600', wkn: '716460', name: 'SAP SE', last: 191.18, change: -0.8, changePercent: -0.42, volume: 7966024, turnover: 1522944468.32, time: '2026-11-30T16:30:00.000Z',
+            }],
+            meta: META_EXAMPLE('Simulated index feed for the demo (previous close: Eurex)', { delayMinutes: 0, mock: true }),
+          }),
+          ...COMMON,
+        },
+      },
+    },
+    '/api/market/eurex/futures/{product}': {
+      get: {
+        operationId: 'getFutures',
+        tags: ['market'],
+        summary: 'Eurex futures of a product, one row per expiry (15 min delayed)',
+        parameters: [pathParam('product', str, 'FDAX', 'Eurex product code, e.g. FDAX, FGBL, FESX')],
+        responses: {
+          200: json(ref('Futures'), {
+            product: 'FDAX',
+            name: 'DAX Futures',
+            currency: 'EUR',
+            underlying: 'DAX',
+            url: 'https://www.eurex.com/ex-en/markets/idx/dax/DAX-Futures-139902',
+            expiries: [{
+              expiry: '2026-12', bidSize: 2, bid: 25479, ask: 25481, askSize: 4, last: 25479, changePercent: -0.3, volume: 17318, openInterest: 38178, change: -76.7, settlement: 25471,
+            }],
+            meta: META_EXAMPLE('Eurex (www.eurex.com)', { delayMinutes: 15 }),
+          }),
+          ...COMMON,
+        },
+      },
+    },
+    '/api/news': {
+      get: {
+        operationId: 'getNews',
+        tags: ['news'],
+        summary: 'The latest items of a news source',
+        parameters: [
+          query('source', { type: 'string', enum: NEWS_SOURCES, default: 'all' }, 'dbg-press'),
+          query('limit', {
+            type: 'integer', minimum: 1, maximum: 50, default: 10,
+          }, 5),
+          query('lang', { type: 'string', enum: ['de', 'en'], default: 'en' }, 'en'),
+          query('tag', str, 'Focus', 'only items with this tag (case-insensitive)'),
+        ],
+        responses: {
+          200: json(ref('NewsList'), {
+            items: [{
+              source: 'dbg-press', date: '2026-11-27', title: 'Deutsche Börse Group receives unconditional clearance', url: 'https://www.deutsche-boerse.com/dbg-en/media/press-releases/x', tags: ['Press release'],
+            }],
+            meta: META_EXAMPLE('Deutsche Börse press releases'),
+          }),
+          ...COMMON,
+        },
+      },
+    },
+    '/api/news.rss': {
+      get: {
+        operationId: 'getNewsRss',
+        tags: ['news'],
+        summary: 'The same news as an RSS 2.0 feed',
+        parameters: [
+          query('source', { type: 'string', enum: NEWS_SOURCES, default: 'all' }, 'dbg-press'),
+          query('lang', { type: 'string', enum: ['de', 'en'], default: 'en' }, 'en'),
+        ],
+        responses: {
+          200: { description: 'RSS 2.0', content: { 'application/rss+xml': { schema: str } } },
+          ...COMMON,
+        },
+      },
+    },
+    '/api/instruments/search': {
+      get: {
+        operationId: 'searchInstruments',
+        tags: ['search'],
+        summary: 'Instrument search; with an ISIN or WKN as q, the detail of one instrument',
+        description: 'Words match name, ISIN, WKN and symbol by prefix. An ISIN or WKN as `q` finds that instrument (the detail lookup; there is no separate detail route). Rows with `testData: true` are invented for the demo (ISINs starting QZ).',
+        parameters: [
+          query('q', str, 'turbo dax', 'ISIN, WKN or words of the name'),
+          FILTER('type', ['Knock-out'], 'instrument type'),
+          FILTER('issuer', ['Mainufer Bank'], 'issuer'),
+          FILTER('underlying', ['DAX'], 'underlying'),
+          FILTER('currency', ['EUR'], 'currency'),
+          FILTER('venue', ['Frankfurt'], 'venue'),
+          query('maturityFrom', { type: 'string', format: 'date' }, '2027-01-01'),
+          query('maturityTo', { type: 'string', format: 'date' }, '2027-12-31'),
+          query('sort', { type: 'string', enum: ['relevance', 'name', 'maturity'] }, 'relevance'),
+          query('limit', {
+            type: 'integer', minimum: 1, maximum: 100, default: 20,
+          }, 5),
+          query('offset', { type: 'integer', minimum: 0, default: 0 }, 0),
+          query('scope', { type: 'string', enum: ['all', 'eurex'], default: 'all' }, 'all'),
+        ],
+        responses: {
+          200: json(ref('InstrumentSearch'), {
+            total: 215579,
+            estimated: true,
+            offset: 0,
+            limit: 5,
+            items: [{
+              isin: 'QZTVXF3Q7L67', wkn: 'QZTVXF', symbol: null, name: 'Turbo Short DAX 27.800', type: 'Knock-out', issuer: 'Taunus Capital', underlying: 'DAX', currency: 'EUR', venue: 'Frankfurt', maturity: null, strike: 27800, segment: 'Zertifikate & Hebelprodukte', testData: true,
+            }],
+            facets: {
+              type: { 'Knock-out': 215579 }, issuer: { 'Taunus Capital': 30191 }, underlying: { DAX: 215579 }, currency: { EUR: 215579 }, venue: { Frankfurt: 215579 }, maturityYear: { 2027: 24465 },
+            },
+            meta: META_EXAMPLE('Xetra tradable instruments and Eurex products (public reference data) plus invented certificates and warrants (test data)', { mock: true }),
+          }),
+          ...COMMON,
+        },
+      },
+    },
+    '/api/search-index.json': {
+      get: {
+        operationId: 'getSearchIndex',
+        tags: ['search'],
+        summary: 'All published pages of both brands, from their query indexes',
+        parameters: [query('brand', { type: 'string', enum: ['dbg', 'eurex'] }, 'dbg', 'only the pages of one brand')],
+        responses: {
+          200: json(ref('SearchIndex'), {
+            items: [{
+              path: '/dbg-de/investor-relations', title: 'Investor Relations', description: 'Die offizielle Website der Deutsche Börse Group', image: '/dbg-de/media_1.png', lastModified: 1796057765, lang: 'de', type: 'page', brand: 'dbg', url: 'https://deutsche-boerse.goeslive.today/dbg-de/investor-relations',
+            }],
+            meta: META_EXAMPLE('Query indexes of the brand sites'),
+          }),
+          ...COMMON,
+        },
+      },
+    },
+    '/api/content/{path}': {
+      get: {
+        operationId: 'getContent',
+        tags: ['content'],
+        summary: 'A published page as JSON: metadata, sections, default content and blocks',
+        description: 'The page path without its leading slash; it contains slashes (`dbg-de/investor-relations`), which may also be sent encoded as %2F.',
+        parameters: [pathParam('path', str, 'dbg-de/investor-relations', 'page path without the leading slash')],
+        responses: {
+          200: json(ref('Content'), {
+            path: '/dbg-de/investor-relations',
+            url: 'https://deutsche-boerse.goeslive.today/dbg-de/investor-relations',
+            lang: null,
+            metadata: { title: 'Investor Relations', description: 'Die offizielle Website der Deutsche Börse Group' },
+            sections: [{
+              metadata: {},
+              content: [
+                {
+                  type: 'block', name: 'breadcrumb', variants: [], rows: [['<ul><li><a href="https://deutsche-boerse.goeslive.today/dbg-de">Deutsche Börse Group</a></li></ul>']],
+                },
+                { type: 'default', html: '<h1>Investor Relations</h1>' },
+              ],
+            }],
+            meta: META_EXAMPLE('Published page (Edge Delivery Services)'),
+          }),
+          404: { $ref: '#/components/responses/NotFound' },
+          ...COMMON,
+        },
+      },
+    },
+    '/api/archive': {
+      get: {
+        operationId: 'getArchive',
+        tags: ['content'],
+        summary: 'Archived versions of a page; with `at`, the version published at that time',
+        parameters: [
+          query('path', str, '/dbg-de/demo/geplante-veroeffentlichung', 'page path, starting with /', true),
+          query('at', { type: 'string', format: 'date-time' }, '2026-11-30T20:00:00Z', 'ISO time: the version valid then'),
+        ],
+        responses: {
+          200: json({ anyOf: [ref('ArchiveVersions'), ref('ArchiveAt')] }, {
+            path: '/dbg-de/demo/geplante-veroeffentlichung',
+            items: [{
+              id: 12, title: 'Geplante Veröffentlichung (Demo)', validFrom: '2026-11-30T20:10:00.000Z', capturedAt: '2026-11-30T20:10:05.000Z', sha: '3f9a0c', url: 'https://deutsche-boerse.goeslive.today/_archive/12/dbg-de/demo/geplante-veroeffentlichung',
+            }],
+            meta: META_EXAMPLE('Archive of the published pages'),
+          }),
+          404: { $ref: '#/components/responses/NotFound' },
+          ...COMMON,
+        },
+      },
+    },
+    '/api/graphql': {
+      get: {
+        operationId: 'getGraphql',
+        tags: ['graphql'],
+        summary: 'A GraphQL query as a GET address (cacheable)',
+        description: 'Schema: GET /api/graphql/schema. Limits, checked before anything runs: 8,000 characters, queries only, depth 6, 5 root fields, cost 500 (each root field 1 plus its `limit`). Each request counts with its cost against the rate limit.',
+        parameters: [
+          query('query', str, '{ pages(limit: 1) { total } }', 'the GraphQL query', true),
+          query('variables', str, '{"n":1}', 'variables as JSON'),
+          query('operationName', str, 'P'),
+        ],
+        responses: {
+          200: json(ref('GraphqlResult'), { data: { pages: { total: 368 } } }),
+          400: json(ref('GraphqlErrors'), { errors: [{ message: 'Cannot query field "nope" on type "Query".', locations: [{ line: 1, column: 3 }] }] }, 'Invalid query (nothing ran)'),
+          429: { $ref: '#/components/responses/TooMany' },
+        },
+      },
+      post: {
+        operationId: 'postGraphql',
+        tags: ['graphql'],
+        summary: 'A GraphQL query',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: object({ query: str, variables: { type: 'object', additionalProperties: true }, operationName: strOrNull }, ['query']),
+              example: { query: '{ news(source: DBG_AD_HOC, lang: DE, limit: 3) { items { date title } } }' },
+            },
+          },
+        },
+        responses: {
+          200: json(ref('GraphqlResult'), { data: { news: { items: [{ date: '2026-11-27', title: 'Deutsche Börse AG: Freigabe der Allfunds-Akquisition' }] } } }),
+          400: json(ref('GraphqlErrors'), { errors: [{ message: 'The endpoint is read-only: mutation is not supported, only queries', locations: [{ line: 1, column: 1 }] }] }, 'Invalid query (nothing ran)'),
+          429: { $ref: '#/components/responses/TooMany' },
+        },
+      },
+    },
+    '/api/graphql/schema': {
+      get: {
+        operationId: 'getGraphqlSchema',
+        tags: ['graphql'],
+        summary: 'The GraphQL schema as SDL',
+        responses: {
+          200: { description: 'SDL', content: { 'text/plain': { schema: str } } },
+          429: { $ref: '#/components/responses/TooMany' },
+        },
+      },
+    },
+    '/api/darksite': {
+      get: {
+        operationId: 'getDarksite',
+        tags: ['status'],
+        summary: 'Dark site state per brand and the stored copies (nothing secret)',
+        responses: {
+          200: json(ref('Darksite'), {
+            brands: {
+              dbg: { on: false, source: null, message: '' },
+              eurex: {
+                on: true, source: 'sheet', message: 'Wartung', since: '2026-12-01T16:30:00.000Z',
+              },
+            },
+            copies: [{
+              brand: 'dbg', lang: 'de', title: 'Deutsche Börse Group', source: 'live', fetchedAt: '2026-12-01T16:00:00.000Z', bytes: 5120,
+            }],
+          }),
+          429: { $ref: '#/components/responses/TooMany' },
+          503: { $ref: '#/components/responses/Unavailable' },
+        },
+      },
+    },
+    '/api/openapi.json': {
+      get: {
+        operationId: 'getOpenapi',
+        tags: ['status'],
+        summary: 'This description',
+        responses: {
+          200: { description: 'OpenAPI 3.1', content: { 'application/json': { schema: { type: 'object', additionalProperties: true } } } },
+          429: { $ref: '#/components/responses/TooMany' },
+        },
+      },
+    },
+  },
+  components: {
+    schemas: {
+      Meta: object({
+        source: str, asOf: strOrNull, delayMinutes: numOrNull, mock: bool, tookMs: int, stale: bool,
+      }, ['source', 'asOf', 'delayMinutes', 'mock']),
+      Error: object({ error: str, message: str }),
+      IndexSnapshot: object({
+        isin: str, name: str, last: num, change: num, changePercent: num, dayHigh: num, dayLow: num, prevClose: num, currency: str, time: str, meta: ref('Meta'),
+      }),
+      IndexIntraday: object({
+        isin: str, resolution: int, prevClose: num, points: arrayOf(object({ t: str, v: num })), meta: ref('Meta'),
+      }),
+      IndexConstituents: object({
+        isin: str,
+        items: arrayOf(object({
+          isin: str, wkn: strOrNull, name: str, last: numOrNull, change: numOrNull, changePercent: numOrNull, volume: numOrNull, turnover: numOrNull, time: strOrNull,
+        }, ['isin', 'name'])),
+        meta: ref('Meta'),
+      }),
+      Futures: object({
+        product: str,
+        name: str,
+        currency: str,
+        underlying: strOrNull,
+        url: str,
+        expiries: arrayOf(object({
+          expiry: str, bidSize: numOrNull, bid: numOrNull, ask: numOrNull, askSize: numOrNull, last: numOrNull, changePercent: numOrNull, volume: numOrNull, openInterest: numOrNull, change: numOrNull, settlement: numOrNull,
+        }, ['expiry'])),
+        meta: ref('Meta'),
+      }),
+      NewsItem: object({
+        source: str, date: strOrNull, time: strOrNull, title: str, url: strOrNull, tags: arrayOf(str),
+      }, ['source', 'title', 'tags']),
+      NewsList: object({ items: arrayOf(ref('NewsItem')), meta: ref('Meta') }),
+      Instrument: object({
+        isin: str, wkn: strOrNull, symbol: strOrNull, name: str, type: strOrNull, issuer: strOrNull, underlying: strOrNull, currency: strOrNull, venue: strOrNull, maturity: strOrNull, strike: numOrNull, segment: strOrNull, testData: bool,
+      }, ['isin', 'name', 'testData']),
+      InstrumentSearch: object({
+        total: int,
+        estimated: bool,
+        offset: int,
+        limit: int,
+        items: arrayOf(ref('Instrument')),
+        facets: mapOf(mapOf(int)),
+        meta: ref('Meta'),
+      }, ['total', 'offset', 'limit', 'items', 'meta']),
+      SearchIndex: object({
+        items: arrayOf(object({
+          path: str, title: strOrNull, description: strOrNull, image: strOrNull, lastModified: numOrNull, lang: strOrNull, type: strOrNull, brand: str, url: str,
+        }, ['path', 'brand', 'url'])),
+        meta: ref('Meta'),
+      }),
+      Content: object({
+        path: str,
+        url: str,
+        lang: strOrNull,
+        metadata: mapOf(str),
+        sections: arrayOf(object({
+          metadata: mapOf(str),
+          content: arrayOf({
+            anyOf: [
+              object({
+                type: { type: 'string', enum: ['block'] }, name: str, variants: arrayOf(str), rows: arrayOf(arrayOf(str)),
+              }),
+              object({ type: { type: 'string', enum: ['default'] }, html: str }),
+            ],
+          }),
+        })),
+        meta: ref('Meta'),
+      }),
+      ArchiveVersion: object({
+        id: int, title: strOrNull, validFrom: str, capturedAt: str, sha: str, url: str,
+      }),
+      ArchiveVersions: object({ path: str, items: arrayOf(ref('ArchiveVersion')), meta: ref('Meta') }),
+      ArchiveAt: object({
+        path: str, at: str, version: ref('ArchiveVersion'), meta: ref('Meta'),
+      }),
+      Darksite: object({
+        brands: mapOf(object({
+          on: bool, source: strOrNull, message: strOrNull, since: str,
+        }, ['on', 'source'])),
+        copies: arrayOf(object({
+          brand: str, lang: str, title: strOrNull, source: str, fetchedAt: str, bytes: int,
+        })),
+      }),
+      GraphqlError: object({
+        message: str,
+        locations: arrayOf(object({ line: int, column: int })),
+        path: arrayOf({ type: ['string', 'integer'] }),
+        extensions: { type: 'object', additionalProperties: true },
+      }, ['message']),
+      GraphqlResult: object({
+        data: { type: ['object', 'null'], additionalProperties: true },
+        errors: arrayOf(ref('GraphqlError')),
+      }, ['data']),
+      GraphqlErrors: object({ errors: arrayOf(ref('GraphqlError')) }),
+    },
+    responses: {
+      BadRequest: json(ref('Error'), { error: 'unknown-source', message: 'source must be one of eurex-circulars, …' }, 'Bad request'),
+      NotFound: json(ref('Error'), { error: 'not-found', message: 'nothing at /dbg-de/x' }, 'Not found'),
+      Upstream: json(ref('Error'), { error: 'upstream', message: 'upstream did not answer within 4000 ms: www.eurex.com' }, 'The upstream failed (the last good answer is served when there is one)'),
+      Unavailable: json(ref('Error'), { error: 'unavailable', message: 'the dark site is not set up' }, 'Not set up'),
+      TooMany: {
+        description: 'Over the rate limit of this address and route group',
+        headers: {
+          'Retry-After': { schema: { type: 'integer' }, description: 'seconds (60)' },
+          'x-rate-limit': { schema: str, description: 'group; cost=<units>; over' },
+        },
+        content: {
+          'application/json': {
+            schema: ref('Error'),
+            example: { error: 'rate-limited', message: 'Too many graphql requests from your address: try again in 60 s' },
+          },
+        },
+      },
+    },
+  },
+};
+
+export default OPENAPI;

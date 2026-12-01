@@ -32,7 +32,7 @@
 import {
   quoteFreshness, rssCheck, forcedVariant, noindex, summarize, formatLine, securityProblems,
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
-  newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
+  newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, openapiProblems, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
@@ -397,6 +397,17 @@ add('GraphQL: a small query answers with data, a mutation is refused', async () 
   const problems = graphqlProblems(answer, refusal);
   if (problems.length) return fail(problems.join('; '));
   return ok(`${fmtNum(answer.body.data.pages.total)} pages; the mutation refused (400, read-only)`);
+});
+
+/* ---------- since order 99: the OpenAPI description ---------- */
+
+add('OpenAPI: /api/openapi.json answers and parses (3.1)', async () => {
+  const res = await get(`${G}/api/openapi.json`);
+  const text = await res.text();
+  const problems = openapiProblems(res.status, text);
+  if (problems.length) return fail(problems.join('; '));
+  const spec = JSON.parse(text);
+  return ok(`OpenAPI ${spec.openapi}, ${Object.keys(spec.paths).length} paths`);
 });
 
 /* ---------- since order 96: the rate limits leave normal use alone ---------- */

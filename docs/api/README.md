@@ -34,6 +34,22 @@ whole per Cloudflare location: instrument searches (60 s, see Search) and the ne
 while refreshed, see News).
 Blocks that refresh poll at the interval given per endpoint, and only while the tab is visible.
 
+## OpenAPI description
+
+Since order 99 the public read API is described in OpenAPI 3.1:
+https://deutsche-boerse.goeslive.today/api/openapi.json (the same on eurex.goeslive.today;
+source `tools/workers/dbg-edge/src/api/openapi.js`). It has every route below with its parameters,
+the answer schemas, an example per answer, the error shape and the 429 of the rate limits; the
+import, approval and dark-site switch routes are left out (they need the import token or a sign-in).
+To read it in a viewer: open https://editor.swagger.io, choose File → Import URL and paste the
+address (or paste the JSON). "Try it out" works against both hosts (CORS is open); the page path of
+`/api/content/{path}` may be sent with its slashes encoded as `%2F`. Cached 300 s, counted in the
+`other` rate-limit group. `test/dbg-edge-openapi.test.mjs` keeps it in step with the Worker: every
+public route of the router is described and nothing else, every described route reaches a
+handler, and every example and the real answers (the saved live answers in `test/fixtures/api/`,
+the Worker's own answers with mocked upstreams) match its schemas, which allow no other fields.
+The instrument detail is the search with an ISIN or WKN as `q`; there is no separate route.
+
 ## Market data
 
 ### `GET /api/market/index/{isin}`
@@ -618,7 +634,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 83 checks against the two brand hosts. The
+the time it took, what it saw), then a summary: 84 checks against the two brand hosts. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the

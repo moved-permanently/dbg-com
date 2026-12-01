@@ -108,7 +108,8 @@ export function pageToJson(html, pageUrl) {
 }
 
 export async function content(match, url, env) {
-  const path = `/${match[1]}`.replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/';
+  // an encoded slash (%2F, as OpenAPI viewers send a path parameter) is a slash (order 99)
+  const path = `/${match[1].replace(/%2f/gi, '/')}`.replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/';
   if (CLOSED.some((p) => path.startsWith(p)) || path.includes('..')) {
     throw new ApiError(404, 'not-found', `no content at ${path}`);
   }
