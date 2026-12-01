@@ -133,11 +133,20 @@ const IMAGE_OVERRIDES = {
   5042242: `${DA_MEDIA}/eurex-region-in-focus-americas.png`,
   // 5.9 MB interlaced PNG (Exchange membership stage): above the preview's image limit
   2263016: `${DA_MEDIA}/eurex-exchange-membership.jpg`,
+  // order 48: a 3.5 MB EXIF JPEG (Asia Markets Hub) and two 4 MB interlaced PNG video thumbnails
+  // (TRF), re-encoded as JPEG
+  5615244: `${DA_MEDIA}/eurex-japanese-ssf-ssdf.jpg`,
+  2849812: `${DA_MEDIA}/eurex-trf-why-thumbnail.jpg`,
+  2849814: `${DA_MEDIA}/eurex-trf-usage-thumbnail.jpg`,
 };
 
+/** the source id of a www.eurex.com image: /resource/blob/<id>/… and cropped /resource/image/<id>/… */
+export function imageId(src) {
+  return (String(src || '').match(/\/resource\/(?:blob|image)\/(\d+)\//) || [])[1] || '';
+}
+
 function imageSrc(src) {
-  const id = (String(src).match(/\/resource\/blob\/(\d+)\//) || [])[1];
-  return IMAGE_OVERRIDES[id] || safeImageUrl(src);
+  return IMAGE_OVERRIDES[imageId(src)] || safeImageUrl(src);
 }
 
 function isContactTable(table) {
