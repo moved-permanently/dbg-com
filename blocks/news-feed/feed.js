@@ -3,7 +3,9 @@
  * Unit tests: test/news-feed.test.mjs.
  */
 
-export const SOURCES = ['dbg-press', 'eurex-circulars', 'eurex-news', 'feeds', 'all'];
+// dbg-ad-hoc, dbg-voting-rights, dbg-regulatory: the IR announcement lists (order 59)
+export const SOURCES = ['dbg-press', 'dbg-ad-hoc', 'dbg-voting-rights', 'dbg-regulatory', 'eurex-circulars',
+  'eurex-news', 'feeds', 'all'];
 export const REFRESH_MS = 10 * 60 * 1000;
 /** feeds: pages the feed import published; the Worker caches them 15 s */
 export const FEEDS_REFRESH_MS = 20 * 1000;

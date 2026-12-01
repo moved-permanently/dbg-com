@@ -9,7 +9,9 @@ import {
 /*
  * news-feed — the latest items of public news lists (/api/news, docs/api/README.md): date,
  * title with link, tags, and the source line. Authored rows (key | value), both optional:
- *   source | dbg-press, eurex-circulars, eurex-news, feeds (pages of the feed import) or all
+ *   source | dbg-press, dbg-ad-hoc, dbg-voting-rights, dbg-regulatory (the IR lists: ad-hoc
+ *            announcements, voting rights notifications, other regulatory announcements),
+ *            eurex-circulars, eurex-news, feeds (pages of the feed import) or all
  *            (default all: press releases, circulars and the feed import)
  *   limit  | 5 (1-50)
  *   tag    | only items with this tag, e.g. Focus (optional)
@@ -19,10 +21,24 @@ import {
 
 const LABELS = {
   de: {
-    empty: 'Zurzeit keine Meldungen.', 'dbg-press': 'Pressemitteilung', 'eurex-circulars': 'Eurex-Rundschreiben', 'eurex-news': 'Eurex-News', feeds: 'Feed-Import',
+    empty: 'Zurzeit keine Meldungen.',
+    'dbg-press': 'Pressemitteilung',
+    'dbg-ad-hoc': 'Ad-hoc-Meldung',
+    'dbg-voting-rights': 'Stimmrechtsmitteilung',
+    'dbg-regulatory': 'Regulatorische Meldung',
+    'eurex-circulars': 'Eurex-Rundschreiben',
+    'eurex-news': 'Eurex-News',
+    feeds: 'Feed-Import',
   },
   en: {
-    empty: 'No news right now.', 'dbg-press': 'Press release', 'eurex-circulars': 'Eurex circular', 'eurex-news': 'Eurex news', feeds: 'Feed import',
+    empty: 'No news right now.',
+    'dbg-press': 'Press release',
+    'dbg-ad-hoc': 'Ad-hoc announcement',
+    'dbg-voting-rights': 'Notification of major holdings',
+    'dbg-regulatory': 'Regulatory announcement',
+    'eurex-circulars': 'Eurex circular',
+    'eurex-news': 'Eurex news',
+    feeds: 'Feed import',
   },
 };
 

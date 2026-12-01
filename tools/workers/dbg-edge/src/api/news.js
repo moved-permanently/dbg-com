@@ -1,12 +1,21 @@
 /**
- * Latest news from public list pages: Eurex circulars, Eurex news and Deutsche Börse press
- * releases (EN/DE). Optional `tag`: only items with that tag (case-insensitive), before the limit.
- * The pages are server-rendered; the Worker reads them and caches for 10 minutes. Source `feeds`:
- * the pages published by the feed import (IMPORTS), so a fresh import shows within seconds.
+ * Latest news from public list pages: Eurex circulars, Eurex news, Deutsche Börse press releases
+ * (EN/DE) and, since order 59, the EQS-fed IR lists of www.deutsche-boerse.com (ad-hoc
+ * announcements, notifications of major holdings, other regulatory announcements; EN/DE, in the
+ * press releases' markup). Optional `tag`: only items with that tag (case-insensitive), before
+ * the limit. The pages are server-rendered; the Worker reads them and caches for 10 minutes.
+ * Source `feeds`: the pages published by the feed import (IMPORTS), so a fresh import shows
+ * within seconds.
  */
 import { ApiError, CORS, upstream } from './http.js';
 import { berlinToIso } from './eurex.js';
 import { decode, isoDate, textOf } from './text.js';
+
+const IR_DE = 'https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services';
+const IR_EN = 'https://www.deutsche-boerse.com/dbg-en/investor-relations/announcements-and-services';
+/** the IR list pages, { source: (lang) => url }, from { source: [German page, English page] } */
+const irLists = (pages) => Object.fromEntries(Object.entries(pages)
+  .map(([source, [de, en]]) => [source, (lang) => (lang === 'de' ? `${IR_DE}/${de}` : `${IR_EN}/${en}`)]));
 
 const LISTS = {
   'eurex-circulars': () => 'https://www.eurex.com/ex-en/find/circulars',
@@ -14,6 +23,11 @@ const LISTS = {
   'dbg-press': (lang) => (lang === 'de'
     ? 'https://www.deutsche-boerse.com/dbg-de/media/news-stories/media-releases'
     : 'https://www.deutsche-boerse.com/dbg-en/media/news-stories/press-releases'),
+  ...irLists({
+    'dbg-ad-hoc': ['ad-hoc-meldungen', 'ad-hoc-announcements'],
+    'dbg-voting-rights': ['stimmrechtsmitteilungen', 'notifications-of-major-holdings'],
+    'dbg-regulatory': ['sonstige-regulatorische-meldungen', 'other-regulatory-announcements'],
+  }),
 };
 
 /** what source=all reads: the lists it always read (the Eurex news came later and stay out) */
@@ -66,9 +80,41 @@ async function feeds(env, limit) {
   }));
 }
 
+/** the source names per language (meta.source uses the English ones) */
+const CHANNEL = {
+  de: {
+    names: {
+      'eurex-circulars': 'Eurex-Rundschreiben',
+      'eurex-news': 'Eurex-News',
+      'dbg-press': 'Pressemitteilungen der Deutsche Börse',
+      'dbg-ad-hoc': 'Ad-hoc-Meldungen der Deutsche Börse',
+      'dbg-voting-rights': 'Stimmrechtsmitteilungen der Deutsche Börse',
+      'dbg-regulatory': 'Sonstige regulatorische Meldungen der Deutsche Börse',
+      feeds: 'Importe aus dem Demo-Feed',
+    },
+    description: 'Meldungen des Showcase der Deutsche Börse Group (Demo, kein offizieller Kanal)',
+    language: 'de-DE',
+    path: '/dbg-de/media',
+  },
+  en: {
+    names: {
+      'eurex-circulars': 'Eurex circulars',
+      'eurex-news': 'Eurex news',
+      'dbg-press': 'Deutsche Börse press releases',
+      'dbg-ad-hoc': 'Deutsche Börse ad-hoc announcements',
+      'dbg-voting-rights': 'Deutsche Börse notifications of major holdings',
+      'dbg-regulatory': 'Deutsche Börse other regulatory announcements',
+      feeds: 'Demo feed imports',
+    },
+    description: 'News of the Deutsche Börse Group showcase (demo, not an official channel)',
+    language: 'en',
+    path: '/dbg-en/media',
+  },
+};
+
 /**
- * GET /api/news?source=eurex-circulars|eurex-news|dbg-press|feeds|all&limit=10&lang=en|de, and an
- * optional &tag=
+ * GET /api/news?source=eurex-circulars|eurex-news|dbg-press|dbg-ad-hoc|dbg-voting-rights|
+ * dbg-regulatory|feeds|all&limit=10&lang=en|de, and an optional &tag=
  */
 export async function news(url, env = {}) {
   const source = url.searchParams.get('source') || 'all';
@@ -89,14 +135,11 @@ export async function news(url, env = {}) {
   const items = lists.flat()
     .filter((i) => !tag || (i.tags || []).some((t) => t.toLowerCase() === tag))
     .sort((a, b) => key(b).localeCompare(key(a))).slice(0, limit);
-  const names = {
-    'eurex-circulars': 'Eurex circulars', 'eurex-news': 'Eurex news', 'dbg-press': 'Deutsche Börse press releases', feeds: 'Demo feed imports',
-  };
   return {
     sources,
     body: { items },
     meta: {
-      source: sources.map((s) => names[s]).join(', '),
+      source: sources.map((s) => CHANNEL.en.names[s]).join(', '),
       asOf: new Date().toISOString(),
       delayMinutes: null,
       mock: items.some((i) => i.source === 'feeds'),
@@ -109,25 +152,6 @@ const ENTITIES = {
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
 };
 const xml = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ENTITIES[c]);
-
-const CHANNEL = {
-  de: {
-    names: {
-      'eurex-circulars': 'Eurex-Rundschreiben', 'eurex-news': 'Eurex-News', 'dbg-press': 'Pressemitteilungen der Deutsche Börse', feeds: 'Importe aus dem Demo-Feed',
-    },
-    description: 'Meldungen des Showcase der Deutsche Börse Group (Demo, kein offizieller Kanal)',
-    language: 'de-DE',
-    path: '/dbg-de/media',
-  },
-  en: {
-    names: {
-      'eurex-circulars': 'Eurex circulars', 'eurex-news': 'Eurex news', 'dbg-press': 'Deutsche Börse press releases', feeds: 'Demo feed imports',
-    },
-    description: 'News of the Deutsche Börse Group showcase (demo, not an official channel)',
-    language: 'en',
-    path: '/dbg-en/media',
-  },
-};
 
 /** The RSS channel of `sources` in `lang` (de | en): { title, description, language, path }. */
 export function rssChannel(sources, lang) {

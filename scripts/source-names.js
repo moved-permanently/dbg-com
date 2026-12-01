@@ -14,6 +14,9 @@ const DE = {
     'Handelbare Xetra-Instrumente und Eurex-Produkte (öffentliche Referenzdaten) sowie erfundene Zertifikate und Optionsscheine (Testdaten)',
   'Eurex circulars': 'Eurex-Rundschreiben',
   'Deutsche Börse press releases': 'Pressemitteilungen der Deutsche Börse',
+  'Deutsche Börse ad-hoc announcements': 'Ad-hoc-Meldungen der Deutsche Börse',
+  'Deutsche Börse notifications of major holdings': 'Stimmrechtsmitteilungen der Deutsche Börse',
+  'Deutsche Börse other regulatory announcements': 'Sonstige regulatorische Meldungen der Deutsche Börse',
   'Demo feed imports': 'Importe aus dem Demo-Feed',
 };
 

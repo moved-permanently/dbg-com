@@ -137,18 +137,31 @@ Example: `test/fixtures/api/search-index-dbg-live.json`
 
 ## News
 
-### `GET /api/news?source=eurex-circulars|eurex-news|dbg-press|feeds|all&limit=10&lang=de|en[&tag=]`
+### `GET /api/news?source=eurex-circulars|eurex-news|dbg-press|dbg-ad-hoc|dbg-voting-rights|dbg-regulatory|feeds|all&limit=10&lang=de|en[&tag=]`
 Latest items from public lists (Eurex circulars, Eurex news from
 www.eurex.com/ex-en/find/news-center/news, Deutsche Börse press releases; `lang` picks the German
-or English press list). `all` is circulars, press releases and the feed imports (not the Eurex
-news). `tag` (optional, case-insensitive): only items with that tag, applied before the limit;
+or English press list). Since order 59 also the EQS-fed IR lists of www.deutsche-boerse.com, in
+the press releases' markup, `lang` again picking the German or English page:
+
+| source | German page (`/dbg-de/investor-relations/mitteilungen-und-services/…`) | English page (`/dbg-en/investor-relations/announcements-and-services/…`) |
+|---|---|---|
+| `dbg-ad-hoc` | `ad-hoc-meldungen` | `ad-hoc-announcements` |
+| `dbg-voting-rights` | `stimmrechtsmitteilungen` | `notifications-of-major-holdings` |
+| `dbg-regulatory` | `sonstige-regulatorische-meldungen` | `other-regulatory-announcements` |
+
+Each www list page shows its 10 newest entries and the Worker reads that first page, so these give at
+most 10 items. The IR media releases (`…/media-releases`, `…/press-releases` under the IR path)
+are the same list as `dbg-press`; managers' transactions are an edited page of tables, not a
+list, and have no source. `all` is circulars, press releases and the feed imports (not the Eurex
+news and not the IR lists). `tag` (optional, case-insensitive): only items with that tag, applied before the limit;
 `source=eurex-news&tag=Focus` is the News tab of the Eurex home page. Refresh every 10 min. `feeds`: the pages the feed import published
 (below), with a `time`, cached 15 s, so a fresh import shows within seconds; answers with them say
 `"mock": true`. There is no saved answer; the parser's tests read the upstream lists in
-`test/fixtures/` (`eurex-circulars.html`, `eurex-news.html`, `dbg-press-de.html`, `dbg-press-en.html`).
+`test/fixtures/` (`eurex-circulars.html`, `eurex-news.html`, `dbg-press-de.html`, `dbg-press-en.html`,
+and the IR lists `dbg-ad-hoc-de.html` … `dbg-regulatory-en.html`).
 
 The answers are kept per Cloudflare location (`x-news-cache: fresh`, `stale` or `miss`): the public
-lists (`eurex-circulars`, `eurex-news`, `dbg-press`) are fresh for 5 min, then served stale for at most 30 min more
+lists (`eurex-circulars`, `eurex-news`, `dbg-press` and the IR lists) are fresh for 5 min, then served stale for at most 30 min more
 while one fresh answer is fetched in the background, so a page never waits for a slow upstream and
 the news is never more than 35 min old; answers with the feed imports (`feeds`, `all`) are kept
 15 s and never served stale. Only 200 answers are kept; `meta.asOf` stays the time the data was
