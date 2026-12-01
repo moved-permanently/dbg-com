@@ -196,6 +196,10 @@ test('the real answers match the same schemas: the saved live answers and the Wo
   const sdl = await answer('/api/graphql/schema');
   assert.match(sdl.body, /^type Query \{/m);
   assert.ok(op('getGraphqlSchema').responses['200'].content['text/plain']);
+  // order 100: the publish event feed (no log keys in this setup: its JSON shape is checked in
+  // dbg-edge-changes.test.mjs with a log; here the error answer and the described media types)
+  assert.ok(op('getChanges').responses['200'].content['application/json'].schema);
+  assert.ok(op('getChangesAtom').responses['200'].content['application/atom+xml']);
   const err = await answer('/api/news?source=nope');
   okFor({ $ref: '#/components/schemas/Error' }, err.body, 'error');
 });
