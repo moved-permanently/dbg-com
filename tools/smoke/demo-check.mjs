@@ -32,7 +32,7 @@
 import {
   quoteFreshness, rssCheck, forcedVariant, noindex, summarize, formatLine, securityProblems,
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
-  newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
+  newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
@@ -397,6 +397,27 @@ add('GraphQL: a small query answers with data, a mutation is refused', async () 
   const problems = graphqlProblems(answer, refusal);
   if (problems.length) return fail(problems.join('; '));
   return ok(`${fmtNum(answer.body.data.pages.total)} pages; the mutation refused (400, read-only)`);
+});
+
+/* ---------- since order 96: the rate limits leave normal use alone ---------- */
+
+const RATE_GROUPS = [
+  ['graphql', '/api/graphql', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: '{ pages(limit: 1) { total } }' }) }],
+  ['search', '/api/instruments/search?q=siemens&limit=1'],
+  ['news', '/api/news?source=dbg-press&lang=en&limit=1'],
+  ['content', '/api/search-index.json?brand=dbg'],
+  ['other', '/api/market/index/DE0008469008'],
+];
+add('Rate limits: one request per API group answers 200, not 429', async () => {
+  const results = [];
+  await RATE_GROUPS.reduce((prev, [group, path, init]) => prev.then(async () => {
+    if (results.length) await sleep(GAP);
+    const res = await get(`${G}${path}`, init);
+    results.push({ group, status: res.status });
+  }), Promise.resolve());
+  const problems = notLimited(results);
+  if (problems.length) return fail(problems.join('; '));
+  return ok(`${results.map((r) => r.group).join(', ')}: 200`);
 });
 
 /* ---------- since order 49: the English demo pages ---------- */

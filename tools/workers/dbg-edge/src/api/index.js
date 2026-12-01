@@ -18,6 +18,7 @@ import { keepsLastGood, withLastGood } from './last-good.js';
 // the GraphQL engine (graphql-js) is imported on demand by the route below (order 95): fresh
 // instances of every other route do not evaluate it; the SDL alone is a plain string
 import { SCHEMA_SDL } from './graphql-sdl.js';
+import { limitRequest } from '../ratelimit.js';
 
 // D1 refuses work when too many requests queue up; that is temporary, not an internal error
 const BUSY = /overloaded|too many requests/i;
@@ -87,7 +88,10 @@ async function graphql(request, env, ctx, url) {
     const { meta = {}, ...rest } = body || {};
     return { status: resp.status, body: rest, meta };
   };
-  const [{ execute }, { resolvers }] = await Promise.all([import('./graphql.js'), import('./graphql-schema.js')]);
+  const [{ execute, queryCost }, { resolvers }] = await Promise.all([import('./graphql.js'), import('./graphql-schema.js')]);
+  // each request counts with its computed cost (order 96): cost 500 uses 100 times cost 5
+  const limited = await limitRequest(request, env, 'graphql', queryCost(input));
+  if (limited) return limited;
   const result = await execute(input, { resolvers, call });
   const invalid = !('data' in result);
   const maxAge = request.method === 'GET' && !invalid && !result.errors ? Math.min(60, ...(ages.length ? ages : [60])) : 0;

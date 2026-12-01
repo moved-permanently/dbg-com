@@ -21,7 +21,10 @@ export const LIMITS = {
 // introspection (__schema, __type, __typename) counts neither for depth nor for root fields or cost
 const isMeta = (name) => name.startsWith('__');
 
-/** the fields of a selection set, through fragment spreads and inline fragments (once each) */
+/**
+ * the fields of a selection set, through fragment spreads and inline fragments (once each);
+ * `context` has getFragment(name) (a ValidationContext, or the document's fragments)
+ */
 function fieldsOf(selectionSet, context, seen = new Set()) {
   return (selectionSet?.selections || []).flatMap((s) => {
     if (s.kind === Kind.FIELD) return [s];
@@ -62,6 +65,47 @@ function numberOf(valueNode, variables, defaults) {
   return null;
 }
 
+const variableDefaults = (operation) => new Map((operation.variableDefinitions || [])
+  .filter((v) => v.defaultValue?.kind === Kind.INT)
+  .map((v) => [v.variable.name.value, Number(v.defaultValue.value)]));
+
+/** the root fields of an operation (without introspection) and their cost: 1 plus the limit each */
+function rootCost(operation, context, variables) {
+  const rootFields = schema.getQueryType().getFields();
+  const defaults = variableDefaults(operation);
+  const fields = fieldsOf(operation.selectionSet, context).filter((f) => !isMeta(f.name.value));
+  const cost = fields.reduce((sum, f) => {
+    const limitArg = rootFields[f.name.value]?.args.find((a) => a.name === 'limit');
+    if (!limitArg) return sum + 1;
+    const given = numberOf(f.arguments?.find((a) => a.name.value === 'limit')?.value, variables, defaults);
+    return sum + 1 + (given ?? defaultOf(limitArg) ?? 0);
+  }, 0);
+  return { fields, cost };
+}
+
+/**
+ * the weight of a GraphQL request for the rate limit (order 96): the computed cost of the
+ * operation it runs, at least 1 (also when it does not parse)
+ */
+export function queryCost({ query, variables, operationName } = {}) {
+  if (typeof query !== 'string' || !query.trim() || query.length > LIMITS.length) return 1;
+  let document;
+  try {
+    document = parse(query);
+  } catch (e) {
+    return 1;
+  }
+  const operations = document.definitions.filter((d) => d.kind === Kind.OPERATION_DEFINITION);
+  const operation = operationName
+    ? operations.find((o) => o.name?.value === operationName)
+    : operations[0];
+  if (!operation) return 1;
+  const fragments = new Map(document.definitions
+    .filter((d) => d.kind === Kind.FRAGMENT_DEFINITION).map((d) => [d.name.value, d]));
+  const vars = variables && typeof variables === 'object' ? variables : {};
+  return Math.max(1, rootCost(operation, { getFragment: (n) => fragments.get(n) }, vars).cost);
+}
+
 const error = (context, message, node) => {
   context.reportError(new GraphQLError(message, { nodes: node }));
 };
@@ -81,10 +125,7 @@ function readOnlyRule(context) {
  * [readOnly, depth, root fields and cost, @max of each argument]
  */
 export function limitRules(variables = {}, limits = LIMITS) {
-  const defaultsOf = (operation) => new Map((operation.variableDefinitions || [])
-    .filter((v) => v.defaultValue?.kind === Kind.INT)
-    .map((v) => [v.variable.name.value, Number(v.defaultValue.value)]));
-  const rootFields = schema.getQueryType().getFields();
+  const defaultsOf = variableDefaults;
 
   const depthRule = (context) => ({
     OperationDefinition(node) {
@@ -95,18 +136,11 @@ export function limitRules(variables = {}, limits = LIMITS) {
 
   const costRule = (context) => ({
     OperationDefinition(node) {
-      const defaults = defaultsOf(node);
-      const fields = fieldsOf(node.selectionSet, context).filter((f) => !isMeta(f.name.value));
+      const { fields, cost } = rootCost(node, context, variables);
       if (fields.length > limits.rootFields) {
         error(context, `Too many root fields: ${fields.length}, at most ${limits.rootFields}`, node);
         return;
       }
-      const cost = fields.reduce((sum, f) => {
-        const limitArg = rootFields[f.name.value]?.args.find((a) => a.name === 'limit');
-        if (!limitArg) return sum + 1;
-        const given = numberOf(f.arguments?.find((a) => a.name.value === 'limit')?.value, variables, defaults);
-        return sum + 1 + (given ?? defaultOf(limitArg) ?? 0);
-      }, 0);
       if (cost > limits.cost) error(context, `The query costs ${cost}, more than ${limits.cost} (each root field 1 plus its limit)`, node);
     },
   });

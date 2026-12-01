@@ -335,6 +335,16 @@ export const unprovableRequests = (items) => (items || [])
   .filter((i) => i?.status === 'pending' && i.fromSheet && i.requesterMissing)
   .map((i) => `${i.path} (request ${i.id})`);
 
+/**
+ * order 96: one request per rate-limited API group answers 200; results [{ group, status }].
+ * The problems, empty when every group answered 200.
+ */
+export function notLimited(results) {
+  if (!results?.length) return ['no requests'];
+  return results.filter((r) => r.status !== 200)
+    .map((r) => `${r.group}: ${r.status}${r.status === 429 ? ' (rate-limited)' : ''}`);
+}
+
 /*
  * order 95: the GraphQL endpoint answers a small query with data and refuses a mutation as
  * read-only; `answer` and `refusal` are { status, body }. The problems, empty when both are fine.

@@ -164,3 +164,13 @@ test('without the binding, or when it fails, requests are answered (the limiter 
   env.RL_CONTENT = { limit: async () => { throw new Error('rate limiter unavailable'); } };
   assert.equal((await call('/api/search-index.json')).status, 200);
 });
+
+test('wrangler.toml has one binding per group with the limits of LIMITS_PER_MINUTE (60 s)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const toml = readFileSync(new URL('../tools/workers/dbg-edge/wrangler.toml', import.meta.url), 'utf8');
+  const blocks = [...toml.matchAll(/\[\[ratelimits\]\]\s*name = "(RL_\w+)"\s*namespace_id = "(\d+)"\s*simple = \{ limit = (\d+), period = (\d+) \}/g)]
+    .map(([, name, id, limit, period]) => ({ name, id, limit: Number(limit), period: Number(period) }));
+  const want = Object.entries(LIMITS_PER_MINUTE).map(([group, limit]) => ({ name: `RL_${group.toUpperCase()}`, limit, period: 60 }));
+  assert.deepEqual(blocks.map(({ name, limit, period }) => ({ name, limit, period })).sort((a, b) => a.name.localeCompare(b.name)), want.sort((a, b) => a.name.localeCompare(b.name)));
+  assert.equal(new Set(blocks.map((b) => b.id)).size, blocks.length, 'a namespace each');
+});

@@ -14,6 +14,7 @@
  * webhook /api/darksite/switch) and when aem.live fails for a page; the cron keeps its copies.
  */
 import { gate, redirect, GATED_PREFIX } from './gate.js';
+import { limitRequest, routeGroup } from './ratelimit.js';
 import api from './api/index.js';
 import { overlay, importApi } from './import/index.js';
 import { originFor, brands } from './origins.js';
@@ -95,6 +96,12 @@ async function handle(request, env, ctx) {
   const origin = originFor(url.hostname, env);
   if (!origin || url.pathname.startsWith('/drafts/')) {
     return new Response('Not Found', { status: 404, headers: { 'x-robots-tag': 'noindex, nofollow' } });
+  }
+  // abuse protection for the public APIs (ratelimit.js); GraphQL counts its cost in its route
+  const apiGroup = routeGroup(url, request.method);
+  if (apiGroup && apiGroup !== 'graphql') {
+    const limited = await limitRequest(request, env, apiGroup);
+    if (limited) return limited;
   }
   if (url.pathname.startsWith('/_overlay/')) return overlay(request, env);
   if (url.pathname.startsWith('/_archive/')) return archivePage(request, env);

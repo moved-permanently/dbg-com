@@ -555,6 +555,36 @@ JSON) is kept as a note, 300 characters. Default `state=on`; the way back is the
 `state=off`. A switch by webhook stays on until switched off this way, whatever the sheet says.
 Answers `{ "ok", "state", "brands" }`; 401 without the token, 400 for an unknown brand.
 
+## Rate limits
+
+Since order 96 the public APIs are protected against hammering with the Workers Rate Limiting
+binding (`tools/workers/dbg-edge/src/ratelimit.js`, bindings `RL_*` in `wrangler.toml`). Counters
+are per client address (an IPv6 client by its /64 network) and route group, per Cloudflare
+location, in 60 s:
+
+| Group | Routes | Units per minute | What a unit is |
+|---|---|---|---|
+| `graphql` | `/api/graphql` | 1,200 | the query's cost (each root field 1 plus its `limit`, at least 1) |
+| `search` | `/api/instruments/search` | 600 | a request |
+| `news` | `/api/news`, `/api/news.rss` | 600 | a request |
+| `content` | `/api/content/*`, `/api/search-index.json` | 600 | a request |
+| `other` | every other `/api/*` (market data, `/api/graphql/schema`, `/api/darksite`, …) | 1,200 | a request |
+
+Why these numbers: a conference Wi-Fi puts a whole audience behind one address, the market blocks
+poll, and the product search answers while typing. A demo page with the three GraphQL examples
+costs 12 units, so 100 page loads a minute fit, and so do two queries of the highest cost, 500. The
+readiness check sends one request every 2.1 s (under 30 a minute). A loop that hammers one group
+gets 429s within seconds.
+
+Over the limit: HTTP 429, `retry-after: 60` (exposed to browsers), `cache-control: no-store` and
+`{ "error": "rate-limited", "message": "Too many graphql requests from your address: try again in
+60 s" }`. The other groups still answer. Never limited: pages, preflights (`OPTIONS`), the dark-site
+webhook `/api/darksite/switch`, requests with the import token, and signed-in approvers
+(`APPROVERS`). When the binding is missing (unit tests, local) or fails, the request is answered:
+the limiter never takes the APIs down. The counts are eventually consistent, so a fast burst can
+pass the limit by a few requests before the 429s start. Tests:
+`test/dbg-edge-ratelimit.test.mjs`.
+
 ## Security headers
 
 The Worker adds to what Edge Delivery sends (its HSTS `max-age=31557600` and its nonce CSP stay
@@ -580,7 +610,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 82 checks against the two brand hosts. The
+the time it took, what it saw), then a summary: 83 checks against the two brand hosts. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the

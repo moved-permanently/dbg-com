@@ -168,6 +168,25 @@ column, the home page's values and brands band, the English megamenu teasers, th
 heading as hidden text ("Read more – Analyst and Investor Conference"); what is shown is
 unchanged. With noindex kept, 69 is the most SEO can score.
 
+## Rate limits: what if someone hammers the APIs?
+
+The public APIs count requests per address and group (README, "Rate limits"). To show it, run a
+loop from a laptop (not from the demo machine's browser session you still need for GraphQL, since
+the GraphQL budget of that address is spent for up to a minute):
+
+```sh
+for i in $(seq 1 200); do
+  curl -s -o /dev/null -w "%{http_code} " -X POST -H 'content-type: application/json' \
+    --data '{"query":"{ pages(limit: 50) { total } }"}' https://deutsche-boerse.goeslive.today/api/graphql
+done; echo
+```
+
+Each request costs 51 units of 1,200 a minute: after about 23 requests the answers turn from 200
+to 429 (with `retry-after: 60`). Meanwhile the pages, the product search and the news still answer
+from the same address. A minute later GraphQL answers 200 again. A cheap query
+(`{ pages(limit: 1) { total } }`, cost 2) needs about 600 requests a minute to be limited: a cost-500
+query uses 250 times what that one does. Signed-in approvers and the import token are never limited.
+
 ## Dark site: switch, check, switch back
 
 A dark site is the stripped-down crisis page that replaces a brand's site during an incident.

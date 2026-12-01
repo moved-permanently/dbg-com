@@ -41,3 +41,32 @@ database_id = "c511163f-10b0-4a3d-8176-763fdeee9ddc"
 # scheduled publishing (src/schedule.js)
 [triggers]
 crons = ["* * * * *"]
+
+# Abuse protection for the public APIs (src/ratelimit.js, order 96): units per client address
+# (IPv6 by /64) and Cloudflare location in 60 s; GraphQL counts each request with its query cost.
+# Keep the limits in step with LIMITS_PER_MINUTE in src/ratelimit.js. Never limited: pages, the
+# dark-site webhook, the import token, signed-in approvers.
+[[ratelimits]]
+name = "RL_GRAPHQL"
+namespace_id = "9601"
+simple = { limit = 1200, period = 60 }
+
+[[ratelimits]]
+name = "RL_SEARCH"
+namespace_id = "9602"
+simple = { limit = 600, period = 60 }
+
+[[ratelimits]]
+name = "RL_NEWS"
+namespace_id = "9603"
+simple = { limit = 600, period = 60 }
+
+[[ratelimits]]
+name = "RL_CONTENT"
+namespace_id = "9604"
+simple = { limit = 600, period = 60 }
+
+[[ratelimits]]
+name = "RL_OTHER"
+namespace_id = "9605"
+simple = { limit = 1200, period = 60 }
