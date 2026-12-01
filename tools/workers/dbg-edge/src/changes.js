@@ -138,14 +138,25 @@ const minute = (t, up = false) => {
   return new Date(m * 60000).toISOString();
 };
 
-/** one site's feed entries from `from` to `to` (minute-rounded), its log read cached 60 s */
+const HOUR = 3600 * 1000;
+
+/**
+ * one site's feed entries since `fromMs` (at least), its log read kept 60 s from when it was read
+ * (order 113): the read starts at the hour `fromMs` falls in and ends at the next full minute, and
+ * its key is the site and that hour, so every request of the next 60 s whose window starts in that
+ * hour uses it (the default window, the last 24 h, moves by the minute but stays in its hour for an
+ * hour); selectChanges cuts each answer to its own since. Before, the key was the minute-rounded
+ * window, so a read lived only to the end of its minute.
+ */
 async function siteChanges(env, site, fromMs, toMs, ctx) {
-  const from = minute(fromMs);
+  const from = new Date(Math.floor(fromMs / HOUR) * HOUR).toISOString();
   const to = minute(toMs, true);
   const cache = cacheOf(env);
-  const id = `https://changes.cache/${site}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+  const id = `https://changes.cache/${site}?from=${encodeURIComponent(from)}`;
   const hit = cache ? await cache.match(id).catch(() => null) : null;
-  if (hit) return hit.json();
+  const kept = hit ? await hit.json().catch(() => null) : null;
+  // the Cache API ends the entry after its max-age; the read time makes that explicit
+  if (kept && Date.now() - kept.readAt < CACHE_S * 1000) return kept;
   const read = async (url, page) => {
     const resp = await fetch(url, { headers: { authorization: `token ${env[SITES[site].key]}` } });
     if (!resp.ok) throw new ApiError(502, 'upstream', `the ${site} log answered ${resp.status}`);
@@ -157,7 +168,8 @@ async function siteChanges(env, site, fromMs, toMs, ctx) {
     const rest = await read(next, page + 1);
     return { items: [...mine, ...rest.items], truncated: rest.truncated };
   };
-  const result = await read(`${LOG}/${site}/main?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, 0);
+  const readAt = Date.now();
+  const result = { ...await read(`${LOG}/${site}/main?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, 0), readAt };
   if (cache) {
     const put = cache.put(id, new Response(JSON.stringify(result), {
       headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${CACHE_S}` },

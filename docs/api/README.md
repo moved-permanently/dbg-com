@@ -297,13 +297,16 @@ systems (search, intranet, archives). Built from the admin log of each site (`db
 - `since`: only changes after this time; default the last 24 hours, at most 7 days back (an older
   `since` starts 7 days back and sets `truncated: true`, as more than 200 entries do). Newest first,
   at most 200 entries. Invalid `since`, `brand` or `lang`: 400. Without the log keys: 503.
-- Cached 60 s (the log reads per site and minute-rounded window too, so many pollers cost the same);
-  counted in the `other` rate-limit group. The log reads are kept in the Cache API of the
+- Cached 60 s; the log reads too: one read per site is kept 60 s from when it was read, keyed by
+  the site and the hour the window starts in (the read starts at that hour and is cut to each
+  answer's `since`), so many pollers cost one read per site, location and minute. Counted in the
+  `other` rate-limit group. The log reads are kept in the Cache API of the
   Cloudflare location that answered, so pollers in another location read the logs once more. Until
   order 113 only the Atom form kept them: the JSON route ran without the request's `ctx`, so its
   cache write was not handed to `waitUntil` and the runtime dropped it after the answer (each JSON
-  request read both logs, 0.4-2.1 s). Since then every route handler gets `ctx`
-  (`test/dbg-edge-changes-cache.test.mjs`). The Atom form has one `<entry>` per change (`<link>` the
+  request read both logs, 0.4-2.1 s), and the key was the minute-rounded window, so a read lived
+  only to the end of its minute. Since then every route handler gets `ctx` and the key is the
+  hour (`test/dbg-edge-changes-cache.test.mjs`). The Atom form has one `<entry>` per change (`<link>` the
   page, `<category>` the action, brand and language) and the showcase as author.
 
 Polling, e.g. once a minute: keep the newest `at` you have seen and ask for what came after it.
