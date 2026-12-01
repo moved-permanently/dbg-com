@@ -123,7 +123,7 @@ function facetDelta(db, row, delta) {
 const ftsDelete = (db, old) => db.prepare(`INSERT INTO instruments_fts (instruments_fts, rowid, name, isin, wkn, symbol)
   VALUES ('delete', ?, ?, ?, ?, ?)`).bind(old.id, old.name, old.isin, old.wkn, old.symbol);
 
-const OLD = `SELECT id, ${COLUMNS.filter((c) => c !== 'maturity_year').join(', ')} FROM instruments WHERE isin = ?`;
+const OLD_COLUMNS = `id, ${COLUMNS.filter((c) => c !== 'maturity_year').join(', ')}`;
 
 /** Adds one row (test data unless it says `testData: false`), its full-text entry and counts. */
 export async function insert(db, row) {
@@ -144,17 +144,6 @@ export async function update(db, old, row) {
   ]);
 }
 
-/** Writes one row of the instrument feed; a known ISIN is updated. True when it was new. */
-export async function store(db, row) {
-  const old = await db.prepare(OLD).bind(row.isin).first();
-  if (old) {
-    await update(db, old, row);
-    return false;
-  }
-  await insert(db, row);
-  return true;
-}
-
 /** Deletes one row (as read from instruments, with its id), its full-text entry and its counts. */
 export async function remove(db, old) {
   await db.batch([
@@ -164,7 +153,116 @@ export async function remove(db, old) {
   ]);
 }
 
-/** POST /api/import/instruments: parse, store, verify (each ISIN through the product search). */
+/*
+ * A whole file in a few D1 queries (order 60). Cloudflare D1 allows 1,000 queries per Worker
+ * invocation, a batch() counting once, and 100 bound parameters per statement
+ * (developers.cloudflare.com/d1/platform/limits); row by row, a 500-row file made 1,500. Now:
+ * one batch reads the known rows (ISIN lists of at most LOOKUP), the writes go in batches of at
+ * most BATCH statements with the facet counts summed over the file, and one batch checks the
+ * full-text index for every ISIN. The plan runs (plans.js) keep insert/update/remove.
+ */
+const LOOKUP = 100;
+const BATCH = 500;
+
+/** a list in parts of at most n, in order */
+export const chunks = (list, n) => Array.from(
+  { length: Math.ceil(list.length / n) },
+  (_, i) => list.slice(i * n, i * n + n),
+);
+
+/**
+ * the net count changes of [row, delta] pairs: { facets: [{ facet, value, n }] in facet order
+ * (values in the order first seen), cube: [{ values, n }] }; changes that net to 0 are dropped
+ */
+export function facetTotals(changes) {
+  const facets = new Map();
+  const cubes = new Map();
+  changes.forEach(([row, delta]) => {
+    const r = { ...row, maturity_year: row.maturity ? row.maturity.slice(0, 4) : null };
+    FACETS.filter((c) => r[c]).forEach((c) => {
+      const key = JSON.stringify([c, String(r[c])]);
+      facets.set(key, (facets.get(key) || 0) + delta);
+    });
+    const combo = cube(row);
+    const key = JSON.stringify(combo);
+    cubes.set(key, { values: combo, n: (cubes.get(key)?.n || 0) + delta });
+  });
+  const list = [...facets].map(([key, n]) => {
+    const [facet, value] = JSON.parse(key);
+    return { facet, value, n };
+  }).filter((f) => f.n).sort((a, b) => FACETS.indexOf(a.facet) - FACETS.indexOf(b.facet));
+  return { facets: list, cube: [...cubes.values()].filter((c) => c.n) };
+}
+
+/** the statements that apply facetTotals: two per facet value, one per cube combination */
+const totalStatements = (db, { facets, cube: combos }) => [
+  ...facets.flatMap(({ facet, value, n }) => [
+    db.prepare(`INSERT INTO facet_all (facet, value, n) SELECT ?, ?, 0
+      WHERE NOT EXISTS (SELECT 1 FROM facet_all WHERE facet = ? AND value = ?)`).bind(facet, value, facet, value),
+    db.prepare('UPDATE facet_all SET n = n + ? WHERE facet = ? AND value = ?').bind(n, facet, value),
+  ]),
+  ...combos.map(({ values: v, n }) => db.prepare(`INSERT INTO facet_cube (type, issuer, underlying, currency, venue,
+    maturity, maturity_year, n) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(...v, n)),
+];
+
+/** Writes all rows of a file (a known ISIN is updated) in a few batches; the number of new rows. */
+async function storeAll(db, rows) {
+  const lists = chunks(rows.map((r) => r.isin), LOOKUP);
+  const read = await db.batch(lists.map((l) => db.prepare(`SELECT ${OLD_COLUMNS} FROM instruments
+    WHERE isin IN (${l.map(() => '?').join(', ')}) ORDER BY id`).bind(...l)));
+  const known = new Map();
+  read.flatMap((r) => r.results || []).forEach((r) => {
+    if (!known.has(r.isin)) known.set(r.isin, r);
+  });
+  const statements = [];
+  const changes = [];
+  let inserted = 0;
+  rows.forEach((row) => {
+    const old = known.get(row.isin);
+    if (old) {
+      statements.push(
+        ftsDelete(db, old),
+        db.prepare(`UPDATE instruments SET ${COLUMNS.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
+          .bind(...values(row), old.id),
+        ftsInsert(db, old.id, row),
+      );
+      const moved = JSON.stringify(cube(old)) !== JSON.stringify(cube(row));
+      if (moved) changes.push([old, -1], [row, 1]);
+      return;
+    }
+    inserted += 1;
+    // the full-text entry finds the new row's id in the same batch (statements run in order)
+    statements.push(
+      db.prepare(`INSERT INTO instruments (${COLUMNS.join(', ')}) VALUES (${COLUMNS.map(() => '?').join(', ')})`)
+        .bind(...values(row)),
+      db.prepare(`INSERT INTO instruments_fts (rowid, name, isin, wkn, symbol)
+        SELECT MAX(id), ?, ?, ?, ? FROM instruments WHERE isin = ?`)
+        .bind(row.name, row.isin, row.wkn ?? null, row.symbol ?? null, row.isin),
+    );
+    changes.push([row, 1]);
+  });
+  statements.push(...totalStatements(db, facetTotals(changes)));
+  await chunks(statements, BATCH)
+    .reduce((prev, part) => prev.then(() => db.batch(part)), Promise.resolve());
+  return inserted;
+}
+
+/** The ISINs of `rows` the full-text index finds with the file's values (one batch). */
+async function indexed(db, rows) {
+  const parts = chunks(rows, LOOKUP);
+  const read = await db.batch(parts.map((p) => db.prepare(`SELECT isin, name, strike, maturity FROM instruments
+    WHERE id IN (SELECT rowid FROM instruments_fts WHERE instruments_fts MATCH ?)`)
+    .bind(p.map((r) => `isin:"${r.isin}"`).join(' OR '))));
+  const hits = read.flatMap((r) => r.results || []);
+  return rows.filter((row) => hits.some((h) => h.isin === row.isin && h.name === row.name
+    && (row.strike === undefined || h.strike === row.strike)
+    && (row.maturity === undefined || h.maturity === row.maturity))).length;
+}
+
+/**
+ * POST /api/import/instruments: parse, store, verify (every ISIN in the full-text index with its
+ * new values, and the first, middle and last ISIN through the product search).
+ */
 export async function importInstruments(request, env, by) {
   if (!env.INSTRUMENTS) throw new ApiError(503, 'unavailable', 'the instrument database is not bound');
   const now = new Date();
@@ -179,19 +277,18 @@ export async function importInstruments(request, env, by) {
   const body = await request.text();
   const rows = parseInstruments(body.trim() ? body : sampleInstrumentsCsv(now));
   step('parse');
-  let inserted = 0;
-  // one row after the other: each full-text entry needs the id its row just got
-  await rows.reduce((prev, row) => prev.then(async () => {
-    if (await store(env.INSTRUMENTS, row)) inserted += 1;
-  }), Promise.resolve());
+  const inserted = await storeAll(env.INSTRUMENTS, rows);
   await searchChanged(env); // cached word searches would not show the new rows yet
   step('store');
-  const found = await Promise.all(rows.map(async (row) => {
-    const { body: answer } = await searchInstruments(new URL(`${HOST}/api/instruments/search?q=${row.isin}`), env);
+  const found = await indexed(env.INSTRUMENTS, rows);
+  const probes = [...new Set([0, Math.floor(rows.length / 2), rows.length - 1])]
+    .map((i) => rows[i].isin);
+  const searched = await Promise.all(probes.map(async (isin) => {
+    const { body: answer } = await searchInstruments(new URL(`${HOST}/api/instruments/search?q=${isin}`), env);
     return answer.total === 1;
   }));
-  const ok = found.every(Boolean);
-  step('verify', { found: found.filter(Boolean).length });
+  const ok = found === rows.length && searched.every(Boolean);
+  step('verify', { found, searched: searched.filter(Boolean).length });
   const path = `/dbg-de/produktsuche?q=${rows[0].isin}`;
   const result = {
     ok,
