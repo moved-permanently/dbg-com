@@ -256,3 +256,35 @@ body.detail-wide .tabs.panels .tabs-panels p:has(> picture:only-child) {
 body.detail-wide .tabs.panels .tabs-panels p:has(> picture:only-child) img {
   margin-inline: auto;
 }
+
+/* stylelint-disable no-descending-specificity -- in-page panels (.tabs-panels) and page-tab panel
+   sections (.tabs-panel) never hold the same heading */
+
+/* headings in in-page tab panels as on www (order 106): an h2 is www's p--heading-1 (bold blue
+   24/32), an h4 its p--heading-2 (bold blue 17/40, 17/32 on phones); h3 keeps its 24/32 roman.
+   Descendant selectors, so they also match in the DA editor's .prosemirror-editor boxes */
+main .tabs.panels .tabs-panels .section .default-content-wrapper h2 {
+  font-family: var(--ff-bold);
+  font-size: 24px;
+  line-height: 32px;
+  color: var(--primary-color);
+}
+
+main .tabs.panels .tabs-panels .section .default-content-wrapper h4 {
+  font-family: var(--ff-bold);
+  font-size: 17px;
+  line-height: 32px;
+  color: var(--primary-color);
+}
+
+@media (width >= 769px) {
+  main .tabs.panels .tabs-panels .section .default-content-wrapper h2 {
+    font-size: 24px;
+    line-height: 32px;
+  }
+
+  main .tabs.panels .tabs-panels .section .default-content-wrapper h4 {
+    line-height: 40px;
+  }
+}
+/* stylelint-enable no-descending-specificity */
