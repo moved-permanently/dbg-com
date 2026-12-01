@@ -42,6 +42,7 @@ export function searchKey(url) {
 }
 
 let localVersion = 0;
+let lastVersion = 0; // the version the last search of this instance found
 const inflight = new Map();
 // eslint-disable-next-line no-restricted-globals
 const cacheOf = (env) => env.SEARCH_CACHE || (typeof caches === 'undefined' ? null : caches.default);
@@ -109,8 +110,17 @@ export async function cachedSearch(url, env, compute, started = Date.now(), ctx 
     return answer((await inflight.get(flight)).saved, 'shared', started);
   }
   const running = (async () => {
-    const id = `${url.origin}/__search-cache/v${await version(cache, url.origin)}?${key}`;
-    const hit = await cache.match(id).catch(() => null);
+    // the version and the answer under the last version seen are read together; only when the
+    // version has changed (an import) is the answer read again under the new one
+    const idOf = (v) => `${url.origin}/__search-cache/v${v}?${key}`;
+    const guess = lastVersion;
+    const [current, early] = await Promise.all([
+      version(cache, url.origin),
+      cache.match(idOf(guess)).catch(() => null),
+    ]);
+    lastVersion = current;
+    const id = idOf(current);
+    const hit = current === guess ? early : await cache.match(id).catch(() => null);
     if (hit) return { saved: await save(hit), source: 'hit' };
     const saved = await save(await compute());
     if (saved.status === 200) {
