@@ -13,3 +13,4 @@ plugins/experimentation/tests/*
 plugins/experimentation/documentation/*
 plugins/experimentation/playwright.config.js
 tools/instruments/*
+tools/smoke/*
