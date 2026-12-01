@@ -1,7 +1,16 @@
 .news-feed .news-feed-items {
+  /* the rows' final height, reserved until the news arrive: limit x the shortest item measured
+     (125 px on phones, 106 px from 769 px), so the RSS link and what follows do not move */
+  min-height: calc(var(--news-feed-limit, 5) * 125px);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+@media (width >= 769px) {
+  .news-feed .news-feed-items {
+    min-height: calc(var(--news-feed-limit, 5) * 106px);
+  }
 }
 
 .news-feed .news-feed-item,
@@ -64,6 +73,7 @@
 }
 
 .news-feed .data-source {
+  min-height: 1lh;
   margin: 10px 0 0;
   font-size: 0.8125rem;
   color: var(--grey-dark);

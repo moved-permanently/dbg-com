@@ -69,7 +69,10 @@ export default function decorate(block) {
   const rssLink = el('a', '', rssLabel(lang));
   rssLink.href = feedUrl;
   rss.append(rssLink);
-  block.append(list, rss);
+  // the final height is reserved while /api/news answers (news-feed.css): the list's rows, then
+  // the RSS link and an empty source line that renderSource fills, so nothing below moves
+  block.style.setProperty('--news-feed-limit', String(config.limit));
+  block.append(list, rss, el('p', 'data-source'));
   if (!document.head.querySelector('link[rel="alternate"][type="application/rss+xml"]')) {
     const alt = document.createElement('link');
     Object.assign(alt, {
