@@ -80,7 +80,8 @@ test('the IR sources have the public lists\' cache windows and their own cache k
   const u = (q) => new URL(`https://deutsche-boerse.goeslive.today/api/news${q}`);
   Object.keys(IR).forEach((source) => {
     assert.deepEqual(newsWindows(u(`?source=${source}`)), { freshMs: 300000, staleMs: 1800000 });
-    assert.equal(newsCacheKey(u(`?source=${source}&limit=5&lang=de`)), `source=${source}&limit=5&lang=de`);
+    // since order 91 without the limit: one entry serves every limit
+    assert.equal(newsCacheKey(u(`?source=${source}&limit=5&lang=de`)), `source=${source}&lang=de`);
   });
 });
 

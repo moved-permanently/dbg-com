@@ -7,10 +7,10 @@ import { newsCacheKey, newsWindows, cacheAge } from '../tools/workers/dbg-edge/s
 const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
 const u = (q) => new URL(`https://eurex.goeslive.today/api/news${q}`);
 
-test('newsCacheKey: one key per source, limit and language, whatever the spelling', () => {
+test('newsCacheKey: one key per source and language (since order 91 not per limit), whatever the spelling', () => {
   assert.equal(newsCacheKey(u('?source=eurex-circulars&limit=5&lang=en')), newsCacheKey(u('?lang=en&limit=5&source=eurex-circulars&cb=1')));
   assert.equal(newsCacheKey(u('')), newsCacheKey(u('?source=all&limit=10&lang=en')), 'the defaults');
-  assert.notEqual(newsCacheKey(u('?source=eurex-circulars&limit=5')), newsCacheKey(u('?source=eurex-circulars&limit=6')));
+  assert.equal(newsCacheKey(u('?source=eurex-circulars&limit=5')), newsCacheKey(u('?source=eurex-circulars&limit=6')), 'see dbg-edge-news-cache-limits.test.mjs');
   assert.notEqual(newsCacheKey(u('?source=dbg-press&lang=de')), newsCacheKey(u('?source=dbg-press&lang=en')));
 });
 

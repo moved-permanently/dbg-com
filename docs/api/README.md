@@ -165,7 +165,10 @@ lists (`eurex-circulars`, `eurex-news`, `dbg-press` and the IR lists) are fresh 
 while one fresh answer is fetched in the background, so a page never waits for a slow upstream and
 the news is never more than 35 min old; answers with the feed imports (`feeds`, `all`) are kept
 15 s and never served stale. Only 200 answers are kept; `meta.asOf` stays the time the data was
-read. The key is source, limit and language, and the tag when one is set. Code: `tools/workers/dbg-edge/src/api/news-cache.js`.
+read. The key is source and language, and the tag when one is set; since order 91 not the limit:
+an entry holds the list with 50 items and each answer is cut to its own `limit`, so a list asked
+with a limit no page uses (the GraphQL demo's 3) is served from the entry the pages made instead
+of waiting for the upstream (before: 0.65-1.55 s for each new limit, measured 1 Dec 2026). Code: `tools/workers/dbg-edge/src/api/news-cache.js`.
 
 ```json
 { "items": [ { "source": "eurex-circulars", "date": "2026-11-30", "title": "082/2026: Money Market Derivatives: …",

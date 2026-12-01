@@ -13,7 +13,7 @@ import { snapshot, intraday, constituents } from './index-sim.js';
 import { instruments, timingHeader } from './instruments.js';
 import { archiveApi } from '../archive.js';
 import { cachedSearch } from './search-cache.js';
-import { cachedNews } from './news-cache.js';
+import { cachedNews, fullNewsUrl } from './news-cache.js';
 import { keepsLastGood, withLastGood } from './last-good.js';
 import { execute } from './graphql.js';
 import { resolvers, SCHEMA_SDL } from './graphql-schema.js';
@@ -128,8 +128,10 @@ export default async function api(request, env, ctx) {
   // the product search: identical searches within a minute go to D1 once (search-cache.js)
   if (url.pathname === '/api/instruments/search') return cachedSearch(url, env, respond, started, ctx);
   // the news lists: the last good answer while a fresh one is fetched (news-cache.js)
+  // one entry per source, language and tag holds the longest list; each answer is cut to its limit
   if (url.pathname === '/api/news') {
-    return withLastGood(url, env, () => cachedNews(url, env, respond, ctx), ctx);
+    const full = () => answer(route, fullNewsUrl(url), env, started);
+    return withLastGood(url, env, () => cachedNews(url, env, full, ctx), ctx);
   }
   // the market and Eurex data: the last good answer when the upstream fails (last-good.js)
   if (keepsLastGood(url.pathname)) return withLastGood(url, env, respond, ctx);

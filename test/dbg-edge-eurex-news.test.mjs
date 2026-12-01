@@ -68,8 +68,9 @@ test('source=all stays circulars, press releases and feed imports (no Eurex news
 
 test('eurex-news has the public lists\' cache windows; the tag is part of the cache key only when set', () => {
   assert.deepEqual(newsWindows(u('?source=eurex-news')), { freshMs: 300000, staleMs: 1800000 });
-  assert.equal(newsCacheKey(u('?source=eurex-news&limit=5&lang=en')), 'source=eurex-news&limit=5&lang=en');
-  assert.equal(newsCacheKey(u('?source=eurex-news&limit=5&lang=en&tag=Focus')), 'source=eurex-news&limit=5&lang=en&tag=focus');
+  // since order 91 without the limit: one entry serves every limit
+  assert.equal(newsCacheKey(u('?source=eurex-news&limit=5&lang=en')), 'source=eurex-news&lang=en');
+  assert.equal(newsCacheKey(u('?source=eurex-news&limit=5&lang=en&tag=Focus')), 'source=eurex-news&lang=en&tag=focus');
   assert.equal(newsCacheKey(u('?source=eurex-news&tag=+')), newsCacheKey(u('?source=eurex-news')));
 });
 

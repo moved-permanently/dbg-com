@@ -7,18 +7,24 @@
  *   with the feed imports are never served stale, so a new import shows within seconds;
  * - only 200 answers are kept. The answer keeps its own meta.asOf (when the data was read), so
  *   the source line under the list stays truthful about its age.
- * Headers: x-news-cache fresh | stale | miss. Unit tests: test/dbg-edge-news-cache.test.mjs.
+ * - one entry per source, language and tag, whatever the limit (order 91): it holds the longest
+ *   list (NEWS_MAX items) and every answer is cut to its own limit, so a list asked with a limit
+ *   no page uses (the GraphQL demo's 3) is served from the entry the pages made instead of
+ *   waiting for the upstream.
+ * Headers: x-news-cache fresh | stale | miss. Unit tests: test/dbg-edge-news-cache.test.mjs,
+ * test/dbg-edge-news-cache-limits.test.mjs.
  */
 
 const LISTS = { freshMs: 5 * 60000, staleMs: 30 * 60000 };
+/** the most items /api/news answers: what a cache entry holds */
+export const NEWS_MAX = 50;
 const FEEDS = { freshMs: 15000, staleMs: 0 };
 
-/** the normalized query: source, limit and language with their defaults, and the tag if set */
+/** the normalized query: source and language with their defaults, and the tag if set */
 export function newsCacheKey(url) {
   const p = url.searchParams;
   const key = new URLSearchParams({
     source: p.get('source') || 'all',
-    limit: String(Math.min(Math.max(Number(p.get('limit')) || 10, 1), 50)),
     lang: p.get('lang') === 'de' ? 'de' : 'en',
   });
   // the optional tag filter (eurex-news tag=Focus): in the key only when set, so the keys of
@@ -26,6 +32,28 @@ export function newsCacheKey(url) {
   const tag = (p.get('tag') || '').trim().toLowerCase();
   if (tag) key.set('tag', tag);
   return key.toString();
+}
+
+/** the limit asked for: 1 to NEWS_MAX, default 10 (as the route reads it) */
+const limitOf = (url) => Math.min(Math.max(Number(url.searchParams.get('limit')) || 10, 1), NEWS_MAX);
+
+/** the address the entry is computed for: the same list with the most items */
+export function fullNewsUrl(url) {
+  const full = new URL(url);
+  full.searchParams.set('limit', String(NEWS_MAX));
+  return full;
+}
+
+/** a stored answer (JSON text) cut to the limit of `url`; text without an items list unchanged */
+export function cutNews(text, url) {
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch (e) {
+    return text;
+  }
+  if (!body || !Array.isArray(body.items)) return text;
+  return JSON.stringify({ ...body, items: body.items.slice(0, limitOf(url)) });
 }
 
 /** how long an answer is fresh and how long it may be served stale after that */
@@ -51,17 +79,22 @@ const save = async (resp) => ({
   status: resp.status, headers: [...resp.headers], text: await resp.text(),
 });
 
-function answer(saved, state) {
+function answer(saved, state, url) {
   const headers = new Headers(saved.headers);
   headers.delete('x-news-stored');
+  headers.delete('content-length');
   headers.set('x-news-cache', state);
-  return new Response(saved.text, { status: saved.status, headers });
+  const text = saved.status === 200 ? cutNews(saved.text, url) : saved.text;
+  return new Response(text, { status: saved.status, headers });
 }
 
-/** compute() (a Response) cached as described above */
+/**
+ * compute() (a Response for the list with NEWS_MAX items, fullNewsUrl) cached as described above;
+ * the answer is cut to the limit of `url`
+ */
 export async function cachedNews(url, env, compute, ctx = null) {
   const cache = cacheOf(env);
-  if (!cache) return compute();
+  if (!cache) return answer(await save(await compute()), 'miss', url);
   const clock = env.NEWS_CLOCK || Date.now;
   const windows = newsWindows(url);
   const id = `${url.origin}/__news-cache?${newsCacheKey(url)}`;
@@ -80,15 +113,15 @@ export async function cachedNews(url, env, compute, ctx = null) {
   if (hit) {
     const saved = await save(hit);
     const state = cacheAge(Number(new Headers(saved.headers).get('x-news-stored')), clock(), windows);
-    if (state === 'fresh') return answer(saved, 'fresh');
+    if (state === 'fresh') return answer(saved, 'fresh', url);
     if (state === 'stale') {
       if (!refreshing.has(id)) {
         refreshing.add(id);
         const refresh = store().catch(() => {}).finally(() => refreshing.delete(id));
         if (ctx?.waitUntil) ctx.waitUntil(refresh);
       }
-      return answer(saved, 'stale');
+      return answer(saved, 'stale', url);
     }
   }
-  return answer(await store(), 'miss');
+  return answer(await store(), 'miss', url);
 }
