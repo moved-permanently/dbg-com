@@ -48,7 +48,7 @@ async function answer(route, url, env, started) {
   }
 }
 
-export default async function api(request, env) {
+export default async function api(request, env, ctx) {
   const started = Date.now();
   const url = new URL(request.url);
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
@@ -67,6 +67,6 @@ export default async function api(request, env) {
   if (!route) return json(errorBody('not-found', `no API at ${url.pathname}`), { status: 404 });
   const respond = () => answer(route, url, env, started);
   // the product search: identical searches within a minute go to D1 once (search-cache.js)
-  if (url.pathname === '/api/instruments/search') return cachedSearch(url, env, respond, started);
+  if (url.pathname === '/api/instruments/search') return cachedSearch(url, env, respond, started, ctx);
   return respond();
 }

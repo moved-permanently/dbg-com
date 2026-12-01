@@ -63,7 +63,7 @@ async function proxy(request, origin) {
   return resp;
 }
 
-async function handle(request, env) {
+async function handle(request, env, ctx) {
   const url = new URL(request.url);
   const origin = originFor(url.hostname, env);
   if (!origin || url.pathname.startsWith('/drafts/')) {
@@ -72,7 +72,7 @@ async function handle(request, env) {
   if (url.pathname.startsWith('/_overlay/')) return overlay(request, env);
   if (url.pathname.startsWith('/_archive/')) return archivePage(request, env);
   if (url.pathname.startsWith('/api/import/')) return importApi(request, env);
-  if (url.pathname.startsWith('/api/')) return api(request, env);
+  if (url.pathname.startsWith('/api/')) return api(request, env, ctx);
   const group = brands(env).find((b) => b.brand === 'dbg');
   if (url.pathname.startsWith(GATED_PREFIX) && group && group.host !== url.hostname.toLowerCase()) {
     return redirect(`https://${group.host}${url.pathname}${url.search}`);

@@ -93,9 +93,10 @@ const save = async (resp) => ({
 
 /**
  * The search answer for url: from the cache, shared with an identical running search, or
- * compute() (the D1 search, a Response) kept for MAX_AGE seconds when it is a 200.
+ * compute() (the D1 search, a Response) kept for MAX_AGE seconds when it is a 200 (stored in
+ * ctx.waitUntil, after the answer).
  */
-export async function cachedSearch(url, env, compute, started = Date.now()) {
+export async function cachedSearch(url, env, compute, started = Date.now(), ctx = null) {
   const key = searchKey(url);
   const cache = cacheOf(env);
   if (key === null || !cache) {
@@ -114,15 +115,22 @@ export async function cachedSearch(url, env, compute, started = Date.now()) {
     const saved = await save(await compute());
     if (saved.status === 200) {
       const kept = new Response(saved.text, { status: 200, headers: saved.headers });
-      await cache.put(id, kept).catch(() => {});
+      // stored after the answer has gone out (identical searches meanwhile share this one)
+      // until it is stored, identical searches keep sharing the running one
+      const storing = cache.put(id, kept).catch(() => {}).finally(() => inflight.delete(flight));
+      if (ctx?.waitUntil) ctx.waitUntil(storing);
+      else await storing;
+      return { saved, source: 'miss', storing };
     }
     return { saved, source: 'miss' };
   })();
   inflight.set(flight, running);
+  let storing = null;
   try {
-    const { saved, source } = await running;
-    return answer(saved, source, started);
+    const result = await running;
+    storing = result.storing || null;
+    return answer(result.saved, result.source, started);
   } finally {
-    inflight.delete(flight);
+    if (!storing) inflight.delete(flight);
   }
 }
