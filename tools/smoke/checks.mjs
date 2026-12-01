@@ -335,6 +335,36 @@ export const unprovableRequests = (items) => (items || [])
   .filter((i) => i?.status === 'pending' && i.fromSheet && i.requesterMissing)
   .map((i) => `${i.path} (request ${i.id})`);
 
+/*
+ * order 95: the GraphQL endpoint answers a small query with data and refuses a mutation as
+ * read-only; `answer` and `refusal` are { status, body }. The problems, empty when both are fine.
+ */
+export function graphqlProblems(answer, refusal) {
+  const problems = [];
+  const errors = answer?.body?.errors;
+  if (answer?.status !== 200 || !answer.body) problems.push(`query: HTTP ${answer?.status}`);
+  else if (errors?.length) problems.push(`query: ${errors[0].message}`);
+  else if (!(answer.body.data?.pages?.total > 0)) problems.push('query: no pages');
+  const message = refusal?.body?.errors?.[0]?.message || '';
+  if (refusal?.status !== 400 || !refusal.body?.errors?.length) problems.push(`mutation: not refused (HTTP ${refusal?.status})`);
+  else if (!/read-only/.test(message)) problems.push(`mutation: refused, but not as read-only (${message})`);
+  return problems;
+}
+
+const asked = new Intl.DateTimeFormat('de-DE', {
+  timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric',
+});
+
+/**
+ * order 95: pending approval requests asked for more than `hours` ago (rehearsal leftovers a
+ * person must reject before the demo), oldest first, as "path (request id, asked dd.mm.yyyy)"
+ */
+export const oldPending = (items, now = Date.now(), hours = 24) => (items || [])
+  .filter((i) => i?.status === 'pending' && Number.isFinite(Date.parse(i.requestedAt)))
+  .filter((i) => now - Date.parse(i.requestedAt) > hours * 3600000)
+  .sort((a, b) => Date.parse(a.requestedAt) - Date.parse(b.requestedAt))
+  .map((i) => `${i.path} (request ${i.id}, asked ${asked.format(Date.parse(i.requestedAt))})`);
+
 /* ---------- order 49: the English demo pages ---------- */
 
 /** the page language the browser will set: a lang metadata value, else the path (scripts/lang.js) */

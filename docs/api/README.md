@@ -204,7 +204,12 @@ implementation (`graphql` 17.1.0, pinned exactly in `tools/workers/dbg-edge/pack
 lockfile; the deploy workflow runs `npm ci` before `wrangler deploy`): it parses, validates with the
 spec's rules and executes against the schema in SDL (`graphql-schema.js`, with the resolvers);
 `graphql.js` adds the endpoint's limits as validation rules. The Worker bundle grew from 195 KiB
-(58 KiB gzip) to 595 KiB (127 KiB gzip). Demo pages with three live example queries:
+(58 KiB gzip) to 595 KiB (127 KiB gzip), 644 KiB (131 KiB gzip) since order 95. Since order 95 the
+route imports the engine on demand (`import('./graphql.js')`; the SDL is a plain module of its own,
+`graphql-sdl.js`), so a fresh Worker instance evaluates graphql-js only for its first GraphQL
+request: startup (wrangler check startup, local, median of 7) 5.5 ms before graphql-js, 28.6 ms
+with it loaded at startup (`buildSchema` 11 ms, graphql-js's diagnostics channel 9 ms), 4.7 ms
+since; the first GraphQL request of an instance pays the ~23 ms once. Demo pages with three live example queries:
 `/dbg-de/demo/graphql`, `/dbg-en/demo/graphql` (block `graphql-example`).
 
 | Root field | Calls | Arguments |
@@ -575,7 +580,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 80 checks against the two brand hosts. The
+the time it took, what it saw), then a summary: 82 checks against the two brand hosts. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the

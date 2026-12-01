@@ -32,7 +32,7 @@
 import {
   quoteFreshness, rssCheck, forcedVariant, noindex, summarize, formatLine, securityProblems,
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
-  newsFeedUrl, viaCount, unprovableRequests, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
+  newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
@@ -368,6 +368,35 @@ add('Approvals: pending schedule requests have a requester from the admin log', 
   const missing = unprovableRequests(body.items);
   if (missing.length) return warn(`Anfrage ohne nachweisbaren Antragsteller: ${missing.join(', ')}`);
   return ok(`${body.items?.length || 0} pending, each with a requester`);
+});
+
+// since order 95: rehearsal leftovers; a person rejects them on /migration-status/freigaben
+add('Approvals: no pending request older than 24 hours', async () => {
+  if (!IMPORT_TOKEN) return ok('skipped: needs the sign-in or DEMO_CHECK_IMPORT_TOKEN');
+  const { res, body } = await getJson(`${G}/api/import/approvals?status=pending`, {
+    headers: { authorization: `Bearer ${IMPORT_TOKEN}` },
+  });
+  if (res.status !== 200) return fail(`${res.status} ${body?.error || ''}`);
+  const old = oldPending(body.items);
+  if (old.length) return warn(`reject before the demo: ${old.join(', ')}`);
+  return ok(`${body.items?.length || 0} pending, none older than 24 h`);
+});
+
+/* ---------- since order 95: the GraphQL endpoint (read-only, no writes) ---------- */
+
+add('GraphQL: a small query answers with data, a mutation is refused', async () => {
+  const post = async (query) => {
+    const { res, body } = await getJson(`${G}/api/graphql`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query }),
+    });
+    return { status: res.status, body };
+  };
+  const answer = await post('{ pages(brand: DBG, limit: 1) { total items { path } } }');
+  await sleep(GAP);
+  const refusal = await post('mutation { pages { total } }');
+  const problems = graphqlProblems(answer, refusal);
+  if (problems.length) return fail(problems.join('; '));
+  return ok(`${fmtNum(answer.body.data.pages.total)} pages; the mutation refused (400, read-only)`);
 });
 
 /* ---------- since order 49: the English demo pages ---------- */
