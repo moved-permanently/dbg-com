@@ -165,8 +165,14 @@ body.eurex main a:any-link {
 }
 
 @media (width >= 1101px) {
-  body.eurex main .default-content-wrapper > :is(p, ul, ol, h2, h3, h4) {
+  /* the reading measure; a paragraph holding only a picture (trading-hours and release
+     timeline diagrams) keeps the full width, as on the source */
+  body.eurex main .default-content-wrapper > :is(p, ul, ol, h2, h3, h4):not(:has(> picture:only-child)) {
     max-width: 840px;
+  }
+
+  body.eurex main .default-content-wrapper > p:has(> picture:only-child) {
+    max-width: none;
   }
 }
 
@@ -1220,12 +1226,51 @@ body.eurex main .chart.stacked .chart-value-small {
   display: none;
 }
 
+/* side-by-side with more than one part before the aside (STOXX: the intro text and the
+   source's card table, then Find it fast): those parts stack in the 2/3 column, the last part
+   is the 1/3 aside; with two parts this is the shared flex layout (2/3 and 1/3) */
+@media (width >= 900px) {
+  body.eurex main > .section.side-by-side:has(> div:nth-child(3)) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 0 var(--gutter);
+  }
+
+  body.eurex main > .section.side-by-side:has(> div:nth-child(3)) > div {
+    grid-column: 1;
+  }
+
+  body.eurex main > .section.side-by-side:has(> div:nth-child(3)) > div:last-child {
+    grid-column: 2;
+    grid-row: 1 / span 20;
+  }
+
+  body.eurex main > .section.side-by-side:has(> div:nth-child(3)) > div:not(:first-child, :last-child) {
+    margin-top: 24px;
+  }
+}
+
+/* in-page tabs: each label on one line, the strip scrolls when they do not fit (seven tabs on
+   the product pages wrapped into two lines) */
+body.eurex main .tabs .tabs-strip .tabs-item {
+  flex: none;
+  white-space: nowrap;
+}
+
 /* ---------- accordion ---------- */
-body.eurex main .accordion :is(summary, button, .accordion-title) {
+body.eurex main .accordion :is(summary, button:not(.accordion-toggle), .accordion-title) {
   background: #f5f5f5;
   color: #00458b;
   font-family: var(--ff-replica);
   font-weight: 600;
+}
+
+/* the +/- toggle keeps its icon font (with Replica it drew an empty box on every Eurex
+   accordion) */
+body.eurex main .accordion .accordion-toggle {
+  background: #f5f5f5;
+  color: #00458b;
 }
 
 /* ---------- product header: the section holding the facts row is a navy band, green h1 ---------- */
@@ -1242,7 +1287,14 @@ body.eurex main .section:has(.columns.facts) h1 {
   margin: 40px 0 24px;
   color: var(--eurex-green);
   font-size: 40px;
-  line-height: 48px;
+  line-height: 44px;
+}
+
+@media (width >= 769px) {
+  body.eurex main .section:has(.columns.facts) h1 {
+    font-size: 56px;
+    line-height: 64px;
+  }
 }
 
 body.eurex main .section:has(.columns.facts) :is(p, strong) {
