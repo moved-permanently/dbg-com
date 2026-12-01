@@ -409,3 +409,17 @@ export const REFUSED_CSV = 'isin,name,type,venue\nQZ-CHECK-000,Readiness check (
 /** the answer refuses the whole file for its row 2 (400 bad-feed) */
 export const refusedWhole = (status, body) => status === 400 && body?.error === 'bad-feed'
   && /^row 2: /.test(body?.message || '');
+
+/* ---------- order 68: the live IR announcement lists ---------- */
+
+/** the IR sources of /api/news and their list pages on the showcase: [source, German, English] */
+export const IR_LISTS = [
+  ['dbg-ad-hoc', '/dbg-de/investor-relations/mitteilungen-und-services/ad-hoc-meldungen', '/dbg-en/investor-relations/announcements-and-services/ad-hoc-announcements'],
+  ['dbg-voting-rights', '/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen', '/dbg-en/investor-relations/announcements-and-services/notifications-of-major-holdings'],
+  ['dbg-regulatory', '/dbg-de/investor-relations/mitteilungen-und-services/sonstige-regulatorische-meldungen', '/dbg-en/investor-relations/announcements-and-services/other-regulatory-announcements'],
+];
+
+/** how many entries of a /api/news answer belong to `source` and have a title, an http(s) link and a date */
+export const newsEntries = (body, source) => (Array.isArray(body?.items) ? body.items : [])
+  .filter((i) => i?.source === source && String(i.title || '').trim() && /^https?:\/\//.test(i.url || '') && i.date)
+  .length;

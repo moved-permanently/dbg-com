@@ -23,13 +23,15 @@
  * the UK date style of English source lines; since order 56 that the headers and footers link the
  * showcase, not www, for every page the showcase has (FAIL), counting the www pages it does not
  * have yet (WARN, they are being brought over in batches); since order 60 (with the token only)
- * that the instrument import refuses a faulty file whole, which writes nothing.
+ * that the instrument import refuses a faulty file whole, which writes nothing; since order 68
+ * the live IR lists (/api/news for the three IR sources in German and English, and their six list
+ * pages on the brand host).
  */
 import {
   quoteFreshness, rssCheck, forcedVariant, noindex, summarize, formatLine, securityProblems,
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
   newsFeedUrl, viaCount, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
-  REFUSED_CSV, refusedWhole,
+  REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries,
 } from './checks.mjs';
 
 const args = process.argv.slice(2);
@@ -427,6 +429,18 @@ add('Instrument import: a faulty file is refused whole (nothing written)', async
   if (!refusedWhole(res.status, body)) return fail(`${res.status} ${body?.error || ''} ${body?.message || ''}`.trim());
   return ok(`400 ${body.message}`);
 });
+
+/* ---------- since order 68: the live IR announcement lists (no writes) ---------- */
+
+IR_LISTS.forEach(([source]) => ['de', 'en'].forEach((lang) => add(`IR list: /api/news ${source} (${lang}) has entries`, async () => {
+  const { res, body } = await getJson(`${G}/api/news?source=${source}&limit=10&lang=${lang}`);
+  if (res.status !== 200) return fail(`${res.status} ${body?.error || ''}`.trim());
+  const n = newsEntries(body, source);
+  if (!n) return fail(`${body?.items?.length || 0} items, none with title, link and date`);
+  const stale = body.meta?.stale ? ', the last good answer (upstream down)' : '';
+  return ok(`${n} entries, newest ${body.items[0].date}${stale}`);
+})));
+IR_LISTS.forEach(([, de, en]) => [de, en].forEach((path) => add(`IR list page: ${path}`, () => page(G, path))));
 
 /* ---------- run ---------- */
 

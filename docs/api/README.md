@@ -437,7 +437,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 63 checks against the two brand hosts. The
+the time it took, what it saw), then a summary: 75 checks against the two brand hosts. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
@@ -484,6 +484,10 @@ lines, and a `FAIL` fails the job.
 - Since order 60, with the import token only: the instrument import refuses a file whose one row
   has an ISIN that can never be valid (400 `bad-feed`, row 2); a refused file writes nothing and
   records no run, so the check costs no writes. Without the token the line says "skipped".
+- Since order 68: the live IR lists. `/api/news` for `dbg-ad-hoc`, `dbg-voting-rights` and
+  `dbg-regulatory`, each in German and English, answers with entries (source, title, link and
+  date; the line says so when it is the last good answer while www is down), and their six list
+  pages on the brand host answer 200 with noindex.
 
 Other hosts: `--group https://… --eurex https://…`. Helpers and their tests:
 `tools/smoke/checks.mjs`, `test/smoke-checks.test.mjs`, `test/smoke-www-links.test.mjs`.

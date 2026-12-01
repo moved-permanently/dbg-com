@@ -106,6 +106,10 @@ klappt") are in the demo script; use those during the demo.
   showcase has that page (the line names it) → tell whoever maintains the nav and footer documents;
   during the demo, use the showcase address of the page. WARN only counts the www pages not brought
   over yet.
+- **IR lists** (ad-hoc, voting rights, other regulatory; German and English): a FAIL on
+  `/api/news` means www.deutsche-boerse.com's list did not answer and there is no last good answer
+  yet in that location → open the page once more after a minute; a FAIL on a list page means it
+  was unpublished or renamed → republish it in DA.
 - **Eurex band and charts**: a Eurex re-import changed the home or DAX page → republish it; the
   demo does not depend on it.
 - **Instrument import refusal** (with the token): FAIL means the import did not refuse a file with
@@ -131,7 +135,7 @@ showcase loads them as before (lazily, 245 px reserved each).
 SEO 61 on the same page: the showcase is `noindex, nofollow` on purpose (the Worker's
 `x-robots-tag` and robots.txt), which costs about 31 of the 100 points on every page. The rest
 was `link-text`: links whose whole text is "MEHR", "MORE" or "READ MORE" (the footer's brands
-column, the English megamenu teasers, the stage buttons). Since order 67 those links carry their
+column, the home page's values and brands band, the English megamenu teasers, the stage buttons). Since order 67 those links carry their
 heading as hidden text ("Read more – Analyst and Investor Conference"); what is shown is
 unchanged. With noindex kept, 69 is the most SEO can score.
 
