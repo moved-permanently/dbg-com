@@ -147,7 +147,7 @@ test('limits: query length, depth, number of root fields and cost are checked be
   assert.match((await run(costly, s.call)).errors[0].message, /cost/);
   assert.match((await run(`{ pages(query: "${'x'.repeat(LIMITS.length)}") { total } }`, s.call)).errors[0].message, /longer than/);
   assert.match((await run('{ pages(limit: 1000) { total } }', s.call)).errors[0].message, /limit/);
-  assert.equal(s.calls.length, 2, 'only the two valid queries ran');
+  assert.equal(s.calls.length, 1, 'only the valid pages query called its route (introspection calls none)');
 });
 
 test('introspection: __schema and __type answer the standard shape, __typename too', async () => {

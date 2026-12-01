@@ -15,6 +15,8 @@ import { archiveApi } from '../archive.js';
 import { cachedSearch } from './search-cache.js';
 import { cachedNews } from './news-cache.js';
 import { keepsLastGood, withLastGood } from './last-good.js';
+import { execute } from './graphql.js';
+import { resolvers, SCHEMA_SDL } from './graphql-schema.js';
 
 // D1 refuses work when too many requests queue up; that is temporary, not an internal error
 const BUSY = /overloaded|too many requests/i;
@@ -50,10 +52,59 @@ async function answer(route, url, env, started) {
   }
 }
 
+/**
+ * /api/graphql (order 84): POST { query, variables, operationName } or GET ?query=&variables=;
+ * GET /api/graphql/schema answers the SDL. The resolvers call the routes of this module
+ * in-process, so their caching and limits apply; a GET answer is cached as long as the shortest of
+ * the routes it used, a POST answer not at all. Invalid queries answer 400.
+ */
+async function graphql(request, env, ctx, url) {
+  const headers = { 'content-type': 'application/json; charset=utf-8', 'x-robots-tag': 'noindex, nofollow', ...CORS };
+  if (url.pathname === '/api/graphql/schema') {
+    return new Response(SCHEMA_SDL, { headers: { ...headers, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=300' } });
+  }
+  let input;
+  if (request.method === 'POST') {
+    input = await request.json().catch(() => null);
+    if (!input) return json({ errors: [{ message: 'The body must be JSON: { "query": "…" }' }] }, { status: 400 });
+  } else if (request.method === 'GET') {
+    const p = url.searchParams;
+    let variables = {};
+    try {
+      variables = p.get('variables') ? JSON.parse(p.get('variables')) : {};
+    } catch (e) {
+      return json({ errors: [{ message: 'variables must be JSON' }] }, { status: 400 });
+    }
+    input = { query: p.get('query'), variables, operationName: p.get('operationName') || null };
+  } else return json(errorBody('method-not-allowed', 'only GET or POST'), { status: 405 });
+  const ages = [];
+  const call = async (path) => {
+    // eslint-disable-next-line no-use-before-define
+    const resp = await api(new Request(new URL(path, url.origin)), env, ctx);
+    const body = await resp.json().catch(() => null);
+    ages.push(Number(/max-age=(\d+)/.exec(resp.headers.get('cache-control') || '')?.[1] || 0));
+    const { meta = {}, ...rest } = body || {};
+    return { status: resp.status, body: rest, meta };
+  };
+  const result = await execute(input, { resolvers, call });
+  const invalid = !('data' in result);
+  const maxAge = request.method === 'GET' && !invalid && !result.errors ? Math.min(60, ...(ages.length ? ages : [60])) : 0;
+  return new Response(JSON.stringify(result), {
+    status: invalid ? 400 : 200,
+    headers: { ...headers, 'cache-control': maxAge ? `public, max-age=${maxAge}` : 'no-store' },
+  });
+}
+
 export default async function api(request, env, ctx) {
   const started = Date.now();
   const url = new URL(request.url);
-  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  const isGraphql = url.pathname === '/api/graphql' || url.pathname === '/api/graphql/schema';
+  if (request.method === 'OPTIONS') {
+    // the GraphQL endpoint takes POST from other origins (aem.page previews) as well
+    const methods = isGraphql ? { 'access-control-allow-methods': 'GET, POST, OPTIONS' } : {};
+    return new Response(null, { status: 204, headers: { ...CORS, ...methods } });
+  }
+  if (isGraphql) return graphql(request, env, ctx, url);
   if (!['GET', 'HEAD'].includes(request.method)) {
     return json(errorBody('method-not-allowed', 'only GET'), { status: 405 });
   }
