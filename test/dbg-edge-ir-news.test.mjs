@@ -104,3 +104,26 @@ test('source=all stays circulars, press releases and feed imports (no IR lists)'
   assert.equal(res.status, 200);
   assert.ok(!calls.some((c) => c.includes('/investor-relations/')));
 });
+
+// order 64: the IR list pages are on the showcase (published 1 Dec 2026, 09:30)
+const LIST_PAGES = {
+  'dbg-ad-hoc': ['ad-hoc-meldungen', 'ad-hoc-announcements'],
+  'dbg-voting-rights': ['stimmrechtsmitteilungen', 'notifications-of-major-holdings'],
+  'dbg-regulatory': ['sonstige-regulatorische-meldungen', 'other-regulatory-announcements'],
+};
+
+test('RSS: the channel of one IR source links its list page on the showcase, in the page language', () => {
+  Object.entries(LIST_PAGES).forEach(([source, [de, en]]) => {
+    assert.equal(rssChannel([source], 'de').path, `/dbg-de/investor-relations/mitteilungen-und-services/${de}`);
+    assert.equal(rssChannel([source], 'en').path, `/dbg-en/investor-relations/announcements-and-services/${en}`);
+  });
+  assert.equal(rssChannel(['dbg-press'], 'de').path, '/dbg-de/media', 'other feeds keep the media page');
+  assert.equal(rssChannel(['eurex-circulars', 'dbg-press', 'feeds'], 'en').path, '/dbg-en/media');
+});
+
+test('RSS: GET /api/news.rss?source=dbg-voting-rights&lang=en links the English list page', async () => {
+  withFetch(() => new Response(fixture('dbg-voting-rights-en.html')));
+  const res = await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/news.rss?source=dbg-voting-rights&lang=en'), env);
+  const xml = await res.text();
+  assert.match(xml, /<title>Deutsche Börse notifications of major holdings<\/title><link>https:\/\/deutsche-boerse\.goeslive\.today\/dbg-en\/investor-relations\/announcements-and-services\/notifications-of-major-holdings<\/link>/);
+});
