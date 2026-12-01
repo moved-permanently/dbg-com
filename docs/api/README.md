@@ -318,6 +318,19 @@ version of the page that early, 400 for a time that is not ISO.
 The archived page with a yellow notice on top ("Archiv: diese Seite, wie sie ab … veröffentlicht
 war") and a link to the current version. Never indexed.
 
+## Security headers
+
+The Worker adds to what Edge Delivery sends (its HSTS `max-age=31557600` and its nonce CSP stay
+unchanged): `X-Content-Type-Options: nosniff` on every answer; on HTML `Referrer-Policy:
+strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`, a second CSP
+`frame-ancestors 'self' https://main--{site}--moved-permanently.aem.page https://main--{site}--moved-permanently.aem.live`
+(the page archive block frames the brand host, also on the site's previews) and a
+`Permissions-Policy` that turns off camera, microphone, geolocation, payment, USB, serial, HID,
+MIDI, motion sensors, display capture, wake lock, idle detection and XR. Plain HTTP is redirected
+to HTTPS on the same host. HSTS keeps no `includeSubDomains`: not every goeslive.today subdomain
+can be confirmed to be HTTPS. The sign-in cookies are `Secure; HttpOnly; SameSite=Lax` (Lax, as the
+sign-in returns from adobelogin.com). Code: `tools/workers/dbg-edge/src/security.js`.
+
 ## Demo readiness check
 
 One command, from the repository root, with Node 18 or later and nothing to install:
