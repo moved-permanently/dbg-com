@@ -1,0 +1,33 @@
+name: Lighthouse
+# Lighthouse in CI (order 99): 4 group and 4 Eurex pages on aem.live, mobile, median of 3 runs,
+# pinned Lighthouse (tools/lighthouse/scores.mjs). Fails only under performance 85,
+# accessibility 95 or best practices 90; the one named exception (the EQS unload listener on
+# Investor Relations) is in scores.mjs. Runs after a successful Build on main, and by hand.
+on:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# at most one run at a time: a newer Build on main cancels the run of an older one
+concurrency:
+  group: lighthouse
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - run: node tools/lighthouse/ci.mjs --runs 3

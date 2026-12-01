@@ -694,3 +694,18 @@ lines, and a `FAIL` fails the job.
 
 Other hosts: `--group https://… --eurex https://…`. Helpers and their tests:
 `tools/smoke/checks.mjs`, `test/smoke-checks.test.mjs`, `test/smoke-www-links.test.mjs`.
+
+## Lighthouse in CI
+
+Since order 99 the workflow "Lighthouse" (`.github/workflows/lighthouse.yaml`) runs after every
+successful Build on main (and by hand): Lighthouse 13.6.0, pinned (the version PageSpeed Insights
+used on 1 Dec 2026), mobile, 3 runs per page, the median per category, on 4 group pages (home DE,
+Investor Relations, a press release, the instrument search) and 4 Eurex pages (home, DAX Futures
+with live prices, news, About us) on aem.live. The job summary has one table row per page; the job
+fails only under performance 85, accessibility 95 or best practices 90 (SEO is shown only: the
+showcase is noindex on purpose). One named exception instead of a lower bar: on Investor
+Relations, best practices leaves out the `deprecations` audit when everything it reports is EQS's
+unload listener (`charts3.equitystory.com`, the share-price frame; see docs/demo-day.md); any other
+deprecation counts. At most one run at a time: a newer Build cancels the older run. Pages,
+thresholds and the exception: `tools/lighthouse/scores.mjs` (tests: `test/lighthouse-ci.test.mjs`);
+locally `node tools/lighthouse/ci.mjs [--runs 1] [--only "Investor Relations"]` with Chrome.
