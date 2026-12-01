@@ -2,8 +2,8 @@
  * www chart data (dbx-chart chartbox JSON) -> rows of the chart block.
  * Unit tests: test/importer-chart.test.mjs.
  *
- * The chart block reads values the German way ("." thousands, "," decimals), so values are
- * written with a decimal comma; English pages drop the decimals of whole numbers (90%).
+ * Values are written in the page language, as the chart block reads them: one decimal with a
+ * decimal comma on German pages (90,0%), with a decimal point on English pages (90.0%).
  */
 
 const VARIANTS = { 'donut-chart': 'donut', 'stacked-and-clustered-column-chart': 'stacked' };
@@ -14,7 +14,7 @@ export const chartVariant = (type) => VARIANTS[type] || null;
 const percent = (v, lang) => {
   const n = Number(v);
   if (!Number.isFinite(n)) return String(v ?? '');
-  const s = lang === 'en' && Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
+  const s = lang === 'en' ? n.toFixed(1) : n.toFixed(1).replace('.', ',');
   return `${s}%`;
 };
 
