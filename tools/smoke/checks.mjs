@@ -552,3 +552,72 @@ export function darksiteVerdicts(status, now = Date.now()) {
   });
   return out;
 }
+
+/* ---------- order 116: tonight's additions (orders 108-114) ---------- */
+
+/**
+ * dbg-nextjs (order 108, headers order 116): HTTP 200, noindex (header or meta), the security
+ * headers of the brand hosts and a CSP with script-src and HSTS. The problems, empty when fine.
+ */
+export function nextjsProblems(status, headers, html) {
+  if (status !== 200) return [`HTTP ${status}`];
+  const problems = [];
+  if (!noindex(headers, html)) problems.push('not noindex');
+  problems.push(...securityProblems(headers));
+  if (!/script-src/i.test(headers.get('content-security-policy') || '')) problems.push('no Content-Security-Policy with script-src');
+  if (!/max-age=\d+/i.test(headers.get('strict-transport-security') || '')) problems.push('no Strict-Transport-Security');
+  return problems;
+}
+
+/** the cost a GraphQL answer says it counted (x-rate-limit: "graphql; cost=11; counted"), or null */
+export const rateCost = (header) => {
+  const m = /cost=(\d+)/.exec(header || '');
+  return m ? Number(m[1]) : null;
+};
+
+/**
+ * order 111/116: GraphQL page(path:) { content } answers with items, at least one block with a
+ * structured form, counted at cost 11; answer is { status, body, rate }. The problems.
+ */
+export function pageContentProblems({ status, body, rate }) {
+  if (status !== 200 || body?.errors?.length) return [`HTTP ${status}${body?.errors?.length ? `: ${body.errors[0].message}` : ''}`];
+  const page = body?.data?.page;
+  if (!page) return ['no page'];
+  const items = page.content?.items || [];
+  if (!items.length) return ['no content items'];
+  const problems = [];
+  if (!items.some((i) => i.form && (i.entries?.length || i.table || i.feed || i.video))) problems.push('no structured block');
+  const cost = rateCost(rate);
+  if (cost !== 11) problems.push(`cost ${cost}, want 11`);
+  return problems;
+}
+
+/**
+ * order 113: /api/changes keeps its log reads 60 s, so a second request a few seconds later
+ * answers from the cache (a few ms instead of a log read); first and second are { tookMs, colo }.
+ * The Cache API is per Cloudflare location: a slow second answer from another location is a
+ * warning. { status: OK | WARN | FAIL, detail }
+ */
+export function changesCacheVerdict(first, second, fastMs = 250) {
+  if (second.tookMs <= fastMs) {
+    return { status: 'OK', detail: `first ${first.tookMs} ms, second ${second.tookMs} ms (${second.colo}, from the cache)` };
+  }
+  if (first.colo !== second.colo) {
+    return { status: 'WARN', detail: `second request ${second.tookMs} ms, but from another Cloudflare location (${first.colo}, then ${second.colo}): each keeps its own cache` };
+  }
+  return { status: 'FAIL', detail: `second request ${second.tookMs} ms in the same location (${second.colo}): not from the cache` };
+}
+
+/**
+ * order 114: a press list asked for more than its first page answers more than 10 items, with
+ * total and more (www has more than the 12 months) and showcaseUrl on every item. The problems.
+ */
+export function pressListProblems(body) {
+  const items = Array.isArray(body?.items) ? body.items : [];
+  const problems = [];
+  if (items.length <= 10) problems.push(`${items.length} items, want more than 10`);
+  if (!Number.isFinite(body?.total)) problems.push('no total');
+  if (body?.more !== true) problems.push('more is not true');
+  if (items.some((i) => !('showcaseUrl' in i))) problems.push('items without showcaseUrl');
+  return problems;
+}

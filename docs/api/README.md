@@ -917,7 +917,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 86 checks against the two brand hosts. The
+the time it took, what it saw), then a summary: 90 checks against the two brand hosts and the headless example. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
@@ -933,6 +933,14 @@ lines, and a `FAIL` fails the job.
   last quote of the session counts; older quotes are `WARN`), the DAX snapshot, news from every
   source, RSS as valid RSS 2.0, the archive of `/dbg-de/demo/geplante-veroeffentlichung`, content
   as JSON, and the query index of each site (at least 150 group and 25 Eurex pages).
+- Since order 116, tonight's additions: the headless example (`--nextjs`, default
+  https://dbg-nextjs.goeslive.today) answers 200 with noindex and its security headers (CSP with
+  script hashes, HSTS, frame-ancestors); GraphQL `page(path: "/dbg-en/about-us/deutsche-boerse-group")
+  { content }` answers items with structured blocks at cost 11 (`x-rate-limit`); `/api/changes`
+  answers a second request 3 s later from its cache (at most 250 ms; a slow second answer from
+  another Cloudflare location, per `cf-ray`, is a `WARN`, as each location keeps its own cache);
+  `/api/news?source=dbg-press&lang=en&limit=50` answers more than 10 items with `total`, `more`
+  and `showcaseUrl`.
 - A/B and audiences: the `?experiment=` and `?audience=` links on `/dbg-de/demo/ab-test` and
   `/dbg-de/demo/zielgruppen` are resolved from the page metadata as the experimentation plugin
   does it, and each variant document must answer and differ from the page (the swap itself runs

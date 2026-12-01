@@ -34,6 +34,7 @@ import {
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
   newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, openapiProblems, changesProblems, statusProblems, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
+  nextjsProblems, pageContentProblems, changesCacheVerdict, pressListProblems, rateCost,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
 
@@ -44,6 +45,8 @@ const opt = (name, fallback) => {
 };
 const G = opt('group', 'https://deutsche-boerse.goeslive.today').replace(/\/$/, '');
 const E = opt('eurex', 'https://eurex.goeslive.today').replace(/\/$/, '');
+// the headless example (order 108), its own Worker
+const N = opt('nextjs', 'https://dbg-nextjs.goeslive.today').replace(/\/$/, '');
 const GAP = Number(opt('gap', 400));
 const TIMEOUT = Number(opt('timeout', 10000));
 const IMPORT_TOKEN = process.env.DEMO_CHECK_IMPORT_TOKEN || '';
@@ -418,6 +421,48 @@ add('Changes: /api/changes answers (7 days), own fields only, nothing personal',
   if (problems.length) return fail(problems.join('; '));
   const newest = body.items[0];
   return ok(`${body.items.length} changes in 7 days${newest ? `, newest ${newest.action} ${newest.path} ${newest.at}` : ''}`);
+});
+
+/* ---------- since order 116: tonight's additions (orders 108-114) ---------- */
+
+add('Headless example: dbg-nextjs answers 200, noindex, with the security headers', async () => {
+  const res = await get(`${N}/`);
+  const html = await res.text();
+  const problems = nextjsProblems(res.status, res.headers, html);
+  if (problems.length) return fail(problems.join('; '));
+  const hashes = (res.headers.get('content-security-policy').match(/'sha256-/g) || []).length;
+  return ok(`200, noindex, CSP with ${hashes} script hashes, HSTS, frame-ancestors 'none'`);
+});
+
+add('GraphQL: page(path:) content with structured blocks, cost 11', async () => {
+  const query = '{ page(path: "/dbg-en/about-us/deutsche-boerse-group") { title content { items { name form entries { title } table { header } feed { source } video { src } } } } }';
+  const res = await get(`${G}/api/graphql`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query }) });
+  const body = await res.json().catch(() => null);
+  const rate = res.headers.get('x-rate-limit');
+  const problems = pageContentProblems({ status: res.status, body, rate });
+  if (problems.length) return fail(problems.join('; '));
+  const items = body.data.page.content.items;
+  return ok(`${items.length} items, ${items.filter((i) => i.form).length} with a structured form, cost ${rateCost(rate)}`);
+});
+
+add('Changes: a second request a few seconds later answers from the cache', async () => {
+  const one = async () => {
+    const res = await get(`${G}/api/changes`);
+    const body = await res.json().catch(() => null);
+    return { tookMs: body?.meta?.tookMs ?? Infinity, colo: (res.headers.get('cf-ray') || '').split('-').pop() || '?' };
+  };
+  const first = await one();
+  await sleep(Math.max(GAP, 3000));
+  const verdict = changesCacheVerdict(first, await one());
+  return { status: verdict.status, detail: verdict.detail };
+});
+
+add('News: a press list beyond its first page (50 items), total, more, showcaseUrl', async () => {
+  const { res, body } = await getJson(`${G}/api/news?source=dbg-press&lang=en&limit=50`);
+  if (res.status !== 200) return fail(`HTTP ${res.status}`);
+  const problems = pressListProblems(body);
+  if (problems.length) return fail(problems.join('; '));
+  return ok(`${body.items.length} of ${fmtNum(body.total)}, more: true, ${body.items.filter((i) => i.showcaseUrl).length} with a showcase copy`);
 });
 
 /* ---------- since order 99: the OpenAPI description ---------- */
