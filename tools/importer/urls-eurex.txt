@@ -28,3 +28,16 @@ https://www.eurex.com/ex-en/trade/trading-calendar/holiday-regulations
 https://www.eurex.com/ex-en/trade/exchange-membership
 https://www.eurex.com/ex-en/find
 https://www.eurex.com/ex-en/find/contact-us
+https://www.eurex.com/ex-en/markets/idx/trf
+https://www.eurex.com/ex-en/markets/idx/equity-index-esg
+https://www.eurex.com/ex-en/markets/idx/msci
+https://www.eurex.com/ex-en/find/contact-us/hotlines
+https://www.eurex.com/ex-en/markets/eurex-repo
+https://www.eurex.com/ex-en/markets/idx/country
+https://www.eurex.com/ex-en/markets/idx/daily-opt
+https://www.eurex.com/ex-en/markets/idx/ftse
+https://www.eurex.com/ex-en/markets/idx/micro-product-suite
+https://www.eurex.com/ex-en/markets/idx/mini-dax
+https://www.eurex.com/ex-en/markets/idx/qis-index-futures
+https://www.eurex.com/ex-en/rules-regs/eurex-rules-regulations
+https://www.eurex.com/ex-en/find/asia-markets-hub

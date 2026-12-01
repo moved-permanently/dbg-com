@@ -45,6 +45,20 @@ export const IMPORTED = [
   '/ex-en/trade/exchange-membership',
   '/ex-en/find',
   '/ex-en/find/contact-us',
+  // order 48: the www.eurex.com pages the showcase links to most (nav and home first)
+  '/ex-en/markets/idx/trf',
+  '/ex-en/markets/idx/equity-index-esg',
+  '/ex-en/markets/idx/msci',
+  '/ex-en/find/contact-us/hotlines',
+  '/ex-en/markets/eurex-repo',
+  '/ex-en/markets/idx/country',
+  '/ex-en/markets/idx/daily-opt',
+  '/ex-en/markets/idx/ftse',
+  '/ex-en/markets/idx/micro-product-suite',
+  '/ex-en/markets/idx/mini-dax',
+  '/ex-en/markets/idx/qis-index-futures',
+  '/ex-en/rules-regs/eurex-rules-regulations',
+  '/ex-en/find/asia-markets-hub',
 ];
 
 /** source pages imported under another path: the source's site search is /ex-en/find/search */
