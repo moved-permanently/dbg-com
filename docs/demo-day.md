@@ -132,6 +132,9 @@ klappt") are in the demo script; use those during the demo.
   an impossible ISIN → do not import instrument files in the demo; tell Ben.
 - **Change log** (with the token): no schedule entry in the last 7 days → the line looks back 7
   days only; run the schedule step once in a rehearsal.
+- **Approvals** (with the token, since order 92): WARN "Anfrage ohne nachweisbaren Antragsteller"
+  names pending schedule requests the admin log cannot attribute; they cannot be approved → see
+  "A second person for four-eyes" above (reject, new time, preview the sheet yourself).
 
 ## If someone asks why Investor Relations shows best practices 81
 

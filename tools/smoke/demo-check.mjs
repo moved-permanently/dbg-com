@@ -32,7 +32,7 @@
 import {
   quoteFreshness, rssCheck, forcedVariant, noindex, summarize, formatLine, securityProblems,
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
-  newsFeedUrl, viaCount, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
+  newsFeedUrl, viaCount, unprovableRequests, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
@@ -355,6 +355,19 @@ add(`Change log: schedule entries of ${ARCHIVED_PAGE} (7 days)`, async () => {
   const n = viaCount(body.items, 'schedule') + viaCount(body.items, 'scheduled-four-eyes');
   if (!n) return fail(`${body.items?.length || 0} entries, none with via schedule`);
   return ok(`${n} entries via schedule of ${body.items.length}`);
+});
+
+// since order 92 a schedule request names its requester from the admin log; without one it
+// cannot be approved
+add('Approvals: pending schedule requests have a requester from the admin log', async () => {
+  if (!IMPORT_TOKEN) return ok('skipped: needs the sign-in or DEMO_CHECK_IMPORT_TOKEN');
+  const { res, body } = await getJson(`${G}/api/import/approvals?status=pending`, {
+    headers: { authorization: `Bearer ${IMPORT_TOKEN}` },
+  });
+  if (res.status !== 200) return fail(`${res.status} ${body?.error || ''}`);
+  const missing = unprovableRequests(body.items);
+  if (missing.length) return warn(`Anfrage ohne nachweisbaren Antragsteller: ${missing.join(', ')}`);
+  return ok(`${body.items?.length || 0} pending, each with a requester`);
 });
 
 /* ---------- since order 49: the English demo pages ---------- */

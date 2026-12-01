@@ -327,6 +327,14 @@ export function newsFeedUrl(html, path) {
 /** change log entries with the origin `via` */
 export const viaCount = (items, via) => (items || []).filter((i) => i?.via === via).length;
 
+/**
+ * pending requests from the /schedule sheet whose requester the admin log cannot name (order 92):
+ * they cannot be approved, so a schedule step in the demo would stall on them
+ */
+export const unprovableRequests = (items) => (items || [])
+  .filter((i) => i?.status === 'pending' && i.fromSheet && i.requesterMissing)
+  .map((i) => `${i.path} (request ${i.id})`);
+
 /* ---------- order 49: the English demo pages ---------- */
 
 /** the page language the browser will set: a lang metadata value, else the path (scripts/lang.js) */
