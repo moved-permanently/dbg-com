@@ -1,0 +1,95 @@
+# Demo day, 9 December 2026: the technical side
+
+For the person running the demo. The storyline, the clicks and a fallback for every step are in
+the German demo script: [/migration-status/demo-script](https://deutsche-boerse.goeslive.today/migration-status/demo-script)
+(behind the Adobe sign-in; readable without it on
+[main--dbg-com--moved-permanently.aem.live](https://main--dbg-com--moved-permanently.aem.live/migration-status/demo-script)).
+This page only covers getting the site ready and what to do when something is off.
+
+## The evening before and the morning of
+
+1. **Run the readiness check** from a clone of the repository (Node 18 or later, nothing to install):
+
+   ```sh
+   node tools/smoke/demo-check.mjs
+   DEMO_CHECK_IMPORT_TOKEN=… node tools/smoke/demo-check.mjs
+   ```
+
+   The first run needs no secrets; its change-log line says "skipped". The second also reads the
+   import runs and the change log. The import token: ask Ben. Set it only in your shell for that
+   one command; never put it into a chat, a ticket, a document or a commit. Exit code 0 means no
+   FAIL; read the WARN lines, they do not block. Details: [Demo readiness check](api/README.md#demo-readiness-check).
+2. **Read the latest GitHub run**: the repository's Actions tab, workflow "Demo readiness check".
+   It runs at 00:17, 06:17, 12:17 and 18:17 UTC and 90 s after every successful "Deploy dbg-edge";
+   the job summary lists FAIL and WARN lines first. "Run workflow" starts one by hand.
+3. **Warm the caches from the room you present in**, 10 to 15 minutes before the start, in the
+   browser you will present with. The caches are per Cloudflare location, so warming from home
+   does not help in Frankfurt. Open each address once, at least 2 seconds apart, never in a burst:
+   - product search: `/dbg-de/produktsuche?q=DE0005810055`, `?q=581005`, `?q=dax`, and the
+     English `/dbg-en/product-search?q=dax` (answers are cached 60 s; the one-minute cron keeps
+     the frequent words warm in the database anyway);
+   - news: `/dbg-de/media`, `/dbg-en/media` and `https://eurex.goeslive.today/ex-en/find/circulars`
+     (fresh for 5 minutes, then served while refreshed for up to 30 more): open them again about
+     5 minutes before you start;
+   - market data: `/dbg-de/marktdaten` and the Eurex
+     [DAX futures](https://eurex.goeslive.today/ex-en/markets/idx/dax/dax-futures-139902) page.
+
+   Do not run `tools/instruments/load-search.mjs` or `bench-search.mjs` on demo day.
+
+## Sign in beforehand
+
+- **Adobe sign-in on the brand host**: open https://deutsche-boerse.goeslive.today/migration-status
+  at most an hour before (the session lasts 8 hours). It covers the import center, approvals
+  (Freigaben), change log (Änderungsprotokoll) and the PageSpeed page.
+- **Document Authoring**: https://da.live with the same Adobe account; open the folder
+  `/dbg-de/demo` and the sheet `/schedule`.
+- **A second person for four-eyes**: an approver (today benp@adobe.com or tausendp@adobe.com),
+  signed in on `/migration-status/freigaben` in their own browser. The person who asks can never
+  approve.
+- **The "Technische Demo" notice**: click "Verstanden" once on both hosts, or show it on purpose
+  in a private window.
+
+## If a check fails
+
+Most likely cause, then the quickest fix or fallback. The per-step fallbacks ("Wenn es live nicht
+klappt") are in the demo script; use those during the demo.
+
+- **Pages**: a page was unpublished or renamed → republish it in DA, or use the aem.live
+  address from the script's fallback.
+- **Search** (word, ISIN): the instrument database is busy or the Worker was just redeployed →
+  wait a minute and run the check again; spaced requests, never bursts.
+- **Eurex futures**: WARN outside trading hours is normal (Mon–Fri 01:10–22:00 Frankfurt time);
+  FAIL means www.eurex.com did not answer → show the Eurex DAX futures page, as in step 3.
+- **DAX snapshot**: simulated data; a FAIL means the Worker API is down → check the latest
+  "Deploy dbg-edge" run.
+- **News and RSS**: an upstream list (Eurex circulars, press releases) did not answer → reload
+  after a minute; the news cache serves the last good answer for up to 35 minutes.
+- **Archive**: a version is missing or doubled → wait a few minutes (copies are made every
+  minute); show the versions of 30 November meanwhile.
+- **Content as JSON**: the page path changed → pick another page in the picker.
+- **Query indexes**: fewer pages than expected → a large unpublish or an index rebuild; the
+  site search still works with what is indexed.
+- **A/B and audiences**: a variant document is missing → republish it in DA; the forcing links
+  in the script still show the page itself.
+- **Import monitor**: the import API does not answer 401 without a sign-in → the Worker is down
+  or misconfigured; check the latest "Deploy dbg-edge" run, and use the script's step 1 fallback.
+- **Gate** (`/migration-status`): no redirect to the Adobe sign-in → stop and tell Ben (the
+  status pages would be open); the readable copies on aem.live stay available.
+- **Security headers, HTTPS redirect**: the Worker was replaced or rolled back → check the latest
+  "Deploy dbg-edge" run; this does not change what the audience sees.
+- **English demo pages, English nav, language map**: a document was changed by a clean-up →
+  republish `/dbg-en/nav` or `/language-map`, or switch to the German twins.
+- **Eurex band and charts**: a Eurex re-import changed the home or DAX page → republish it; the
+  demo does not depend on it.
+- **Change log** (with the token): no schedule entry in the last 7 days → the line looks back 7
+  days only; run the schedule step once in a rehearsal.
+
+## During the demo: do not
+
+- **Push to main.** Code goes live at once on both hosts (no build, no release step). A push that
+  touches `tools/workers/dbg-edge` also redeploys the Worker ("Deploy dbg-edge", about a minute),
+  which empties its caches. Announce a push freeze for agents and people from the evening before.
+- Run load tests or benchmarks against the hosts, or many searches in a burst.
+- Click "Run now" on an import plan unless someone asks: it really reconciles the Xetra list.
+- Publish, unpublish or edit `/nav`, `/dbg-en/nav`, `/language-map` or `/schedule` beyond what the
+  script says.

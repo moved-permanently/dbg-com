@@ -342,6 +342,8 @@ sign-in returns from adobelogin.com). Code: `tools/workers/dbg-edge/src/security
 
 ## Demo readiness check
 
+For the day itself (warming the caches, sign-ins, what to do when a check fails): [docs/demo-day.md](../demo-day.md).
+
 One command, from the repository root, with Node 18 or later and nothing to install:
 
 ```sh
@@ -379,6 +381,11 @@ the time it took, what it saw), then a summary. The exit code is 1 when any chec
   with `?path=`; the Eurex product search band (`aside-first` section) and the DAX page's
   `column-line` charts; the English glossary and audio pages (`WARN`, not `FAIL`, while they are
   not published).
+- Since order 49: the English demo pages (`/dbg-en/product-search`, `/dbg-en/market-data`,
+  `/dbg-en/content-as-api`) with 200, noindex and English as the page language, the English nav's
+  Name/ISIN/WKN field pointing to `/dbg-en/product-search`, the three pairs in `/language-map`,
+  and the UK date style of English source lines (the date itself shows in the browser only: the
+  check reads the served `scripts/api.js`).
 
 Other hosts: `--group https://… --eurex https://…`. Helpers and their tests:
 `tools/smoke/checks.mjs`, `test/smoke-checks.test.mjs`.

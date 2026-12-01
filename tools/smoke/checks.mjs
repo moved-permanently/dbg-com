@@ -3,6 +3,8 @@
  * Unit tests: test/smoke-checks.test.mjs.
  */
 
+import { pageLanguage } from '../../scripts/lang.js';
+
 /* ---------- Eurex quotes against trading hours ---------- */
 
 const TZ = 'Europe/Berlin';
@@ -324,3 +326,32 @@ export function newsFeedUrl(html, path) {
 
 /** change log entries with the origin `via` */
 export const viaCount = (items, via) => (items || []).filter((i) => i?.via === via).length;
+
+/* ---------- order 49: the English demo pages ---------- */
+
+/** the page language the browser will set: a lang metadata value, else the path (scripts/lang.js) */
+export function servedLang(html, path, hostname) {
+  const m = /<meta\s+name="lang"\s+content="([^"]*)"/i.exec(String(html || ''));
+  return pageLanguage({ meta: m ? m[1] : '', path, hostname });
+}
+
+/** the path a nav link with exactly this text points to, or null */
+export function navLinkFor(html, text) {
+  const links = [...String(html || '').matchAll(/<a\s+href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)];
+  const hit = links.find(([, , label]) => label.replace(/<[^>]+>/g, '').trim() === text);
+  if (!hit) return null;
+  try {
+    return new URL(hit[1].replace(/&amp;/g, '&'), 'https://x.invalid').pathname;
+  } catch {
+    return null;
+  }
+}
+
+/** "de = en" for each pair the language map sheet does not have */
+export function missingPairs(sheet, pairs) {
+  const rows = Array.isArray(sheet?.data) ? sheet.data : [];
+  return pairs.filter(([de, en]) => !rows.some((r) => r.de === de && r.en === en)).map(([de, en]) => `${de} = ${en}`);
+}
+
+/** the served source-line code formats English dates in UK style (formatAsOf, en-GB, 24-hour) */
+export const hasUkFormatter = (js) => /formatAsOf/.test(js) && /'en-GB'/.test(js) && /hourCycle:\s*'h23'/.test(js);

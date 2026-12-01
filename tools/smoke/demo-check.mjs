@@ -18,12 +18,14 @@
  * Since order 43 also: the security headers and the same-host HTTPS redirect of both hosts, the
  * RSS feeds in German and English and the news pages that link them, archive versions without
  * duplicates, the Eurex product search band and the DAX page's charts, the English glossary and
- * audio pages (WARN while they are not published) and the change log's schedule entries.
+ * audio pages (WARN while they are not published) and the change log's schedule entries; since
+ * order 49 the English demo pages, the English nav's product search, the language map pairs and
+ * the UK date style of English source lines.
  */
 import {
   quoteFreshness, rssCheck, forcedVariant, noindex, summarize, formatLine, securityProblems,
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
-  newsFeedUrl, viaCount,
+  newsFeedUrl, viaCount, servedLang, navLinkFor, missingPairs, hasUkFormatter,
 } from './checks.mjs';
 
 const args = process.argv.slice(2);
@@ -343,6 +345,44 @@ add(`Change log: schedule entries of ${ARCHIVED_PAGE} (7 days)`, async () => {
   const n = viaCount(body.items, 'schedule');
   if (!n) return fail(`${body.items?.length || 0} entries, none with via schedule`);
   return ok(`${n} entries via schedule of ${body.items.length}`);
+});
+
+/* ---------- since order 49: the English demo pages ---------- */
+
+const EN_PAIRS = [
+  ['/dbg-de/produktsuche', '/dbg-en/product-search'],
+  ['/dbg-de/marktdaten', '/dbg-en/market-data'],
+  ['/dbg-de/inhalte-als-api', '/dbg-en/content-as-api'],
+];
+EN_PAIRS.forEach(([, path]) => add(`English demo page: ${path} (200, noindex, lang en)`, async () => {
+  const res = await get(`${G}${path}`);
+  const html = await res.text();
+  if (res.status !== 200) return fail(`${res.status}`);
+  if (!noindex(res.headers, html)) return fail('200 but no noindex');
+  const lang = servedLang(html, path, new URL(G).hostname);
+  if (!lang.startsWith('en')) return fail(`the page would be in "${lang}"`);
+  return ok(`200, noindex, lang ${lang}`);
+}));
+add('English nav: Name/ISIN/WKN opens /dbg-en/product-search', async () => {
+  const res = await get(`${G}/dbg-en/nav.plain.html`);
+  const target = navLinkFor(await res.text(), 'Name/ISIN/WKN');
+  if (res.status !== 200) return fail(`${res.status}`);
+  if (target !== '/dbg-en/product-search') return fail(`points to ${target || 'nothing'}`);
+  return ok(target);
+});
+add('Language map pairs the three demo pages', async () => {
+  const { res, body } = await getJson(`${G}/language-map.json`);
+  if (res.status !== 200) return fail(`${res.status}`);
+  const missing = missingPairs(body, EN_PAIRS);
+  if (missing.length) return fail(`missing: ${missing.join('; ')}`);
+  return ok(`${EN_PAIRS.length} pairs of ${body.data.length}`);
+});
+add('English source lines: UK date style', async () => {
+  const res = await get(`${G}/scripts/api.js`);
+  const js = await res.text();
+  if (res.status !== 200) return fail(`scripts/api.js answers ${res.status}`);
+  if (!hasUkFormatter(js)) return fail('the served scripts/api.js has no UK formatter (formatAsOf, en-GB, 24-hour)');
+  return ok('the date shows in the browser only; the served scripts/api.js writes it in UK style (30 Nov 2026, 16:30)');
 });
 
 /* ---------- run ---------- */
