@@ -30,15 +30,33 @@ export async function fetchApi(path, options = {}) {
   return body;
 }
 
-/** "Source: …, 15 min delayed, as of 17:03" line for a block, from an answer's meta. */
+const UK = {
+  day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+};
+
+/**
+ * The time of an answer's data for its source line, in the visitor's time zone (timeZone for
+ * tests): "30 Nov 2026, 16:30" on English pages (UK order, 24-hour), "30.11.26, 16:30" on German
+ * pages as before; '' for no valid time.
+ */
+export function formatAsOf(iso, locale = 'en', timeZone = undefined) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  if (String(locale).toLowerCase().startsWith('de')) {
+    return date.toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short', timeZone });
+  }
+  return new Intl.DateTimeFormat('en-GB', { ...UK, timeZone }).format(date);
+}
+
+/** "Source: …, 15 min delayed, as of 30 Nov 2026, 17:03" line of a block, from its meta. */
 export function sourceLine(meta = {}, locale = document.documentElement.lang || 'en') {
   const de = locale.startsWith('de');
   const parts = [`${de ? 'Quelle' : 'Source'}: ${localSource(meta.source, locale) || '-'}`];
   if (meta.mock) parts.push(de ? 'simulierte Daten für die Demo' : 'simulated data for the demo');
   if (meta.delayMinutes) parts.push(de ? `${meta.delayMinutes} Min. verzögert` : `${meta.delayMinutes} min delayed`);
   if (meta.asOf) {
-    const time = new Date(meta.asOf).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
-    parts.push(de ? `Stand ${time}` : `as of ${time}`);
+    const time = formatAsOf(meta.asOf, locale);
+    if (time) parts.push(de ? `Stand ${time}` : `as of ${time}`);
   }
   return parts.join(' · ');
 }
