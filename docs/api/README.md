@@ -216,7 +216,19 @@ more than the 12 months; `showcaseUrl` as before; a page that fails or the time 
 `meta.partial` (fresh 1 min, as for the IR lists); the last good answer steps in when the first
 page fails. Upstream cost per refresh (at most once per 5 min per list, language and Cloudflare
 location): the first page and one page of 50 per 50 releases of the last 12 months. `/api/news.rss` pages too when it is asked for more than 10; its
-pages come from the same 10-minute upstream cache. The news-feed block's search
+pages come from the same 10-minute upstream cache.
+
+Measured live on 1 Dec 2026, 23:09 UTC, `limit=300`, the first request of each list (a cache miss,
+so its `tookMs` is a refresh; the location varied between ATL and LHR):
+
+| source | items (last 12 months) | total (www) | www requests per refresh | refresh |
+|---|---|---|---|---|
+| `dbg-press` en | 90 (from 1 Dec 2025) | 3,527 | 3 (the first page, 2 of 50) | 4.4 s |
+| `dbg-press` de | 91 | 3,571 | 3 | 1.5 s |
+| `eurex-circulars` | 132 | 3,936 | 4 (the first page, 3 of 50) | 3.0 s |
+| `eurex-news` | 62 (from 4 Dec 2025) | 1,205 | 3 | 0.4 s (pages already in the upstream cache; www answers one page of 50 in 2-2.5 s) |
+
+The widgets' entries (`limit` 10 or fewer) still cost one www request per refresh. The news-feed block's search
 option asks for up to 300 items of these lists (50 of the others). The IR media releases (`…/media-releases`, `…/press-releases` under the IR path)
 are the same list as `dbg-press`; managers' transactions are an edited page of tables, not a
 list, and have no source. `all` is circulars, press releases and the feed imports (not the Eurex
