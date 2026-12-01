@@ -6,7 +6,7 @@ they call `fetchApi('/api/...')` from `scripts/api.js`. On a brand host that is 
 on `*.aem.page`, `*.aem.live` and `localhost` it goes to the brand host of the site
 (`dbg-eurex` -> eurex.goeslive.today, everything else -> deutsche-boerse.goeslive.today), which
 answers `/api/*` with `Access-Control-Allow-Origin: *`. So previews and local development show
-the same data. The files in `docs/api/examples/` are real answers, saved for unit tests and for
+the same data. The files in `test/fixtures/api/` are real answers, saved for unit tests and for
 reading the shapes; blocks do not load them.
 
 Every answer is JSON with a `meta` object:
@@ -16,7 +16,9 @@ Every answer is JSON with a `meta` object:
 ```
 
 - `source`: what to show in the block's source line ("Source: …").
-- `asOf`: time of the data (ISO 8601, UTC). Show it in the visitor's local time.
+- `asOf`: time of the data (ISO 8601, UTC). Show it in the visitor's local time; the source line
+  (`sourceLine` in `scripts/api.js`) writes it as "Stand 30.11.26, 16:30" on German pages and in
+  UK style, "as of 30 Nov 2026, 16:30", on English pages.
 - `delayMinutes`: 0 for real time, 15 for delayed quotes, `null` when not a quote.
 - `mock`: `true` when the values are simulated. The block must then say so on screen
   ("Simulated data for the demo"). Never hide this.
@@ -27,14 +29,16 @@ inline message and keep the rest of the page working. `503 busy` with a `retry-a
 means the instrument database is briefly overloaded: retry once after that time.
 
 Caching: the Worker caches upstream data (quotes and pages 60 s, settlement statistics and news lists
-10 min); the browser cache time is set per answer (`cache-control`).
+10 min); the browser cache time is set per answer (`cache-control`). Two answers are also kept
+whole per Cloudflare location: instrument searches (60 s, see Search) and the news lists (served
+while refreshed, see News).
 Blocks that refresh poll at the interval given per endpoint, and only while the tab is visible.
 
 ## Market data
 
 ### `GET /api/market/index/{isin}`
 Index snapshot. `DE0008469008` = DAX. Poll every 30 s.
-Example: `examples/index-DE0008469008.json`
+Example: `test/fixtures/api/index-DE0008469008.json`
 
 ```json
 { "isin": "DE0008469008", "name": "DAX", "last": 25373.68, "change": -67.56, "changePercent": -0.27,
@@ -43,7 +47,7 @@ Example: `examples/index-DE0008469008.json`
 ```
 
 ### `GET /api/market/index/{isin}/constituents?sort=turnover|change|name&order=desc|asc`
-Index table. Poll every 60 s. Example: `examples/index-DE0008469008-constituents.json`
+Index table. Poll every 60 s. Example: `test/fixtures/api/index-DE0008469008-constituents.json`
 
 ```json
 { "isin": "DE0008469008", "items": [
@@ -53,7 +57,7 @@ Index table. Poll every 60 s. Example: `examples/index-DE0008469008-constituents
 
 ### `GET /api/market/index/{isin}/intraday?resolution=5`
 Intraday series for a chart (minutes per point: 1, 5 or 15). Poll every 60 s.
-Example: `examples/index-DE0008469008-intraday.json`
+Example: `test/fixtures/api/index-DE0008469008-intraday.json`
 
 ```json
 { "isin": "DE0008469008", "resolution": 5, "points": [ { "t": "2026-11-30T08:00:00Z", "v": 25607.65 } ],
@@ -62,7 +66,7 @@ Example: `examples/index-DE0008469008-intraday.json`
 
 ### `GET /api/market/eurex/futures/{product}`
 Eurex futures quotes per expiry, 15 minutes delayed. `{product}`: `FDAX`, `FESX`, `FGBL` (Euro-Bund, prices with two decimals). Poll every 60 s.
-Example: `examples/eurex-futures-FDAX.json`
+Example: `test/fixtures/api/eurex-futures-FDAX.json`
 
 ```json
 { "product": "FDAX", "name": "DAX Futures", "currency": "EUR", "underlying": "DAX", "url": "https://www.eurex.com/...",
@@ -116,7 +120,7 @@ words, spaced: `node tools/instruments/bench-search.mjs word "two words" …`.
 Rows with `"synthetic": true` are generated for the demo to reach realistic volume (the block shows
 "synthetic" next to them); all other rows are real public reference data (Xetra tradable instruments,
 Eurex products). The URL of a search page carries the filters (`?q=…&type=…`) so a filtered view
-can be shared. Example: `examples/instruments-search.json`
+can be shared. Example: `test/fixtures/api/instruments-search.json`
 
 ### `GET /api/search-index.json?brand=dbg|eurex`
 All published pages of both brands for full-text search, merged from each site's `query-index.json`:
@@ -125,7 +129,7 @@ All published pages of both brands for full-text search, merged from each site's
 { "items": [ { "brand": "dbg", "path": "/dbg-de/investor-relations", "url": "https://deutsche-boerse.goeslive.today/dbg-de/investor-relations",
   "title": "…", "description": "…", "image": "…", "lastModified": 1796050000, "lang": "de", "type": "page" } ], "meta": { ... } }
 ```
-Example: `examples/search-index.json`
+Example: `test/fixtures/api/search-index-dbg-live.json`
 
 ## News
 
@@ -133,8 +137,15 @@ Example: `examples/search-index.json`
 Latest items from public lists (Eurex circulars, Deutsche Börse press releases; `lang` picks the
 German or English press list). Refresh every 10 min. `feeds`: the pages the feed import published
 (below), with a `time`, cached 15 s, so a fresh import shows within seconds; answers with them say
-`"mock": true`.
-Example: `examples/news.json`
+`"mock": true`. There is no saved answer; the parser's tests read the upstream lists in
+`test/fixtures/` (`eurex-circulars.html`, `dbg-press-de.html`, `dbg-press-en.html`).
+
+The answers are kept per Cloudflare location (`x-news-cache: fresh`, `stale` or `miss`): the public
+lists (`eurex-circulars`, `dbg-press`) are fresh for 5 min, then served stale for at most 30 min more
+while one fresh answer is fetched in the background, so a page never waits for a slow upstream and
+the news is never more than 35 min old; answers with the feed imports (`feeds`, `all`) are kept
+15 s and never served stale. Only 200 answers are kept; `meta.asOf` stays the time the data was
+read. The key is source, limit and language. Code: `tools/workers/dbg-edge/src/api/news-cache.js`.
 
 ```json
 { "items": [ { "source": "eurex-circulars", "date": "2026-11-30", "title": "082/2026: Money Market Derivatives: …",
@@ -144,14 +155,19 @@ Example: `examples/news.json`
 
 ### `GET /api/news.rss`
 The same items and parameters as `/api/news`, as RSS 2.0 for feed readers (`application/rss+xml`,
-same cache times). Items without a time get midnight Frankfurt time as `pubDate`.
+the same upstream and browser cache times; not the news cache above). Items without a time get
+midnight Frankfurt time as `pubDate`. The channel follows `lang`: with `lang=de` German source names
+as title ("Eurex-Rundschreiben, Pressemitteilungen der Deutsche Börse, …"), a German description,
+`<language>de-DE</language>` and the link `/dbg-de/media`; otherwise the English names, `en` and
+`/dbg-en/media`. The news-feed block links the feed of its page language (a visible link and a
+`<link rel="alternate">` in the head).
 
 ## Content as JSON (headless)
 
 ### `GET /api/content/{path}`
 The published page at `{path}` as JSON: metadata, then sections with default content and blocks
 (block name, variants, rows and cells as HTML). Lets a separate frontend read the same content the
-site renders. Example: `examples/content.json`
+site renders. Example: `test/fixtures/api/content-dbg-de-investor-relations-live.json`
 
 ## Feed import (machine-made pages)
 
@@ -217,7 +233,8 @@ trigger of the Worker runs every minute, reads the previewed sheet
 (`https://main--dbg-com--moved-permanently.aem.page/schedule.json`, uncached) and publishes each due
 page once through the admin API with the site key. Publishing takes the page as last previewed, so
 preview the page before its time. A failed publish is tried again on the next runs, five times at
-most. Code: `tools/workers/dbg-edge/src/schedule.js`.
+most. A page the schedule published is copied into the page archive right away (below). Code:
+`tools/workers/dbg-edge/src/schedule.js`.
 
 ### `GET /api/import/schedule`
 Every row of the sheet with its state (same auth as the imports): `{ "sheet", "items": [ { "path",
@@ -274,8 +291,9 @@ env `AUDIT_KEY_USERS` to change that) carry where they came from, matched in D1 
 `"via": "four-eyes"` with `requestedBy` and `approvedBy` (an approved request decided within 2 min
 of the entry), `"via": "schedule"` with `scheduledAt` (a schedule row done within 2 min), or
 `"via": "import"` with `feed`, `plan` (plan runs) and `startedBy` (an import run from 30 s before
-its start to 2 min after its end). `user` stays as logged; `user=` also finds `requestedBy`,
-`approvedBy` and `startedBy`. One D1 batch per request, bounded by `since`.
+its start to 2 min after its end). `user` stays as logged; `user=` matches part of an address in
+any case (`benp` finds benp@adobe.com) and also finds `requestedBy`, `approvedBy` and `startedBy`;
+the change log's "Person" field sends it. One D1 batch per request, bounded by `since`.
 
 ### Four-eyes publishing: `/api/import/approvals`
 Same auth as the imports. An editor asks for a previewed group page (`/dbg-de/...`, `/dbg-en/...`)
@@ -311,7 +329,10 @@ into D1. The index's `lastModified` is when the content was last previewed, so a
 from when it was published (the admin service's `live.lastModified`, read with the site key) until
 the next version; when the admin service does not answer, from the preview time. The query index keeps a row
 unchanged when only the body of a page changed, so each run also asks 30 of the archived pages in
-turn for their live `last-modified` (HEAD); an edit is copied within about four minutes. Status pages, `/drafts/`
+turn for their live `last-modified` (HEAD); an edit is copied within about four minutes. A page the
+Worker publishes itself (schedule, four-eyes approval) is copied at once. A version is the page's
+title and `<main>`: a change only in the head the code puts around it (a code push) is no new
+version, and the list shows one entry per publish time (the newest copy). Status pages, `/drafts/`
 and `/library/` are left out. Code, styles and fragments are not archived: an archived page renders
 with today's code. Code: `tools/workers/dbg-edge/src/archive.js`.
 
@@ -352,7 +373,11 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary. The exit code is 1 when any check failed.
+the time it took, what it saw), then a summary: 56 checks against the two brand hosts. The
+exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
+readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
+18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
+lines, and a `FAIL` fails the job.
 
 - Pages answer 200 with `<main>` and noindex: group home DE and EN, Eurex home, and the demo pages
   (market data, product search, content as API, page archive, scheduled publishing, A/B test,
