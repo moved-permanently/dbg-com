@@ -74,7 +74,20 @@ runs `npm ci`, `npm test` and `npm run build` in the folder and deploys the resu
   static assets only (`[assets] directory = "./out"`, no script): the files of the export, an
   address without a file answers `404.html` with status 404 (`not_found_handling = "404-page"`),
   `/press/en` and `/press/en/` both answer the page (`html_handling = "auto-trailing-slash"`).
-  `public/_headers` adds `X-Robots-Tag: noindex, nofollow` to every answer; `robots.txt` says
+  `out/_headers` (written after `next build` by `scripts/headers.mjs`, order 116; before, a
+  static `public/_headers`) adds `X-Robots-Tag: noindex, nofollow` and the brand hosts' security
+  headers to every answer: `Strict-Transport-Security: max-age=31557600`, `X-Content-Type-Options:
+  nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, the same `Permissions-Policy`,
+  `X-Frame-Options: DENY` and a `Content-Security-Policy` for a static export: `script-src 'self'`
+  plus the SHA-256 hash of every inline script Next writes into the built pages (a static file
+  cannot carry a per-request nonce; the hashes change with each build, so they are computed from
+  `out/`), `style-src 'self' 'unsafe-inline'` (the layout's style and the 404 page's style
+  attributes), images from the brand hosts, `connect-src 'self'`, `object-src 'none'`,
+  `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`. One rule for every path:
+  Cloudflare joins the values of matching rules with commas, which would make two policies of
+  two CSPs. Not set: `require-trusted-types-for` (the brand hosts have it), because Next's chunk
+  loader assigns script URLs without a Trusted Types policy. Code: `lib/headers.mjs` (tests
+  `test/headers.test.mjs`); `robots.txt` says
   `Disallow: /` and every page has a noindex meta: it is a demo. The hostname is in neither the
   configuration nor the code: the custom domain dbg-nextjs.goeslive.today was attached through
   the Cloudflare API (`PUT /accounts/<id>/workers/domains`, 1 Dec 2026, 22:54 CET), not by the

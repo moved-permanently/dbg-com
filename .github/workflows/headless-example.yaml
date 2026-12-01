@@ -65,6 +65,7 @@ jobs:
           echo "| /press/en/ | $(code "$url/press/en/") |"
           echo "| /robots.txt | $(code "$url/robots.txt") |"
           echo "| /no-such-page/ (404 expected) | $(code "$url/no-such-page/") |"
+          echo "| CSP on / (order 116) | $(curl -sI --max-time 20 "$url/" | grep -ic '^content-security-policy:') |"
           echo "| files in out/ | $(find out -type f | wc -l) |"
           echo "| size of out/ | $(du -sh out | cut -f1) |"
           echo ""
