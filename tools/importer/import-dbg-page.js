@@ -156,6 +156,7 @@ export default {
     };
     // the explainer and insight articles: their lead and grey boxes are text-highlight and info-box
     main.setAttribute('data-dbg-lang', path.startsWith('/dbg-en') ? 'en' : 'de');
+    main.setAttribute('data-dbg-path', path);
     if (/^\/dbg-(de|en)\/media\/news-stories\/(explainers|news-stories-insights)\//.test(path)) main.setAttribute('data-dbg-article', '');
     executeTransformers('beforeTransform', main, payload);
 

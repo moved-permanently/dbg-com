@@ -26,12 +26,14 @@ import profile from './profile.js';
 import embeddedTeaser from './embedded-teaser.js';
 import glossary from './glossary.js';
 import mediaAlbum from './media-album.js';
+import searchList from './search-list.js';
 
 export default {
   breadcrumb,
   'embedded-teaser': embeddedTeaser,
   glossary,
   'media-album': mediaAlbum,
+  'search-list': searchList,
   'sub-navigation': subNavigation,
   stage,
   'lightbox-image': lightboxImage,

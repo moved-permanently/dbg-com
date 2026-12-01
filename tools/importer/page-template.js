@@ -15,6 +15,8 @@ export default {
     // search lists of their own: the glossary terms, a media library album (Mediathek Audio)
     { name: 'glossary', instances: ['[data-module="m15-search-list"]:has(form[action*="-article/"])'] },
     { name: 'media-album', instances: ['[data-module="pe15-media-lightbox"]:has(.media-lib-album-header)'] },
+    // other search lists fed from systems on www (media releases, IR announcements): lib/lists.js
+    { name: 'search-list', instances: ['[data-module="m15-search-list"]:not(:has(form[action*="-article/"])):not(:has([data-module="pe15-media-lightbox"]))'] },
     { name: 'profile', instances: ['.contact-big-teaser'] },
     // contact tiles in running text go with the text (default flow): Hotlines
     { name: 'contact-grid', instances: ['.grid-item:has(> .contact-block.normal-contact):not(.detailText .grid-item)'] },
