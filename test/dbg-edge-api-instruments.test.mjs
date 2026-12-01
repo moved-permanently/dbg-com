@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import worker from '../tools/workers/dbg-edge/src/index.js';
-import { ftsQuery, timingHeader } from '../tools/workers/dbg-edge/src/api/instruments.js';
+import { ftsQuery, timingHeader, warmWords } from '../tools/workers/dbg-edge/src/api/instruments.js';
 
 // A small database with the schema of tools/instruments/build.py, wrapped like Cloudflare D1.
 function d1(rows) {
@@ -132,7 +132,7 @@ test('cost: filter-only counts come from facet_cube; a word search runs its FTS 
   seen.length = 0;
   const words = await search('?q=turbo%20dax&type=Knock-out', env);
   assert.equal(words.body.total, 2);
-  assert.ok(seen.join('\n').match(/MATCH/g).length <= 3, 'the FTS match runs for the hit count (index only), the items and the counts');
+  assert.ok(seen.join('\n').match(/MATCH/g).length <= 4, 'the FTS match runs for the items, the hit count (index only), the real hits and the first synthetic hits');
   assert.ok(!/\bUNION\b/i.test(seen.join('\n')), 'no compound SELECT: D1 rejects 7 UNION terms (too many terms)');
 });
 
@@ -227,6 +227,55 @@ test('broad words: the counts read the first hits in id order (no scan of every 
   const { body } = await search('?q=dax', env);
   assert.equal(body.total, 3, 'the hit count stays exact');
   assert.equal(body.estimated, true);
-  assert.deepEqual(body.facets.type, { Future: 3 }, 'the first hit (the DAX future) stands for all three');
+  assert.deepEqual(body.facets.type, { 'Knock-out': 2, Future: 1 }, 'the real DAX future counts once, the first synthetic hit stands for both synthetic ones');
+  assert.deepEqual(body.facets.venue, { Frankfurt: 2, Eurex: 1 });
   assert.deepEqual(body.items.map((i) => i.isin), ['DE0008469594', 'QZTVXF3Q7L67', 'QZVGNGCXNL20'], 'items unchanged');
+});
+
+test('real instruments among the hits are counted exactly, only synthetic ones are sampled', async () => {
+  const rows = [
+    { isin: 'DE0005140008', wkn: '514000', symbol: 'DBK', name: 'DEUTSCHE BANK AG NA O.N.', type: 'Share', venue: 'Xetra' },
+    ...[1, 2, 3, 4, 5, 6].map((i) => ({
+      isin: `QZDB${i}AAAAA${i}`, wkn: `QZDB${i}A`, name: `Turbo Long Deutsche Bank ${20 + i}`, type: 'Knock-out', issuer: 'Mainufer Bank', underlying: 'Deutsche Bank', venue: 'Frankfurt', synthetic: true,
+    })),
+  ];
+  const env = { ...base, INSTRUMENTS: d1(rows), INSTRUMENTS_SAMPLE: '2' };
+  const { body } = await search('?q=deutsche', env);
+  assert.equal(body.total, 7);
+  assert.equal(body.estimated, true);
+  assert.deepEqual(body.facets.venue, { Frankfurt: 6, Xetra: 1 }, 'the one Xetra share is not weighted up');
+  const xetra = await search('?q=deutsche&venue=Xetra', env);
+  assert.equal(xetra.body.total, 1);
+});
+
+test('warmWords: two words a minute, every frequent word in turn', () => {
+  const seen = new Set();
+  for (let minute = 0; minute < 200; minute += 1) {
+    const words = warmWords(new Date(minute * 60000));
+    assert.equal(words.length, 2);
+    words.forEach((w) => seen.add(w));
+  }
+  ['dax', 'siemens', 'turbo', 'call', 'commerzbank', 'gold'].forEach((w) => assert.ok(seen.has(w), w));
+  assert.deepEqual(warmWords(new Date(5 * 60000)), warmWords(new Date(5 * 60000 + 59000)), 'the same within a minute');
+});
+
+test('the cron warms the search: each warm word runs the search queries, one after the other', async () => {
+  const db = d1(ROWS);
+  const seen = [];
+  const { prepare } = db;
+  db.prepare = (sql) => { seen.push(sql); return prepare(sql); };
+  let pending = Promise.resolve();
+  const ctx = { waitUntil: (p) => { pending = p; } };
+  const env = { ...base, INSTRUMENTS: db };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('{"data":[]}', { headers: { 'content-type': 'application/json' } });
+  try {
+    worker.scheduled({ scheduledTime: Date.UTC(2026, 11, 1, 3, 0) }, env, ctx);
+    await pending;
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  const warm = warmWords(new Date(Date.UTC(2026, 11, 1, 3, 0)));
+  warm.forEach((w) => assert.ok(seen.some((sql) => /MATCH/.test(sql)), w));
+  assert.ok(seen.filter((sql) => /MATCH/.test(sql)).length >= 2 * warm.length);
 });
