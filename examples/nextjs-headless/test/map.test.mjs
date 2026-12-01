@@ -72,8 +72,15 @@ test('pressList: the newest press releases from GraphQL news; errors are thrown'
     source: 'Deutsche Börse press releases',
     asOf: '2026-12-01T20:00:00.000Z',
     stale: false,
+    total: null,
+    more: false,
   });
   assert.throws(() => pressList({ errors: [{ message: 'Argument "limit" of "Query.news": the limit is 50 (found 60)' }] }), /the limit is 50/);
+  // order 108: the API says whether the list is cut off (total, more)
+  const cut = pressList({ data: { news: { ...body.data.news, total: 3527, more: true } } });
+  assert.deepEqual([cut.total, cut.more], [3527, true]);
+  assert.deepEqual([pressList(body).total, pressList(body).more], [null, false], 'an older answer without the fields');
+  assert.match(pressQuery('en'), /\{ total more items/);
   assert.match(pressQuery('de'), /news\(source: DBG_PRESS, lang: DE, limit: \d+\)/);
   assert.match(pressQuery('en'), /lang: EN/);
 });
