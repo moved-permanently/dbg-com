@@ -88,16 +88,19 @@
   color: #b00020;
 }
 
-/* variant results: the rows reserved by the smallest card measured (251 px on phones, 131 px from
-   769 px) plus the 10 px between cards */
+/* variant results: the rows reserved by the smallest card measured (order 110, with the 24 px
+   titles: 146 px on phones, 124 px from 769 px, the voting-rights lists) plus the 10 px between
+   cards, so no list ends above its reserved height */
 .news-feed.results .news-feed-items {
-  min-height: calc(var(--news-feed-limit, 5) * 261px);
+  min-height: calc(var(--news-feed-limit, 5) * 156px);
 }
 
 /* variant results: a www list page (media releases, ad-hoc announcements, voting rights,
    other regulatory announcements) shows its entries as www's result cards (.search-result-hit):
    #f5f5f5 card, 24/20 px padding, 10 px apart; date and tag chip (white 14/20 on #696969) on the
-   first line, the title bold 30/40 brand blue (28/32 on phones), an arrow at the bottom right */
+   first line, the title bold 24/40 brand blue (24/32 on phones; www's .search-hit-download-title,
+   measured order 110 on the media releases, ad-hoc and voting-rights lists), an arrow at the bottom
+   right */
 .news-feed.results .news-feed-item,
 .news-feed.results .news-feed-item:first-child {
   position: relative;
@@ -142,7 +145,7 @@
   overflow-wrap: break-word;
   hyphens: auto;
   font-family: var(--ff-bold);
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 400;
   line-height: 32px;
 }
@@ -160,7 +163,7 @@
 
 @media (width >= 769px) {
   .news-feed.results .news-feed-items {
-    min-height: calc(var(--news-feed-limit, 5) * 141px);
+    min-height: calc(var(--news-feed-limit, 5) * 134px);
   }
 
   .news-feed.results .news-feed-meta {
@@ -169,7 +172,6 @@
   }
 
   .news-feed.results .news-feed-title {
-    font-size: 30px;
     line-height: 40px;
   }
 }
