@@ -159,3 +159,9 @@ main > .section > .table-wrapper:has(> .table.spaced):not(:last-child) {
 .table .table-cell code {
   overflow-wrap: anywhere;
 }
+
+/* a row whose cells stack links line by line (Impressum: the social media links): 24 px lines,
+   so each link keeps a 24 px target (WCAG 2.5.8); the whole row, so the columns stay in line */
+.table .table-row-links .table-cell {
+  line-height: 24px;
+}

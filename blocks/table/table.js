@@ -11,10 +11,19 @@
  * (table-width-020 / -080 → `table (w-20-80)`).
  * A `col-blue-<n>` variant paints column n light blue (source td.dbagRefreshTableCellLightBlue,
  * the monthly-figures tables; added by cluster-article).
+ * A row whose cells stack links line by line gets `table-row-links`: 24 px lines, so each link
+ * keeps a 24 px target (WCAG 2.5.8).
  * @variants block: (none) — table-styling-1 look; w-<n>-<n>… column widths; col-blue-<n>
  */
-/** stub */
-export const stacksLinks = () => false;
+/**
+ * true when a cell of the row holds two link paragraphs one after the other (Impressum: the
+ * social media links); cells: per cell, for each paragraph, whether it is a link paragraph
+ */
+export function stacksLinks(cells) {
+  return cells.some((ps) => ps.some((isLink, i) => isLink && ps[i - 1]));
+}
+
+const isLinkParagraph = (p) => Boolean(p.querySelector(':scope > a'));
 
 export default function decorate(block) {
   block.setAttribute('role', 'table');
@@ -34,5 +43,7 @@ export default function decorate(block) {
       if (widths[c]) cell.style.width = `${widths[c]}%`;
       if (blueCols.includes(c)) cell.classList.add('table-cell-blue');
     });
+    const cells = [...row.children].map((cell) => [...cell.querySelectorAll(':scope > p')].map(isLinkParagraph));
+    if (stacksLinks(cells)) row.classList.add('table-row-links');
   });
 }
