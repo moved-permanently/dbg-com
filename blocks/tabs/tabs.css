@@ -72,14 +72,16 @@ main > .section.tabs-panel-first {
 /* panel title (added by cluster-listing, additive): the active panel opens with the source's
    in-panel .dbg-headline-container — h1.dbg-page-title 24/32 bold (margin-top 30) and
    h2.subheadline 24/32 roman (margin-top 19.92); measured live ps-d7 at 1440 / 360 */
-main > .section.tabs-panel-first > .default-content-wrapper > h2:first-child {
+main > .section.tabs-panel-first > .default-content-wrapper > h2:first-child,
+main > .section.tabs-panel-first > .default-content-wrapper > .prosemirror-editor:first-child h2 {
   margin: 30px 30px 0 0;
   font-family: var(--ff-bold);
   font-size: 24px;
   line-height: 32px;
 }
 
-main > .section.tabs-panel-first > .default-content-wrapper > h2:first-child + h2 {
+main > .section.tabs-panel-first > .default-content-wrapper:has(> h2:first-child, > .prosemirror-editor:first-child h2) > h2:nth-child(2),
+main > .section.tabs-panel-first > .default-content-wrapper:has(> h2:first-child, > .prosemirror-editor:first-child h2) > .prosemirror-editor:nth-child(2) h2 {
   margin: 19.92px 0 0;
   font-family: var(--ff-roman);
   font-size: 24px;
@@ -88,7 +90,9 @@ main > .section.tabs-panel-first > .default-content-wrapper > h2:first-child + h
 
 @media (width >= 769px) {
   main > .section.tabs-panel-first > .default-content-wrapper > h2:first-child,
-  main > .section.tabs-panel-first > .default-content-wrapper > h2:first-child + h2 {
+  main > .section.tabs-panel-first > .default-content-wrapper > .prosemirror-editor:first-child h2,
+  main > .section.tabs-panel-first > .default-content-wrapper:has(> h2:first-child, > .prosemirror-editor:first-child h2) > h2:nth-child(2),
+  main > .section.tabs-panel-first > .default-content-wrapper:has(> h2:first-child, > .prosemirror-editor:first-child h2) > .prosemirror-editor:nth-child(2) h2 {
     font-size: 24px;
     line-height: 32px;
   }
@@ -199,7 +203,8 @@ main > .section.tabs-panel .further-information:not(.band, .links) :is(h2, h3) {
   line-height: 32px;
 }
 
-main > .section.tabs-panel > .default-content-wrapper > h3 {
+main > .section.tabs-panel > .default-content-wrapper > h3,
+main > .section.tabs-panel > .default-content-wrapper > .prosemirror-editor h3 {
   color: var(--primary-color);
   font-family: var(--ff-bold);
   font-size: 17px;
@@ -212,7 +217,8 @@ main > .section.tabs-panel > .default-content-wrapper > h3 {
     line-height: 32px;
   }
 
-  main > .section.tabs-panel > .default-content-wrapper > h3 {
+  main > .section.tabs-panel > .default-content-wrapper > h3,
+  main > .section.tabs-panel > .default-content-wrapper > .prosemirror-editor h3 {
     line-height: 40px;
   }
 }

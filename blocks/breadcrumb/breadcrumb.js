@@ -145,6 +145,10 @@ function decoratePageHeader() {
   const headline = el('div', { class: 'page-headline' }, header);
   h1.before(headline);
   header.append(h1, buildSiteFunctions(h1.textContent));
+  // the subheadline right after the headline (CSS page-subheadline; in the DA editor the
+  // headline's next sibling is the h2's .prosemirror-editor box, see breadcrumb.css)
+  const sub = headline.nextElementSibling;
+  if (sub?.tagName === 'H2') sub.classList.add('page-subheadline');
 }
 
 export default function decorate(block) {

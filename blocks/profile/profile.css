@@ -108,7 +108,9 @@ main .profile-wrapper .profile .profile-content h2 {
 
 /* the source's body p keeps its 1em top margin under the name when no role line sits
    between them (vorstand: Book, Eckermann, Eckert, Kromann) */
-main .profile-wrapper .profile .profile-content h2 + p:not(:has(> strong:only-child)) {
+main .profile-wrapper .profile .profile-content p.profile-first-text,
+main .profile-wrapper .profile .profile-content .prosemirror-editor:has(h2)
+  + .prosemirror-editor p:not(:has(> strong:only-child)) {
   margin-top: 17px;
 }
 

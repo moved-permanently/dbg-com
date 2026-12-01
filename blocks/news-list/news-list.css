@@ -42,7 +42,8 @@
 }
 
 /* the list's row-slot title (default h2 right before the block): source margin 0 0 30 px */
-main .default-content-wrapper:has(+ .news-list-wrapper) > h2:last-child {
+main .default-content-wrapper:has(+ .news-list-wrapper) > h2:last-child,
+main .default-content-wrapper:has(+ .news-list-wrapper) > .prosemirror-editor:last-child h2 {
   margin: 0 0 30px;
 }
 

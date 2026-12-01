@@ -130,7 +130,8 @@ main .default-content-wrapper .page-header h1 {
 }
 
 /* the foundation's subheadline rule (h1 + h2) still applies once the h1 is wrapped */
-main .default-content-wrapper .page-headline + h2 {
+main .default-content-wrapper h2.page-subheadline,
+main .default-content-wrapper .page-headline + .prosemirror-editor h2 {
   margin: 0.83em 0 0;
   font-family: var(--ff-roman);
   font-size: 18px;
@@ -209,7 +210,8 @@ main .default-content-wrapper .page-headline + h2 {
     flex-wrap: nowrap;
   }
 
-  main .default-content-wrapper .page-headline + h2 {
+  main .default-content-wrapper h2.page-subheadline,
+  main .default-content-wrapper .page-headline + .prosemirror-editor h2 {
     font-size: 24px;
     line-height: 28px;
   }
@@ -227,20 +229,24 @@ main .default-content-wrapper .page-headline + h2 {
 
 /* archetype-listing (additive): with a subheadline the source's headline bottom padding sits
    below the h2, not between h1 and h2 (published handel 1440: h2 20 px low, h2 → text 17 px) */
-main .default-content-wrapper .page-headline:has(+ h2) {
+main .default-content-wrapper .page-headline:has(+ h2),
+main .default-content-wrapper .page-headline:has(+ .prosemirror-editor h2) {
   padding-bottom: 0;
 }
 
-main .default-content-wrapper .page-headline + h2:where(*) {
+main .default-content-wrapper h2.page-subheadline:where(*),
+main .default-content-wrapper .page-headline + .prosemirror-editor h2:where(*) {
   padding-bottom: 10px;
 }
 
 @media (width >= 769px) {
-  main .default-content-wrapper .page-headline:has(+ h2) {
+  main .default-content-wrapper .page-headline:has(+ h2),
+  main .default-content-wrapper .page-headline:has(+ .prosemirror-editor h2) {
     padding-bottom: 0;
   }
 
-  main .default-content-wrapper .page-headline + h2 {
+  main .default-content-wrapper h2.page-subheadline,
+  main .default-content-wrapper .page-headline + .prosemirror-editor h2 {
     padding-bottom: 20px;
   }
 }

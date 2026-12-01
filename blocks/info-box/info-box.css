@@ -37,7 +37,8 @@ main .section > .info-box-wrapper {
   margin-top: 0;
 }
 
-.info-box .info-box-body h2:first-child {
+.info-box .info-box-body h2:first-child,
+.info-box .info-box-body .prosemirror-editor:first-child h2 {
   margin-top: 25px;
 }
 

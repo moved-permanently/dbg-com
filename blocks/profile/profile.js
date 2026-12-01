@@ -16,5 +16,11 @@ export default function decorate(block) {
     const target = pic && !cell.textContent.trim() ? media : content;
     target.append(...cell.children);
   });
+  // the first text paragraph right under the name, when no role line sits between them
+  // (CSS profile-first-text; the DA editor twin in profile.css uses the editor boxes)
+  const next = content.querySelector(':scope > h2')?.nextElementSibling;
+  if (next?.tagName === 'P' && !next.querySelector(':scope > strong:only-child')) {
+    next.classList.add('profile-first-text');
+  }
   block.replaceChildren(content, ...(media.children.length ? [media] : []));
 }

@@ -69,11 +69,13 @@ main > .section.sub-navigation-container {
 }
 
 /* phone: the overview link scrolls with the pages (the clone), the original is hidden */
-.sub-navigation .sub-navigation-main > :is(a:any-link, p) {
+.sub-navigation .sub-navigation-main > :is(a:any-link, p),
+.sub-navigation .sub-navigation-main > .prosemirror-editor {
   display: none;
 }
 
-.sub-navigation .sub-navigation-main > p {
+.sub-navigation .sub-navigation-main > p,
+.sub-navigation .sub-navigation-main > .prosemirror-editor p {
   margin: 0;
 }
 
