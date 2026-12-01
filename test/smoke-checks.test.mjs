@@ -104,3 +104,70 @@ test('summarize and formatLine: one line per check, exit code 1 on any FAIL', ()
   assert.deepEqual(summarize(results), { ok: 1, warn: 1, fail: 0, total: 2, exitCode: 0 });
   assert.equal(summarize([...results, { status: 'FAIL', name: 'x', ms: 1 }]).exitCode, 1);
 });
+
+/* order 43 */
+test('securityProblems: what an HTML answer lacks of the headers order 37 added', async () => {
+  const { securityProblems } = await import('../tools/smoke/checks.mjs');
+  const good = new Headers({
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'strict-origin-when-cross-origin',
+    'x-frame-options': 'SAMEORIGIN',
+    'content-security-policy': "script-src 'nonce-x' 'strict-dynamic', frame-ancestors 'self' https://main--dbg-com--moved-permanently.aem.page",
+    'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+  });
+  assert.deepEqual(securityProblems(good), []);
+  assert.deepEqual(securityProblems(new Headers({ 'content-security-policy': "script-src 'none'" })),
+    ['no X-Content-Type-Options: nosniff', 'no Referrer-Policy', 'no X-Frame-Options', 'no frame-ancestors policy', 'no Permissions-Policy (camera=())']);
+  assert.deepEqual(securityProblems(new Headers({ ...Object.fromEntries(good), 'x-frame-options': 'ALLOWALL' })), ['X-Frame-Options is ALLOWALL']);
+});
+
+test('httpsRedirectOk: 301 or 308 to https on the same host, path and query kept', async () => {
+  const { httpsRedirectOk } = await import('../tools/smoke/checks.mjs');
+  const from = 'http://eurex.goeslive.today/ex-en/markets?x=1&y=2';
+  assert.equal(httpsRedirectOk(from, 301, 'https://eurex.goeslive.today/ex-en/markets?x=1&y=2'), true);
+  assert.equal(httpsRedirectOk(from, 308, 'https://eurex.goeslive.today/ex-en/markets?x=1&y=2'), true);
+  assert.equal(httpsRedirectOk(from, 301, 'https://main--dbg-eurex--moved-permanently.aem.live/ex-en/markets?x=1&y=2'), false, 'another host');
+  assert.equal(httpsRedirectOk(from, 301, 'https://eurex.goeslive.today/ex-en/markets'), false, 'query lost');
+  assert.equal(httpsRedirectOk(from, 200, null), false);
+});
+
+test('rssChannel: title and language of a feed, and whether the title is German', async () => {
+  const { rssChannel, germanTitle } = await import('../tools/smoke/checks.mjs');
+  const xml = '<rss version="2.0"><channel><title>Eurex-Rundschreiben, Pressemitteilungen der Deutsche Börse</title><link>l</link><language>de-DE</language><item><title>Item</title></item></channel></rss>';
+  assert.deepEqual(rssChannel(xml), { title: 'Eurex-Rundschreiben, Pressemitteilungen der Deutsche Börse', language: 'de-DE' });
+  assert.deepEqual(rssChannel('<rss><channel><title>x &amp; y</title></channel></rss>'), { title: 'x & y', language: null });
+  assert.equal(germanTitle('Eurex-Rundschreiben, Pressemitteilungen der Deutsche Börse, Importe aus dem Demo-Feed'), true);
+  assert.equal(germanTitle('Eurex circulars, Deutsche Börse press releases, Demo feed imports'), false);
+  assert.equal(germanTitle('Pressemitteilungen der Deutsche Börse, Demo feed imports'), false, 'a part still in English');
+});
+
+test('duplicateValidFrom: versions that share a validFrom', async () => {
+  const { duplicateValidFrom } = await import('../tools/smoke/checks.mjs');
+  assert.deepEqual(duplicateValidFrom([{ validFrom: 'a' }, { validFrom: 'b' }, { validFrom: 'c' }]), []);
+  assert.deepEqual(duplicateValidFrom([{ validFrom: 'a' }, { validFrom: 'a' }, { validFrom: 'b' }, { validFrom: 'a' }]), ['a']);
+});
+
+test('productSearchBand and blockCount: the Eurex band under the stage and the chart blocks, from the served HTML', async () => {
+  const { productSearchBand, blockCount } = await import('../tools/smoke/checks.mjs');
+  const html = '<main><div class="stage"></div><div class="aside-first"><div class="career-search"><div><div><a href="/ex-en/markets/productsearch?q=">Search Product | Product ID</a></div></div></div><div class="teaser background"></div></div>'
+    + '<div><div class="chart column-line"></div><div class="chart column-line"></div><div class="chart pie"></div></div></main>';
+  assert.deepEqual(productSearchBand(html), { label: 'Search Product | Product ID', href: '/ex-en/markets/productsearch?q=' });
+  assert.equal(productSearchBand('<main><div class="career-search"><a href="/ex-en/markets/productsearch?q=">x</a></div></main>'), null, 'not in an aside-first section');
+  assert.equal(blockCount(html, 'chart', 'column-line'), 2);
+  assert.equal(blockCount(html, 'chart'), 3);
+  assert.equal(blockCount(html, 'cards'), 0);
+});
+
+test('newsFeedUrl: the feed a news page links, from its news-feed block and language', async () => {
+  const { newsFeedUrl } = await import('../tools/smoke/checks.mjs');
+  const de = '<main><div class="news-feed"><div><div>source</div><div>dbg-press</div></div><div><div>limit</div><div>5</div></div></div></main>';
+  assert.equal(newsFeedUrl(de, '/dbg-de/media'), '/api/news.rss?source=dbg-press&lang=de');
+  assert.equal(newsFeedUrl('<main><div class="news-feed"></div></main>', '/dbg-en/media'), '/api/news.rss?source=all&lang=en');
+  assert.equal(newsFeedUrl('<main><p>no block</p></main>', '/dbg-de/media'), null);
+});
+
+test('viaCount: change log entries with a given origin', async () => {
+  const { viaCount } = await import('../tools/smoke/checks.mjs');
+  assert.equal(viaCount([{ via: 'schedule' }, { user: 'x' }, { via: 'schedule' }, { via: 'import' }], 'schedule'), 2);
+  assert.equal(viaCount(undefined, 'schedule'), 0);
+});
