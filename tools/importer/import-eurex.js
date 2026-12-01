@@ -193,6 +193,9 @@ export default {
         const navs = [...main.querySelectorAll('table')]
           .filter((t) => NAV.test((t.querySelector('th, td') || {}).textContent || ''));
         if (navs.length) navs[navs.length - 1].after(h1); else main.prepend(h1);
+        // the headings below were settled without an h1 (Corporate actions kept its card h3s,
+        // Lighthouse heading-order): settle them again under the new h1
+        finishPage(document, main);
       }
     }
 
