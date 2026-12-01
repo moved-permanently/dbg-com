@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { listFor } from '../tools/importer/lib/lists.js';
 
-const feed = (source) => ({ block: 'news-feed', rows: [['source', source], ['limit', '10']] });
+// a list page shows its entries as www's result cards (variant results, order 78)
+const feed = (source) => ({ block: 'news-feed', variants: ['results'], rows: [['source', source], ['limit', '10']] });
 
 test('listFor: the media release lists (media and IR, both languages) become the news-feed block', () => {
   ['/dbg-de/media/news-stories/media-releases', '/dbg-en/media/news-stories/press-releases',
