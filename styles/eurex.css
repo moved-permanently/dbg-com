@@ -167,11 +167,14 @@ body.eurex main a:any-link {
 @media (width >= 1101px) {
   /* the reading measure; a paragraph holding only a picture (trading-hours and release
      timeline diagrams) keeps the full width, as on the source */
-  body.eurex main .default-content-wrapper > :is(p, ul, ol, h2, h3, h4):not(:has(> picture:only-child)) {
+  body.eurex main .default-content-wrapper > :is(p, ul, ol, h2, h3, h4):not(:has(> picture:only-child)),
+  body.eurex main .default-content-wrapper > .prosemirror-editor:not(:has(p > picture:only-child)) {
     max-width: 840px;
   }
 
-  body.eurex main .default-content-wrapper > p:has(> picture:only-child) {
+  /* the editor twin: in the DA quick-edit canvas each p sits in its own .prosemirror-editor box */
+  body.eurex main .default-content-wrapper > p:has(> picture:only-child),
+  body.eurex main .default-content-wrapper .prosemirror-editor p:has(> picture:only-child) {
     max-width: none;
   }
 }
@@ -1453,7 +1456,8 @@ body.eurex main .teaser-grid.results .teaser-grid-body p {
   line-height: 20px;
 }
 
-body.eurex main .teaser-grid.results .teaser-grid-body > p:first-child {
+body.eurex main .teaser-grid.results .teaser-grid-body > p:first-child,
+body.eurex main .teaser-grid.results .teaser-grid-body > .prosemirror-editor:first-child p {
   margin-bottom: 4px;
   color: var(--eurex-green-text);
   font-size: 12px;
