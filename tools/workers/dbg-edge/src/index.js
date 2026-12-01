@@ -10,6 +10,8 @@
  * into published pages (import/). A cron trigger publishes the pages of the DA sheet /schedule when
  * they are due (schedule.js) and copies new page versions into the archive, /_archive/* shows them
  * (archive.js). Import plans listed in the DA sheet /import-plans run on the same cron (plans.js).
+ * The dark site (darksite.js) replaces a brand's pages when it is switched on (DA sheet /darksite,
+ * webhook /api/darksite/switch) and when aem.live fails for a page; the cron keeps its copies.
  */
 import { gate, redirect, GATED_PREFIX } from './gate.js';
 import api from './api/index.js';
@@ -20,6 +22,9 @@ import { captureArchive, archivePage } from './archive.js';
 import { runPlans } from './plans.js';
 import { warmInstruments } from './api/instruments.js';
 import { secured, httpsRedirect } from './security.js';
+import {
+  darkFor, darkOnFailure, darksiteApi, darksiteTarget, refreshDarksites,
+} from './darksite.js';
 
 export { originFor };
 
@@ -46,12 +51,33 @@ function originUrl(url, origin) {
   return target;
 }
 
-async function proxy(request, origin) {
+async function proxy(request, origin, env = {}) {
   const url = new URL(request.url);
   const req = new Request(originUrl(url, origin), request);
   req.headers.set('x-forwarded-host', url.hostname);
   req.headers.set('x-byo-cdn-type', 'cloudflare');
-  const upstream = await fetch(req, { method: req.method, redirect: 'manual' });
+  // a page whose origin fails, answers 5xx or does not answer in time gets the dark-site copy
+  // (darksite.js); without a copy (or for code and media) the answer stays as it is
+  const page = Boolean(env.DARKSITE_SHEET) && darksiteTarget(url.pathname, request.method);
+  let upstream;
+  try {
+    upstream = await fetch(req, {
+      method: req.method,
+      redirect: 'manual',
+      ...(page ? { signal: AbortSignal.timeout(Number(env.ORIGIN_TIMEOUT_MS) || 8000) } : {}),
+    });
+  } catch (e) {
+    const dark = page ? await darkOnFailure(request, env) : null;
+    if (dark) return dark;
+    if (!env.DARKSITE_SHEET) throw e;
+    return new Response('The origin is not reachable.', {
+      status: 502, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' },
+    });
+  }
+  if (page && upstream.status >= 500) {
+    const dark = await darkOnFailure(request, env);
+    if (dark) return dark;
+  }
   const resp = new Response(upstream.body, upstream);
   if (resp.status === 301 && url.search) {
     const location = resp.headers.get('location');
@@ -73,12 +99,16 @@ async function handle(request, env, ctx) {
   if (url.pathname.startsWith('/_overlay/')) return overlay(request, env);
   if (url.pathname.startsWith('/_archive/')) return archivePage(request, env);
   if (url.pathname.startsWith('/api/import/')) return importApi(request, env);
+  if (url.pathname === '/api/darksite' || url.pathname.startsWith('/api/darksite/')) return darksiteApi(request, env);
   if (url.pathname.startsWith('/api/')) return api(request, env, ctx);
   const group = brands(env).find((b) => b.brand === 'dbg');
   if (url.pathname.startsWith(GATED_PREFIX) && group && group.host !== url.hostname.toLowerCase()) {
     return redirect(`https://${group.host}${url.pathname}${url.search}`);
   }
-  return gate(request, env, (req) => proxy(req, origin));
+  // a brand switched to its dark site answers it for every page (not the status pages, APIs, code)
+  const dark = await darkFor(request, env);
+  if (dark) return dark;
+  return gate(request, env, (req) => proxy(req, origin, env));
 }
 
 const logged = (name, promise) => promise.catch((e) => {
@@ -92,7 +122,8 @@ function scheduled(event, env, ctx) {
   ctx.waitUntil(logged('schedule', runSchedule(env, now))
     .then(() => logged('archive', captureArchive(env, now)))
     .then(() => logged('plans', runPlans(env, now)))
-    .then(() => logged('warm', warmInstruments(env, now))));
+    .then(() => logged('warm', warmInstruments(env, now)))
+    .then(() => logged('darksite', refreshDarksites(env, now))));
 }
 
 /** Every answer: plain HTTP to HTTPS on the same host, then the security headers (security.js). */

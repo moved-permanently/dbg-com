@@ -43,6 +43,7 @@ function env(extra = {}) {
     ADMIN_API_KEY: 'admin-key',
     OVERLAY_TOKEN: 'overlay-token',
     GATE_COOKIE_KEY: 'cookie-key',
+    DARKSITE_SHEET: SHEET,
     DARKSITE_CLOCK: () => now,
     tick: (ms) => { now += ms; },
     ...extra,
@@ -59,6 +60,7 @@ function withFetch({ sheet = [], origin = 'up' } = {}) {
     if (url.startsWith(SHEET)) return Promise.resolve(Response.json({ data: typeof sheet === 'function' ? sheet() : sheet }));
     const doc = /main--(dbg-com|dbg-eurex)--moved-permanently\.aem\.(live|page)\/(dbg-de|dbg-en|ex-en)\/darksite\.plain\.html/.exec(url);
     if (doc) return Promise.resolve(new Response(DOC[doc[1] === 'dbg-eurex' ? 'eurex-en' : doc[3]]));
+    if (/\.json(\?|$)/.test(url)) return Promise.resolve(new Response('', { status: 404 }));
     if (/\/icons\/(dbg-logo|eurex-logo)\.svg/.test(url)) return Promise.resolve(new Response(LOGO, { headers: { 'content-type': 'image/svg+xml' } }));
     const current = typeof origin === 'function' ? origin() : origin;
     if (current === 'down') return Promise.reject(new TypeError('fetch failed'));
@@ -200,7 +202,8 @@ test('automatic switch: the origin fails, answers 5xx or does not answer -> page
   assert.ok(Date.now() - started < 2000);
   withFetch({ origin: 'down' });
   const asset = await get(e, `${G}/scripts/scripts.js`);
-  assert.notEqual(asset.headers.get('x-darksite'), 'origin');
+  assert.equal(asset.status, 502, 'code and media keep their error');
+  assert.equal(asset.headers.get('x-darksite'), null);
 });
 
 test('webhook: POST /api/darksite/switch with the token (Bearer or cf-webhook-auth) switches a brand on and off', async () => {
