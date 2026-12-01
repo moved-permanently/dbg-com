@@ -349,6 +349,52 @@ error code, e.g. `busy` or `too-broad`); the other fields still answer.
 }
 ```
 
+### Cost and the rate limit
+Every request counts against the `graphql` rate-limit group (see Rate limits) with its computed
+cost, not 1: each root field 1 plus its `limit` (the default when none is given: `pages` 20,
+`news` 10, `instruments` 20; `page`, `instrument` and introspection count 1), at least 1. So
+`{ pages(limit: 1) { total } }` costs 2, five `instruments(limit: 99)` cost 500, and the group
+allows 1,200 units a minute per address. A query refused by the limits still counts its cost (it
+was parsed and validated). The answer's `x-rate-limit` header shows it, e.g.
+`x-rate-limit: graphql; cost=3; counted`; over the limit the answer is HTTP 429 with
+`retry-after: 60`, `x-rate-limit: graphql; cost=…; over` and
+`{ "error": "rate-limited", "message": "Too many graphql requests from your address: try again in 60 s" }`.
+
+### Examples (curl)
+
+```sh
+# the newest press releases (POST, JSON)
+curl -s -X POST https://deutsche-boerse.goeslive.today/api/graphql \
+  -H 'content-type: application/json' \
+  --data '{"query":"{ news(source: DBG_PRESS, lang: EN, limit: 2) { items { date title url } meta { asOf } } }"}'
+
+# one instrument by ISIN, with a variable
+curl -s -X POST https://deutsche-boerse.goeslive.today/api/graphql \
+  -H 'content-type: application/json' \
+  --data '{"query":"query ($isin: String) { instrument(isin: $isin) { name type venue currency testData } }","variables":{"isin":"DE0005810055"}}'
+
+# a simple query as a cacheable GET (max-age 60)
+curl -s 'https://deutsche-boerse.goeslive.today/api/graphql?query=%7B%20pages(limit%3A%201)%20%7B%20total%20%7D%20%7D'
+# -> {"data":{"pages":{"total":537}}}
+```
+
+### Error shapes (live answers, 1 Dec 2026)
+
+| Case | HTTP | Body |
+|---|---|---|
+| over a limit | 400 | `{"errors":[{"message":"The query costs 501, more than 500 (each root field 1 plus its limit)","locations":[{"line":1,"column":1}]},{"message":"Argument \"limit\" of \"Query.pages\": the limit is 100 (found 500)","locations":[{"line":1,"column":9}]}]}` |
+| not valid against the schema | 400 | `{"errors":[{"message":"Cannot query field \"nope\" on type \"Query\".","locations":[{"line":1,"column":3}]}]}` |
+| a mutation | 400 | `{"errors":[{"message":"The endpoint is read-only: mutation is not supported, only queries",…},{"message":"The mutation operation is not supported by the schema.",…}]}` |
+| a body that is not JSON | 400 | `{"errors":[{"message":"The body must be JSON: { \"query\": \"…\" }"}]}` |
+| a route refuses a field | 200 | `{"data":{"instruments":null,"pages":{"total":537}},"errors":[{"message":"sorting needs at most 250000 hits, found 2000008: filter or add words","locations":[…],"path":["instruments"],"extensions":{"code":"too-broad"}}]}` |
+| over the rate limit | 429 | `{"error":"rate-limited","message":"Too many graphql requests from your address: try again in 60 s"}` |
+
+So: a 400 answer has `errors` and no `data` (nothing ran); a 200 answer has `data`, and `errors`
+only for fields whose route failed, with the route's code in `extensions.code`; the 429 has the
+shape of every other API error. GraphQL's `news(limit:)` stays at most 50, also for the IR lists
+(`/api/news` itself gives them up to 300 since order 105). The OpenAPI description
+(`/api/openapi.json`, operations `getGraphql` and `postGraphql`) says the same.
+
 Tests: `test/dbg-edge-graphql.test.mjs` (schema, resolvers, validation, limits, introspection, the
 Worker route), `test/dbg-edge-graphql-js.test.mjs` (graphql-js pinned and installed, SDL, the limit
 rules with variables and fragments), `test/graphql-example.test.mjs` (the demo block). Locally,

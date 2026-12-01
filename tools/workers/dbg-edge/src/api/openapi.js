@@ -379,7 +379,7 @@ export const OPENAPI = {
         operationId: 'getGraphql',
         tags: ['graphql'],
         summary: 'A GraphQL query as a GET address (cacheable)',
-        description: 'Schema: GET /api/graphql/schema. Limits, checked before anything runs: 8,000 characters, queries only, depth 6, 5 root fields, cost 500 (each root field 1 plus its `limit`). Each request counts with its cost against the rate limit.',
+        description: 'Schema: GET /api/graphql/schema. Limits, checked before anything runs: 8,000 characters, queries only, depth 6, 5 root fields, cost 500 (each root field 1 plus its `limit`). Each request counts with its cost against the rate limit (also a query refused by the limits); the answer\'s `x-rate-limit` header shows it, over the limit 429.',
         parameters: [
           query('query', str, '{ pages(limit: 1) { total } }', 'the GraphQL query', true),
           query('variables', str, '{"n":1}', 'variables as JSON'),
