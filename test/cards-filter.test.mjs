@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  topicCounts, activeTopic, filterHref, matching, filterLabels,
+  topicCounts, rowTopics, activeTopic, filterHref, matching, filterLabels,
 } from '../blocks/cards/filter.js';
 
 // the topics of the cards in the page (variant tags), one list per card
@@ -61,4 +61,16 @@ test('filterLabels: button texts, group name and the announcement in the page la
   assert.equal(en.status(1, 'Corporate'), '1 article on Corporate');
   assert.equal(en.status(12, 'Corporate'), '12 articles on Corporate');
   assert.equal(en.status(134, null), 'All 134 articles');
+});
+
+test('topicCounts with a minimum: only topics on at least that many cards (the filter row: 3)', () => {
+  assert.deepEqual(topicCounts(cards, 3), [{ topic: 'Podcast', count: 3 }]);
+  assert.deepEqual(topicCounts(cards, 2).map((t) => t.topic), ['Podcast', 'Corporate', 'Engagement']);
+  assert.deepEqual(topicCounts(cards, 9), []);
+});
+
+test('rowTopics: the topics with buttons, plus a smaller active topic from a shared link', () => {
+  assert.deepEqual(rowTopics(cards, null, 3).map((t) => t.topic), ['Podcast']);
+  assert.deepEqual(rowTopics(cards, 'Engagement', 3), [{ topic: 'Podcast', count: 3 }, { topic: 'Engagement', count: 2 }]);
+  assert.deepEqual(rowTopics(cards, 'Podcast', 3).map((t) => t.topic), ['Podcast']);
 });
