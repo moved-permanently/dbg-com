@@ -46,11 +46,12 @@ main .section > .info-box-wrapper {
   font-weight: 400;
 }
 
-.info-box .info-box-body a:any-link {
+/* text links in the box; its buttons keep the button colours (white on blue, WCAG 1.4.3) */
+.info-box .info-box-body a:any-link:not(.button) {
   color: var(--primary-color);
 }
 
-.info-box .info-box-body a:hover {
+.info-box .info-box-body a:hover:not(.button) {
   color: var(--secondary-color);
 }
 
