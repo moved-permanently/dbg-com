@@ -418,6 +418,12 @@ main .default-content-wrapper :is(p, li) a:any-link:not(.button) {
   text-underline-offset: 0.15em;
 }
 
+/* a list of links (one link per item: IMS Index, clearing houses, newsboards): 24 px from link to
+   link (WCAG 2.5.8 target size; the source's 23 px misses it by one) */
+main .default-content-wrapper li:has(> a:only-child) {
+  padding-block: 1px;
+}
+
 @media (width >= 769px) {
   main .default-content-wrapper h1 {
     margin-right: 30px;
