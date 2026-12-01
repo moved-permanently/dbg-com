@@ -63,6 +63,8 @@
 }
 
 body.eurex {
+  /* page grid of www.eurex.com: 20px edges on phones, 40px edges and 1280px content from 769px */
+  --inner-width: calc(100vw - 40px);
   --eurex-navy: #1c1854;
   --eurex-ink: #201751;
   --eurex-green: #00ce7d;
@@ -89,6 +91,12 @@ body.eurex {
   font-family: var(--ff-noto);
 }
 
+@media (width >= 769px) {
+  body.eurex {
+    --inner-width: min(1280px, calc(100vw - 80px));
+  }
+}
+
 /* ---------- type ---------- */
 body.eurex main :is(h1, h2, h3, h4) {
   color: var(--eurex-navy);
@@ -98,9 +106,9 @@ body.eurex main :is(h1, h2, h3, h4) {
 }
 
 body.eurex main h1 {
-  margin: 0 0 32px;
-  font-size: 30px;
-  line-height: 36px;
+  margin: 0 0 24px;
+  font-size: 40px;
+  line-height: 44px;
 }
 
 body.eurex main .default-content-wrapper h2 {
@@ -154,6 +162,12 @@ body.eurex main :is(strong, b) {
 
 body.eurex main a:any-link {
   color: var(--eurex-ink);
+}
+
+@media (width >= 1101px) {
+  body.eurex main .default-content-wrapper > :is(p, ul, ol, h2, h3, h4) {
+    max-width: 840px;
+  }
 }
 
 body.eurex main a:hover {
@@ -511,9 +525,19 @@ body.eurex main .teaser.shapes {
 body.eurex main .teaser.shapes .teaser-copy {
   position: relative;
   z-index: 1;
-  max-width: 560px;
+  max-width: 640px;
   padding: 60px 0;
   background: transparent;
+}
+
+@media (width >= 769px) {
+  body.eurex main .teaser.shapes {
+    min-height: 580px;
+  }
+
+  body.eurex main .teaser.shapes .teaser-copy {
+    padding: 120px 0 90px;
+  }
 }
 
 body.eurex main .teaser.shapes .teaser-text:first-child p,
@@ -712,8 +736,9 @@ body.eurex main .further-information :is(h2, h3) {
 body.eurex main .further-information a:any-link {
   color: var(--eurex-navy);
   font-family: var(--ff-replica);
-  font-size: 20px;
-  line-height: 26px;
+  font-size: 24px;
+  line-height: 28px;
+  text-decoration: none;
 }
 
 body.eurex main .further-information li::before {
@@ -722,7 +747,9 @@ body.eurex main .further-information li::before {
 
 /* ---------- tabs ---------- */
 body.eurex main .tabs .tabs-strip {
-  border-bottom: 0;
+  gap: 0 32px;
+  padding: 27px 32px 0;
+  border-bottom: 1px solid var(--eurex-grey-line);
   background: var(--eurex-grey);
 }
 
@@ -730,10 +757,12 @@ body.eurex main .tabs .tabs-item {
   border: 0;
   border-bottom: 3px solid transparent;
   background: transparent;
+  padding: 0 0 5px;
   color: var(--eurex-ink);
   font-family: var(--ff-noto);
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 400;
+  line-height: 26px;
   text-transform: none;
 }
 
@@ -785,6 +814,18 @@ body.eurex main .table .table-cell {
    regulations) stays regular */
 body.eurex main .table .table-row:first-child .table-cell :is(strong, b) {
   color: var(--eurex-navy);
+}
+
+/* table (compact): the values behind a source chart (traded contracts, open interest), kept as
+   dense as the chart: chart width, short rows */
+body.eurex main .table.compact {
+  max-width: 620px;
+}
+
+body.eurex main .table.compact .table-cell {
+  padding: 6px 12px;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 /* ---------- accordion ---------- */
@@ -981,8 +1022,9 @@ body.eurex footer .brand-mosaic .brand-more .icon {
 }
 
 body.eurex footer .brand-mosaic .brand-more img {
-  width: 320px;
+  width: min(620px, 100%);
   height: auto;
+  max-height: none;
 }
 
 body.eurex footer .footer-legal hr {
