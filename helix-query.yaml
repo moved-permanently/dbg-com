@@ -6,6 +6,8 @@ version: 1
 #         -> press release,
 #         under circulars -> circular, under news-stories or news-center -> news; all else page
 # test/helix-query.test.mjs evaluates these expressions the way the indexer does.
+# Excluded: library, fragments, drafts, status pages, nav and footer, and the experiment and
+# audience variants of the demo pages (/dbg-de/demo/*-variante-*), which are content for the plugin.
 indices:
   pages:
     include:
@@ -19,6 +21,7 @@ indices:
       - '/footer'
       - '/**/nav'
       - '/**/footer'
+      - '/dbg-de/demo/*-variante-*'
     target: /query-index.json
     properties:
       title:
