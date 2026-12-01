@@ -1,0 +1,9 @@
+{
+  "name": "dbg-edge",
+  "private": true,
+  "type": "module",
+  "description": "The Cloudflare Worker of the showcase (deploy: npm ci, then npx wrangler deploy)",
+  "dependencies": {
+    "graphql": "17.1.0"
+  }
+}

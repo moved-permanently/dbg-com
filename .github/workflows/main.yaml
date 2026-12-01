@@ -11,5 +11,7 @@ jobs:
       with:
         node-version: 24
     - run: npm ci
+    # the Worker's own dependency (graphql-js), for lint and the Worker's tests
+    - run: npm ci --prefix tools/workers/dbg-edge
     - run: npm run lint
     - run: npm test

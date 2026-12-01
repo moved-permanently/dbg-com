@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../tools/workers/dbg-edge/src/index.js';
-import { parse, execute, LIMITS } from '../tools/workers/dbg-edge/src/api/graphql.js';
+import { execute, LIMITS } from '../tools/workers/dbg-edge/src/api/graphql.js';
 import { SCHEMA_SDL, resolvers } from '../tools/workers/dbg-edge/src/api/graphql-schema.js';
 
 /** a stand-in for the internal route call: records the paths, answers from `routes` */
@@ -30,26 +30,8 @@ const INDEX = {
   meta: { source: 'Query indexes of the brand sites', asOf: '2027-01-05T09:00:00Z' },
 };
 
-test('parse: operations with variables and defaults, aliases, arguments of every kind, fragments and inline fragments', () => {
-  const doc = parse(`query Find($q: String = "dax", $n: Int) {
-    first: instruments(query: $q, limit: $n, type: ["Knock-out", "Future"], sort: NAME) { total ...F }
-    __typename
-    ... on Query { news(source: EUREX_NEWS, tag: "Focus") { items { title } } }
-  }
-  fragment F on InstrumentList { items { isin strike } estimated }`);
-  assert.equal(doc.operations.length, 1);
-  const op = doc.operations[0];
-  assert.deepEqual([op.operation, op.name], ['query', 'Find']);
-  assert.deepEqual(op.variables.map((v) => [v.name, v.type, v.default ?? null]), [['q', 'String', 'dax'], ['n', 'Int', null]]);
-  const [first] = op.selections;
-  assert.deepEqual([first.alias, first.name], ['first', 'instruments']);
-  assert.deepEqual(first.args.type, { list: ['Knock-out', 'Future'] });
-  assert.deepEqual(first.args.sort, { enum: 'NAME' });
-  assert.deepEqual(first.args.query, { variable: 'q' });
-  assert.ok(doc.fragments.F);
-  assert.throws(() => parse('{ pages( }'), /Syntax Error/);
-  assert.throws(() => parse('{ pages { title }'), /Syntax Error/);
-});
+// the test of the hand-written parser's own output is gone with it (order 91): graphql-js parses,
+// and test/dbg-edge-graphql-js.test.mjs runs the same query features through execute
 
 test('schema: the SDL names the three areas and their filters', () => {
   ['type Query', 'pages(', 'news(', 'instruments(', 'instrument(', 'page(', 'enum NewsSource', 'DBG_AD_HOC', 'EUREX_NEWS', 'testData: Boolean!']
@@ -128,7 +110,8 @@ test('validation: unknown fields and arguments, wrong types, missing required ar
   assert.match(await bad('{ pages(foo: 1) { total } }'), /Unknown argument "foo"/);
   assert.match(await bad('{ pages(limit: "x") { total } }'), /Int/);
   assert.match(await bad('{ news(source: NOPE) { items { title } } }'), /NewsSource/);
-  assert.match(await bad('{ page { title } }'), /"path" of type "String!" is required/);
+  // graphql-js 17 words it 'Argument "Query.page(path:)" of type "String!" is required' (order 91)
+  assert.match(await bad('{ page { title } }'), /path:?\)?" of type "String!" is required/);
   assert.match(await bad('mutation { pages { total } }'), /read-only/);
   assert.match(await bad('{ pages }'), /must have a selection/);
   assert.equal(s.calls.length, 0, 'nothing runs before the query is valid');

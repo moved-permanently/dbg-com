@@ -20,6 +20,8 @@ jobs:
     - uses: actions/setup-node@v7
       with:
         node-version: 24
+    # graphql-js, pinned in the Worker's package-lock.json (order 91)
+    - run: npm ci --prefix tools/workers/dbg-edge
     - run: node --test 'test/dbg-edge*.test.mjs'
 
   # Ben's personal Cloudflare account: secret CLOUDFLARE_API_TOKEN_BENPETER, var CLOUDFLARE_ACCOUNT_ID_BENPETER
@@ -37,4 +39,5 @@ jobs:
     - uses: actions/setup-node@v7
       with:
         node-version: 24
+    - run: npm ci
     - run: npx -y wrangler@4 deploy

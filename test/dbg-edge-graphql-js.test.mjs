@@ -46,14 +46,16 @@ test('the schema is SDL built by graphql-js, the same types as before', () => {
   assert.match(SCHEMA_SDL, /^"""/m, 'written as SDL with descriptions');
   ['Query', 'PageList', 'Page', 'NewsList', 'NewsItem', 'InstrumentList', 'Instrument', 'Meta', 'Brand', 'Lang', 'NewsSource', 'InstrumentSort']
     .forEach((t) => assert.ok(schema.getType(t), t));
-  const pages = schema.getQueryType().getFields().pages;
-  assert.equal(pages.args.find((a) => a.name === 'limit').defaultValue ?? pages.args.find((a) => a.name === 'limit').default?.value, 20);
+  assert.ok(schema.getQueryType().getFields().pages.args.some((a) => a.name === 'limit'));
   assert.equal(schema.getMutationType(), undefined, 'read-only: no mutations');
 });
 
 test('the endpoint runs on graphql-js: its syntax errors, its validation, its execution', async () => {
   const s = stub();
-  assert.equal((await run('{ pages( }', s)).errors[0].message, 'Syntax Error: Expected Name, found ")".');
+  assert.equal((await run('{ pages( }', s)).errors[0].message, 'Syntax Error: Expected Name, found "}".');
+  const defaults = await run('{ __type(name: "Query") { fields { name args { name defaultValue } } } }', s);
+  const pageArgs = defaults.data.__type.fields.find((f) => f.name === 'pages').args;
+  assert.equal(pageArgs.find((a) => a.name === 'limit').defaultValue, '20', 'the SDL default, by introspection');
   const r = await run(`query Q($n: Int = 1) {
     first: pages(limit: $n) { total ...P }
     ... on Query { __typename }

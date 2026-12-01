@@ -199,9 +199,13 @@ site renders. Example: `test/fixtures/api/content-dbg-de-investor-relations-live
 
 One read-only GraphQL endpoint over the data above: pages, news and instruments. It has no backend
 of its own: every root field calls an existing route in-process, so that route's caching, last good
-answer and limits apply unchanged (`tools/workers/dbg-edge/src/api/graphql.js`, the parser and
-executor, no dependencies; `graphql-schema.js`, the schema and resolvers). Demo pages with three live
-example queries: `/dbg-de/demo/graphql`, `/dbg-en/demo/graphql` (block `graphql-example`).
+answer and limits apply unchanged. Since order 91 it runs on graphql-js, the reference
+implementation (`graphql` 17.1.0, pinned exactly in `tools/workers/dbg-edge/package.json` and its
+lockfile; the deploy workflow runs `npm ci` before `wrangler deploy`): it parses, validates with the
+spec's rules and executes against the schema in SDL (`graphql-schema.js`, with the resolvers);
+`graphql.js` adds the endpoint's limits as validation rules. The Worker bundle grew from 195 KiB
+(58 KiB gzip) to 595 KiB (127 KiB gzip). Demo pages with three live example queries:
+`/dbg-de/demo/graphql`, `/dbg-en/demo/graphql` (block `graphql-example`).
 
 | Root field | Calls | Arguments |
 |---|---|---|
@@ -228,9 +232,13 @@ shortest of the routes it used allows (at most 60 s, `public, max-age=…`); wit
 The schema as SDL (`text/plain`). Introspection (`__schema`, `__type`, `__typename`) is on as well.
 
 Limits, checked before anything runs (the answer is then HTTP 400 with `errors` and no `data`): at
-most 8,000 characters, depth 6, 5 root fields, cost 500 (each root field costs 1 plus its `limit`);
-unknown fields or arguments, a missing selection on an object and a `limit` above its maximum are
-rejected too. Introspection does not count toward depth and cost. A route that answers with an error
+most 8,000 characters, queries only (read-only), depth 6, 5 root fields (also through fragments),
+cost 500 (each root field costs 1 plus its `limit`), and each argument at most its `@max` in the
+SDL (`limit` 100 for pages and instruments, 50 for news; `offset` 10,000). These are graphql-js
+validation rules (`limitRules`) that also see the variable values, so a `limit` given as a variable
+is checked too. Everything the spec's rules refuse (unknown fields or arguments, wrong types, a
+missing selection, a missing required argument) is refused with graphql-js's own messages.
+Introspection does not count toward depth, root fields and cost. A route that answers with an error
 gives HTTP 200, `null` for that field and an entry in `errors` with `extensions.code` (the route's
 error code, e.g. `busy` or `too-broad`); the other fields still answer.
 
@@ -242,8 +250,10 @@ error code, e.g. `busy` or `too-broad`); the other fields still answer.
 }
 ```
 
-Tests: `test/dbg-edge-graphql.test.mjs` (parser, schema, resolvers, limits, introspection, the
-Worker route), `test/graphql-example.test.mjs` (the demo block).
+Tests: `test/dbg-edge-graphql.test.mjs` (schema, resolvers, validation, limits, introspection, the
+Worker route), `test/dbg-edge-graphql-js.test.mjs` (graphql-js pinned and installed, SDL, the limit
+rules with variables and fragments), `test/graphql-example.test.mjs` (the demo block). Locally,
+`npm ci --prefix tools/workers/dbg-edge` once before `npm test`.
 
 ## Feed import (machine-made pages)
 

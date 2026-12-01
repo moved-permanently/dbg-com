@@ -2,119 +2,158 @@
  * The schema of POST/GET /api/graphql (order 84) and its resolvers. Read-only, over the data the
  * showcase already serves: every resolver calls an existing route in-process (`call(path)`:
  * /api/search-index.json, /api/news, /api/instruments/search), so that route's caching, last good
- * answer and limits apply as they are. Unit tests: test/dbg-edge-graphql.test.mjs.
+ * answer and limits apply as they are. Since order 91 the schema is SDL built by graphql-js.
+ * Unit tests: test/dbg-edge-graphql.test.mjs, test/dbg-edge-graphql-js.test.mjs.
  */
 
-const T = (type, extra = {}) => ({ type, ...extra });
+import { buildSchema } from 'graphql';
 
-/** the types: OBJECT with fields (args, cost), ENUM with values */
-export const TYPES = {
-  Query: {
-    kind: 'OBJECT',
-    description: 'Read-only access to the pages, news and instruments of the showcase.',
-    fields: {
-      pages: {
-        type: 'PageList',
-        description: 'Pages of the query indexes of both brands, newest first.',
-        args: {
-          brand: T('Brand'), lang: T('Lang'), type: T('String', { description: 'page, news, press release, circular' }), query: T('String', { description: 'words in title, description or path' }), limit: T('Int', { default: 20, max: 100 }), offset: T('Int', { default: 0, max: 10000 }),
-        },
-        cost: 'limit',
-      },
-      page: { type: 'Page', description: 'One page by its path.', args: { path: T('String!') } },
-      news: {
-        type: 'NewsList',
-        description: 'The latest items of a news source (as /api/news).',
-        args: {
-          source: T('NewsSource', { default: 'ALL' }), lang: T('Lang', { default: 'EN' }), limit: T('Int', { default: 10, max: 50 }), tag: T('String'),
-        },
-        cost: 'limit',
-      },
-      instruments: {
-        type: 'InstrumentList',
-        description: 'The instrument search (as /api/instruments/search): words, an ISIN or a WKN, and filters.',
-        args: {
-          query: T('String'),
-          isin: T('String'),
-          wkn: T('String'),
-          type: T('[String!]'),
-          issuer: T('[String!]'),
-          underlying: T('[String!]'),
-          currency: T('[String!]'),
-          venue: T('[String!]'),
-          maturityFrom: T('String', { description: 'YYYY-MM-DD' }),
-          maturityTo: T('String', { description: 'YYYY-MM-DD' }),
-          sort: T('InstrumentSort'),
-          limit: T('Int', { default: 20, max: 100 }),
-          offset: T('Int', { default: 0, max: 10000 }),
-        },
-        cost: 'limit',
-      },
-      instrument: { type: 'Instrument', description: 'One instrument by ISIN or WKN.', args: { isin: T('String'), wkn: T('String') } },
-    },
-  },
-  PageList: { kind: 'OBJECT', fields: { total: T('Int!'), items: T('[Page!]!'), meta: T('Meta') } },
-  Page: {
-    kind: 'OBJECT',
-    fields: {
-      path: T('String!'), url: T('String!'), title: T('String'), description: T('String'), lang: T('Lang'), brand: T('Brand!'), type: T('String'), date: T('String', { description: 'last modified, ISO 8601' }),
-    },
-  },
-  NewsList: { kind: 'OBJECT', fields: { items: T('[NewsItem!]!'), meta: T('Meta') } },
-  NewsItem: {
-    kind: 'OBJECT',
-    fields: {
-      source: T('NewsSource'), date: T('String'), time: T('String'), title: T('String!'), url: T('String'), tags: T('[String!]!'),
-    },
-  },
-  InstrumentList: {
-    kind: 'OBJECT',
-    fields: {
-      total: T('Int!'), estimated: T('Boolean!'), items: T('[Instrument!]!'), meta: T('Meta'),
-    },
-  },
-  Instrument: {
-    kind: 'OBJECT',
-    fields: {
-      isin: T('String!'),
-      wkn: T('String'),
-      symbol: T('String'),
-      name: T('String!'),
-      type: T('String'),
-      issuer: T('String'),
-      underlying: T('String'),
-      currency: T('String'),
-      venue: T('String'),
-      maturity: T('String'),
-      strike: T('Float'),
-      segment: T('String'),
-      testData: T('Boolean!', { description: 'invented for the demo (QZ ISINs), not real reference data' }),
-    },
-  },
-  Meta: {
-    kind: 'OBJECT',
-    fields: {
-      source: T('String'), asOf: T('String'), stale: T('Boolean'), mock: T('Boolean'),
-    },
-  },
-  Brand: { kind: 'ENUM', values: ['DBG', 'EUREX'] },
-  Lang: { kind: 'ENUM', values: ['DE', 'EN'] },
-  NewsSource: {
-    kind: 'ENUM',
-    values: ['ALL', 'DBG_PRESS', 'DBG_AD_HOC', 'DBG_VOTING_RIGHTS', 'DBG_REGULATORY', 'EUREX_CIRCULARS', 'EUREX_NEWS', 'FEEDS'],
-  },
-  InstrumentSort: { kind: 'ENUM', values: ['RELEVANCE', 'NAME', 'MATURITY'] },
-};
+/**
+ * The schema in SDL (order 91: built by graphql-js, the reference implementation). `@max` on an
+ * argument is the largest value a query may give (the validation rules in graphql.js check it);
+ * a root field with a `limit` costs 1 plus its limit.
+ */
+export const SCHEMA_SDL = `"""The largest value of an argument; larger values are refused before anything runs."""
+directive @max(value: Int!) on ARGUMENT_DEFINITION
 
-/** the schema as SDL (for the README and GET /api/graphql/schema) */
-export const SCHEMA_SDL = Object.entries(TYPES).map(([name, t]) => {
-  if (t.kind === 'ENUM') return `enum ${name} {\n${t.values.map((v) => `  ${v}`).join('\n')}\n}`;
-  const fields = Object.entries(t.fields).map(([f, d]) => {
-    const args = d.args ? `(${Object.entries(d.args).map(([a, ad]) => `${a}: ${ad.type}${ad.default !== undefined ? ` = ${ad.default}` : ''}`).join(', ')})` : '';
-    return `  ${f}${args}: ${d.type}`;
-  });
-  return `type ${name} {\n${fields.join('\n')}\n}`;
-}).join('\n\n');
+"""Read-only access to the pages, news and instruments of the showcase."""
+type Query {
+  """Pages of the query indexes of both brands, newest first."""
+  pages(
+    brand: Brand
+    lang: Lang
+    """page, news, press release, circular"""
+    type: String
+    """words in title, description or path"""
+    query: String
+    limit: Int = 20 @max(value: 100)
+    offset: Int = 0 @max(value: 10000)
+  ): PageList
+  """One page by its path."""
+  page(path: String!): Page
+  """The latest items of a news source (as /api/news)."""
+  news(
+    source: NewsSource = ALL
+    lang: Lang = EN
+    limit: Int = 10 @max(value: 50)
+    tag: String
+  ): NewsList
+  """The instrument search (as /api/instruments/search): words, an ISIN or a WKN, and filters."""
+  instruments(
+    query: String
+    isin: String
+    wkn: String
+    type: [String!]
+    issuer: [String!]
+    underlying: [String!]
+    currency: [String!]
+    venue: [String!]
+    """YYYY-MM-DD"""
+    maturityFrom: String
+    """YYYY-MM-DD"""
+    maturityTo: String
+    sort: InstrumentSort
+    limit: Int = 20 @max(value: 100)
+    offset: Int = 0 @max(value: 10000)
+  ): InstrumentList
+  """One instrument by ISIN or WKN."""
+  instrument(isin: String, wkn: String): Instrument
+}
+
+type PageList {
+  total: Int!
+  items: [Page!]!
+  meta: Meta
+}
+
+type Page {
+  path: String!
+  url: String!
+  title: String
+  description: String
+  lang: Lang
+  brand: Brand!
+  type: String
+  """last modified, ISO 8601"""
+  date: String
+}
+
+type NewsList {
+  items: [NewsItem!]!
+  meta: Meta
+}
+
+type NewsItem {
+  source: NewsSource
+  date: String
+  time: String
+  title: String!
+  url: String
+  tags: [String!]!
+}
+
+type InstrumentList {
+  total: Int!
+  estimated: Boolean!
+  items: [Instrument!]!
+  meta: Meta
+}
+
+type Instrument {
+  isin: String!
+  wkn: String
+  symbol: String
+  name: String!
+  type: String
+  issuer: String
+  underlying: String
+  currency: String
+  venue: String
+  maturity: String
+  strike: Float
+  segment: String
+  """invented for the demo (QZ ISINs), not real reference data"""
+  testData: Boolean!
+}
+
+"""Where the answer of the route came from (its meta)."""
+type Meta {
+  source: String
+  asOf: String
+  stale: Boolean
+  mock: Boolean
+}
+
+enum Brand {
+  DBG
+  EUREX
+}
+
+enum Lang {
+  DE
+  EN
+}
+
+enum NewsSource {
+  ALL
+  DBG_PRESS
+  DBG_AD_HOC
+  DBG_VOTING_RIGHTS
+  DBG_REGULATORY
+  EUREX_CIRCULARS
+  EUREX_NEWS
+  FEEDS
+}
+
+enum InstrumentSort {
+  RELEVANCE
+  NAME
+  MATURITY
+}
+`;
+
+/** the executable schema (graphql-js); the root fields resolve through `resolvers` below */
+export const schema = buildSchema(SCHEMA_SDL);
 
 const upper = (s) => (s ? String(s).toUpperCase() : null);
 const enumOfSource = (s) => (s ? String(s).toUpperCase().replace(/-/g, '_') : null);

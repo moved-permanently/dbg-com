@@ -21,3 +21,6 @@ tools/importer/bd-snapshots/
 
 # new-site kit (order 89): dry-run plans, never committed
 tools/new-site/out/
+# the Worker's dependencies (npm ci in tools/workers/dbg-edge)
+tools/workers/dbg-edge/node_modules/
+tools/workers/dbg-edge/.wrangler/
