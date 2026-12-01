@@ -13,16 +13,34 @@ import { furtherBlock } from './further-information.js';
 import teaserGridParse from './teaser-grid.js';
 import { contactGridBlock } from './contact-grid.js';
 import cardsParse from './cards.js';
+import { ownItems } from '../lib/tabs.js';
 
 const CARD = '.dbg-grid-container > div:has(> .teaser-content)';
 const CONTACT = '.grid-item:has(> .contact-block.normal-contact)';
 const MAGAZINE = '.row-one-slot:has(.magazine-item)';
+const TABS = '[data-module="pe14-tabs"]';
 
 /* the parts of an active page-tab panel, each a section: headline, profiles, article text */
 function panelParts(panel, document) {
   const parts = [];
-  panel.querySelectorAll(`.dbg-headline-container, .contact-big-teaser, .eurex-document-teaser-container, .teaserBox.furtherInformation, .furtherInformation-outer-container, ${CARD}, ${CONTACT}, ${MAGAZINE}`).forEach((el) => {
+  panel.querySelectorAll(`${TABS}, .dbg-headline-container, .contact-big-teaser, .eurex-document-teaser-container, .teaserBox.furtherInformation, .furtherInformation-outer-container, ${CARD}, ${CONTACT}, ${MAGAZINE}`).forEach((el) => {
     if (el.parentElement.closest('.teaserBox.furtherInformation, .furtherInformation-outer-container')) return;
+    // a tabs module nested in this panel (Publications: the year tabs) is a tabs block with its own
+    // panels; what sits inside it is taken there, not here
+    const nest = el.parentElement.closest(TABS);
+    if (nest && panel.contains(nest)) return;
+    if (el.matches(TABS)) {
+      const holder = document.createElement('div');
+      const clone = el.cloneNode(true);
+      holder.append(clone);
+      parse(clone, { document });
+      let part = [];
+      [...holder.childNodes].forEach((n) => {
+        if (n.nodeName === 'HR') { if (part.length) parts.push(part); part = []; } else part.push(n);
+      });
+      if (part.length) parts.push(part);
+      return;
+    }
     // a further-information box of a document teaser goes with that teaser (article/flow in default.js);
     // taking it again here doubled it (Regulierung: Handel, Clearing & Daten)
     if (el.matches('.teaserBox.furtherInformation, .furtherInformation-outer-container') && el.closest('.eurex-document-teaser-container')) return;
@@ -64,7 +82,8 @@ function panelParts(panel, document) {
 }
 
 export default function parse(element, { document }) {
-  const buttons = [...element.querySelectorAll('.tabs-inner-container > button.tab-link, .tabs-inner-container > .tab-link')];
+  // its own buttons: a tabs module nested in one of its panels keeps its buttons (lib/tabs.js)
+  const buttons = ownItems([...element.querySelectorAll('.tabs-inner-container > button.tab-link, .tabs-inner-container > .tab-link')], element);
   // page tabs: each tab is a page of its own (data-tab-url); the strip links them, the active panel
   // is the rest of this page
   if (buttons.some((b) => b.hasAttribute('data-tab-url'))) {
@@ -89,8 +108,7 @@ export default function parse(element, { document }) {
   const vertical = element.classList.contains('vertical');
   const out = [WebImporter.Blocks.createBlock(document, { name: 'tabs', variants: vertical ? ['panels', 'vertical'] : ['panels'], cells: rows })];
   const labels = buttons.map((b) => text(b));
-  element.querySelectorAll(':scope > .content-container, :scope .content-container').forEach((panel, i) => {
-    if (panel.parentElement.closest('.content-container')) return;
+  ownItems([...element.querySelectorAll(':scope > .content-container, :scope .content-container')], element).forEach((panel, i) => {
     out.push(document.createElement('hr'));
     // a vertical tab panel starts with its tab label as <h3> (unless its text already does)
     const first = panel.querySelector('h1, h2, h3, h4, p');
