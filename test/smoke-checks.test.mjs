@@ -172,6 +172,19 @@ test('viaCount: change log entries with a given origin', async () => {
   assert.equal(viaCount(undefined, 'schedule'), 0);
 });
 
+/* order 92 */
+test('unprovableRequests: pending schedule requests whose requester the admin log cannot name', async () => {
+  const { unprovableRequests } = await import('../tools/smoke/checks.mjs');
+  const items = [
+    { id: 7, path: '/dbg-de/a', status: 'pending', fromSheet: true, requesterMissing: true },
+    { id: 8, path: '/dbg-de/b', status: 'pending', fromSheet: true, requesterMissing: false },
+    { id: 9, path: '/dbg-de/c', status: 'rejected', fromSheet: true, requesterMissing: true },
+    { id: 10, path: '/dbg-de/d', status: 'pending' },
+  ];
+  assert.deepEqual(unprovableRequests(items), ['/dbg-de/a (request 7)']);
+  assert.deepEqual(unprovableRequests(undefined), []);
+});
+
 /* order 49 */
 test('servedLang: the page language the browser will set, from the served HTML and the path', async () => {
   const { servedLang } = await import('../tools/smoke/checks.mjs');
