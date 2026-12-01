@@ -307,9 +307,12 @@ function decorateColumnLine(block) {
   const [head, ...rows] = [...block.children].map((r) => [...r.children]
     .map((c) => c.textContent.trim()));
   const m = columnLineModel(head, rows, lang);
-  // the values for assistive tech: a real table, visually hidden (the SVG is aria-hidden)
+  // the values for assistive tech: a real table, visually hidden (the SVG is aria-hidden); the
+  // hiding sits on a wrapper, a table ignores the 1px width and would widen phone pages
   const table = document.createElement('table');
-  table.className = 'chart-data';
+  const hidden = document.createElement('div');
+  hidden.className = 'chart-data';
+  hidden.append(table);
   const tr = document.createElement('tr');
   [m.category, m.columns.name, m.line.name].forEach((n) => {
     const th = document.createElement('th');
@@ -336,7 +339,7 @@ function decorateColumnLine(block) {
   table.append(thead, tbody);
   const box = document.createElement('div');
   box.className = 'chart-canvas';
-  block.replaceChildren(box, table);
+  block.replaceChildren(box, hidden);
   if (window.ResizeObserver) {
     new ResizeObserver(() => drawColumnLine(box, m, lang)).observe(box);
   }
