@@ -8,9 +8,9 @@ test('chartRows donut: label | value per slice, as the German pages write it (90
   assert.deepEqual(chartRows('donut-chart', DONUT, 'de'), [['Institutionelle Investoren', '90,0%'], ['Privatanl.', '10,0%']]);
 });
 
-test('chartRows donut on English pages: whole numbers without decimals; the chart block reads "." as a thousands mark', () => {
+test('chartRows donut on English pages: one decimal with a decimal point (the chart block reads the page language)', () => {
   const en = [[{ label: 'Institutional investors', labelValue: 90 }, { label: 'Retail', labelValue: 12.5 }]];
-  assert.deepEqual(chartRows('donut-chart', en, 'en'), [['Institutional investors', '90%'], ['Retail', '12,5%']]);
+  assert.deepEqual(chartRows('donut-chart', en, 'en'), [['Institutional investors', '90.0%'], ['Retail', '12.5%']]);
 });
 
 test('chartRows stacked: a header row of series, then one row per category', () => {
