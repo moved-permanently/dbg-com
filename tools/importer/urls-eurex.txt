@@ -161,3 +161,7 @@ https://www.eurex.com/ex-en/support/technology/isv-service-provider
 https://www.eurex.com/ex-en/support/emergencies-and-safeguards/volatility-interruption-functionality
 https://www.eurex.com/ex-en/support/information-channels/circulars-newsflashes
 https://www.eurex.com/ex-en/markets/int/long-term-interest-rates/fix/government-bonds/Euro-EU-Bond-Futures-4663136
+https://www.eurex.com/ex-en/support/f7/vendors
+https://www.eurex.com/ex-en/support/f7/faq
+https://www.eurex.com/ex-en/support/f7/mifid-faq
+https://www.eurex.com/ex-en/support/f7/connectivity

@@ -183,6 +183,11 @@ export const IMPORTED = [
   '/ex-en/support/emergencies-and-safeguards/volatility-interruption-functionality',
   '/ex-en/support/information-channels/circulars-newsflashes',
   '/ex-en/markets/int/long-term-interest-rates/fix/government-bonds/Euro-EU-Bond-Futures-4663136',
+  // order 71: batch 9, the last four F7 pages
+  '/ex-en/support/f7/vendors',
+  '/ex-en/support/f7/faq',
+  '/ex-en/support/f7/mifid-faq',
+  '/ex-en/support/f7/connectivity',
 ];
 
 /** source pages imported under another path: the source's site search is /ex-en/find/search */
@@ -468,6 +473,18 @@ const IMAGE_OVERRIDES = {
   5012142: `${DA_MEDIA}/eurex-credit-index-futures-crystal.jpg`,
   5058226: `${DA_MEDIA}/eurex-credit-index-futures-crystal-cropped.jpg`,
   5761268: `${DA_MEDIA}/eurex-timeline-eurex.png`,
+  // order 71: the vendor logos of batch 9 (F7 vendors; 2014_ISV_EliData.jpg is a BMP at the source)
+  5514: `${DA_MEDIA}/eurex-2015-isv-ats.jpg`,
+  118734: `${DA_MEDIA}/eurex-2014-isv-elidata.jpg`,
+  119270: `${DA_MEDIA}/eurex-2015-isv-list.jpg`,
+  125690: `${DA_MEDIA}/eurex-2014-isv-oraise.png`,
+  128260: `${DA_MEDIA}/eurex-valantic-logo.jpg`,
+  128382: `${DA_MEDIA}/eurex-2014-isv-comyno.png`,
+  133130: `${DA_MEDIA}/eurex-2014-isv-ion.png`,
+  133348: `${DA_MEDIA}/eurex-2014-isv-murex.png`,
+  1468924: `${DA_MEDIA}/eurex-2018-isv-simcorp.jpg`,
+  3638366: `${DA_MEDIA}/eurex-2023-isv-onixs.jpg`,
+  3675128: `${DA_MEDIA}/eurex-2023-br.jpg`,
 };
 
 /** the source id of a www.eurex.com image: /resource/blob/<id>/… and cropped /resource/image/<id>/… */
