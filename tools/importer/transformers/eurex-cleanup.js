@@ -497,6 +497,11 @@ export function imageSrc(src) {
   return IMAGE_OVERRIDES[imageId(src)] || safeImageUrl(src);
 }
 
+/** the page title without the site suffix (" | Eurex Product Search", " I Eurex"), for an h1 */
+export function pageHeading(title) {
+  return String(title || '').split(/\s*\|\s*|\s+I\s+(?=Eurex\b)/)[0].replace(/\s+/g, ' ').trim();
+}
+
 /**
  * heading levels without gaps (an h3 card title right after the page h1 becomes an h2, one h1)
  * and the images' addresses (DA media copies); run again by the import script after its last

@@ -24,7 +24,7 @@ import chartPairParser from './parsers/eurex-chart-pair.js';
 import {
   accordions, newsList, linkList, picture, topline,
 } from './parsers/eurex-misc.js';
-import cleanupTransformer, { PATH_ALIASES, finishPage } from './transformers/eurex-cleanup.js';
+import cleanupTransformer, { PATH_ALIASES, finishPage, pageHeading } from './transformers/eurex-cleanup.js';
 
 const PAGE_TEMPLATE = {
   name: 'eurex',
@@ -182,6 +182,19 @@ export default {
     WebImporter.rules.transformBackgroundImages(main, document);
     WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
     finishPage(document, main); // images the rules above made (background images) get their DA copies
+    // one h1 per page: a source page without any (Rules & Regs, Corporate actions, Product search)
+    // gets its title as h1, after the breadcrumb and sub-navigation like the other pages
+    if (!main.querySelector('h1')) {
+      const text = pageHeading(document.title);
+      if (text) {
+        const h1 = document.createElement('h1');
+        h1.textContent = text;
+        const NAV = new RegExp('^(breadcrumb|sub-navigation)', 'i');
+        const navs = [...main.querySelectorAll('table')]
+          .filter((t) => NAV.test((t.querySelector('th, td') || {}).textContent || ''));
+        if (navs.length) navs[navs.length - 1].after(h1); else main.prepend(h1);
+      }
+    }
 
     params.fragments.forEach(({ element }) => {
       executeTransformers('afterTransform', element, payload, earlyTransformers);
