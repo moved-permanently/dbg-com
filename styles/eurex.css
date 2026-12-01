@@ -1371,6 +1371,69 @@ body.eurex.search-results main .news-feed .news-feed-item {
   background: var(--eurex-grey);
 }
 
+/* ---------- two-column text rows (Columns (text): Repo's Segments | Products, Sustainability's
+   lines under their cards): www's two half columns of rich text, top-aligned, 32 px apart from
+   900 px, stacked below; the text as the page's default content ---------- */
+body.eurex main .columns.text > div {
+  align-items: flex-start;
+  gap: 0 32px;
+}
+
+body.eurex main .columns.text h2 {
+  margin: 40px 0 24px;
+  color: var(--eurex-green-large);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 30px;
+}
+
+body.eurex main .columns.text h3 {
+  margin: 32px 0 16px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+body.eurex main .columns.text :is(p, li) {
+  color: var(--eurex-text);
+  font-family: var(--ff-noto);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+body.eurex main .columns.text ul {
+  padding-left: 0;
+  list-style: none;
+}
+
+body.eurex main .columns.text ul > li {
+  position: relative;
+  padding-left: 26px;
+}
+
+body.eurex main .columns.text ul > li::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 4px;
+  width: 8px;
+  height: 8px;
+  background: var(--eurex-green);
+  transform: rotate(45deg);
+}
+
+@media (width >= 769px) {
+  body.eurex main .columns.text h2 {
+    font-size: 30px;
+    line-height: 36px;
+  }
+
+  body.eurex main .columns.text :is(p, li) {
+    font-size: 20px;
+    line-height: 28px;
+  }
+}
+
 /* ---------- accordion ---------- */
 body.eurex main .accordion :is(summary, button:not(.accordion-toggle), .accordion-title) {
   background: #f5f5f5;
