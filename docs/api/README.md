@@ -317,3 +317,37 @@ version of the page that early, 400 for a time that is not ISO.
 ### `GET /_archive/{id}{path}`
 The archived page with a yellow notice on top ("Archiv: diese Seite, wie sie ab … veröffentlicht
 war") and a link to the current version. Never indexed.
+
+## Demo readiness check
+
+One command, from the repository root, with Node 18 or later and nothing to install:
+
+```sh
+node tools/smoke/demo-check.mjs
+```
+
+It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
+short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
+the time it took, what it saw), then a summary. The exit code is 1 when any check failed.
+
+- Pages answer 200 with `<main>` and noindex: group home DE and EN, Eurex home, and the demo pages
+  (market data, product search, content as API, page archive, scheduled publishing, A/B test,
+  audiences, investor relations, the company pages, a feed page). The demo script itself is
+  behind the Adobe sign-in, so the list is fixed in the script, taken from this file and the
+  demo pages.
+- The interfaces: a word and an ISIN search, Eurex futures FDAX, FESX and FGBL (fresh while
+  Eurex trades, Monday to Friday 01:10-22:00 Frankfurt time except Eurex holidays; otherwise the
+  last quote of the session counts; older quotes are `WARN`), the DAX snapshot, news from every
+  source, RSS as valid RSS 2.0, the archive of `/dbg-de/demo/geplante-veroeffentlichung`, content
+  as JSON, and the query index of each site (at least 150 group and 25 Eurex pages).
+- A/B and audiences: the `?experiment=` and `?audience=` links on `/dbg-de/demo/ab-test` and
+  `/dbg-de/demo/zielgruppen` are resolved from the page metadata as the experimentation plugin
+  does it, and each variant document must answer and differ from the page (the swap itself runs
+  in the browser and is not executed).
+- The gate: `/migration-status` and `/migration-status/import-center` on both hosts redirect to
+  the Adobe sign-in; the import API answers 401 without a sign-in. With the import token in the
+  environment (`DEMO_CHECK_IMPORT_TOKEN=… node tools/smoke/demo-check.mjs`) it also reads the
+  latest import runs.
+
+Other hosts: `--group https://… --eurex https://…`. Helpers and their tests:
+`tools/smoke/checks.mjs`, `test/smoke-checks.test.mjs`.
