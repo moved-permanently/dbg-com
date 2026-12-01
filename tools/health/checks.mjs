@@ -14,7 +14,7 @@ export const SITES = {
   dbg: { live: 'https://main--dbg-com--moved-permanently.aem.live', brand: 'https://deutsche-boerse.goeslive.today' },
   eurex: { live: 'https://main--dbg-eurex--moved-permanently.aem.live', brand: 'https://eurex.goeslive.today' },
 };
-const WWW = /^https?:\/\/www\.(deutsche-boerse|eurex)\.com\//i;
+const WWW = /^https?:\/\/(www\.)?(deutsche-boerse|eurex)\.com\//i;
 const decode = (s) => String(s).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 
 /** the h1 elements of the served HTML (header and footer are loaded later, so this is the page's own) */

@@ -164,7 +164,11 @@ before is usually a content problem that a publish fixes in minutes.
 The first nightly run (by hand, 1 Dec 2026, 18:55 UTC; 539 pages and 525 distinct links in 2.4 min)
 found one thing: 3 press releases whose share image (`og:image`, `twitter:image`) still points to
 www.deutsche-boerse.com (the portrait photos of the people announced). Their metadata needs an
-image on the showcase.
+image on the showcase. Cause: the documents had no Image row, and Edge Delivery then takes the
+first photo the text links as the share image; the importer now sets the Image row (order 103).
+Since order 103 the check also counts deutsche-boerse.com and eurex.com without www, which finds
+a fourth: the English 24/7 trading release (…-5742594), whose share image is on
+https://deutsche-boerse.com/…
 
 ## If someone asks why Investor Relations shows best practices 81
 

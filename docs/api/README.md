@@ -770,7 +770,8 @@ locally `A11Y_MODULES=<dir> CHROME_PATH=<chrome> node tools/a11y/axe.mjs [--only
 Since order 102 the workflow "Nightly content health" (`.github/workflows/nightly-health.yaml`,
 02:30 CET, and by hand) walks every page of both sites' query indexes on aem.live (539 on 1 Dec
 2026), one request at a time and at least 250 ms apart, and checks per page: 200, exactly one h1,
-no `about:error`, no images or media from www.deutsche-boerse.com or www.eurex.com (`img`,
+no `about:error`, no images or media from www.deutsche-boerse.com or www.eurex.com (also
+without `www.`; `img`,
 `source`, `video`, `audio`, posters, CSS backgrounds and the share image `og:image`; links to www
 pages and documents are fine), the language the page gets matches its folder, and every internal
 link of the main area resolves (HEAD, GET where HEAD is refused; each link once across all pages;

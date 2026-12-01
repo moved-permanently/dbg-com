@@ -16,6 +16,7 @@ tools/instruments/*
 tools/smoke/*
 tools/lighthouse/*
 tools/feeds/*
+tools/export/*
 tools/a11y/*
 tools/health/*
 tools/load/*
