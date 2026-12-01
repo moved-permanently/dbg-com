@@ -47,6 +47,9 @@ CREATE TABLE IF NOT EXISTS approval_schedule (approval_id INTEGER PRIMARY KEY, p
   published_at TEXT, attempts INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS approval_requesters (approval_id INTEGER PRIMARY KEY, sheet_modified TEXT,
   sheet_by TEXT, page_by TEXT, noted TEXT, checked_at TEXT);
+CREATE TABLE IF NOT EXISTS status_checks (check_id TEXT NOT NULL, at INTEGER NOT NULL, ok INTEGER NOT NULL, ms INTEGER,
+  reason TEXT);
+CREATE INDEX IF NOT EXISTS status_checks_check_at ON status_checks (check_id, at);
 CREATE TABLE IF NOT EXISTS schedule_seen (path TEXT NOT NULL, at TEXT NOT NULL, sheet_modified TEXT NOT NULL,
   seen_at TEXT NOT NULL, PRIMARY KEY (path, at));`;
 

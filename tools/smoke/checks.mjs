@@ -335,6 +335,19 @@ export const unprovableRequests = (items) => (items || [])
   .filter((i) => i?.status === 'pending' && i.fromSheet && i.requesterMissing)
   .map((i) => `${i.path} (request ${i.id})`);
 
+/**
+ * order 104: GET /api/status: { fail, warn }; fails when the probes stopped (no run for 15
+ * minutes), warns before their very first run and for each check that is down now
+ */
+export function statusProblems(status, body) {
+  if (status !== 200) return { fail: [`HTTP ${status}${body?.error ? ` ${body.error}` : ''}`], warn: [] };
+  if (!body?.checks?.length) return { fail: ['no checks'], warn: [] };
+  if (!body.checkedAt) return { fail: [], warn: ['no probe run yet (the first one within 5 minutes of a deploy)'] };
+  if (!body.fresh) return { fail: [`no probe run since ${body.checkedAt} (they run every 5 minutes)`], warn: [] };
+  const down = body.checks.filter((c) => c.up === false).map((c) => c.name);
+  return { fail: [], warn: down.length ? [`down now: ${down.join(', ')}`] : [] };
+}
+
 const CHANGE_FIELDS = ['brand', 'action', 'path', 'url', 'lang', 'at'];
 
 /**

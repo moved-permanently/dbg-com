@@ -36,6 +36,9 @@ const LISTS = {
     .map((source) => [source, (lang) => `https://www.deutsche-boerse.com${irPath(source, lang)}`])),
 };
 
+/** the upstream list page of a news source (the status probes read it, order 104) */
+export const newsSourceUrl = (source, lang = 'en') => LISTS[source]?.(lang) ?? null;
+
 /** what source=all reads: the lists it always read (the Eurex news came later and stay out) */
 const ALL = ['eurex-circulars', 'dbg-press'];
 

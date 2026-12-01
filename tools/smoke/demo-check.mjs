@@ -32,7 +32,7 @@
 import {
   quoteFreshness, rssCheck, forcedVariant, noindex, summarize, formatLine, securityProblems,
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
-  newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, openapiProblems, changesProblems, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
+  newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, openapiProblems, changesProblems, statusProblems, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
@@ -397,6 +397,16 @@ add('GraphQL: a small query answers with data, a mutation is refused', async () 
   const problems = graphqlProblems(answer, refusal);
   if (problems.length) return fail(problems.join('; '));
   return ok(`${fmtNum(answer.body.data.pages.total)} pages; the mutation refused (400, read-only)`);
+});
+
+/* ---------- since order 104: the Worker's own probes ---------- */
+
+add('Status: /api/status has fresh probe runs, every check up', async () => {
+  const { res, body } = await getJson(`${G}/api/status`);
+  const { fail: failing, warn: warning } = statusProblems(res.status, body);
+  if (failing.length) return fail(failing.join('; '));
+  if (warning.length) return warn(warning.join('; '));
+  return ok(`${body.checks.length} checks up, newest run ${body.checkedAt}`);
 });
 
 /* ---------- since order 100: the publish event feed ---------- */

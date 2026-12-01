@@ -351,6 +351,29 @@ export const OPENAPI = {
         },
       },
     },
+    '/api/status': {
+      get: {
+        operationId: 'getStatus',
+        tags: ['status'],
+        summary: 'How the showcase works right now: its own probes of its upstreams, the last 24 hours',
+        description: 'Every 5 minutes the Worker probes both sites\' pages, each news source, the Eurex quotes, the instrument database, the GraphQL engine and the dark-site copies, each with a short timeout. Per check: up now (null before its first run), uptime and latency (p50, p95) over 24 hours, the last failure with a short reason. `fresh` is false when no run happened for 15 minutes. Cached 30 s.',
+        responses: {
+          200: json(ref('Status'), {
+            everyMinutes: 5,
+            windowHours: 24,
+            checkedAt: '2026-12-01T20:15:00.000Z',
+            fresh: true,
+            checks: [{
+              id: 'news-eurex-circulars', name: 'News: Eurex circulars', up: true, uptime24h: 99.7, runs24h: 288, p50Ms: 412, p95Ms: 1210, lastRunAt: '2026-12-01T20:15:00.000Z', lastFailure: { at: '2026-12-01T09:40:00.000Z', reason: 'timeout after 5000 ms' },
+            }],
+            darksite: { dbg: { on: false }, eurex: { on: false } },
+            meta: META_EXAMPLE('Probes of the showcase Worker (every 5 minutes)'),
+          }),
+          429: { $ref: '#/components/responses/TooMany' },
+          503: { $ref: '#/components/responses/Unavailable' },
+        },
+      },
+    },
     '/api/graphql': {
       get: {
         operationId: 'getGraphql',
@@ -528,6 +551,26 @@ export const OPENAPI = {
       }),
       Changes: object({
         since: str, truncated: bool, items: arrayOf(ref('Change')), meta: ref('Meta'),
+      }),
+      StatusCheck: object({
+        id: str,
+        name: str,
+        up: { type: ['boolean', 'null'] },
+        uptime24h: numOrNull,
+        runs24h: int,
+        p50Ms: { type: ['integer', 'null'] },
+        p95Ms: { type: ['integer', 'null'] },
+        lastRunAt: strOrNull,
+        lastFailure: { anyOf: [object({ at: str, reason: str }), { type: 'null' }] },
+      }),
+      Status: object({
+        everyMinutes: int,
+        windowHours: int,
+        checkedAt: strOrNull,
+        fresh: bool,
+        checks: arrayOf(ref('StatusCheck')),
+        darksite: mapOf(object({ on: { type: ['boolean', 'null'] }, since: str }, ['on'])),
+        meta: ref('Meta'),
       }),
       GraphqlError: object({
         message: str,

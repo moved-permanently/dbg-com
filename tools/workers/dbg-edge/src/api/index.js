@@ -20,6 +20,7 @@ import { keepsLastGood, withLastGood } from './last-good.js';
 import { SCHEMA_SDL } from './graphql-sdl.js';
 import { OPENAPI } from './openapi.js';
 import { atomFeed, changes } from '../changes.js';
+import { statusApi } from '../status.js';
 import { limitRequest } from '../ratelimit.js';
 
 // D1 refuses work when too many requests queue up; that is temporary, not an internal error
@@ -37,6 +38,7 @@ const ROUTES = [
   [/^\/api\/instruments\/search$/, (m, url, env) => instruments(url, env), '/api/instruments/search'],
   [/^\/api\/archive$/, (m, url, env) => archiveApi(url, env), '/api/archive'],
   [/^\/api\/changes$/, (m, url, env) => changes(url, env), '/api/changes'],
+  [/^\/api\/status$/, (m, url, env) => statusApi(env), '/api/status'],
 ];
 
 /**

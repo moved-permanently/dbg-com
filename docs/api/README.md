@@ -211,6 +211,27 @@ The published page at `{path}` as JSON: metadata, then sections with default con
 (block name, variants, rows and cells as HTML). Lets a separate frontend read the same content the
 site renders. Example: `test/fixtures/api/content-dbg-de-investor-relations-live.json`
 
+## Status
+
+### `GET /api/status`
+Since order 104: how the showcase works right now. Every 5 minutes the Worker's existing cron
+(every fifth minute of it) probes its own upstreams, each with a 5 s timeout: both sites' aem.live
+origins (HEAD), the six news sources' list pages (they must still parse), the Eurex quotes of
+FDAX (the same code as `/api/market/eurex/futures`), a tiny query on the instrument database, the
+GraphQL engine (`{ __typename }` in-process) and the dark-site copies (the oldest at most 60 min
+old). Per check the answer has `up` (now; `null` before the first run), `uptime24h` (%),
+`runs24h`, `p50Ms`, `p95Ms`, `lastRunAt` and `lastFailure` (`at`, a short `reason` without URLs);
+`checkedAt` is the newest run, `fresh` false when none happened for 15 minutes; `darksite` has
+each brand's state (on/off, since). Nothing internal: no URLs, hostnames, tokens or people.
+Cached 30 s, `other` rate-limit group; demo page `/dbg-en/demo/status` (block `status-board`).
+
+Cost: 13 subrequests per run (2 origins, 6 news pages, 2 for the quotes, 1 database query, 1
+dark-site query, 1 D1 batch that creates the table if missing, writes the 12 rows and prunes rows
+older than 24 hours), 288 runs a day, so 3,744 subrequests a day. D1 `IMPORTS`, table
+`status_checks` (`check_id`, `at`, `ok`, `ms`, `reason`, index on `check_id, at`): 3,456 rows
+kept, 3,456 written and 3,456 pruned a day, one write batch per run. Code:
+`tools/workers/dbg-edge/src/status.js`; tests `test/dbg-edge-status.test.mjs`.
+
 ## Publish event feed
 
 ### `GET /api/changes[?since=<ISO time>&brand=dbg|eurex&lang=de|en]` and `GET /api/changes.atom[?…]`
@@ -678,7 +699,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 85 checks against the two brand hosts. The
+the time it took, what it saw), then a summary: 86 checks against the two brand hosts. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the

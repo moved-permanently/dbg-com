@@ -1,0 +1,81 @@
+.status-board .status-board-summary {
+  margin: 0 0 12px;
+  font-family: var(--ff-demi, inherit);
+}
+
+.status-board .status-board-summary.is-stale {
+  color: var(--data-text);
+}
+
+.status-board .status-board-scroll {
+  overflow-x: auto;
+}
+
+.status-board .status-board-scroll:focus-visible {
+  outline: 2px solid var(--data-accent-2);
+  outline-offset: 2px;
+}
+
+.status-board table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.status-board caption {
+  padding-bottom: 8px;
+  text-align: left;
+  color: var(--data-muted);
+}
+
+.status-board th,
+.status-board td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--data-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.status-board thead th {
+  background: var(--data-head-bg);
+  font-family: var(--ff-demi, inherit);
+}
+
+.status-board tbody th {
+  font-weight: normal;
+}
+
+.status-board td.is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.status-board .status-board-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid currentcolor;
+  border-radius: 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.status-board .status-board-badge.is-up {
+  color: #0a6b2d;
+}
+
+.status-board .status-board-badge.is-down {
+  color: #b00020;
+  font-family: var(--ff-demi, inherit);
+}
+
+.status-board .status-board-badge.is-unknown {
+  color: var(--data-muted);
+}
+
+.status-board .status-board-darksite {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--data-muted);
+}

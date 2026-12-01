@@ -15,6 +15,7 @@
  */
 import { gate, redirect, GATED_PREFIX } from './gate.js';
 import { limitRequest, routeGroup, tagged } from './ratelimit.js';
+import { runStatusProbes, shouldProbe } from './status.js';
 import api from './api/index.js';
 import { overlay, importApi } from './import/index.js';
 import { originFor, brands } from './origins.js';
@@ -133,7 +134,9 @@ function scheduled(event, env, ctx) {
     .then(() => logged('archive', captureArchive(env, now)))
     .then(() => logged('plans', runPlans(env, now)))
     .then(() => logged('warm', warmInstruments(env, now)))
-    .then(() => logged('darksite', refreshDarksites(env, now))));
+    .then(() => logged('darksite', refreshDarksites(env, now)))
+    // every 5 minutes: the status probes (status.js, GET /api/status)
+    .then(() => (shouldProbe(now) ? logged('status', runStatusProbes(env, now)) : null)));
 }
 
 /** Every answer: plain HTTP to HTTPS on the same host, then the security headers (security.js). */
