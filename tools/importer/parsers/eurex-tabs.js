@@ -45,8 +45,10 @@ export default function parse(element, { document, params }) {
         a.setAttribute('data-eurex-source', '');
         return p(document, a);
       };
-      if (/^F/.test(product)) out.push(...futuresPrices(document, product));
-      if (!QUOTED.includes(product)) out.push(sourceLink());
+      // only for the futures the API answers: FBEU (Euro-EU Bond Futures) got the block and a 404
+      // in the console (best practices 96 on the preview); the others link to the source's quotes
+      if (QUOTED.includes(product)) out.push(...futuresPrices(document, product));
+      else out.push(sourceLink());
       return;
     }
     const app = isApp(content, labels[i]);
