@@ -234,3 +234,93 @@ export function summarize(results) {
     ok: count('OK'), warn: count('WARN'), fail, total: results.length, exitCode: fail ? 1 : 0,
   };
 }
+
+/* ---------- order 43: what was built since order 35 ---------- */
+
+/** what an HTML answer lacks of the security headers (order 37); [] when all are there */
+export function securityProblems(headers) {
+  const problems = [];
+  if (!/^nosniff$/i.test(headers.get('x-content-type-options') || '')) problems.push('no X-Content-Type-Options: nosniff');
+  if (!headers.get('referrer-policy')) problems.push('no Referrer-Policy');
+  const xfo = headers.get('x-frame-options');
+  if (!xfo) problems.push('no X-Frame-Options');
+  else if (!/^(SAMEORIGIN|DENY)$/i.test(xfo.trim())) problems.push(`X-Frame-Options is ${xfo}`);
+  if (!/frame-ancestors/i.test(headers.get('content-security-policy') || '')) problems.push('no frame-ancestors policy');
+  if (!/camera=\(\)/.test(headers.get('permissions-policy') || '')) problems.push('no Permissions-Policy (camera=())');
+  return problems;
+}
+
+/** a plain http:// request answered with 301/308 to https:// on the same host, path and query kept */
+export function httpsRedirectOk(from, status, location) {
+  if (![301, 308].includes(Number(status)) || !location) return false;
+  const want = new URL(from);
+  want.protocol = 'https:';
+  want.port = '';
+  try {
+    return new URL(location, want).href === want.href;
+  } catch {
+    return false;
+  }
+}
+
+const XML_ENTITIES = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'",
+};
+const unxml = (s) => s.replace(/&(amp|lt|gt|quot|apos);/g, (m, e) => XML_ENTITIES[e]).trim();
+
+/** the channel's title and language (before the first item); null for what is missing */
+export function rssChannel(xml) {
+  const text = String(xml || '');
+  const channel = text.slice(text.indexOf('<channel>'), text.includes('<item>') ? text.indexOf('<item>') : undefined);
+  const pick = (tag) => {
+    const m = new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(channel);
+    return m ? unxml(m[1]) : null;
+  };
+  return { title: pick('title'), language: pick('language') };
+}
+
+const ENGLISH_PARTS = /\b(circulars|press releases|feed imports|news)\b/i;
+const GERMAN_PARTS = /Rundschreiben|Pressemitteilungen|Importe|Meldungen/;
+
+/** the channel title is German: German source names, none left in English */
+export const germanTitle = (title) => GERMAN_PARTS.test(title || '') && !ENGLISH_PARTS.test(title || '');
+
+/** validFrom values that more than one version shares */
+export function duplicateValidFrom(items) {
+  const seen = new Map();
+  (items || []).forEach((i) => seen.set(i.validFrom, (seen.get(i.validFrom) || 0) + 1));
+  return [...seen].filter(([, n]) => n > 1).map(([v]) => v);
+}
+
+/** the product search of the band under the Eurex stage (section aside-first), or null */
+export function productSearchBand(html) {
+  const text = String(html || '');
+  const start = text.search(/<div class="aside-first(?:\s[^"]*)?">/);
+  if (start < 0) return null;
+  // the band is short: its first blocks follow the section's opening tag
+  const section = text.slice(start, start + 3000);
+  const m = /<div class="career-search[^"]*">[\s\S]*?<a href="([^"]*productsearch[^"]*)"[^>]*>([^<]*)<\/a>/.exec(section);
+  return m ? { label: unxml(m[2]), href: unxml(m[1]) } : null;
+}
+
+/** how many blocks named `name` (with the variant class, when given) the served HTML has */
+export function blockCount(html, name, variant) {
+  const re = new RegExp(`<div class="${name}(?:\\s[^"]*)?"`, 'g');
+  return [...String(html || '').matchAll(re)]
+    .filter((m) => !variant || new RegExp(`\\b${variant}\\b`).test(m[0].slice(12))).length;
+}
+
+/** the feed a news page links (its news-feed block, the language of its path), or null */
+export function newsFeedUrl(html, path) {
+  const text = String(html || '');
+  const start = text.search(/<div class="news-feed(?:\s[^"]*)?">/);
+  if (start < 0) return null;
+  const block = text.slice(start, start + 2000);
+  const m = /<div>\s*source\s*<\/div>\s*<div>\s*([a-z-]+)\s*<\/div>/i.exec(block);
+  const source = m ? m[1].toLowerCase() : 'all';
+  const lang = String(path || '').startsWith('/dbg-de') ? 'de' : 'en';
+  return `/api/news.rss?${new URLSearchParams({ source, lang })}`;
+}
+
+/** change log entries with the origin `via` */
+export const viaCount = (items, via) => (items || []).filter((i) => i?.via === via).length;

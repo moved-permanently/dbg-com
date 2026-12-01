@@ -369,7 +369,16 @@ the time it took, what it saw), then a summary. The exit code is 1 when any chec
 - The gate: `/migration-status` and `/migration-status/import-center` on both hosts redirect to
   the Adobe sign-in; the import API answers 401 without a sign-in. With the import token in the
   environment (`DEMO_CHECK_IMPORT_TOKEN=… node tools/smoke/demo-check.mjs`) it also reads the
-  latest import runs.
+  latest import runs and checks that the change log shows the schedule runs of
+  `/dbg-de/demo/geplante-veroeffentlichung` (via `schedule`); without it that line says skipped.
+- Since order 43: the security headers on an HTML page of each host, plain `http://` redirected
+  to `https://` on the same host with path and query; the RSS feed in German (German title,
+  `de-DE`) and English (`en`), and `/dbg-de/media` and `/dbg-en/media` with the feed of their
+  language (the news-feed block adds the link in the browser: the check reads the block, its
+  code and the feed); no two archive versions with the same `validFrom`, and the archive page
+  with `?path=`; the Eurex product search band (`aside-first` section) and the DAX page's
+  `column-line` charts; the English glossary and audio pages (`WARN`, not `FAIL`, while they are
+  not published).
 
 Other hosts: `--group https://… --eurex https://…`. Helpers and their tests:
 `tools/smoke/checks.mjs`, `test/smoke-checks.test.mjs`.

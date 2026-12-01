@@ -12,11 +12,18 @@
  * repo (docs/api/README.md, the feature pages built for the demo) and from the live demo pages
  * (the A/B and audience links are read from /dbg-de/demo/ab-test and /dbg-de/demo/zielgruppen).
  * Optional: DEMO_CHECK_IMPORT_TOKEN (the import token, from the environment, never on the command
- * line) lets the check read the import monitor's runs; without it the check only sees that the
- * import API is up and protected.
+ * line) lets the check read the import monitor's runs and the change log's origins; without it
+ * the check only sees that the import API is up and protected.
+ *
+ * Since order 43 also: the security headers and the same-host HTTPS redirect of both hosts, the
+ * RSS feeds in German and English and the news pages that link them, archive versions without
+ * duplicates, the Eurex product search band and the DAX page's charts, the English glossary and
+ * audio pages (WARN while they are not published) and the change log's schedule entries.
  */
 import {
-  quoteFreshness, rssCheck, forcedVariant, noindex, summarize, formatLine,
+  quoteFreshness, rssCheck, forcedVariant, noindex, summarize, formatLine, securityProblems,
+  httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
+  newsFeedUrl, viaCount,
 } from './checks.mjs';
 
 const args = process.argv.slice(2);
@@ -243,6 +250,99 @@ add('Import monitor: import API up', async () => {
   const [last] = body.items || [];
   if (!last) return warn('no runs yet');
   return last.ok ? ok(`last run ${last.feed} at ${last.at || last.time || '?'} ok`) : warn(`last run ${last.feed} failed`);
+});
+
+/* ---------- since order 43 ---------- */
+
+[[G, '/dbg-de'], [E, '/ex-en']].forEach(([base, path]) => add(`Security headers: ${new URL(base).host}${path}`, async () => {
+  const res = await get(`${base}${path}`);
+  await res.arrayBuffer();
+  if (res.status !== 200) return fail(`${res.status}`);
+  const problems = securityProblems(res.headers);
+  if (problems.length) return fail(problems.join('; '));
+  return ok('nosniff, Referrer-Policy, X-Frame-Options, frame-ancestors, Permissions-Policy');
+}));
+[[G, '/dbg-de/produktsuche?q=dax'], [E, '/ex-en/markets?x=1']].forEach(([base, path]) => {
+  const from = `${base.replace(/^https:/, 'http:')}${path}`;
+  add(`HTTPS redirect: ${from}`, async () => {
+    const res = await get(from, { redirect: 'manual' });
+    await res.arrayBuffer().catch(() => {});
+    const location = res.headers.get('location');
+    if (!httpsRedirectOk(from, res.status, location)) return fail(`${res.status} to ${location || '-'}`);
+    return ok(`${res.status} to ${location}`);
+  });
+});
+
+[['de', 'de-DE'], ['en', 'en']].forEach(([lang, language]) => add(`RSS (${lang}): channel in ${lang === 'de' ? 'German' : 'English'}, well-formed, with items`, async () => {
+  const res = await get(`${G}/api/news.rss?source=all&lang=${lang}`);
+  const xml = await res.text();
+  if (res.status !== 200) return fail(`${res.status}`);
+  const r = rssCheck(xml);
+  const ch = rssChannel(xml);
+  if (!r.ok) return fail(r.problems.slice(0, 3).join('; '));
+  if (!r.items) return fail('no items');
+  if (ch.language !== language) return fail(`language ${ch.language || '-'}, expected ${language}`);
+  if (germanTitle(ch.title) !== (lang === 'de')) return fail(`title "${ch.title}"`);
+  return ok(`"${ch.title}", ${ch.language}, ${r.items} items`);
+}));
+let feedCode = null;
+[['/dbg-de/media', 'de-DE'], ['/dbg-en/media', 'en']].forEach(([path, language]) => add(`RSS link: ${path} links the feed of its language`, async () => {
+  const res = await get(`${G}${path}`);
+  const html = await res.text();
+  if (res.status !== 200) return fail(`${res.status}`);
+  const feed = newsFeedUrl(html, path);
+  if (!feed) return fail('no news-feed block on the page');
+  feedCode ??= await (await get(`${G}/blocks/news-feed/feed.js`)).text();
+  if (!feedCode.includes('news.rss')) return fail('the news-feed block code has no feed link');
+  await sleep(GAP);
+  const xml = await (await get(`${G}${feed}`)).text();
+  const ch = rssChannel(xml);
+  if (!rssCheck(xml).ok || ch.language !== language) return fail(`${feed}: language ${ch.language || '-'}`);
+  return ok(`${feed} (${ch.language}; the link is added by the news-feed block in the browser)`);
+}));
+
+add(`Archive: one version per publish of ${ARCHIVED_PAGE}, archive page with ?path=`, async () => {
+  const { res, body } = await getJson(`${G}/api/archive?path=${encodeURIComponent(ARCHIVED_PAGE)}`);
+  if (res.status !== 200) return fail(`${res.status}`);
+  const dup = duplicateValidFrom(body.items);
+  if (dup.length) return fail(`${dup.length} validFrom shared: ${dup.join(', ')}`);
+  await sleep(GAP);
+  const pageRes = await get(`${G}/dbg-de/demo/seitenarchiv?path=${encodeURIComponent(ARCHIVED_PAGE)}`);
+  await pageRes.arrayBuffer();
+  if (pageRes.status !== 200) return fail(`archive page answers ${pageRes.status}`);
+  return ok(`${body.items.length} versions, all different validFrom; archive page 200`);
+});
+
+add('Eurex home: product search band under the stage (section aside-first)', async () => {
+  const res = await get(`${E}/ex-en`);
+  const band = productSearchBand(await res.text());
+  if (res.status !== 200) return fail(`${res.status}`);
+  if (!band) return fail('no aside-first section with the product search');
+  return ok(`"${band.label}" -> ${band.href}`);
+});
+add('Eurex DAX page: column-line charts', async () => {
+  const res = await get(`${E}/ex-en/markets/idx/dax`);
+  const n = blockCount(await res.text(), 'chart', 'column-line');
+  if (res.status !== 200) return fail(`${res.status}`);
+  if (!n) return fail('no chart column-line block');
+  return ok(`${n} column-line charts`);
+});
+
+[['English glossary', '/dbg-en/about-us/contact/glossary'], ['English audio page', '/dbg-en/media/media-library/audio']]
+  .forEach(([name, path]) => add(`Page: ${name} ${path}`, async () => {
+    const r = await page(G, path);
+    return r.status === 'FAIL' ? warn(`${r.detail} (not published yet?)`) : r;
+  }));
+
+add(`Change log: schedule entries of ${ARCHIVED_PAGE} (7 days)`, async () => {
+  if (!IMPORT_TOKEN) return ok('skipped: needs the sign-in or DEMO_CHECK_IMPORT_TOKEN');
+  const { res, body } = await getJson(`${G}/api/import/audit?since=7d&path=${encodeURIComponent(ARCHIVED_PAGE)}`, {
+    headers: { authorization: `Bearer ${IMPORT_TOKEN}` },
+  });
+  if (res.status !== 200) return fail(`${res.status} ${body?.error || ''}`);
+  const n = viaCount(body.items, 'schedule');
+  if (!n) return fail(`${body.items?.length || 0} entries, none with via schedule`);
+  return ok(`${n} entries via schedule of ${body.items.length}`);
 });
 
 /* ---------- run ---------- */
