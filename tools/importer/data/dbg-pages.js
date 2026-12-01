@@ -783,6 +783,25 @@ export default {
    "en": "/dbg-en/markets-services/trading/frankfurt-stock-exchange/management-board",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/trading/frankfurt-stock-exchange/management-board",
    "meta": {}
+  },
+  {
+   "de": "/dbg-de/media/mediathek/audio",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/mediathek/audio",
+   "en": "/dbg-en/media/media-library/audio",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/media-library/audio",
+   "meta": {
+    "Template": "static",
+    "sidebar-contact": "/fragments/sidebar-contact-media-en"
+   }
+  },
+  {
+   "de": "/dbg-de/ueber-uns/kontakt/boersenlexikon",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/kontakt/boersenlexikon",
+   "en": "/dbg-en/about-us/contact/glossary",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/contact/glossary",
+   "meta": {
+    "Template": "static"
+   }
   }
  ]
 };

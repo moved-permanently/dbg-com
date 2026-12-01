@@ -29,7 +29,7 @@ const metaOf = (path) => {
     .map(([k, v]) => [k, /^\/fragments\/sidebar-contact-/.test(v) ? `${v}-en` : v]));
 };
 
-const rows = ['main', 'pr', 'batch2', 'batch3', 'batch4'].flatMap((n) => JSON.parse(readFileSync(`migration-work/importer-dev/counterparts-${n}.json`, 'utf8')))
+const rows = ['main', 'pr', 'batch2', 'batch3', 'batch4', 'batch5'].flatMap((n) => JSON.parse(readFileSync(`migration-work/importer-dev/counterparts-${n}.json`, 'utf8')))
   .filter((r) => r.switchEn);
 const pages = rows.map((r) => {
   const de = sanitizePath(r.de);
