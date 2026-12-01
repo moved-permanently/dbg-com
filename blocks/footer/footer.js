@@ -1,6 +1,7 @@
 import { getMetadata } from '../../scripts/aem.js';
 import { loadFragment } from '../fragment/fragment.js';
 import { chromePath } from '../../scripts/lang.js';
+import { addLinkContext } from '../../scripts/link-context.js';
 
 /*
  * Deutsche Börse Group footer — template-slotted from the gated prototype chrome
@@ -112,6 +113,8 @@ function buildBrands(section) {
       const a = node.querySelector('a');
       if (!a) return;
       a.className = 'more-link';
+      // "MEHR" / "MORE" alone names no target: the column's heading as hidden context
+      addLinkContext(a, brands.querySelector('.brands-title')?.textContent);
       a.prepend(icon('arrow-right'));
       mosaic.append(el('li', { class: 'brand-more' }, a));
     }

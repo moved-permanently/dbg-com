@@ -17,6 +17,7 @@
  */
 
 import { pageLabel } from '../../scripts/labels.js';
+import { addLinkContext } from '../../scripts/link-context.js';
 
 function wrapNode(node, className) {
   const w = document.createElement('div');
@@ -230,6 +231,9 @@ export default function decorate(block) {
     const box = wrapNode(inner, 'stage-content');
     if (opts.side === 'right') box.classList.add('right');
     slide.append(media, box);
+    // "MEHR ERFAHREN" / "READ MORE" buttons: the slide's heading as hidden context
+    const heading = slide.querySelector('h1, h2, h3, h4, h5, h6')?.textContent;
+    slide.querySelectorAll('a').forEach((a) => addLinkContext(a, heading));
     const img = media.querySelector('img');
     if (img) img.loading = i === 0 ? 'eager' : 'lazy';
     track.append(slide);

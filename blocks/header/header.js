@@ -3,6 +3,7 @@ import { loadFragment } from '../fragment/fragment.js';
 import { chromePath } from '../../scripts/lang.js';
 import { languageTargets, activeIndex, needsLanguageMap } from './lang-switch.js';
 import { pageLabel } from '../../scripts/labels.js';
+import { addLinkContext } from '../../scripts/link-context.js';
 
 /*
  * Deutsche Börse Group header — template-slotted from the gated prototype chrome
@@ -197,6 +198,8 @@ function buildTeaser(t) {
     if (a && n.tagName === 'P' && clean(n.textContent) === clean(a.textContent)) {
       a.className = 'btn';
       a.append(icon(isExternal(a.getAttribute('href')) ? 'external-link' : 'arrow-right'));
+      // a "READ MORE" button names no target: the teaser's heading as hidden context
+      addLinkContext(a, t.nodes.find((x) => /^H[1-6]$/.test(x.tagName))?.textContent);
       box.append(el('div', { class: 'btn-row' }, a));
     } else {
       box.append(n);

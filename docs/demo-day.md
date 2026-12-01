@@ -113,6 +113,28 @@ klappt") are in the demo script; use those during the demo.
 - **Change log** (with the token): no schedule entry in the last 7 days → the line looks back 7
   days only; run the schedule step once in a rehearsal.
 
+## If someone asks why Investor Relations shows best practices 81
+
+PageSpeed Insights (Lighthouse 13.6.0, 1 Dec 2026, 11:14 CET) scores `/dbg-de/investor-relations`
+best practices 81 on mobile and desktop; every other group page has 100. The only failing audit
+is `deprecations`, "Uses deprecated APIs", with one warning: "Unload event listeners are
+deprecated and will be removed." Its source is EQS's own script
+https://charts3.equitystory.com/js/_v3/vendor/post-message-v3.js, line 59, column 11
+(`window.addEventListener('unload', () => { resizeObserver.disconnect(); });`), loaded by the
+share-price frame `charts3.equitystory.com/teaser/deutsche-boerse-preview-one/German/t2/`.
+www.deutsche-boerse.com/dbg-de/investor-relations embeds the same two EQS frames (t2 and t3), so
+the same listener runs there; its own PSI score was not measured (the PSI API quota was used up
+that day). The fix is on EQS's side: `pagehide` instead of `unload`. Loading the frames only after
+a click would hide the warning from the lab run while every real visitor still gets it, so the
+showcase loads them as before (lazily, 245 px reserved each).
+
+SEO 61 on the same page: the showcase is `noindex, nofollow` on purpose (the Worker's
+`x-robots-tag` and robots.txt), which costs about 31 of the 100 points on every page. The rest
+was `link-text`: links whose whole text is "MEHR", "MORE" or "READ MORE" (the footer's brands
+column, the English megamenu teasers, the stage buttons). Since order 67 those links carry their
+heading as hidden text ("Read more – Analyst and Investor Conference"); what is shown is
+unchanged. With noindex kept, 69 is the most SEO can score.
+
 ## During the demo: do not
 
 - **Push to main.** Code goes live at once on both hosts (no build, no release step). A push that
