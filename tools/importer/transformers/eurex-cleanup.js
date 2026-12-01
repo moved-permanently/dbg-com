@@ -148,7 +148,9 @@ export default function transform(hookName, element, payload) {
       'header.header', '.dbx-footer-main', '.dbx-footer-nav', '.dbx-card--footer-logo', '#cookiescript_injected', '[id^="cookiescript"]', '.dbx-toolbar',
       '.dbx-eurex-status-box', '.dbx-print-btns', '.dbx-print-share', '.dbx-image-lightbox',
       '.consent-layover', '.accept-cookies-link-container', '.htmlBox',
-      '.search-container--product-groups', 'noscript', 'iframe', 'link', 'style',
+      // the header's search overlays go with the header; the homepage band's product search
+      // field (.dbx-container-screen) is kept for eurex-home-band
+      'header .search-container--product-groups', 'noscript', 'iframe', 'link', 'style',
     ]);
     // TradingView widget with its fake <h1>Price Chart</h1>
     element.querySelectorAll('h1.prices-chart-header-style').forEach((h) => (h.closest('.container') || h).remove());

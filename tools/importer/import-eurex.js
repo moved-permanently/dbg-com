@@ -19,6 +19,7 @@ import cardRowParser from './parsers/eurex-card-row.js';
 import chartParser from './parsers/eurex-chart.js';
 import textBoxParser from './parsers/eurex-text-box.js';
 import resourceHubParser from './parsers/eurex-resource-hub.js';
+import homeBandParser from './parsers/eurex-home-band.js';
 import {
   accordions, newsList, linkList, picture, topline,
 } from './parsers/eurex-misc.js';
@@ -29,6 +30,7 @@ const PAGE_TEMPLATE = {
   blocks: [
     { name: 'eurex-breadcrumb', instances: ['.breadcrumb.breadcrumb-bg'] },
     { name: 'eurex-stage', instances: ['.dbx-stage-module'] },
+    { name: 'eurex-home-band', instances: ['.dbx-container-screen'] },
     { name: 'eurex-sub-navigation', instances: ['.tabs-for-deeper-level-outer-container'] },
     { name: 'eurex-product-header', instances: ['.dbx-product-header'] },
     { name: 'eurex-product-search', instances: ['.product-overview-search-container'] },
@@ -52,6 +54,7 @@ const PAGE_TEMPLATE = {
 const parsers = {
   'eurex-breadcrumb': breadcrumbParser,
   'eurex-stage': stageParser,
+  'eurex-home-band': homeBandParser,
   'eurex-sub-navigation': subNavigationParser,
   'eurex-product-header': productHeaderParser,
   'eurex-product-search': productSearch,

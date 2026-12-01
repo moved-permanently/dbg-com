@@ -49,6 +49,12 @@
           ]
         },
         {
+          "name": "eurex-home-band",
+          "instances": [
+            ".dbx-container-screen"
+          ]
+        },
+        {
           "name": "eurex-sub-navigation",
           "instances": [
             ".tabs-for-deeper-level-outer-container"
