@@ -94,6 +94,17 @@ export function facetOptions(counts, selected = [], facet = '') {
     : b.count - a.count || a.value.localeCompare(b.value)));
 }
 
+/**
+ * The search to send while someone types, or null: a single letter waits for the next key (it
+ * would match nearly everything and is replaced a moment later), an unchanged field sends
+ * nothing. A cleared field ('') shows everything again. Enter searches whatever is typed.
+ */
+export function typedSearch(value, current) {
+  const q = String(value || '').trim();
+  if (q === current || q.length === 1) return null;
+  return q;
+}
+
 /** Number of pages for a total. */
 export const totalPages = (total, limit) => (total > 0 ? Math.ceil(total / limit) : 0);
 

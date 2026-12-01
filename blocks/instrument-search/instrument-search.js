@@ -12,7 +12,7 @@ import {
 } from '../../scripts/market.js';
 import {
   FACETS, SORTS, parseState, pageQuery, apiQuery, toggleValue, facetOptions, pagerItems,
-  totalPages, resultSummary, formatCount,
+  totalPages, resultSummary, formatCount, typedSearch,
 } from './query.js';
 
 const LIMIT = 20;
@@ -274,16 +274,21 @@ export default function decorate(block) {
     pager.append(list);
   }
 
+  let pending = null;
   async function load(focus) {
     request += 1;
     const mine = request;
+    // the next search cancels the one still running: its answer would be dropped anyway
+    pending?.abort();
+    pending = new AbortController();
+    const { signal } = pending;
     input.value = document.activeElement === input ? input.value : state.q;
     sortSelect.value = state.sort;
     results.setAttribute('aria-busy', 'true');
     if (!last) status.textContent = t('loading', lang);
     renderChips();
     try {
-      const data = await fetchApi(apiQuery(state, { limit: LIMIT, scope }));
+      const data = await fetchApi(apiQuery(state, { limit: LIMIT, scope }), { signal });
       if (mine !== request) return;
       last = data;
       const items = Array.isArray(data.items) ? data.items : [];
@@ -332,8 +337,8 @@ export default function decorate(block) {
   input.addEventListener('input', () => {
     clearTimeout(typing);
     typing = setTimeout(() => {
-      const q = input.value.trim();
-      if (q !== state.q) go({ ...state, q, page: 1 }, { push: false });
+      const q = typedSearch(input.value, state.q);
+      if (q !== null) go({ ...state, q, page: 1 }, { push: false });
     }, DEBOUNCE_MS);
   });
   form.addEventListener('submit', (event) => {
