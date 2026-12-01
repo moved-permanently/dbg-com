@@ -12,20 +12,32 @@ import { profileBlock } from './profile.js';
 import { furtherBlock } from './further-information.js';
 import teaserGridParse from './teaser-grid.js';
 import { contactGridBlock } from './contact-grid.js';
+import cardsParse from './cards.js';
 
 const CARD = '.dbg-grid-container > div:has(> .teaser-content)';
 const CONTACT = '.grid-item:has(> .contact-block.normal-contact)';
+const MAGAZINE = '.row-one-slot:has(.magazine-item)';
 
 /* the parts of an active page-tab panel, each a section: headline, profiles, article text */
 function panelParts(panel, document) {
   const parts = [];
-  panel.querySelectorAll(`.dbg-headline-container, .contact-big-teaser, .eurex-document-teaser-container, .teaserBox.furtherInformation, .furtherInformation-outer-container, ${CARD}, ${CONTACT}`).forEach((el) => {
+  panel.querySelectorAll(`.dbg-headline-container, .contact-big-teaser, .eurex-document-teaser-container, .teaserBox.furtherInformation, .furtherInformation-outer-container, ${CARD}, ${CONTACT}, ${MAGAZINE}`).forEach((el) => {
     if (el.parentElement.closest('.teaserBox.furtherInformation, .furtherInformation-outer-container')) return;
     if (el.matches('.contact-big-teaser')) { parts.push([profileBlock(el, document)]); return; }
     // contact tiles (Strategic event formats, Team): a run of them is one contact teaser-grid
     if (el.matches(CONTACT)) {
       if (el.closest('.detailText') || el.previousElementSibling?.matches(CONTACT) || !el.textContent.trim()) return;
       parts.push([contactGridBlock(el, document)]);
+      return;
+    }
+    // a magazine collection (7 Market Technology, T7: the T7 offerings at Xetra, Eurex, EEX): block cards
+    if (el.matches(MAGAZINE)) {
+      if (el.closest('.detailText') || el.parentElement.closest(MAGAZINE)) return;
+      const holder = document.createElement('div');
+      const clone = el.cloneNode(true);
+      holder.append(clone);
+      cardsParse(clone, { document });
+      if (holder.textContent.trim()) parts.push([...holder.childNodes]);
       return;
     }
     // teaser cards (Aufsichtsratsmitglieder: "Zusätzliche Mandate"): a run of them is one teaser-grid

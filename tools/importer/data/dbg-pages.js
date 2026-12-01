@@ -7,9 +7,7 @@ export default {
    "deUrl": "https://www.deutsche-boerse.com/dbg-de",
    "en": "/dbg-en",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en",
-   "meta": {
-    "footer-brands": "off"
-   }
+   "meta": {}
   },
   {
    "de": "/dbg-de/maerkte-services",
@@ -23,10 +21,7 @@ export default {
    "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations",
    "en": "/dbg-en/investor-relations",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations",
-   "meta": {
-    "sidebar-contact": "/fragments/sidebar-contact-ir-en",
-    "site-functions": "off"
-   }
+   "meta": {}
   },
   {
    "de": "/dbg-de/media",
@@ -1354,6 +1349,20 @@ export default {
    "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-preipo-listing/strategische-veranstaltungsformate/team",
    "en": "/dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats/team",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats/team",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-t7",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-t7",
+   "en": "/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-t7",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-t7",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-preipo-listing/strategische-veranstaltungsformate/inszenierung-statt-standardformat",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-preipo-listing/strategische-veranstaltungsformate/inszenierung-statt-standardformat",
+   "en": "/dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats/tailored-to-your-story",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats/tailored-to-your-story",
    "meta": "auto"
   }
  ]
