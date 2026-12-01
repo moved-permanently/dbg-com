@@ -43,7 +43,9 @@ This page only covers getting the site ready and what to do when something is of
   at most an hour before (the session lasts 8 hours). It covers the import center, approvals
   (Freigaben), change log (Änderungsprotokoll) and the PageSpeed page.
 - **Document Authoring**: https://da.live with the same Adobe account; open the folder
-  `/dbg-de/demo` and the sheet `/schedule`.
+  `/dbg-de/demo` and the sheet `/schedule`. Since order 83 a row of `/schedule` publishes only once
+  a second person approved it on `/migration-status/freigaben` (it shows there as a request for its
+  time); plan the approver for the schedule step too.
 - **A second person for four-eyes**: an approver (today benp@adobe.com or tausendp@adobe.com),
   signed in on `/migration-status/freigaben` in their own browser. The person who asks can never
   approve.

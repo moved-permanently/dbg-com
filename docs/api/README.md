@@ -291,19 +291,31 @@ No sign-in needed.
 
 ## Scheduled publishing
 
-Authors list pages and times in the DA sheet `/schedule` of the group site (columns `path` and
-`publish at`, Frankfurt time `YYYY-MM-DD HH:MM`, or ISO with a zone) and preview the sheet. A cron
-trigger of the Worker runs every minute, reads the previewed sheet
-(`https://main--dbg-com--moved-permanently.aem.page/schedule.json`, uncached) and publishes each due
-page once through the admin API with the site key. Publishing takes the page as last previewed, so
-preview the page before its time. A failed publish is tried again on the next runs, five times at
-most. A page the schedule published is copied into the page archive right away (below). Code:
-`tools/workers/dbg-edge/src/schedule.js`.
+Since order 83 a scheduled publish goes through the four-eyes approval (below); nothing is
+published at its time without it. Authors list pages and times in the DA sheet `/schedule` of the
+group site (columns `path`, `publish at`: Frankfurt time `YYYY-MM-DD HH:MM` or ISO with a zone,
+and optionally `requested by`, the editor's address) and preview the sheet; or they ask on
+`/migration-status/freigaben` with a time. A cron trigger of the Worker runs every minute and
+reads the previewed sheet (`https://main--dbg-com--moved-permanently.aem.page/schedule.json`,
+uncached): each row with a future time becomes one approval request for that time, for the page's
+current preview (requester: `requested by`, else `Zeitplan-Sheet`; a page without a preview is
+tried again on the next run). A second person on the approvers list approves it, never the person
+who asked; approved before its time, the request is `scheduled`, and the cron publishes it at the
+time with the site key, only if the page was not previewed again since the request (else
+`stale`: what is published is what was approved). A failed publish is tried again on the next
+runs, five times at most (then `failed`). Approved after its time, it publishes at once. A page
+published this way is copied into the page archive right away (below), and the change log names
+both origins: "Zeitplan, Freigabe: angefragt von …, freigegeben von …". Code:
+`tools/workers/dbg-edge/src/schedule.js`, `approvals.js`; the time and the publish in D1 table
+`approval_schedule` (created on first use).
 
 ### `GET /api/import/schedule`
-Every row of the sheet with its state (same auth as the imports): `{ "sheet", "items": [ { "path",
-"at", "state", "error", "status", "attempts", "doneAt", "ms" } ] }`. `state`: `planned`, `due`,
-`published`, `retrying`, `failed` (five failed tries) or `invalid` (`error` says why).
+Every row of the sheet with the state of its approval (same auth as the imports): `{ "sheet",
+"items": [ { "path", "at", "state", "error", "requestId", "requestedBy", "approvedBy", "status",
+"attempts", "doneAt" } ] }`. `state`: `not-previewed` (the page has no preview yet), `planned`
+(the request is made on the next run), `awaiting-approval`, `scheduled` (approved, waiting for its
+time), `published`, `stale`, `rejected`, `failed`, `missed` (its time passed without a request) or
+`invalid` (`error` says why). Rows published before order 83 keep `published`.
 
 ## Import plans
 
@@ -384,6 +396,12 @@ Code: `tools/workers/dbg-edge/src/approvals.js`, state in D1 `dbg-import`, table
 Editors can still publish directly in DA as long as their role in the site configuration allows
 it; for enforced four-eyes publishing, editors get a role without publish rights and only the
 Worker's site key publishes.
+
+Since order 83 a request may name a time: `POST /api/import/approvals` `{ path, note, at }` with
+`at` as Frankfurt `YYYY-MM-DD HH:MM` or ISO with a zone, in the future (else 400 `bad-time`).
+Approved before its time it becomes `scheduled` and is published by the cron at the time (see
+Scheduled publishing); items carry `publishAt` and, once published, `publishedAt`. The page shows
+the time field "Veröffentlichen am" and the status "Freigegeben, geplant".
 
 ## Page archive
 

@@ -351,7 +351,8 @@ add(`Change log: schedule entries of ${ARCHIVED_PAGE} (7 days)`, async () => {
     headers: { authorization: `Bearer ${IMPORT_TOKEN}` },
   });
   if (res.status !== 200) return fail(`${res.status} ${body?.error || ''}`);
-  const n = viaCount(body.items, 'schedule');
+  // since order 83 a scheduled publish is approved first (via scheduled-four-eyes)
+  const n = viaCount(body.items, 'schedule') + viaCount(body.items, 'scheduled-four-eyes');
   if (!n) return fail(`${body.items?.length || 0} entries, none with via schedule`);
   return ok(`${n} entries via schedule of ${body.items.length}`);
 });
