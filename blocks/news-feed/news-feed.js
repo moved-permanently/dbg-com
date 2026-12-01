@@ -3,7 +3,7 @@ import {
   readRows, pollWhileVisible, renderError, renderSource, pageLang, localeFor, el,
 } from '../../scripts/market.js';
 import {
-  feedConfig, newsPath, formatStamp, safeUrl, refreshMs, titleTag, rssPath, rssLabel,
+  feedConfig, newsPath, formatStamp, safeUrl, refreshMs, titleTag, rssPath, rssLabel, searchLimit,
 } from './feed.js';
 import {
   searchOption, listState, listSearch, filterItems, pageSlice, pagerItems, countLabel, listLabels,
@@ -212,7 +212,7 @@ export default function decorate(block) {
   const setItems = mode
     ? searchList(block, list, { mode, size: config.limit, lang }, renderList)
     : null;
-  const request = mode ? { ...config, limit: 50 } : config;
+  const request = mode ? { ...config, limit: searchLimit(config.source) } : config;
 
   async function load() {
     try {

@@ -71,6 +71,81 @@ export function parseNews(source, html) {
   }).filter(Boolean);
 }
 
+/**
+ * Paging of the IR lists (order 105): www shows 10 hits a page; its list search takes 50
+ * (`…!search?query=&hitsPerPage=50&pageNum=N`; 100 falls back to 10). After the first page
+ * (which names the search action) up to 6 pages of 50 are read, one at a time with the usual
+ * timeouts and the 10-minute upstream cache, until a page is short, an item is older than 3
+ * years, 300 items are read or the time budget is used up. A page that fails keeps what was read.
+ * Never fewer than the first page's 10 newest, whatever their age.
+ */
+export const IR_PAGING = {
+  perPage: 50, maxItems: 300, years: 3, maxPages: 6, budgetMs: 6000,
+};
+const WWW_DBG = 'https://www.deutsche-boerse.com';
+
+/** the most items /api/news answers for a source: 300 for the IR lists, else 50 */
+export const maxLimit = (source) => (IR_PAGES[source] ? IR_PAGING.maxItems : 50);
+
+/** the list search action of a www IR list page (".../3384616!search"), or null */
+export function irSearchAction(html) {
+  return /class="hits-sl-header"\s+action="([^"]+!search)"/.exec(String(html))?.[1] ?? null;
+}
+
+/** one page of 50 of an IR list's search */
+export const irPageUrl = (action, page) => `${WWW_DBG}${action}?query=&hitsPerPage=${
+  IR_PAGING.perPage}&pageNum=${page}`;
+
+/**
+ * An IR list read across its pages: { items (newest first, no doubles), partial, pages }.
+ * fetchPage(url) answers the HTML; the first page's failure is thrown (the last good answer
+ * then steps in), a later one ends the paging with what was read (partial).
+ */
+export async function readIrList(source, lang, {
+  now = Date.now(), fetchPage, clock = Date.now,
+} = {}) {
+  const started = clock();
+  const first = await fetchPage(LISTS[source](lang));
+  const firstItems = parseNews(source, first);
+  const action = irSearchAction(first);
+  if (!action) return { items: firstItems, partial: true, pages: 1 };
+  const cutoff = new Date(now - IR_PAGING.years * 365.25 * 86400000)
+    .toISOString().slice(0, 10);
+  const seen = new Set();
+  const items = [];
+  let pages = 1;
+  let partial = false;
+  for (let p = 0; p < IR_PAGING.maxPages; p += 1) {
+    if (clock() - started > IR_PAGING.budgetMs) {
+      partial = true;
+      break;
+    }
+    let html;
+    try {
+      // one page at a time: each waits for the one before (polite to www)
+      // eslint-disable-next-line no-await-in-loop
+      html = await fetchPage(irPageUrl(action, p));
+    } catch (e) {
+      partial = true;
+      break;
+    }
+    pages += 1;
+    const got = parseNews(source, html);
+    got.forEach((item) => {
+      // the 10 newest (what the first page shows) always count, also when older than 3 years
+      const old = item.date && item.date < cutoff && items.length >= firstItems.length;
+      if (seen.has(item.url) || old) return;
+      seen.add(item.url);
+      items.push(item);
+    });
+    const short = got.length < IR_PAGING.perPage;
+    const tooOld = got.some((i) => i.date && i.date < cutoff);
+    if (items.length >= IR_PAGING.maxItems || short || tooOld) break;
+  }
+  const read = items.length ? items : firstItems;
+  return { items: read.slice(0, IR_PAGING.maxItems), partial, pages };
+}
+
 const berlinDay = (iso) => new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit',
 }).format(new Date(iso));
@@ -128,7 +203,7 @@ const CHANNEL = {
 export async function news(url, env = {}) {
   const source = url.searchParams.get('source') || 'all';
   const lang = url.searchParams.get('lang') === 'de' ? 'de' : 'en';
-  const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 10, 1), 50);
+  const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 10, 1), maxLimit(source));
   const tag = (url.searchParams.get('tag') || '').trim().toLowerCase();
   const feedsOn = env.IMPORTS ? ['feeds'] : [];
   const known = [...Object.keys(LISTS), ...feedsOn];
@@ -136,9 +211,16 @@ export async function news(url, env = {}) {
   if (!sources.every((s) => known.includes(s))) {
     throw new ApiError(400, 'unknown-source', `source must be one of ${known.join(', ')}, all`);
   }
-  const read = async (s) => (s === 'feeds'
-    ? feeds(env, limit)
-    : parseNews(s, await upstream(LISTS[s](lang), 600, { accept: 'text/html' })));
+  let partial = false;
+  const read = async (s) => {
+    if (s === 'feeds') return feeds(env, limit);
+    if (IR_PAGES[s]) {
+      const r = await readIrList(s, lang, { fetchPage: (u) => upstream(u, 600, { accept: 'text/html' }) });
+      partial ||= r.partial;
+      return r.items;
+    }
+    return parseNews(s, await upstream(LISTS[s](lang), 600, { accept: 'text/html' }));
+  };
   const lists = await Promise.all(sources.map(read));
   const key = (i) => `${i.date}|${i.time || ''}`;
   const items = lists.flat()
@@ -152,6 +234,8 @@ export async function news(url, env = {}) {
       asOf: new Date().toISOString(),
       delayMinutes: null,
       mock: items.some((i) => i.source === 'feeds'),
+      // an IR list whose paging ended early (a failed page, the time budget): what was read
+      ...(partial ? { partial: true } : {}),
     },
     maxAge: sources.includes('feeds') ? 15 : 300,
   };

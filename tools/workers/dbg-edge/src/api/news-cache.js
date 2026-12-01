@@ -14,10 +14,12 @@
  * Headers: x-news-cache fresh | stale | miss. Unit tests: test/dbg-edge-news-cache.test.mjs,
  * test/dbg-edge-news-cache-limits.test.mjs.
  */
+import { maxLimit } from './news.js';
 
 const LISTS = { freshMs: 5 * 60000, staleMs: 30 * 60000 };
-/** the most items /api/news answers: what a cache entry holds */
+/** the most items /api/news answers (the IR lists: 300, see news.js maxLimit) */
 export const NEWS_MAX = 50;
+const PARTIAL_FRESH_MS = 60000;
 const FEEDS = { freshMs: 15000, staleMs: 0 };
 
 /** the normalized query: source and language with their defaults, and the tag if set */
@@ -34,13 +36,14 @@ export function newsCacheKey(url) {
   return key.toString();
 }
 
-/** the limit asked for: 1 to NEWS_MAX, default 10 (as the route reads it) */
-const limitOf = (url) => Math.min(Math.max(Number(url.searchParams.get('limit')) || 10, 1), NEWS_MAX);
+const sourceOf = (url) => url.searchParams.get('source') || 'all';
+/** the limit asked for: 1 to the source's maximum (50; 300 for the IR lists), default 10 */
+const limitOf = (url) => Math.min(Math.max(Number(url.searchParams.get('limit')) || 10, 1), maxLimit(sourceOf(url)));
 
-/** the address the entry is computed for: the same list with the most items */
+/** the address the entry is computed for: the same list with the most items of its source */
 export function fullNewsUrl(url) {
   const full = new URL(url);
-  full.searchParams.set('limit', String(NEWS_MAX));
+  full.searchParams.set('limit', String(maxLimit(sourceOf(url))));
   return full;
 }
 
@@ -82,6 +85,7 @@ const save = async (resp) => ({
 function answer(saved, state, url) {
   const headers = new Headers(saved.headers);
   headers.delete('x-news-stored');
+  headers.delete('x-news-fresh-ms');
   headers.delete('content-length');
   headers.set('x-news-cache', state);
   const text = saved.status === 200 ? cutNews(saved.text, url) : saved.text;
@@ -103,6 +107,8 @@ export async function cachedNews(url, env, compute, ctx = null) {
     if (saved.status === 200) {
       const headers = new Headers(saved.headers);
       headers.set('x-news-stored', String(clock()));
+      // a partial IR list (order 105) is fresh for a minute only, so the next refresh completes it
+      if (/"partial":true/.test(saved.text)) headers.set('x-news-fresh-ms', String(PARTIAL_FRESH_MS));
       // the Cache API keeps it for the fresh and the stale window
       headers.set('cache-control', `public, max-age=${Math.ceil((windows.freshMs + windows.staleMs) / 1000) || 1}`);
       await cache.put(id, new Response(saved.text, { status: 200, headers })).catch(() => {});
@@ -112,7 +118,9 @@ export async function cachedNews(url, env, compute, ctx = null) {
   const hit = await cache.match(id).catch(() => null);
   if (hit) {
     const saved = await save(hit);
-    const state = cacheAge(Number(new Headers(saved.headers).get('x-news-stored')), clock(), windows);
+    const stored = new Headers(saved.headers);
+    const freshMs = Number(stored.get('x-news-fresh-ms')) || windows.freshMs;
+    const state = cacheAge(Number(stored.get('x-news-stored')), clock(), { ...windows, freshMs });
     if (state === 'fresh') return answer(saved, 'fresh', url);
     if (state === 'stale') {
       if (!refreshing.has(id)) {

@@ -165,8 +165,21 @@ the press releases' markup, `lang` again picking the German or English page:
 | `dbg-voting-rights` | `stimmrechtsmitteilungen` | `notifications-of-major-holdings` |
 | `dbg-regulatory` | `sonstige-regulatorische-meldungen` | `other-regulatory-announcements` |
 
-Each www list page shows its 10 newest entries and the Worker reads that first page, so these give at
-most 10 items. The IR media releases (`…/media-releases`, `…/press-releases` under the IR path)
+Each www list page shows its 10 newest entries. Since order 105 the Worker reads further pages of
+these three lists: after the first page (which names the list's search action) pages of 50 from
+www's list search (`…!search?query=&hitsPerPage=50&pageNum=N`; 100 falls back to 10), one at a
+time with the usual timeouts and the 10-minute upstream cache, until a page is short, an item is
+older than 3 years, 300 items are read, 6 pages are read or 6 s are used up; never fewer than the
+first page's 10 newest, whatever their age (the ad-hoc lists reach back to 2023). So `limit` goes up to
+300 for these three sources (50 for all others) and the answer keeps its shape. When the paging
+ends early (a failed page, the time budget) the answer has what was read and `meta.partial: true`;
+the news cache keeps such an answer fresh for 1 minute instead of 5, so the next refresh completes
+it. Cost: one refresh of a list is 1 + up to 6 upstream requests (measured on 1 Dec 2026: the
+ad-hoc lists 2 requests for 10 items, the voting rights 4 for 109, the other regulatory
+announcements 3 for 92 (de) and 93 (en)), at most once per 5 minutes per list and
+language and Cloudflare location (the news cache), and the paged URLs are themselves cached 10 min.
+The status probe of each IR source still reads the first page only. The news-feed block's search
+option asks for up to 300 items of these lists (50 of the others). The IR media releases (`…/media-releases`, `…/press-releases` under the IR path)
 are the same list as `dbg-press`; managers' transactions are an edited page of tables, not a
 list, and have no source. `all` is circulars, press releases and the feed imports (not the Eurex
 news and not the IR lists). `tag` (optional, case-insensitive): only items with that tag, applied before the limit;

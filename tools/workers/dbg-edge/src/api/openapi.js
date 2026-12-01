@@ -170,8 +170,8 @@ export const OPENAPI = {
         parameters: [
           query('source', { type: 'string', enum: NEWS_SOURCES, default: 'all' }, 'dbg-press'),
           query('limit', {
-            type: 'integer', minimum: 1, maximum: 50, default: 10,
-          }, 5),
+            type: 'integer', minimum: 1, maximum: 300, default: 10,
+          }, 5, 'at most 50; the IR lists (dbg-ad-hoc, dbg-voting-rights, dbg-regulatory) up to 300, the last 3 years'),
           query('lang', { type: 'string', enum: ['de', 'en'], default: 'en' }, 'en'),
           query('tag', str, 'Focus', 'only items with this tag (case-insensitive)'),
         ],
@@ -459,7 +459,7 @@ export const OPENAPI = {
   components: {
     schemas: {
       Meta: object({
-        source: str, asOf: strOrNull, delayMinutes: numOrNull, mock: bool, tookMs: int, stale: bool,
+        source: str, asOf: strOrNull, delayMinutes: numOrNull, mock: bool, tookMs: int, stale: bool, partial: bool,
       }, ['source', 'asOf', 'delayMinutes', 'mock']),
       Error: object({ error: str, message: str }),
       IndexSnapshot: object({

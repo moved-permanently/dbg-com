@@ -125,7 +125,8 @@ test('readIrList: never fewer than the first page\'s 10 newest, also when they a
   // 12 announcements over 5 years: only 3 within 3 years, but the first page showed 10
   const spread = days(12, 0, 150);
   const f = www([spread], { first: spread.slice(0, 10) });
-  const r = await readIrList('dbg-ad-hoc', 'en', { now: NOW, fetchPage: f.fetchPage });
+  // the fake www serves the voting-rights list; the rule is the same for every IR source
+  const r = await readIrList('dbg-voting-rights', 'en', { now: NOW, fetchPage: f.fetchPage });
   assert.equal(r.items.length, 10);
   assert.equal(r.partial, false);
 });
