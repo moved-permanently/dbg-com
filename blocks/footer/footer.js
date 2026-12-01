@@ -6,7 +6,7 @@ import { chromePath } from '../../scripts/lang.js';
  * Deutsche Börse Group footer — template-slotted from the gated prototype chrome
  * (canon.css .dbg-footer-content-section / #footer / .pe05-sidebar, listing brand mosaic).
  * Reads the /footer document, one section per band:
- *   section 1  link columns: per column an h3 followed by a list of links
+ *   section 1  link columns: per column an h3 (rendered as h2) followed by a list of links
  *   section 2  "Unsere Marken": h2, a list of logo + brand link items, then the MEHR link
  *              (page metadata `footer-brands: off` hides the band, e.g. on the landing page)
  *   section 3  legal strip: a list of legal links, then the "Nach oben" link
@@ -68,7 +68,14 @@ function buildColumns(section) {
   let col = null;
   contentOf(section).forEach((node) => {
     if (/^H[2-6]$/.test(node.tagName)) {
-      col = el('div', {}, node);
+      // a column heading is a top-level part of the footer, as "Unsere Marken" (h2): authored as
+      // h3, it would follow a page's h1 directly on pages without an h2 (Lighthouse heading-order)
+      let heading = node;
+      if (node.tagName === 'H3') {
+        heading = document.createElement('h2');
+        heading.append(...node.childNodes);
+      }
+      col = el('div', {}, heading);
       cols.append(col);
     } else if (/^(UL|OL)$/.test(node.tagName)) {
       decorateLinkList(node);

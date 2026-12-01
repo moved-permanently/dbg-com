@@ -54,7 +54,7 @@ footer .cols {
   column-gap: var(--gutter);
 }
 
-footer .cols h3 {
+footer .cols :is(h2, h3) {
   margin: 12px 0;
   color: var(--primary-color);
   font-family: var(--ff-bold);
