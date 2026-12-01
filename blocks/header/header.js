@@ -4,7 +4,7 @@ import { chromePath } from '../../scripts/lang.js';
 import { languageTargets, activeIndex, needsLanguageMap } from './lang-switch.js';
 import { pageLabel } from '../../scripts/labels.js';
 import { addLinkContext } from '../../scripts/link-context.js';
-import { menuExit } from './menu-keys.js';
+import { menuExit, outsideOf, openerOf } from './menu-keys.js';
 
 /*
  * Deutsche Börse Group header — template-slotted from the gated prototype chrome
@@ -389,13 +389,21 @@ function wire(root, items) {
   });
 
   // burger drill-down
-  header.querySelectorAll('button.bn-item').forEach((b) => {
-    b.addEventListener('click', () => { if (b.bnTarget) show(b.bnTarget); });
+  // by keyboard (Enter or Space: detail 0) focus follows the level: into the new panel's title,
+  // and back to the item that opened it; the hidden panel held the focused button (order 76)
+  const drillItems = [...header.querySelectorAll('button.bn-item')];
+  drillItems.forEach((b) => {
+    b.addEventListener('click', (e) => {
+      if (!b.bnTarget) return;
+      show(b.bnTarget);
+      if (e.detail === 0) (b.bnTarget.querySelector('.bn-back a') || b.bnTarget.querySelector('a[href], button'))?.focus();
+    });
   });
   header.querySelectorAll('.bn-back button').forEach((b) => {
-    b.addEventListener('click', () => {
+    b.addEventListener('click', (e) => {
       const p = b.closest('.bn-panel');
       show(p.parentPanel || panels[0]);
+      if (e.detail === 0) openerOf(drillItems, p)?.focus();
     });
   });
 
@@ -418,8 +426,20 @@ function wire(root, items) {
   // burger drawer
   const burger = header.querySelector('.burger button');
   const drawer = header.querySelector('.burger-drawer');
-  burger.addEventListener('click', () => {
+  // opened by keyboard, the page behind the menu is inert until it closes, so Tab stays in the
+  // header and its menu; a menu opened by touch or mouse leaves the page as it was (order 76)
+  let inerted = [];
+  const release = () => {
+    inerted.forEach((n) => n.removeAttribute('inert'));
+    inerted = [];
+  };
+  burger.addEventListener('click', (e) => {
     const open = header.classList.toggle('is-open');
+    release();
+    if (open && e.detail === 0) {
+      inerted = outsideOf(document.body.children, host).filter((n) => !n.hasAttribute('inert'));
+      inerted.forEach((n) => n.setAttribute('inert', ''));
+    }
     burger.setAttribute('aria-expanded', open ? 'true' : 'false');
     drawer.style.height = `${drawer.scrollHeight}px`;
     if (!open) {
