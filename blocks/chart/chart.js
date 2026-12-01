@@ -275,6 +275,9 @@ function decorateStacked(block) {
   if (window.ResizeObserver) {
     new ResizeObserver(() => drawStacked(box, series, cats, lang)).observe(box);
   }
+  // the legend is laid out from measured text: draw again when web fonts finish loading (the
+  // site fonts load after the block, and the fallback font measures differently)
+  document.fonts?.addEventListener?.('loadingdone', () => drawStacked(box, series, cats, lang));
 }
 
 /** the decimals a tick label needs for an axis step (0.2 -> 1, 0.25 -> 2, 10000 -> 0) */
