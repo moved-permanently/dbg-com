@@ -175,14 +175,19 @@ loop from a laptop (not from the demo machine's browser session you still need f
 the GraphQL budget of that address is spent for up to a minute):
 
 ```sh
-for i in $(seq 1 200); do
-  curl -s -o /dev/null -w "%{http_code} " -X POST -H 'content-type: application/json' \
-    --data '{"query":"{ pages(limit: 50) { total } }"}' https://deutsche-boerse.goeslive.today/api/graphql
-done; echo
+Q='{"query":"{ pages(limit: 50) { total } }"}'
+args=(); for i in $(seq 1 200); do
+  args+=(--next -s -o /dev/null -w "%{http_code} " -X POST -H 'content-type: application/json' \
+    --data "$Q" https://deutsche-boerse.goeslive.today/api/graphql)
+done
+curl "${args[@]:1}"; echo
 ```
 
+One `curl` sends all 200 requests over one connection, the way a browser or a real client does.
 Each request costs 51 units of 1,200 a minute: after about 23 requests the answers turn from 200
-to 429 (with `retry-after: 60`). Meanwhile the pages, the product search and the news still answer
+to 429 (with `retry-after: 60`). A loop that starts a new `curl` per request opens a new
+connection each time; those land on many Cloudflare machines, each counting on its own and
+sharing its count in the background, so the 429s come later there. Meanwhile the pages, the product search and the news still answer
 from the same address. A minute later GraphQL answers 200 again. A cheap query
 (`{ pages(limit: 1) { total } }`, cost 2) needs about 600 requests a minute to be limited: a cost-500
 query uses 250 times what that one does. Signed-in approvers and the import token are never limited.

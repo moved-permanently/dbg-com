@@ -581,8 +581,13 @@ Over the limit: HTTP 429, `retry-after: 60` (exposed to browsers), `cache-contro
 60 s" }`. The other groups still answer. Never limited: pages, preflights (`OPTIONS`), the dark-site
 webhook `/api/darksite/switch`, requests with the import token, and signed-in approvers
 (`APPROVERS`). When the binding is missing (unit tests, local) or fails, the request is answered:
-the limiter never takes the APIs down. The counts are eventually consistent, so a fast burst can
-pass the limit by a few requests before the 429s start. Every counted API answer carries
+the limiter never takes the APIs down. The counts are eventually consistent: each Cloudflare
+machine checks its own count and shares it in the background. On one connection (a browser, a
+client with keep-alive) the 429s start at once, one request late at most; a burst that opens a new
+connection per request is spread over many machines and passes the limit for a while (measured
+on 1 Dec 2026: 85 such requests, up to 15,000 units in 28 s, all answered). A temporary probe
+binding (5 units in 10 s, removed again) showed that the weight counts: cost-3 requests on one
+connection, 2 passed and the 3rd got 429; cost-1 requests, 6 passed and the 7th got 429. Every counted API answer carries
 `x-rate-limit: <group>; cost=<units>; <state>` (`counted`, `over`, `exempt`, `no-binding`,
 `failed:<error>`), e.g. `graphql; cost=21; counted`: what a query costs, and whether the limiter
 works, without a burst. Tests:

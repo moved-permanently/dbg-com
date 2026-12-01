@@ -6,7 +6,10 @@
  * Never limited: pages, preflights, the dark-site webhook, requests with the import token and
  * signed-in approvers. Over the limit: 429 with Retry-After and { error, message }. When the
  * binding is missing (tests, local) or fails, the request is answered: the limiter never takes
- * the APIs down. Counts are eventually consistent: a burst can pass the limit by a few requests.
+ * the APIs down. Counts are eventually consistent: each machine checks its own count and shares it
+ * in the background, so a burst spread over many new connections passes the limit for a while;
+ * on one connection (a browser, a client with keep-alive) the 429s start at once (order 96 probe:
+ * 5 units in 10 s, cost-3 requests: 2 passed, the 3rd got 429, so delta counts).
  * Unit tests: test/dbg-edge-ratelimit.test.mjs.
  */
 import { verifySession } from './gate.js';
@@ -100,17 +103,12 @@ export function tooMany(group) {
  */
 export async function limitRequest(request, env, group, delta = 1) {
   const weight = Math.max(1, Math.ceil(delta));
-  // the probe (order 96, temporary): `x-rate-limit-probe: 1` counts only against RL_PROBE (5 in
-  // 10 s) under a key of its own, so it can limit nobody but its sender and never the real counters
-  const probe = request.headers.get('x-rate-limit-probe') === '1' && env.RL_PROBE?.limit;
-  const tag = probe ? '; probe' : '';
-  const result = (state, response = null) => ({ response, state, header: `${group}; cost=${weight}; ${state}${tag}` });
-  const binding = probe ? env.RL_PROBE : env[BINDINGS[group]];
+  const result = (state, response = null) => ({ response, state, header: `${group}; cost=${weight}; ${state}` });
+  const binding = env[BINDINGS[group]];
   if (!binding?.limit) return result('no-binding');
   if (await exempt(request, env)) return result('exempt');
   try {
-    const key = `${probe ? 'probe:' : ''}${clientKey(request, group)}`;
-    const { success } = await binding.limit({ key, delta: weight });
+    const { success } = await binding.limit({ key: clientKey(request, group), delta: weight });
     if (success) return result('counted');
     const over = result('over', tooMany(group));
     over.response.headers.set('x-rate-limit', over.header);
