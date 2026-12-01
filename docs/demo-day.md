@@ -165,16 +165,20 @@ Each brand has one (group in German and English, Eurex in English): a short noti
 press contact, links to the investor announcements on www. It needs nothing from aem.live, our
 APIs or third parties, so it also works while aem.live is down.
 
-**In the demo (about 30 s each way):**
+**In the demo (about 40 s each way):**
 
 1. Open the DA sheet `/darksite` (dbg-com). One row per brand: `brand` (dbg or eurex),
    `darksite` (on/off), `message` (optional, shown at the top of the dark site).
 2. Set `darksite` of the brand to `on`, optionally a message, then **publish** the sheet in DA
    (Preview, then Publish). The Worker reads the published sheet only, so a switch needs publish
    rights like any other live change; a preview alone switches nothing.
-3. Within about 30 s every page of that brand shows its dark site (reload; it is never cached).
+3. Within about 40 s every page of that brand shows its dark site; until then a reload can still
+   show the other state (reload; it is never cached). `/api/darksite` shows the new state sooner
+   (7-8 s in the rehearsal of 1 Dec 2026, Eurex); the pages alternated between both states for
+   30-38 s, because Worker instances still had the old sheet cached, then stayed consistent.
    The status pages (`/migration-status`), the APIs, code and media keep working.
-4. Back: set `off`, publish the sheet, wait about 30 s, reload.
+4. Back: set `off`, publish the sheet, wait about 40 s, reload; until then a reload can still show
+   the other state.
 
 While aem.live itself is down the sheet cannot be published or read: switch by webhook (below).
 

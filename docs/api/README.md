@@ -517,7 +517,10 @@ A stripped-down crisis page that replaces a brand's public pages during an incid
 - Manual switch: the DA sheet `/darksite` (env `DARKSITE_SHEET`, the published sheet on aem.live:
   a switch needs publish rights, since order 87), one row per
   brand with the columns `brand` (dbg or eurex), `darksite` (on/off, also an/aus, ja/nein) and
-  `message` (optional, shown at the top). Read at most every 30 s.
+  `message` (optional, shown at the top). Read at most every 30 s by each Worker instance, so
+  pages switch within about 40 s after publishing, either way; until then a reload can still show
+  the other state (instances with the old sheet cached). `/api/darksite` shows the new state
+  sooner.
 - Automatic switch: a page request that fails at aem.live, gets a 5xx or no answer within
   `ORIGIN_TIMEOUT_MS` (8 s) answers with the copy. Code and media then answer 502.
 
