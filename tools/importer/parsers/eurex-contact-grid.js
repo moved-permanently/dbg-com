@@ -15,14 +15,40 @@ export function contactColumns(className) {
   return span > 0 && span < 12 ? Math.max(1, Math.round(12 / span)) : 1;
 }
 
+/** www's two kinds of contact entry: a rich-text box, or a search-result entry (Flex trades) */
+const ENTRY = '.dbx-search-result, .teasable-search-result-container';
+
+/** a search-result entry's lines: its label (Contact), name and role, phone, e-mail */
+function teasableLines(document, r) {
+  const out = [];
+  r.querySelectorAll('.search-result-tagline, .search-result-contactIntro, .search-result-communications, a.search-result-email[href]').forEach((x) => {
+    const para = document.createElement('p');
+    if (x.matches('a')) {
+      const a = document.createElement('a');
+      a.href = x.getAttribute('href');
+      a.textContent = txt(x);
+      para.append(a);
+    } else {
+      x.querySelectorAll('br').forEach((br) => br.replaceWith(document.createElement('br')));
+      para.append(...x.childNodes);
+    }
+    if (txt(para)) out.push(para);
+  });
+  return out;
+}
+
 export default function parse(element, { document }) {
-  const cols = [...element.children].filter((c) => c.querySelector('.dbx-search-result'));
+  const cols = [...element.children].filter((c) => c.querySelector(ENTRY));
   // every column a contact column (a row of other columns is left as it was)
   if (!cols.length || cols.length !== element.children.length) return;
   const perRow = contactColumns(cols[0].className);
+  // the grid's own heading (Flex trades: "Contacts" in the first column) stays before it
+  const heads = cols.flatMap((col) => [...col.querySelectorAll('p[class*="p--heading"], h2, h3')]
+    .filter((h) => !h.closest(ENTRY)));
   const cells = cols.map((col) => {
     const cell = document.createElement('div');
-    col.querySelectorAll('.dbx-search-result').forEach((r) => {
+    col.querySelectorAll(ENTRY).forEach((r) => {
+      if (r.matches('.teasable-search-result-container')) { cell.append(...teasableLines(document, r)); return; }
       const rich = r.querySelector('.dbx-richtext') || r;
       [...rich.children].forEach((n) => { if (txt(n) || n.querySelector('a, img')) cell.append(n); });
     });
@@ -35,5 +61,5 @@ export default function parse(element, { document }) {
     while (row.length < perRow && cells.length > perRow) row.push('');
     rows.push(row);
   }
-  element.replaceWith(block(document, 'Columns (text, contacts)', rows));
+  element.replaceWith(...heads, block(document, 'Columns (text, contacts)', rows));
 }

@@ -50,7 +50,7 @@ const PAGE_TEMPLATE = {
     { name: 'eurex-linklist-pair', instances: [':is(.dbx-row, .dbx-row-equalized):has(> [class*="dbx-col-xl-6"]:first-child > aside.dbx-linklist):has(> [class*="dbx-col-xl-6"]:nth-child(2):last-child > aside.dbx-linklist)'] },
     // www's contact grid (contact entries in xl-4 / xl-6 columns, often inside rich text)
     // (:has() cannot nest: that every column holds entries is checked in the parser)
-    { name: 'eurex-contact-grid', instances: ['.dbx-row-equalized:has(> [class*="dbx-col-xl-"]:not([class*="dbx-col-xl-12"]) .dbx-search-result):not(:has(.dbx-card, aside, table, .dbx-tabs, .dbx-accordion, .dbx-chart, figure, .dbx-news-list, .on-site-search))'] },
+    { name: 'eurex-contact-grid', instances: ['.dbx-row-equalized:has(> [class*="dbx-col-xl-"]:not([class*="dbx-col-xl-12"]) :is(.dbx-search-result, .teasable-search-result-container .search-result-contactIntro)):not(:has(.dbx-card, aside, table, .dbx-tabs, .dbx-accordion, .dbx-chart, figure, .dbx-news-list, .on-site-search))'] },
     // in-page tabs beside a link list (home: Prices beside Products)
     { name: 'eurex-tabs-aside', instances: ['.dbx-row-equalized:has(> [class*="dbx-col-xl-8"] .dbx-tabs):has(> [class*="dbx-col-xl-4"] aside.dbx-linklist)'] },
     // two half columns of rich text only (Repo, Sustainability); not the contact pairs
