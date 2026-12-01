@@ -192,6 +192,56 @@ The published page at `{path}` as JSON: metadata, then sections with default con
 (block name, variants, rows and cells as HTML). Lets a separate frontend read the same content the
 site renders. Example: `test/fixtures/api/content-dbg-de-investor-relations-live.json`
 
+## GraphQL (read-only)
+
+One read-only GraphQL endpoint over the data above: pages, news and instruments. It has no backend
+of its own: every root field calls an existing route in-process, so that route's caching, last good
+answer and limits apply unchanged (`tools/workers/dbg-edge/src/api/graphql.js`, the parser and
+executor, no dependencies; `graphql-schema.js`, the schema and resolvers). Demo pages with three live
+example queries: `/dbg-de/demo/graphql`, `/dbg-en/demo/graphql` (block `graphql-example`).
+
+| Root field | Calls | Arguments |
+|---|---|---|
+| `pages` | `/api/search-index.json` (both brands) | `brand: DBG\|EUREX`, `lang: DE\|EN`, `type`, `query` (words in title, description or path), `limit` (20, max 100), `offset` |
+| `page` | `/api/search-index.json` | `path: String!` |
+| `news` | `/api/news` | `source` (`ALL`, `DBG_PRESS`, `DBG_AD_HOC`, `DBG_VOTING_RIGHTS`, `DBG_REGULATORY`, `EUREX_CIRCULARS`, `EUREX_NEWS`, `FEEDS`), `lang` (EN), `limit` (10, max 50), `tag` |
+| `instruments` | `/api/instruments/search` | `query`, `isin`, `wkn`, `type`, `issuer`, `underlying`, `currency`, `venue` (lists), `maturityFrom`, `maturityTo`, `sort: RELEVANCE\|NAME\|MATURITY`, `limit` (20, max 100), `offset` |
+| `instrument` | `/api/instruments/search` | `isin` or `wkn` (the exact match, or `null`) |
+
+Pages carry `path url title description lang brand type date` (last modified, ISO 8601), newest
+first. Lists carry `meta { source asOf stale mock }` from the route they came from; instruments
+carry `testData: true` (invented QZ ISINs, see Search).
+
+### `POST /api/graphql`
+Body `{ "query": "…", "variables": { … }, "operationName": "…" }` as JSON. Answers
+`{ "data": …, "errors": [ … ] }` with `cache-control: no-store`. From other origins (aem.page
+previews, localhost) the preflight allows `GET, POST, OPTIONS`.
+
+### `GET /api/graphql?query=…[&variables=…&operationName=…]`
+The same for simple queries, e.g. a link. Without errors the answer is cacheable for as long as the
+shortest of the routes it used allows (at most 60 s, `public, max-age=…`); with errors `no-store`.
+
+### `GET /api/graphql/schema`
+The schema as SDL (`text/plain`). Introspection (`__schema`, `__type`, `__typename`) is on as well.
+
+Limits, checked before anything runs (the answer is then HTTP 400 with `errors` and no `data`): at
+most 8,000 characters, depth 6, 5 root fields, cost 500 (each root field costs 1 plus its `limit`);
+unknown fields or arguments, a missing selection on an object and a `limit` above its maximum are
+rejected too. Introspection does not count toward depth and cost. A route that answers with an error
+gives HTTP 200, `null` for that field and an entry in `errors` with `extensions.code` (the route's
+error code, e.g. `busy` or `too-broad`); the other fields still answer.
+
+```graphql
+{
+  pages(brand: DBG, lang: DE, query: "Hauptversammlung", limit: 3) { total items { title path date } }
+  news(source: DBG_AD_HOC, lang: DE, limit: 3) { items { date title url } meta { source asOf stale } }
+  instruments(query: "turbo dax", type: ["Knock-out"], limit: 3) { total estimated items { isin name issuer strike testData } }
+}
+```
+
+Tests: `test/dbg-edge-graphql.test.mjs` (parser, schema, resolvers, limits, introspection, the
+Worker route), `test/graphql-example.test.mjs` (the demo block).
+
 ## Feed import (machine-made pages)
 
 A feed item becomes a published page in a few seconds, without an authoring tool in between: the
