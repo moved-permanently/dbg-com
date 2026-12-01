@@ -3,6 +3,9 @@
    360 card 243×274, dots hidden); mobile-first */
 main > .section.news-slider-container {
   background-color: var(--grey-light);
+
+  /* the arrows below measure the visible section width (100cqw, without the scrollbar) */
+  container-type: inline-size;
 }
 
 .news-slider .news-slider-title :is(h1, h2, h3, h4, h5, h6) {
@@ -142,12 +145,14 @@ main > .section.news-slider-container {
     height: 250px;
   }
 
+  /* 40 px outside the cards, but never past the visible edge: as on www, which pins them to the
+     window edge where the side margin is narrower (1280: prev at 0, next ending at 1279) */
   .news-slider .news-slider-prev {
-    left: -40px;
+    left: max(-40px, (100% - 100cqw) / 2);
   }
 
   .news-slider .news-slider-next {
-    right: -40px;
+    right: max(-40px, (100% - 100cqw) / 2);
   }
 
   .news-slider .news-slider-dots {
