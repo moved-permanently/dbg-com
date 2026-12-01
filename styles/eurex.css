@@ -1031,6 +1031,17 @@ body.eurex main .table.compact .table-cell {
   line-height: 20px;
 }
 
+/* chart (column-line): the source's traded contracts / open interest charts, at the width of the
+   text column; axis and legend text in the Eurex sans */
+body.eurex main .chart.column-line {
+  max-width: 840px;
+}
+
+body.eurex main .chart.column-line .chart-label {
+  fill: var(--eurex-ink);
+  font-family: var(--ff-noto);
+}
+
 /* ---------- accordion ---------- */
 body.eurex main .accordion :is(summary, button, .accordion-title) {
   background: #f5f5f5;

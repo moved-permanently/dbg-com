@@ -1,7 +1,8 @@
 /* eslint-disable */
 /* global WebImporter */
 /**
- * .dbx-chart (amCharts column-line mix: traded contracts + open interest per month) -> table.
+ * .dbx-chart (amCharts column-line mix: traded contracts + open interest per month) ->
+ * chart (column-line), other chart types -> table (compact).
  * The chart data comes from the source's chartbox endpoint (data-js-chart-path), read with a
  * synchronous same-origin request during import. The dbg-com chart block has no column-line
  * variant, so the values go into a table (compact) block (the numbers stay authorable).
@@ -32,6 +33,13 @@ export default function parse(element, { document }) {
     s.textContent = k === 'year' ? 'Month' : k;
     return s;
   });
-  // compact: the values of a chart, kept dense as the chart they stand for (styles/eurex.css)
-  element.replaceWith(block(document, 'Table (compact)', [head, ...rows.map((r) => keys.map((k) => fmt(r[k])))]));
+  const body = rows.map((r) => keys.map((k) => fmt(r[k])));
+  // the source's column-line mix (traded contracts and open interest) -> chart (column-line);
+  // any other chart keeps its values as a compact table (styles/eurex.css)
+  const type = element.getAttribute('data-js-type') || '';
+  if (type === 'column-line-mix' && keys.length === 3) {
+    element.replaceWith(block(document, 'Chart (column-line)', [head, ...body]));
+    return;
+  }
+  element.replaceWith(block(document, 'Table (compact)', [head, ...body]));
 }
