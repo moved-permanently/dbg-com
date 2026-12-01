@@ -171,3 +171,34 @@ test('viaCount: change log entries with a given origin', async () => {
   assert.equal(viaCount([{ via: 'schedule' }, { user: 'x' }, { via: 'schedule' }, { via: 'import' }], 'schedule'), 2);
   assert.equal(viaCount(undefined, 'schedule'), 0);
 });
+
+/* order 49 */
+test('servedLang: the page language the browser will set, from the served HTML and the path', async () => {
+  const { servedLang } = await import('../tools/smoke/checks.mjs');
+  assert.equal(servedLang('<html><head><title>x</title></head></html>', '/dbg-en/market-data', 'deutsche-boerse.goeslive.today'), 'en');
+  assert.equal(servedLang('<html><head></head></html>', '/dbg-de/marktdaten', 'deutsche-boerse.goeslive.today'), 'de');
+  assert.equal(servedLang('<html><head><meta name="lang" content="en-GB"></head></html>', '/dbg-de/x', 'deutsche-boerse.goeslive.today'), 'en-GB', 'a lang metadata value wins');
+});
+
+test('navLinkFor: where a nav link with a given text points', async () => {
+  const { navLinkFor } = await import('../tools/smoke/checks.mjs');
+  const nav = '<ul><li><a href="/dbg-en/search?q=">Find trust in markets.</a></li><li><a href="/dbg-en/product-search?q=">Name/ISIN/WKN</a></li></ul>';
+  assert.equal(navLinkFor(nav, 'Name/ISIN/WKN'), '/dbg-en/product-search');
+  assert.equal(navLinkFor(nav.replace('/dbg-en/product-search', 'https://deutsche-boerse.goeslive.today/dbg-de/produktsuche'), 'Name/ISIN/WKN'), '/dbg-de/produktsuche');
+  assert.equal(navLinkFor(nav, 'Nope'), null);
+});
+
+test('missingPairs: language map pairs that are not there', async () => {
+  const { missingPairs } = await import('../tools/smoke/checks.mjs');
+  const sheet = { data: [{ de: '/dbg-de/produktsuche', en: '/dbg-en/product-search' }, { de: '/dbg-de/marktdaten', en: '/dbg-en/markets' }] };
+  assert.deepEqual(missingPairs(sheet, [['/dbg-de/produktsuche', '/dbg-en/product-search'], ['/dbg-de/marktdaten', '/dbg-en/market-data']]),
+    ['/dbg-de/marktdaten = /dbg-en/market-data']);
+  assert.deepEqual(missingPairs(undefined, [['/a', '/b']]), ['/a = /b']);
+});
+
+test('hasUkFormatter: the served source-line code writes English dates in UK style', async () => {
+  const { hasUkFormatter } = await import('../tools/smoke/checks.mjs');
+  const live = "export function formatAsOf(iso, locale) { return new Intl.DateTimeFormat('en-GB', { ...UK, timeZone }).format(d); } const UK = { hourCycle: 'h23' };";
+  assert.equal(hasUkFormatter(live), true);
+  assert.equal(hasUkFormatter("toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })"), false);
+});
