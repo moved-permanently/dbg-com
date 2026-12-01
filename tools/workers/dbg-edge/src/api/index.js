@@ -19,6 +19,7 @@ import { keepsLastGood, withLastGood } from './last-good.js';
 // instances of every other route do not evaluate it; the SDL alone is a plain string
 import { SCHEMA_SDL } from './graphql-sdl.js';
 import { OPENAPI } from './openapi.js';
+import { atomFeed, changes } from '../changes.js';
 import { limitRequest } from '../ratelimit.js';
 
 // D1 refuses work when too many requests queue up; that is temporary, not an internal error
@@ -35,6 +36,7 @@ const ROUTES = [
   [/^\/api\/content\/(.+)$/, (m, url, env) => content(m, url, env), '/api/content/{path}'],
   [/^\/api\/instruments\/search$/, (m, url, env) => instruments(url, env), '/api/instruments/search'],
   [/^\/api\/archive$/, (m, url, env) => archiveApi(url, env), '/api/archive'],
+  [/^\/api\/changes$/, (m, url, env) => changes(url, env), '/api/changes'],
 ];
 
 /**
@@ -45,6 +47,7 @@ const ROUTES = [
 export const PUBLIC_ROUTES = [
   ...ROUTES.map(([, , path]) => `GET ${path}`),
   'GET /api/news.rss',
+  'GET /api/changes.atom',
   'GET /api/graphql',
   'POST /api/graphql',
   'GET /api/graphql/schema',
@@ -141,6 +144,21 @@ export default async function api(request, env, ctx) {
   }
   // the OpenAPI description of the routes above (order 99)
   if (url.pathname === '/api/openapi.json') return json(OPENAPI, { maxAge: 300 });
+  // the publish event feed as Atom (order 100); the JSON form is in ROUTES
+  if (url.pathname === '/api/changes.atom') {
+    try {
+      const { body } = await changes(url, env, ctx);
+      const atom = atomFeed(body.items, { self: `${url.origin}/api/changes.atom`, updated: new Date().toISOString() });
+      return new Response(atom, {
+        headers: {
+          'content-type': 'application/atom+xml; charset=utf-8', 'cache-control': 'public, max-age=60', 'x-robots-tag': 'noindex, nofollow', ...CORS,
+        },
+      });
+    } catch (e) {
+      if (e instanceof ApiError) return json(errorBody(e.code, e.message), { status: e.status });
+      throw e;
+    }
+  }
   if (url.pathname === '/api/news.rss') {
     return withLastGood(url, env, async () => {
       try {

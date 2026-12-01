@@ -335,6 +335,21 @@ export const unprovableRequests = (items) => (items || [])
   .filter((i) => i?.status === 'pending' && i.fromSheet && i.requesterMissing)
   .map((i) => `${i.path} (request ${i.id})`);
 
+const CHANGE_FIELDS = ['brand', 'action', 'path', 'url', 'lang', 'at'];
+
+/**
+ * order 100: GET /api/changes answers 200 with an items list of its own fields only, and nothing
+ * e-mail-like anywhere (the log's users must never reach the public feed). The problems.
+ */
+export function changesProblems(status, body) {
+  if (status !== 200) return [`HTTP ${status}${body?.error ? ` ${body.error}` : ''}`];
+  if (!Array.isArray(body?.items)) return ['no items list'];
+  const problems = [...new Set(body.items.flatMap((i) => Object.keys(i).filter((k) => !CHANGE_FIELDS.includes(k))))]
+    .map((k) => `unexpected field ${k}`);
+  if (/[^\s"/]+@[^\s"/]+/.test(JSON.stringify(body.items))) problems.push('an e-mail-like text in the feed');
+  return problems;
+}
+
 /**
  * order 99: /api/openapi.json answers 200, parses and describes OpenAPI 3.1 with the main routes.
  * The problems, empty when fine.

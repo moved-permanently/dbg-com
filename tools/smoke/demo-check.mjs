@@ -32,7 +32,7 @@
 import {
   quoteFreshness, rssCheck, forcedVariant, noindex, summarize, formatLine, securityProblems,
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
-  newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, openapiProblems, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
+  newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, openapiProblems, changesProblems, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
@@ -397,6 +397,17 @@ add('GraphQL: a small query answers with data, a mutation is refused', async () 
   const problems = graphqlProblems(answer, refusal);
   if (problems.length) return fail(problems.join('; '));
   return ok(`${fmtNum(answer.body.data.pages.total)} pages; the mutation refused (400, read-only)`);
+});
+
+/* ---------- since order 100: the publish event feed ---------- */
+
+add('Changes: /api/changes answers (7 days), own fields only, nothing personal', async () => {
+  const since = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
+  const { res, body } = await getJson(`${G}/api/changes?since=${encodeURIComponent(since)}`);
+  const problems = changesProblems(res.status, body);
+  if (problems.length) return fail(problems.join('; '));
+  const newest = body.items[0];
+  return ok(`${body.items.length} changes in 7 days${newest ? `, newest ${newest.action} ${newest.path} ${newest.at}` : ''}`);
 });
 
 /* ---------- since order 99: the OpenAPI description ---------- */

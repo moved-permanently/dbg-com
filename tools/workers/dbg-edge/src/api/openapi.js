@@ -309,6 +309,48 @@ export const OPENAPI = {
         },
       },
     },
+    '/api/changes': {
+      get: {
+        operationId: 'getChanges',
+        tags: ['content'],
+        summary: 'Publish event feed: pages published or unpublished, newest first',
+        description: 'From the admin logs of both brand sites. One entry per publish or unpublish of a page; previews, sheets, media and non-public paths stay out, and nothing personal from the log is ever included. Poll with since= the newest `at` you have seen. At most 200 entries; `truncated` is true when there were more, or when since was more than 7 days back (then it starts 7 days back). Cached 60 s.',
+        parameters: [
+          query('since', { type: 'string', format: 'date-time' }, '2026-12-01T10:00:00Z', 'only changes after this time (default: the last 24 hours, at most 7 days back)'),
+          query('brand', { type: 'string', enum: ['dbg', 'eurex'] }, 'dbg'),
+          query('lang', { type: 'string', enum: ['de', 'en'] }, 'de'),
+        ],
+        responses: {
+          200: json(ref('Changes'), {
+            since: '2026-12-01T10:00:00.000Z',
+            truncated: false,
+            items: [{
+              brand: 'dbg', action: 'publish', path: '/dbg-de/demo/geplante-veroeffentlichung', url: 'https://deutsche-boerse.goeslive.today/dbg-de/demo/geplante-veroeffentlichung', lang: 'de', at: '2026-12-01T16:31:02.000Z',
+            }],
+            meta: META_EXAMPLE('Admin logs of the brand sites (publish and unpublish)'),
+          }),
+          ...COMMON,
+          503: { $ref: '#/components/responses/Unavailable' },
+        },
+      },
+    },
+    '/api/changes.atom': {
+      get: {
+        operationId: 'getChangesAtom',
+        tags: ['content'],
+        summary: 'The same publish event feed as Atom 1.0',
+        parameters: [
+          query('since', { type: 'string', format: 'date-time' }, '2026-12-01T10:00:00Z'),
+          query('brand', { type: 'string', enum: ['dbg', 'eurex'] }, 'dbg'),
+          query('lang', { type: 'string', enum: ['de', 'en'] }, 'de'),
+        ],
+        responses: {
+          200: { description: 'Atom 1.0', content: { 'application/atom+xml': { schema: str } } },
+          ...COMMON,
+          503: { $ref: '#/components/responses/Unavailable' },
+        },
+      },
+    },
     '/api/graphql': {
       get: {
         operationId: 'getGraphql',
@@ -475,6 +517,17 @@ export const OPENAPI = {
         copies: arrayOf(object({
           brand: str, lang: str, title: strOrNull, source: str, fetchedAt: str, bytes: int,
         })),
+      }),
+      Change: object({
+        brand: { type: 'string', enum: ['dbg', 'eurex'] },
+        action: { type: 'string', enum: ['publish', 'unpublish'] },
+        path: str,
+        url: str,
+        lang: strOrNull,
+        at: { type: 'string', format: 'date-time' },
+      }),
+      Changes: object({
+        since: str, truncated: bool, items: arrayOf(ref('Change')), meta: ref('Meta'),
       }),
       GraphqlError: object({
         message: str,

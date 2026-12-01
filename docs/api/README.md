@@ -211,6 +211,50 @@ The published page at `{path}` as JSON: metadata, then sections with default con
 (block name, variants, rows and cells as HTML). Lets a separate frontend read the same content the
 site renders. Example: `test/fixtures/api/content-dbg-de-investor-relations-live.json`
 
+## Publish event feed
+
+### `GET /api/changes[?since=<ISO time>&brand=dbg|eurex&lang=de|en]` and `GET /api/changes.atom[?…]`
+Since order 100: when a page of either brand was published or unpublished, for downstream
+systems (search, intranet, archives). Built from the admin log of each site (`dbg-com`,
+`dbg-eurex`), read with the log keys the change log and the four-eyes check already use (GET,
+`from`/`to`; no other admin calls). One entry per publish or unpublish of a page:
+
+```json
+{ "since": "2026-12-01T10:00:00.000Z", "truncated": false,
+  "items": [ { "brand": "dbg", "action": "publish", "path": "/dbg-de/demo/geplante-veroeffentlichung",
+    "url": "https://deutsche-boerse.goeslive.today/dbg-de/demo/geplante-veroeffentlichung", "lang": "de",
+    "at": "2026-12-01T16:31:02.000Z" } ],
+  "meta": { "source": "Admin logs of the brand sites (publish and unpublish)", … } }
+```
+
+- Only these fields: never a user name, e-mail address or anything else personal from the log
+  (they are dropped before anything is cached). Only successful publishes (`POST live`) and
+  unpublishes (`DELETE live`), also each page of a bulk job; previews, sheets (`.json`), media and
+  the paths `helix-query.yaml` excludes (library, fragments, drafts, migration-status, nav, footer,
+  `*-variante-*`, darksite) stay out. `url` is on the brand host; `lang` from the language folder
+  (`null` for the Eurex home `/`).
+- `since`: only changes after this time; default the last 24 hours, at most 7 days back (an older
+  `since` starts 7 days back and sets `truncated: true`, as more than 200 entries do). Newest first,
+  at most 200 entries. Invalid `since`, `brand` or `lang`: 400. Without the log keys: 503.
+- Cached 60 s (the log reads per site and minute-rounded window too, so many pollers cost the same);
+  counted in the `other` rate-limit group. The Atom form has one `<entry>` per change (`<link>` the
+  page, `<category>` the action, brand and language) and the showcase as author.
+
+Polling, e.g. once a minute: keep the newest `at` you have seen and ask for what came after it.
+
+```sh
+SINCE=$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%SZ)
+while true; do
+  BODY=$(curl -s "https://deutsche-boerse.goeslive.today/api/changes?since=$SINCE")
+  echo "$BODY" | jq -r '.items | reverse[] | "\(.at) \(.action) \(.url)"'
+  NEWEST=$(echo "$BODY" | jq -r '.items[0].at // empty')
+  [ -n "$NEWEST" ] && SINCE=$NEWEST
+  sleep 60
+done
+```
+
+Code: `tools/workers/dbg-edge/src/changes.js`; tests: `test/dbg-edge-changes.test.mjs`.
+
 ## GraphQL (read-only)
 
 One read-only GraphQL endpoint over the data above: pages, news and instruments. It has no backend
@@ -634,7 +678,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 84 checks against the two brand hosts. The
+the time it took, what it saw), then a summary: 85 checks against the two brand hosts. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
