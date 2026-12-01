@@ -168,3 +168,9 @@ main > .section.career-search-container {
     width: 70px;
   }
 }
+
+/* the search field shows keyboard focus; after a click it stays as it was (keyboard-nav: order 72) */
+.keyboard-nav .career-search .job-search input:focus {
+  outline: 2px solid currentcolor;
+  outline-offset: -2px;
+}

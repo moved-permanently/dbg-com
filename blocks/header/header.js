@@ -4,6 +4,7 @@ import { chromePath } from '../../scripts/lang.js';
 import { languageTargets, activeIndex, needsLanguageMap } from './lang-switch.js';
 import { pageLabel } from '../../scripts/labels.js';
 import { addLinkContext } from '../../scripts/link-context.js';
+import { menuExit } from './menu-keys.js';
 
 /*
  * Deutsche Börse Group header — template-slotted from the gated prototype chrome
@@ -354,6 +355,31 @@ function wire(root, items) {
       closeFlyouts();
       it.flyout.hidden = !open;
       it.topLink.setAttribute('aria-expanded', open ? 'true' : 'false');
+      // opened by keyboard (Enter or Space: no pointer, detail 0): focus into the panel, which
+      // sits after all top items in the markup (order 72)
+      if (open && e.detail === 0) it.flyout.querySelector('a[href]')?.focus();
+    });
+    // the trigger is a link: Space opens it like Enter, as for a button
+    it.topLink.addEventListener('keydown', (e) => {
+      if (e.key !== ' ') return;
+      e.preventDefault();
+      it.topLink.click();
+    });
+    // Tab past the panel's last link continues at the next top item, Shift+Tab before its first
+    // goes back to its trigger; the panel closes
+    it.flyout.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const stops = [...it.flyout.querySelectorAll('a[href], button')].filter((x) => x.offsetParent);
+      const at = document.activeElement;
+      const exit = menuExit({
+        shift: e.shiftKey, first: at === stops[0], last: at === stops.at(-1),
+      });
+      if (!exit) return;
+      e.preventDefault();
+      it.flyout.hidden = true;
+      it.topLink.setAttribute('aria-expanded', 'false');
+      const after = tops[tops.indexOf(it) + 1]?.topLink;
+      (exit === 'trigger' || !after ? it.topLink : after).focus();
     });
     it.flyout.querySelector('.fo-close').addEventListener('click', () => {
       it.flyout.hidden = true;

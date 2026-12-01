@@ -603,3 +603,35 @@ a .prosemirror-editor a:any-link {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* the skip link (scripts.js addSkipLink, order 72): off screen until it has focus, then top left
+   over the header */
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1000;
+  padding: 10px 16px;
+  background: #fff;
+  color: #009;
+  font-weight: bold;
+  text-decoration: underline;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  outline: 2px solid #009;
+  outline-offset: 2px;
+  transform: none;
+}
+
+/* main takes focus from the skip link; it needs no ring of its own */
+main:focus {
+  outline: none;
+}
+
+/* embedded frames (EQS share price, market widgets) show where keyboard focus is (order 72) */
+.embed iframe:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: 2px;
+}

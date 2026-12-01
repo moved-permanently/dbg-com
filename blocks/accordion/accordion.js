@@ -41,6 +41,12 @@ function collectNodes(block) {
 
 let seq = 0;
 
+/** a panel is closed when `hidden` is true or "until-found" (variant findable; order 72) */
+export const isClosed = (hidden) => hidden === true || hidden === 'until-found';
+
+/** what `hidden` becomes when a panel closes: findable panels stay findable */
+export const closedHidden = (findable) => (findable ? 'until-found' : true);
+
 export default function decorate(block) {
   const wrapper = block.parentElement;
   const nodes = collectNodes(block);
@@ -108,9 +114,14 @@ export default function decorate(block) {
     toggle.setAttribute('aria-expanded', 'true');
   }
 
+  const findable = block.classList.contains('findable');
   head.addEventListener('click', () => {
-    const open = panel.hidden;
-    panel.hidden = !open;
+    // hidden is "until-found" for a closed findable panel, not true (order 72)
+    const open = isClosed(panel.hidden);
+    const closed = closedHidden(findable);
+    if (open) panel.hidden = false;
+    else if (closed === true) panel.hidden = true;
+    else panel.setAttribute('hidden', closed);
     item.classList.toggle('open', open);
     toggle.setAttribute('aria-expanded', String(open));
   });

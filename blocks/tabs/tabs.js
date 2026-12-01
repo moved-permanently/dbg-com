@@ -7,6 +7,8 @@
  * strip (EW1). The current tab's content is the rest of the page: the sections after the
  * strip get `tabs-panel` (the source indents the active panel), up to the engagement band.
  */
+import { tabTarget } from './tab-keys.js';
+
 /**
  * variant `panels` (in-page tabs, source pe14 with data-content-id panels; added by
  * cluster-static): every label is a tab button, and the block adopts the next N sections
@@ -18,6 +20,8 @@
  * @param {Element[]} items the tab buttons
  */
 function adoptPanels(block, items) {
+  const strip = items[0]?.parentElement;
+  const uid = `tabs-${Math.random().toString(36).slice(2, 8)}`;
   const section = block.closest('.section');
   const panels = [];
   let next = section && section.nextElementSibling;
@@ -30,6 +34,13 @@ function adoptPanels(block, items) {
   panels.forEach((panel, i) => {
     panel.classList.add('tabs-inpage-panel');
     panel.setAttribute('role', 'tabpanel');
+    // each panel named by its tab and the tab pointing at it (order 72)
+    panel.id = panel.id || `${uid}-panel-${i}`;
+    if (items[i]) {
+      items[i].id = items[i].id || `${uid}-tab-${i}`;
+      items[i].setAttribute('aria-controls', panel.id);
+      panel.setAttribute('aria-labelledby', items[i].id);
+    }
     panel.addEventListener('beforematch', () => items[i].click());
     box.append(panel);
   });
@@ -38,6 +49,8 @@ function adoptPanels(block, items) {
     items.forEach((it, j) => {
       it.classList.toggle('active', i === j);
       it.setAttribute('aria-selected', String(i === j));
+      // one Tab stop for the strip: the selected tab; the arrow keys reach the others
+      it.tabIndex = i === j ? 0 : -1;
     });
     panels.forEach((panel, j) => {
       if (i === j) panel.removeAttribute('hidden');
@@ -45,6 +58,14 @@ function adoptPanels(block, items) {
     });
   };
   items.forEach((it, i) => it.addEventListener('click', () => select(i)));
+  strip?.addEventListener('keydown', (e) => {
+    const from = items.indexOf(document.activeElement);
+    const to = from < 0 ? null : tabTarget(e.key, from, items.length);
+    if (to === null) return;
+    e.preventDefault();
+    items[to].focus();
+    select(to);
+  });
   select(Math.max(0, items.findIndex((it) => it.classList.contains('active'))));
 }
 

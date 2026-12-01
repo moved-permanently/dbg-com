@@ -115,8 +115,11 @@ export default async function showShowcaseNotice() {
   dialog.addEventListener('close', () => {
     if (!confirmed && dialog.isConnected) dialog.showModal();
   });
-  button.addEventListener('click', () => {
+  button.addEventListener('click', (e) => {
     confirmed = true;
+    // closed by keyboard (Enter or Space: detail 0): the next Tab must not start at the end of
+    // the page, where the dialog was; focus goes to the skip link at the top (order 72)
+    const byKeyboard = e.detail === 0;
     acknowledge();
     const from = dialog.getBoundingClientRect();
     dialog.close();
@@ -124,6 +127,7 @@ export default async function showShowcaseNotice() {
     document.documentElement.classList.remove('showcase-notice-open');
     const brand = brandFor(window.location.hostname);
     import('./demo-badge.js').then(({ default: showDemoBadge }) => showDemoBadge({ brand, from }));
+    if (byKeyboard) document.querySelector('.skip-link')?.focus();
   });
 
   document.body.append(dialog);

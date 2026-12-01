@@ -604,3 +604,13 @@ body.detail-wide main .default-content-wrapper strong {
     margin-top: 17px;
   }
 }
+
+/* the arrows are shown on hover; a keyboard user who tabs to them sees them too (order 72) */
+.stage .stage-arrows button:focus-visible {
+  outline: 2px solid #009;
+  outline-offset: 2px;
+}
+
+.stage:has(.stage-arrows button:focus-visible) .stage-arrows button {
+  opacity: 1;
+}

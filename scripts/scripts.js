@@ -14,6 +14,7 @@ import {
 } from './aem.js';
 import { pageLanguage } from './lang.js';
 import { sectionMetadata } from './section-metadata.js';
+import { label } from './labels.js';
 
 if (window.trustedTypes && window.trustedTypes.createPolicy) {
   const innerTT = window.trustedTypes.createPolicy('tt-inner', {
@@ -218,6 +219,32 @@ async function runExperimentation(doc) {
 }
 
 /**
+ * A skip link before the header (order 72): the first Tab stop of every page jumps over the
+ * header and its megamenu to the main content. Shown only while it has focus (styles.css).
+ * @param {Element} main the main element
+ */
+function addSkipLink(main) {
+  if (document.querySelector('.skip-link')) return;
+  const a = document.createElement('a');
+  a.className = 'skip-link';
+  a.href = '#main';
+  a.textContent = label('skipToContent', document.documentElement.lang);
+  main.id ||= 'main';
+  main.tabIndex = -1;
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    main.focus();
+  });
+  document.body.prepend(a);
+  // keyboard-nav on <html> while the visitor moves with Tab: focus rings that browsers would
+  // also draw after a click (text fields) show only then, so mouse users see no change
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') document.documentElement.classList.add('keyboard-nav');
+  });
+  document.addEventListener('pointerdown', () => document.documentElement.classList.remove('keyboard-nav'));
+}
+
+/**
  * Loads everything needed to get to LCP.
  * @param {Element} doc The container element
  */
@@ -235,6 +262,7 @@ async function loadEager(doc) {
   const main = doc.querySelector('main');
   if (main) {
     decorateMain(main);
+    addSkipLink(main);
     document.body.classList.add('appear');
     await loadSection(main.querySelector('.section'), waitForFirstImage);
   }
