@@ -1,0 +1,146 @@
+/**
+ * The schema of /api/graphql in SDL (order 91), a module of its own without graphql-js (order 95):
+ * GET /api/graphql/schema answers it without loading the engine, and graphql-schema.js builds the
+ * executable schema from it. `@max` on an argument is the largest value a query may give (the
+ * validation rules in graphql.js check it); a root field with a `limit` costs 1 plus its limit.
+ */
+export const SCHEMA_SDL = `"""The largest value of an argument; larger values are refused before anything runs."""
+directive @max(value: Int!) on ARGUMENT_DEFINITION
+
+"""Read-only access to the pages, news and instruments of the showcase."""
+type Query {
+  """Pages of the query indexes of both brands, newest first."""
+  pages(
+    brand: Brand
+    lang: Lang
+    """page, news, press release, circular"""
+    type: String
+    """words in title, description or path"""
+    query: String
+    limit: Int = 20 @max(value: 100)
+    offset: Int = 0 @max(value: 10000)
+  ): PageList
+  """One page by its path."""
+  page(path: String!): Page
+  """The latest items of a news source (as /api/news)."""
+  news(
+    source: NewsSource = ALL
+    lang: Lang = EN
+    limit: Int = 10 @max(value: 50)
+    tag: String
+  ): NewsList
+  """The instrument search (as /api/instruments/search): words, an ISIN or a WKN, and filters."""
+  instruments(
+    query: String
+    isin: String
+    wkn: String
+    type: [String!]
+    issuer: [String!]
+    underlying: [String!]
+    currency: [String!]
+    venue: [String!]
+    """YYYY-MM-DD"""
+    maturityFrom: String
+    """YYYY-MM-DD"""
+    maturityTo: String
+    sort: InstrumentSort
+    limit: Int = 20 @max(value: 100)
+    offset: Int = 0 @max(value: 10000)
+  ): InstrumentList
+  """One instrument by ISIN or WKN."""
+  instrument(isin: String, wkn: String): Instrument
+}
+
+type PageList {
+  total: Int!
+  items: [Page!]!
+  meta: Meta
+}
+
+type Page {
+  path: String!
+  url: String!
+  title: String
+  description: String
+  lang: Lang
+  brand: Brand!
+  type: String
+  """last modified, ISO 8601"""
+  date: String
+}
+
+type NewsList {
+  items: [NewsItem!]!
+  meta: Meta
+}
+
+type NewsItem {
+  source: NewsSource
+  date: String
+  time: String
+  title: String!
+  url: String
+  tags: [String!]!
+}
+
+type InstrumentList {
+  total: Int!
+  estimated: Boolean!
+  items: [Instrument!]!
+  meta: Meta
+}
+
+type Instrument {
+  isin: String!
+  wkn: String
+  symbol: String
+  name: String!
+  type: String
+  issuer: String
+  underlying: String
+  currency: String
+  venue: String
+  maturity: String
+  strike: Float
+  segment: String
+  """invented for the demo (QZ ISINs), not real reference data"""
+  testData: Boolean!
+}
+
+"""Where the answer of the route came from (its meta)."""
+type Meta {
+  source: String
+  asOf: String
+  stale: Boolean
+  mock: Boolean
+}
+
+enum Brand {
+  DBG
+  EUREX
+}
+
+enum Lang {
+  DE
+  EN
+}
+
+enum NewsSource {
+  ALL
+  DBG_PRESS
+  DBG_AD_HOC
+  DBG_VOTING_RIGHTS
+  DBG_REGULATORY
+  EUREX_CIRCULARS
+  EUREX_NEWS
+  FEEDS
+}
+
+enum InstrumentSort {
+  RELEVANCE
+  NAME
+  MATURITY
+}
+`;
+
+export default SCHEMA_SDL;
