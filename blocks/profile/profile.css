@@ -106,6 +106,21 @@ main .profile-wrapper .profile .profile-content h2 {
   line-height: 32px;
 }
 
+/* variant neutral (order 94): the About us executive board on www sets the names in the text colour,
+   28/32 on phones and 30/40 from 769 px (the IR boards keep the blue 24/32 above) */
+main .profile-wrapper .profile.neutral .profile-content h2 {
+  color: var(--font-color);
+  font-size: 28px;
+  line-height: 32px;
+}
+
+@media (width >= 769px) {
+  main .profile-wrapper .profile.neutral .profile-content h2 {
+    font-size: 30px;
+    line-height: 40px;
+  }
+}
+
 /* the source's body p keeps its 1em top margin under the name when no role line sits
    between them (vorstand: Book, Eckermann, Eckert, Kromann) */
 main .profile-wrapper .profile .profile-content p.profile-first-text,
