@@ -1,9 +1,9 @@
-import { fetchApi } from '../../scripts/api.js';
+import { fetchApi, apiUrl } from '../../scripts/api.js';
 import {
   readRows, pollWhileVisible, renderError, renderSource, pageLang, localeFor, el,
 } from '../../scripts/market.js';
 import {
-  feedConfig, newsPath, formatStamp, safeUrl, refreshMs, titleTag,
+  feedConfig, newsPath, formatStamp, safeUrl, refreshMs, titleTag, rssPath, rssLabel,
 } from './feed.js';
 
 /*
@@ -63,7 +63,20 @@ export default function decorate(block) {
   const headingTag = titleTag(before.at(-1)?.tagName);
   const list = el('ul', 'news-feed-items');
   list.setAttribute('aria-live', 'polite');
-  block.append(list);
+  // the same news as RSS in the page language: a visible link, and one in the head for feed readers
+  const feedUrl = apiUrl(rssPath(config, lang));
+  const rss = el('p', 'news-feed-rss');
+  const rssLink = el('a', '', rssLabel(lang));
+  rssLink.href = feedUrl;
+  rss.append(rssLink);
+  block.append(list, rss);
+  if (!document.head.querySelector('link[rel="alternate"][type="application/rss+xml"]')) {
+    const alt = document.createElement('link');
+    Object.assign(alt, {
+      rel: 'alternate', type: 'application/rss+xml', href: feedUrl, title: rssLabel(lang),
+    });
+    document.head.append(alt);
+  }
   block.dataset.source = config.source;
   let hasData = false;
 

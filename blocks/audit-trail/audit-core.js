@@ -40,6 +40,8 @@ const LABELS = {
     allActions: 'Alle Aktionen',
     path: 'Pfad beginnt mit',
     pathHint: 'z. B. /dbg-de/media',
+    person: 'Person',
+    personHint: 'z. B. benp@adobe.com',
     apply: 'Anwenden',
     time: 'Zeit',
     page: 'Seite',
@@ -84,6 +86,8 @@ const LABELS = {
     allActions: 'All actions',
     path: 'Path starts with',
     pathHint: 'e.g. /dbg-de/media',
+    person: 'Person',
+    personHint: 'e.g. benp@adobe.com',
     apply: 'Apply',
     time: 'Time',
     page: 'Page',
@@ -120,7 +124,7 @@ export const label = (key, lang) => (isEnglish(lang) ? LABELS.en : LABELS.de)[ke
 export const actionLabel = (action, lang) => (ACTIONS.includes(action) ? label(action, lang) : String(action || ''));
 
 export const defaultState = () => ({
-  since: '24h', brand: 'all', action: '', path: '',
+  since: '24h', brand: 'all', action: '', path: '', user: '',
 });
 
 function cleanPath(value) {
@@ -137,6 +141,7 @@ export function parseState(search) {
   if (BRANDS.includes(p.get('brand'))) s.brand = p.get('brand');
   if (ACTIONS.includes(p.get('action'))) s.action = p.get('action');
   s.path = cleanPath(p.get('path'));
+  s.user = String(p.get('user') || '').trim().slice(0, 200);
   return s;
 }
 
@@ -144,7 +149,7 @@ export function parseState(search) {
 export function stateQuery(state) {
   const d = defaultState();
   const p = new URLSearchParams();
-  ['since', 'brand', 'action', 'path'].forEach((k) => {
+  ['since', 'brand', 'action', 'path', 'user'].forEach((k) => {
     if (state[k] && state[k] !== d[k]) p.set(k, state[k]);
   });
   const q = p.toString();
@@ -156,16 +161,25 @@ export function auditRequest(state) {
   const p = new URLSearchParams({ since: state.since });
   if (state.action) p.set('action', state.action);
   if (state.path) p.set('path', state.path);
+  if (state.user) p.set('user', state.user);
   p.set('limit', String(LIMIT));
   return { url: `/api/import/audit?${p}`, init: { credentials: 'include', headers: { accept: 'application/json' } } };
 }
 
-/** the items for the filters (brand by site; action and path again, in case) */
+/** the Person filter: part of the logged user, requester, approver or starter, in any case */
+const personMatches = (i, person) => {
+  const want = String(person || '').trim().toLowerCase();
+  return !want || [i.user, i.requestedBy, i.approvedBy, i.startedBy]
+    .some((who) => typeof who === 'string' && who.toLowerCase().includes(want));
+};
+
+/** the items for the filters (brand by site; action, path and person again, in case) */
 export function filterItems(items, state) {
   return (Array.isArray(items) ? items : []).filter((i) => i
     && (state.brand === 'all' || SITES[i.site]?.brand === state.brand)
     && (!state.action || i.action === state.action)
-    && (!state.path || String(i.path || '').startsWith(state.path)));
+    && (!state.path || String(i.path || '').startsWith(state.path))
+    && personMatches(i, state.user));
 }
 
 const berlin = new Intl.DateTimeFormat('de-DE', {

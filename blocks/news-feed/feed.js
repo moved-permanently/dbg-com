@@ -27,6 +27,16 @@ export function newsPath({ source, limit }, lang = 'de') {
   return `/api/news?${params}`;
 }
 
+const isGerman = (lang) => String(lang || '').toLowerCase().startsWith('de');
+
+/** the RSS feed of a config in the page language (de or en) */
+export function rssPath({ source }, lang = 'de') {
+  return `/api/news.rss?${new URLSearchParams({ source, lang: isGerman(lang) ? 'de' : 'en' })}`;
+}
+
+/** the name of the feed link in the page language */
+export const rssLabel = (lang) => (isGerman(lang) ? 'RSS-Feed dieser Meldungen' : 'RSS feed of this news');
+
 /** "30.11.2026" / "30 Nov 2026" for a YYYY-MM-DD day, read as a calendar day (no UTC shift) */
 export function formatDay(day, locale) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day || '');

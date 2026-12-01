@@ -19,6 +19,10 @@
   flex: 1 1 220px;
 }
 
+.audit-trail .audit-trail-field.is-person {
+  flex: 1 1 200px;
+}
+
 .audit-trail label {
   font-size: 14px;
 }

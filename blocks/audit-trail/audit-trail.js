@@ -1,10 +1,11 @@
 /**
  * audit-trail — the change log of both brands (GET /api/import/audit, docs/api/README.md): who
  * previewed, published, withdrew or reindexed which page when. Filters (period, brand, action,
- * path prefix) live in the address (?since=&brand=&action=&path=) so a filtered view can be
- * shared; the table refreshes every 30 s while the tab is visible. The route needs the Adobe
- * sign-in of the brand host (same origin, like the import routes): elsewhere the block shows a
- * note with a link there, without asking. decorate(block, { fetchFn, pathname, hostname }) takes
+ * path prefix, person) live in the address (?since=&brand=&action=&path=&user=) so a
+ * filtered view can be shared; the table refreshes every 30 s while the tab is visible. The
+ * route needs the Adobe sign-in of the brand host (same origin, like the import routes):
+ * elsewhere the block shows a note with a link there, without asking.
+ * decorate(block, { fetchFn, pathname, hostname }) takes
  * stubs for a browser check.
  */
 import { loadCSS } from '../../scripts/aem.js';
@@ -54,7 +55,7 @@ export default function decorate(block, options = {}) {
 
   /* filters */
   const ids = {
-    since: nextId('audit-since'), brand: nextId('audit-brand'), action: nextId('audit-action'), path: nextId('audit-path'), caption: nextId('audit-caption'),
+    since: nextId('audit-since'), brand: nextId('audit-brand'), action: nextId('audit-action'), path: nextId('audit-path'), user: nextId('audit-user'), caption: nextId('audit-caption'),
   };
   const since = select(ids.since, SINCE.map((s) => [s, t(s)]), state.since);
   const brand = select(ids.brand, BRANDS.map((b) => [b, t(b)]), state.brand);
@@ -63,13 +64,19 @@ export default function decorate(block, options = {}) {
   Object.assign(path, {
     id: ids.path, type: 'search', value: state.path, placeholder: t('pathHint'), autocomplete: 'off', spellcheck: false,
   });
+  const user = el('input');
+  Object.assign(user, {
+    id: ids.user, type: 'search', value: state.user, placeholder: t('personHint'), autocomplete: 'off', spellcheck: false,
+  });
   const apply = el('button', 'button secondary', t('apply'));
   apply.type = 'submit';
   const form = el('form', 'audit-trail-filters');
   form.setAttribute('role', 'search');
   const pathField = field(t('path'), path);
   pathField.classList.add('is-path');
-  form.append(field(t('since'), since), field(t('brand'), brand), field(t('action'), action), pathField, apply);
+  const userField = field(t('person'), user);
+  userField.classList.add('is-person');
+  form.append(field(t('since'), since), field(t('brand'), brand), field(t('action'), action), pathField, userField, apply);
 
   /* status and table */
   const status = el('p', 'audit-trail-status');
@@ -127,9 +134,9 @@ export default function decorate(block, options = {}) {
       }
       const result = el('td', `audit-trail-result is-${r.result.kind}`);
       result.append(el('span', '', r.result.text));
-      const user = el('td', 'is-text audit-trail-user', r.user);
-      if (r.userDetail) user.append(el('span', 'audit-trail-user-key', r.userDetail));
-      tr.append(timeCell, el('td', 'is-text', r.brand), el('td', 'is-text', r.action), page, user, result, el('td', '', r.ms));
+      const who = el('td', 'is-text audit-trail-user', r.user);
+      if (r.userDetail) who.append(el('span', 'audit-trail-user-key', r.userDetail));
+      tr.append(timeCell, el('td', 'is-text', r.brand), el('td', 'is-text', r.action), page, who, result, el('td', '', r.ms));
       return tr;
     }));
   };
@@ -158,10 +165,11 @@ export default function decorate(block, options = {}) {
   }
 
   const go = (next, push = true) => {
-    // the brand filters in the browser; period, action and path ask the log again
-    const serverChange = ['since', 'action', 'path'].some((k) => next[k] !== state[k]);
+    // the brand filters in the browser; period, action, path and person ask the log again
+    const serverChange = ['since', 'action', 'path', 'user'].some((k) => next[k] !== state[k]);
     state = next;
     path.value = state.path;
+    user.value = state.user;
     const url = `${window.location.pathname}${stateQuery(state)}${window.location.hash}`;
     window.history[push ? 'pushState' : 'replaceState'](null, '', url);
     if (serverChange) load();
@@ -172,6 +180,7 @@ export default function decorate(block, options = {}) {
     brand: brand.value,
     action: action.value,
     path: parseState(`?path=${encodeURIComponent(path.value)}`).path,
+    user: parseState(`?user=${encodeURIComponent(user.value)}`).user,
   });
   [since, brand, action].forEach((s) => s.addEventListener('change', () => go(read())));
   form.addEventListener('submit', (event) => {
@@ -184,6 +193,7 @@ export default function decorate(block, options = {}) {
     brand.value = next.brand;
     action.value = next.action;
     path.value = next.path;
+    user.value = next.user;
     go(next, false);
   });
 
