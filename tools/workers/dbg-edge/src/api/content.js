@@ -1,11 +1,14 @@
 /**
  * GET /api/content/{path}: a published page as JSON for a separate (headless) frontend: page
  * metadata, then sections with default content (HTML) and blocks (name, variants, rows of cells).
- * Same content as the site renders, read from the brand's Edge Delivery origin.
+ * Same content as the site renders, read from the brand's Edge Delivery origin. Since order 116
+ * the most used blocks also carry `structured`, a form of their content that needs no knowledge
+ * of the cell layout (block-data.js); the rows stay as they are.
  */
 import { ApiError, upstream } from './http.js';
 import { decode, textOf } from './text.js';
 import { originFor } from '../origins.js';
+import { structuredBlocks } from './block-data.js';
 
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 const CLOSED = ['/migration-status', '/drafts/', '/_dbg-auth', '/api/'];
@@ -128,7 +131,11 @@ export async function content(match, url, env) {
   const json = pageToJson(html, page);
   return {
     body: {
-      path, url: page, ...json, lang: pageLanguage(json.lang, path),
+      path,
+      url: page,
+      ...json,
+      lang: pageLanguage(json.lang, path),
+      sections: structuredBlocks(json.sections, page),
     },
     meta: {
       source: 'Published page (Edge Delivery Services)', asOf: new Date().toISOString(), delayMinutes: null, mock: false,

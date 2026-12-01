@@ -59,7 +59,22 @@ test('contentFor: what /api/content answers, flattened so a query stays within t
   assert.deepEqual(c.sections, [{ index: 0, metadata: [] }, { index: 1, metadata: [{ name: 'style', value: 'grey' }] }]);
   assert.equal(c.items.length, 2);
   assert.deepEqual({ ...c.items[0], html: undefined }, {
-    section: 0, kind: 'default', name: null, variants: [], html: undefined, text: 'Deutsche Börse Group\nWe create trust.', images: [], cells: [],
+    section: 0,
+    kind: 'default',
+    name: null,
+    variants: [],
+    html: undefined,
+    text: 'Deutsche Börse Group\nWe create trust.',
+    images: [],
+    cells: [],
+    // since order 116 the structured form's fields, empty for default content
+    form: null,
+    entries: [],
+    table: null,
+    feed: null,
+    video: null,
+    panels: null,
+    adopts: null,
   });
   const teaser = c.items[1];
   assert.deepEqual([teaser.section, teaser.kind, teaser.name, teaser.variants], [1, 'block', 'teaser', ['background']]);

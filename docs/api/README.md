@@ -281,6 +281,36 @@ for paths without one (`/`, `/library/…`). Example:
 The same content is in GraphQL since order 111 (`page(path:) { content { … } }`, below), with each
 fragment as sanitized HTML and as plain text and images as objects. This route stays as it is.
 
+#### Structured blocks (since order 116)
+
+Blocks arrive as HTML in table cells, so a frontend has to know each block's cell layout. The most
+used blocks therefore also carry `structured`, next to their unchanged `rows`; a block without a
+mapping has none. Counted on the 538 published pages of both query indexes (1 Dec 2026, top-level
+blocks): teaser 495 pages, breadcrumb 476, sub-navigation 417, further-information 187, tabs 154,
+teaser-grid 145, table 125 (531 blocks), cards 97, accordion 92 (713 blocks), stage 88,
+lightbox-image 43, columns 24, video 15, news-feed 15. There is no quote block: the quotes are
+`columns (quote)` (portrait and words), mapped as items. The forms are read from the cells the way
+the blocks read them (`blocks/<name>/<name>.js`), by content where the block does so:
+
+| `form` | Blocks | Shape |
+|---|---|---|
+| `items` | cards, teaser-grid, stage, lightbox-image (an entry per row); teaser, further-information (one entry); columns (one per cell, `quote`: one per row) | `entries[]`: `title` (the first heading, else a paragraph that is only a link), `text` (plain, without the title and the call to action), `image` `{ src alt width height }`, `video` (a slide's .mp4), `link` `{ href label }` (the title's link, else the first bold link), `links[]` (all), `options` (a stage slide's `blue`/`white`/`left`/`right`), `row`, `column` |
+| `links` | breadcrumb, sub-navigation | `entries[]`: `title`, `link`, `level` (0 = the outer list) |
+| `accordion` | accordion (authored one block per item) | `entries[0]`: `title`, `text` (further cells); `adopts`: how many of the following items of the section belong to its panel (default content and tables, up to the next accordion or any other block) |
+| `tabs` | tabs | `entries[]`: `title`, `link` (the tab's own page) or null, `current`; `panels`: true when the tabs are in-page and the next sections are their panels, one per tab |
+| `table` | table | `table`: `header` (the first row when it is bold, else null; an empty first row is spacing and left out), `rows` (plain text) |
+| `news-feed` | news-feed | `feed`: `source`, `limit`, `tag`, `options` (every authored row as `{ name value }`) |
+| `video` | video | `video`: `src` (the .mp4), `poster` (image), `title` |
+
+Every entry has all fields, `null` or empty where they do not apply. Links are absolute http(s),
+`mailto:` or `tel:`; images are absolute on the brand host. On the 538 pages: every accordion,
+teaser, breadcrumb, sub-navigation, tabs and stage entry has a title; 26 of 531 tables have no text
+rows (empty or image-only tables: the image stays in `rows`). The page JSON grows by 64% on
+average (7.0 MB to 11.5 MB for all 538 pages); the mapping takes about 1.3 ms a page. Code:
+`tools/workers/dbg-edge/src/api/block-data.js` (pure functions; test
+`test/dbg-edge-block-data.test.mjs` with nine published pages as fixtures in
+`test/fixtures/blocks/`). Schema `Structured` in the OpenAPI description.
+
 ## Status
 
 ### `GET /api/status`
@@ -406,6 +436,13 @@ structure is flat (items, then cells, then images) so the deepest query,
 `page { content { items { cells { images { src } } } } }`, is depth 6, the limit. Code:
 `tools/workers/dbg-edge/src/api/page-content.js` (pure functions, test
 `test/dbg-edge-page-content.test.mjs`).
+
+Since order 116 each item also has the block's structured form (above) as fields of its own, flat
+so it fits the depth rule: `form`, `entries` (`BlockEntry`: `title text image { src alt width
+height } video link { href label } links { href label } options level current row column`),
+`table { header rows }`, `feed { source limit tag options { name value } }`,
+`video { src title poster { src } }`, `panels`, `adopts`; `page > content > items > entries > image >
+src` is depth 6. It comes from the same page read, so the cost does not change (11).
 
 Cost: `content` adds 10 to its `page` field (reading and converting a page is more work than an
 index lookup): `{ page(path: "…") { title } }` costs 1, with `content` 11, five pages with content

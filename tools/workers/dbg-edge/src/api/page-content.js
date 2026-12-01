@@ -7,7 +7,9 @@
  *   alt, width, height, colspan and rowspan) and as plain text;
  * - images as objects { src, alt, width, height }, src absolute on the brand host;
  * - flattened (sections, then items with their section's index, then cells with row and column),
- *   so page > content > items > cells > images > src stays within the depth limit of 6.
+ *   so page > content > items > cells > images > src stays within the depth limit of 6;
+ * - since order 116 a block's structured form (block-data.js) on its item: form, entries,
+ *   table, feed, video, panels, adopts (null or empty for default content and unmapped blocks).
  *
  * No DOM in the Worker: a small tokenizer, and anything it does not know is dropped (the tag, or
  * for script, style, iframe, svg and the like the element with its content). Pure functions;
@@ -188,6 +190,17 @@ export function imagesOf(html, base) {
   }).filter((image) => image.src);
 }
 
+/** a block's structured form as item fields (order 116); none: null and empty */
+const structuredOf = (s) => ({
+  form: s?.form ?? null,
+  entries: s?.entries ?? [],
+  table: s?.table ?? null,
+  feed: s?.feed ?? null,
+  video: s?.video ?? null,
+  panels: s?.panels ?? null,
+  adopts: s?.adopts ?? null,
+});
+
 const entries = (o) => Object.entries(o || {})
   .map(([name, value]) => ({ name, value: String(value ?? '') }));
 
@@ -212,6 +225,7 @@ export function contentFor(json) {
           html: null,
           text: null,
           images: [],
+          ...structuredOf(item.structured),
           cells: (item.rows || []).flatMap((row, r) => (row || []).map((cell, c) => ({
             row: r,
             column: c,
@@ -231,6 +245,7 @@ export function contentFor(json) {
         text: plainText(item.html),
         images: imagesOf(item.html, base),
         cells: [],
+        ...structuredOf(null),
       });
     });
   });

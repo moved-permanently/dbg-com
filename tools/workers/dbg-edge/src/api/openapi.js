@@ -263,7 +263,7 @@ export const OPENAPI = {
         operationId: 'getContent',
         tags: ['content'],
         summary: 'A published page as JSON: metadata, sections, default content and blocks',
-        description: 'The page path without its leading slash; it contains slashes (`dbg-de/investor-relations`), which may also be sent encoded as %2F.',
+        description: 'The page path without its leading slash; it contains slashes (`dbg-de/investor-relations`), which may also be sent encoded as %2F. Since order 116 the most used blocks also carry `structured` (schema Structured): items (cards, teaser, teaser-grid, stage, columns, lightbox-image, further-information), links (breadcrumb, sub-navigation), accordion, tabs, table, news-feed or video, next to their unchanged rows; other blocks have none.',
         parameters: [pathParam('path', str, 'dbg-de/investor-relations', 'page path without the leading slash')],
         responses: {
           200: json(ref('Content'), {
@@ -275,7 +275,16 @@ export const OPENAPI = {
               metadata: {},
               content: [
                 {
-                  type: 'block', name: 'breadcrumb', variants: [], rows: [['<ul><li><a href="https://deutsche-boerse.goeslive.today/dbg-de">Deutsche Börse Group</a></li></ul>']],
+                  type: 'block',
+                  name: 'breadcrumb',
+                  variants: [],
+                  rows: [['<ul><li><a href="https://deutsche-boerse.goeslive.today/dbg-de">Deutsche Börse Group</a></li></ul>']],
+                  structured: {
+                    form: 'links',
+                    entries: [{
+                      title: 'Deutsche Börse Group', text: null, image: null, video: null, link: { href: 'https://deutsche-boerse.goeslive.today/dbg-de', label: 'Deutsche Börse Group' }, links: [], options: [], level: 0, current: null, row: null, column: null,
+                    }],
+                  },
                 },
                 { type: 'default', html: '<h1>Investor Relations</h1>' },
               ],
@@ -529,14 +538,49 @@ export const OPENAPI = {
           content: arrayOf({
             anyOf: [
               object({
-                type: { type: 'string', enum: ['block'] }, name: str, variants: arrayOf(str), rows: arrayOf(arrayOf(str)),
-              }),
+                type: { type: 'string', enum: ['block'] }, name: str, variants: arrayOf(str), rows: arrayOf(arrayOf(str)), structured: ref('Structured'),
+              }, ['type', 'name', 'variants', 'rows']),
               object({ type: { type: 'string', enum: ['default'] }, html: str }),
             ],
           }),
         })),
         meta: ref('Meta'),
       }),
+      Image: object({
+        src: { type: 'string', description: 'absolute, on the brand host' }, alt: str, width: { type: ['integer', 'null'] }, height: { type: ['integer', 'null'] },
+      }),
+      Link: object({ href: { type: 'string', description: 'absolute http(s), or mailto: / tel:' }, label: str }),
+      BlockEntry: object({
+        title: strOrNull,
+        text: { type: ['string', 'null'], description: 'plain text without the title and the call to action' },
+        image: { anyOf: [ref('Image'), { type: 'null' }] },
+        video: { type: ['string', 'null'], description: 'a video slide\'s .mp4' },
+        link: { anyOf: [ref('Link'), { type: 'null' }], description: 'the title\'s link, else the call to action' },
+        links: arrayOf(ref('Link')),
+        options: { ...arrayOf(str), description: 'a stage slide\'s options (blue, white, left, right)' },
+        level: { type: ['integer', 'null'], description: 'form links: the list level, 0 at the top' },
+        current: { type: ['boolean', 'null'], description: 'form tabs: the current tab' },
+        row: { type: ['integer', 'null'] },
+        column: { type: ['integer', 'null'] },
+      }),
+      Structured: object({
+        form: {
+          type: 'string',
+          enum: ['items', 'links', 'accordion', 'tabs', 'table', 'news-feed', 'video'],
+          description: 'items: cards, teaser, teaser-grid, stage, lightbox-image (an entry per row), further-information (one), columns (one per cell; quote: one per row); links: breadcrumb, sub-navigation; accordion: one item; tabs; table; news-feed; video',
+        },
+        entries: arrayOf(ref('BlockEntry')),
+        adopts: { type: 'integer', description: 'form accordion: how many of the following items of the section belong to the panel (default content and tables, up to the next accordion or any other block)' },
+        panels: { type: 'boolean', description: 'form tabs: the next sections are the panels, one per tab; else each tab is a link to its page' },
+        table: object({
+          header: { type: ['array', 'null'], items: str, description: 'the first row when it is bold, else null; an empty first row is spacing and left out' },
+          rows: arrayOf(arrayOf(str)),
+        }),
+        feed: object({
+          source: strOrNull, limit: { type: ['integer', 'null'] }, tag: strOrNull, options: arrayOf(object({ name: str, value: str })),
+        }),
+        video: object({ src: strOrNull, poster: { anyOf: [ref('Image'), { type: 'null' }] }, title: strOrNull }),
+      }, ['form']),
       ArchiveVersion: object({
         id: int, title: strOrNull, validFrom: str, capturedAt: str, sha: str, url: str,
       }),

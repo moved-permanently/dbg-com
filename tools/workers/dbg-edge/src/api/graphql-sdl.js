@@ -110,6 +110,67 @@ type ContentItem {
   images: [Image!]!
   """a block's cells, row by row (empty for default content)"""
   cells: [Cell!]!
+  """the block's structured form (order 116): items, links, accordion, tabs, table, news-feed or video; null for default content and blocks without a mapping"""
+  form: String
+  """items, links, accordion items and tabs of the structured form (empty otherwise)"""
+  entries: [BlockEntry!]!
+  """form table: header and rows"""
+  table: BlockTable
+  """form news-feed: the feed's source and options"""
+  feed: BlockFeed
+  """form video"""
+  video: BlockVideo
+  """form tabs: true when the next sections are the tabs' panels (one per tab, in order)"""
+  panels: Boolean
+  """form accordion: how many of the following items belong to the item's panel"""
+  adopts: Int
+}
+
+"""One item of a block's structured form; fields that do not apply are null or empty."""
+type BlockEntry {
+  title: String
+  """plain text without the title and the call to action"""
+  text: String
+  image: Image
+  """a video slide's .mp4"""
+  video: String
+  """the title's link, else the call to action"""
+  link: Link
+  """every link of the item"""
+  links: [Link!]!
+  """a stage slide's options (blue, white, left, right)"""
+  options: [String!]!
+  """form links: the list level (0 = top)"""
+  level: Int
+  """form tabs: the current tab"""
+  current: Boolean
+  row: Int
+  column: Int
+}
+
+type Link {
+  href: String!
+  label: String!
+}
+
+type BlockTable {
+  """the first row when it is bold, else null"""
+  header: [String!]
+  rows: [[String!]!]!
+}
+
+type BlockFeed {
+  source: String
+  limit: Int
+  tag: String
+  """every authored row of the block as name and value"""
+  options: [Entry!]!
+}
+
+type BlockVideo {
+  src: String
+  poster: Image
+  title: String
 }
 
 type Cell {
