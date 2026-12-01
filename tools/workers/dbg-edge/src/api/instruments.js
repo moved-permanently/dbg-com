@@ -13,7 +13,8 @@
  * exact (it reads the FTS index only). Real instruments among the hits (the lowest ids, before
  * the first synthetic row) are counted one by one; of the synthetic hits, with more than
  * INSTRUMENTS_SAMPLE, the counts read only the first ones in id order, each weighted so that
- * they stand for all synthetic hits, and the answer says `estimated`. The synthetic rows were
+ * they stand for all synthetic hits, and the answer says `estimated` (a quarter of the hits,
+ * between INSTRUMENTS_SAMPLE_MIN and INSTRUMENTS_SAMPLE). The synthetic rows were
  * generated in random order, so the first hits are a fair sample; reading every k-th hit instead
  * walked all hits and fetched rows from all over the table (200-450 ms of D1 time for a broad
  * word not read before). The one-minute cron runs two frequent words in turn (warmWords), so the
@@ -36,6 +37,7 @@ const MAX_VALUES = 10; // per filter; D1 binds at most 100 values per statement
 const MAX_LIMIT = 100;
 const MAX_OFFSET = 10000;
 const SAMPLE = 10000; // first hits read for the counts of a broad search (INSTRUMENTS_SAMPLE)
+const SAMPLE_MIN = 2000; // … and at least (INSTRUMENTS_SAMPLE_MIN), else a quarter of the hits
 const SORT_MAX = 250000;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
@@ -153,7 +155,8 @@ function statsSql(list, sample) {
       hits AS (SELECT COUNT(*) AS n FROM instruments_fts WHERE instruments_fts MATCH ${words.ph}),
       s AS MATERIALIZED (SELECT ${DIMS}, id < (SELECT v FROM lo) AS real FROM instruments
         WHERE id IN (${match} < (SELECT v FROM lo))
-        OR id IN (${match} >= (SELECT v FROM lo) ORDER BY rowid LIMIT ${sample})),
+        OR id IN (${match} >= (SELECT v FROM lo) ORDER BY rowid
+          LIMIT (SELECT MIN(${sample.max}, MAX(${sample.min}, n / 4)) FROM hits))),
       w AS (SELECT ((SELECT n FROM hits) - TOTAL(real)) / MAX(1, COUNT(*) - TOTAL(real)) AS k FROM s),
       m AS MATERIALIZED (SELECT ${DIMS}, CASE WHEN real THEN 1.0 ELSE (SELECT k FROM w) END AS n FROM s) `;
     hits = '(SELECT n FROM hits)';
@@ -174,7 +177,12 @@ export async function instruments(url, env) {
   if (!ORDER[sort]) throw bad(`sort must be one of ${Object.keys(ORDER).join(', ')}`);
   const { list, args } = conditions(params);
   const words = list.find((c) => c.words);
-  const sample = Number(env.INSTRUMENTS_SAMPLE) || SAMPLE;
+  // a quarter of the hits, at least min, at most max: the first hits of a word with 16k hits
+  // spread over most of the table, so each one read costs a page
+  const sample = {
+    max: Number(env.INSTRUMENTS_SAMPLE) || SAMPLE,
+    min: Number(env.INSTRUMENTS_SAMPLE_MIN) || SAMPLE_MIN,
+  };
   const timing = [];
   const clock = () => Date.now();
   // in rowid order the FTS table hands over hits one by one, so the first page stops early
