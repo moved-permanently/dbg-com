@@ -73,7 +73,9 @@ test('GET /api/news.rss: the same news as RSS 2.0 for feed readers', async () =>
   assert.equal(res.headers.get('x-robots-tag'), 'noindex, nofollow');
   const xml = await res.text();
   assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<rss version="2.0">/);
-  assert.match(xml, /<title>Deutsche Börse press releases<\/title>/);
+  assert.match(xml, /<channel><title>Pressemitteilungen der Deutsche Börse<\/title>/, 'lang=de: the channel in German');
+  assert.match(xml, /<description>Meldungen des Showcase der Deutsche Börse Group \(Demo, kein offizieller Kanal\)<\/description>/);
+  assert.match(xml, /<language>de-DE<\/language>/);
   assert.match(xml, /<link>https:\/\/deutsche-boerse\.goeslive\.today\/dbg-de\/media<\/link>/);
   assert.equal((xml.match(/<item>/g) || []).length, 3);
   assert.match(xml, /<pubDate>\w{3}, \d{2} \w{3} \d{4} \d{2}:\d{2}:\d{2} GMT<\/pubDate>/);
@@ -155,4 +157,33 @@ test('GET /api/content/{path} reads the published page from the brand origin', a
   const slashes = await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/content//migration-status'), env);
   assert.equal(slashes.status, 404);
   assert.equal(refused.length, 0);
+});
+
+test('GET /api/news.rss in English: English channel, language en, the English media page; valid RSS 2.0 either way', async () => {
+  const { rssCheck } = await import('../tools/smoke/checks.mjs');
+  withFetch((url) => (url.includes('/dbg-') ? new Response(fixture('dbg-press-de.html')) : new Response('x', { status: 404 })));
+  const en = await (await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/news.rss?source=dbg-press&lang=en&limit=2'), env)).text();
+  assert.match(en, /<channel><title>Deutsche Börse press releases<\/title>/);
+  assert.match(en, /<description>News of the Deutsche Börse Group showcase \(demo, not an official channel\)<\/description>/);
+  assert.match(en, /<language>en<\/language>/);
+  assert.match(en, /<link>https:\/\/deutsche-boerse\.goeslive\.today\/dbg-en\/media<\/link>/);
+  assert.deepEqual(rssCheck(en).problems, []);
+  const de = await (await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/news.rss?source=dbg-press&lang=de&limit=2'), env)).text();
+  assert.deepEqual(rssCheck(de).problems, []);
+});
+
+test('rssChannel: title, description, language and page of the feed in the page language', async () => {
+  const { rssChannel } = await import('../tools/workers/dbg-edge/src/api/news.js');
+  assert.deepEqual(rssChannel(['eurex-circulars', 'dbg-press', 'feeds'], 'de'), {
+    title: 'Eurex-Rundschreiben, Pressemitteilungen der Deutsche Börse, Importe aus dem Demo-Feed',
+    description: 'Meldungen des Showcase der Deutsche Börse Group (Demo, kein offizieller Kanal)',
+    language: 'de-DE',
+    path: '/dbg-de/media',
+  });
+  assert.deepEqual(rssChannel(['eurex-circulars', 'dbg-press', 'feeds'], 'en'), {
+    title: 'Eurex circulars, Deutsche Börse press releases, Demo feed imports',
+    description: 'News of the Deutsche Börse Group showcase (demo, not an official channel)',
+    language: 'en',
+    path: '/dbg-en/media',
+  });
 });

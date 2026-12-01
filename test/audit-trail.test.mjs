@@ -43,14 +43,14 @@ test('periods, actions and refresh interval', () => {
 
 test('filters from the address, with defaults and unknown values dropped', () => {
   assert.deepEqual(defaultState(), {
-    since: '24h', brand: 'all', action: '', path: '',
+    since: '24h', brand: 'all', action: '', path: '', user: '',
   });
   assert.deepEqual(parseState(''), defaultState());
   assert.deepEqual(parseState('?since=7d&brand=eurex&action=delete+preview&path=%2Fex-en%2F'), {
-    since: '7d', brand: 'eurex', action: 'delete preview', path: '/ex-en/',
+    since: '7d', brand: 'eurex', action: 'delete preview', path: '/ex-en/', user: '',
   });
   assert.deepEqual(parseState('?since=3d&brand=nasdaq&action=read&path=dbg-de'), {
-    since: '24h', brand: 'all', action: '', path: '/dbg-de',
+    since: '24h', brand: 'all', action: '', path: '/dbg-de', user: '',
   }, 'a path without a leading slash gets one');
   assert.equal(parseState('?path=%20').path, '');
 });
@@ -205,4 +205,24 @@ test('auditRows: the user column shows where an automated publish came from, the
   assert.equal(rows[0].userDetail, 'helix@adobe.com');
   assert.equal(rows[1].user, 'benp@adobe.com');
   assert.equal(rows[1].userDetail, null);
+});
+
+test('the Person filter: from the address and back, sent to the API, matching part of any person of an entry', () => {
+  const s = parseState('?user=%20benp%40adobe.com%20');
+  assert.equal(s.user, 'benp@adobe.com');
+  assert.equal(stateQuery({ ...defaultState(), user: 'benp' }), '?user=benp');
+  assert.deepEqual(parseState(stateQuery(s)), s);
+  assert.equal(new URLSearchParams(auditRequest({ ...defaultState(), user: 'benp' }).url.split('?')[1]).get('user'), 'benp');
+  assert.equal(new URLSearchParams(auditRequest(defaultState()).url.split('?')[1]).has('user'), false);
+  const items = [
+    { site: 'dbg-com', action: 'publish', path: '/a', user: 'helix@adobe.com', via: 'four-eyes', requestedBy: 'anna@example.com', approvedBy: 'BenP@adobe.com' },
+    { site: 'dbg-com', action: 'preview', path: '/b', user: 'benp@adobe.com' },
+    { site: 'dbg-com', action: 'publish', path: '/c', user: 'helix@adobe.com', via: 'import', feed: 'eqs', startedBy: 'benp@adobe.com' },
+    { site: 'dbg-eurex', action: 'preview', path: '/d', user: 'someone@adobe.com' },
+  ];
+  assert.deepEqual(filterItems(items, { ...defaultState(), user: 'benp' }).map((i) => i.path), ['/a', '/b', '/c'], 'logged user, approver and starter; any case');
+  assert.deepEqual(filterItems(items, { ...defaultState(), user: 'anna@' }).map((i) => i.path), ['/a'], 'the requester');
+  assert.equal(filterItems(items, defaultState()).length, 4);
+  assert.equal(label('person', 'de'), 'Person');
+  assert.equal(label('person', 'en'), 'Person');
 });

@@ -235,3 +235,19 @@ test('GET /api/import/audit: without the import database the log is answered as 
     globalThis.fetch = real;
   }
 });
+
+test('GET /api/import/audit: user= matches part of an address in any case', async () => {
+  const real = globalThis.fetch;
+  withLog({
+    'dbg-com': [
+      entry(1, 'POST', 'preview', '/dbg-de/one', 'BenP@adobe.com'),
+      entry(2, 'POST', 'preview', '/dbg-de/two', 'anna@example.com'),
+    ],
+  });
+  try {
+    const body = await (await call(env(), '/api/import/audit?since=24h&user=benp')).json();
+    assert.deepEqual(body.items.map((i) => i.path), ['/dbg-de/one']);
+  } finally {
+    globalThis.fetch = real;
+  }
+});

@@ -43,3 +43,11 @@ test('titleTag: item titles go one level below the last heading before the feed'
   assert.equal(titleTag(''), 'h2');
   assert.equal(titleTag(undefined), 'h2');
 });
+
+test('rssPath and rssLabel: the feed of the block in the page language', async () => {
+  const { rssPath, rssLabel } = await import('../blocks/news-feed/feed.js');
+  assert.equal(rssPath({ source: 'all', limit: 5 }, 'de'), '/api/news.rss?source=all&lang=de');
+  assert.equal(rssPath({ source: 'dbg-press', limit: 5 }, 'en-GB'), '/api/news.rss?source=dbg-press&lang=en');
+  assert.equal(rssLabel('de'), 'RSS-Feed dieser Meldungen');
+  assert.equal(rssLabel('en'), 'RSS feed of this news');
+});
