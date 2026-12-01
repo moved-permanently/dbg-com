@@ -18,6 +18,20 @@ export function normalizePath(value) {
   return path || '/';
 }
 
+/**
+ * The folder URL of an index page: a DA document named index (/x/index) is served at /x/, next to
+ * a page /x (www's IMS "Index" page). /x/index and /x/ -> /x/, anything else null.
+ */
+export function indexPath(value) {
+  const s = String(value || '').trim();
+  let path = s;
+  try {
+    path = new URL(s, 'https://x.invalid').pathname;
+  } catch (e) { /* keep */ }
+  path = path.replace(/\.html?$/i, '').toLowerCase().replace(/\/index$/, '/');
+  return path.length > 1 && path.endsWith('/') ? path.replace(/\/+$/, '/') : null;
+}
+
 const langOf = (path) => (/^\/dbg-(de|en)(\/|$)/.exec(path) || [])[1] || null;
 
 /** { de, en } targets for a page path, or null outside the group site */
@@ -26,7 +40,16 @@ export function languageTargets(rows, pagePath) {
   const lang = langOf(path);
   if (!lang) return null;
   const other = lang === 'de' ? 'en' : 'de';
-  const row = (rows || []).find((r) => r && r[lang] && normalizePath(r[lang]) === path);
+  const list = (rows || []).filter((r) => r && r[lang]);
+  // an index page (/x/ or /x/index) takes the row written as one; other pages never do
+  const index = indexPath(pagePath);
+  const indexRow = index && list.find((r) => indexPath(r[lang]) === index);
+  if (indexRow) {
+    const to = indexRow[other];
+    const there = to ? indexPath(to) || normalizePath(to) : null;
+    return { [lang]: index, [other]: there || HOME[other] };
+  }
+  const row = list.find((r) => !indexPath(r[lang]) && normalizePath(r[lang]) === path);
   const counterpart = row && row[other] ? normalizePath(row[other]) : null;
   return { [lang]: path, [other]: counterpart || HOME[other] };
 }

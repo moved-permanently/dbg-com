@@ -22,7 +22,9 @@ export function showcaseHref(href, enPaths) {
   const path = trimPath(url.pathname);
   if (!/^\/dbg-(en|de)(\/|$)/.test(path)) return null;
   const mapped = [...enPaths].find((p) => trimPath(p) === path);
-  return mapped ? `${mapped}${url.search}${url.hash}` : null;
+  // a DA document named index (www's IMS Index, /ims/index) is served at its folder URL (/ims/)
+  const served = mapped ? mapped.replace(/\/index$/i, '/') : null;
+  return served ? `${served}${url.search}${url.hash}` : null;
 }
 
 /** rewrites the href attributes of DA HTML with showcaseHref; changed = number of links */
