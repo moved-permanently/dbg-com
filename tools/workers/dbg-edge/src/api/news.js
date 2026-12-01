@@ -11,11 +11,20 @@ import { ApiError, CORS, upstream } from './http.js';
 import { berlinToIso } from './eurex.js';
 import { decode, isoDate, textOf } from './text.js';
 
-const IR_DE = 'https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services';
-const IR_EN = 'https://www.deutsche-boerse.com/dbg-en/investor-relations/announcements-and-services';
-/** the IR list pages, { source: (lang) => url }, from { source: [German page, English page] } */
-const irLists = (pages) => Object.fromEntries(Object.entries(pages)
-  .map(([source, [de, en]]) => [source, (lang) => (lang === 'de' ? `${IR_DE}/${de}` : `${IR_EN}/${en}`)]));
+// the IR list pages: the same paths on www and, since 1 Dec 2026, on the showcase
+const IR_DE = '/dbg-de/investor-relations/mitteilungen-und-services';
+const IR_EN = '/dbg-en/investor-relations/announcements-and-services';
+const IR_PAGES = {
+  'dbg-ad-hoc': ['ad-hoc-meldungen', 'ad-hoc-announcements'],
+  'dbg-voting-rights': ['stimmrechtsmitteilungen', 'notifications-of-major-holdings'],
+  'dbg-regulatory': ['sonstige-regulatorische-meldungen', 'other-regulatory-announcements'],
+};
+/** the path of an IR source's list page in `lang` (de | en), or null for other sources */
+const irPath = (source, lang) => {
+  const pages = IR_PAGES[source];
+  if (!pages) return null;
+  return lang === 'de' ? `${IR_DE}/${pages[0]}` : `${IR_EN}/${pages[1]}`;
+};
 
 const LISTS = {
   'eurex-circulars': () => 'https://www.eurex.com/ex-en/find/circulars',
@@ -23,11 +32,8 @@ const LISTS = {
   'dbg-press': (lang) => (lang === 'de'
     ? 'https://www.deutsche-boerse.com/dbg-de/media/news-stories/media-releases'
     : 'https://www.deutsche-boerse.com/dbg-en/media/news-stories/press-releases'),
-  ...irLists({
-    'dbg-ad-hoc': ['ad-hoc-meldungen', 'ad-hoc-announcements'],
-    'dbg-voting-rights': ['stimmrechtsmitteilungen', 'notifications-of-major-holdings'],
-    'dbg-regulatory': ['sonstige-regulatorische-meldungen', 'other-regulatory-announcements'],
-  }),
+  ...Object.fromEntries(Object.keys(IR_PAGES)
+    .map((source) => [source, (lang) => `https://www.deutsche-boerse.com${irPath(source, lang)}`])),
 };
 
 /** what source=all reads: the lists it always read (the Eurex news came later and stay out) */
@@ -153,14 +159,17 @@ const ENTITIES = {
 };
 const xml = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ENTITIES[c]);
 
-/** The RSS channel of `sources` in `lang` (de | en): { title, description, language, path }. */
+/**
+ * The RSS channel of `sources` in `lang` (de | en): { title, description, language, path }; the
+ * path of one IR source is its list page on the showcase, of any other feed the media page
+ */
 export function rssChannel(sources, lang) {
   const c = lang === 'de' ? CHANNEL.de : CHANNEL.en;
   return {
     title: sources.map((s) => c.names[s] || s).join(', '),
     description: c.description,
     language: c.language,
-    path: c.path,
+    path: (sources.length === 1 && irPath(sources[0], lang === 'de' ? 'de' : 'en')) || c.path,
   };
 }
 

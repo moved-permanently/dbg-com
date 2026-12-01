@@ -179,8 +179,11 @@ the same upstream and browser cache times; not the news cache above). Items with
 midnight Frankfurt time as `pubDate`. The channel follows `lang`: with `lang=de` German source names
 as title ("Eurex-Rundschreiben, Pressemitteilungen der Deutsche Börse, …"), a German description,
 `<language>de-DE</language>` and the link `/dbg-de/media`; otherwise the English names, `en` and
-`/dbg-en/media`. The news-feed block links the feed of its page language (a visible link and a
-`<link rel="alternate">` in the head).
+`/dbg-en/media`. A feed of one IR source links its list page on the showcase instead (since
+order 64), e.g. `source=dbg-ad-hoc&lang=de` ->
+`/dbg-de/investor-relations/mitteilungen-und-services/ad-hoc-meldungen`, `lang=en` ->
+`/dbg-en/investor-relations/announcements-and-services/ad-hoc-announcements`. The news-feed block
+links the feed of its page language (a visible link and a `<link rel="alternate">` in the head).
 
 ## Content as JSON (headless)
 
@@ -241,7 +244,9 @@ queries per Worker invocation, a `batch()` counting once, and 100 bound paramete
 update file made 1,500 queries (a lookup, a write batch and a verify search per row), beyond the
 limit; now it makes 9 (one batch reads the known rows in ISIN lists of 100, the writes go in
 batches of at most 500 statements with the facet counts summed over the file, one batch checks
-the full-text index, three product searches), a 50-row file 6. Counted in-process on the same
+the full-text index, three product searches), a 50-row file 6. Since order 64 the Xetra plan
+runs write and verify the same way: a run with 800 changed, 200 new and 50 delisted rows makes 10
+queries instead of 1,253 (`test/dbg-edge-plans-bulk.test.mjs`). Counted in-process on the same
 code (`test/dbg-edge-import-bulk.test.mjs`); a file with a wrong check digit makes none and is
 refused whole, and the files after it go through.
 
