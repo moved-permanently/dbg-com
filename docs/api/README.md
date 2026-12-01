@@ -753,3 +753,31 @@ unload listener (`charts3.equitystory.com`, the share-price frame; see docs/demo
 deprecation counts. At most one run at a time: a newer Build cancels the older run. Pages,
 thresholds and the exception: `tools/lighthouse/scores.mjs` (tests: `test/lighthouse-ci.test.mjs`);
 locally `node tools/lighthouse/ci.mjs [--runs 1] [--only "Investor Relations"]` with Chrome.
+
+Since order 102 the same workflow has a second job, **`axe`**: axe-core 4.14.1 (pinned, with
+puppeteer-core 25.19.0, installed by the job) on the 8 Lighthouse pages plus an IR list
+(ad-hoc announcements), the GraphQL demo, a Eurex product page with tabs (Euro-Bund Futures) and
+the media library carousel, desktop 1280 px, after the blocks have loaded and the page was
+scrolled (lazy frames). It fails on any serious or critical violation of our markup; frames are
+checked one by one, and the only exceptions are named third-party frames: EQS (`equitystory.com`)
+and YouTube. Any other frame, also on our own hosts, fails. Code: `tools/a11y/axe-report.mjs`
+(pages, exceptions, classification; tests `test/a11y-axe.test.mjs`) and `tools/a11y/axe.mjs`;
+locally `A11Y_MODULES=<dir> CHROME_PATH=<chrome> node tools/a11y/axe.mjs [--only "<page>"]` after
+`npm install --no-save --prefix <dir> axe-core@4.14.1 puppeteer-core@25.19.0`.
+
+## Nightly content health
+
+Since order 102 the workflow "Nightly content health" (`.github/workflows/nightly-health.yaml`,
+02:30 CET, and by hand) walks every page of both sites' query indexes on aem.live (539 on 1 Dec
+2026), one request at a time and at least 250 ms apart, and checks per page: 200, exactly one h1,
+no `about:error`, no images or media from www.deutsche-boerse.com or www.eurex.com (`img`,
+`source`, `video`, `audio`, posters, CSS backgrounds and the share image `og:image`; links to www
+pages and documents are fine), the language the page gets matches its folder, and every internal
+link of the main area resolves (HEAD, GET where HEAD is refused; each link once across all pages;
+links to the brand hosts' Worker routes `/api/*`, `/_*` are checked there, all others on aem.live).
+The job summary has the counts per check, the failing pages with the reason and the broken links
+with the pages that link them; the full report is the artifact `health-report` (30 days). It
+fails only when something is broken; redirects are noted. Code: `tools/health/checks.mjs` (tests
+`test/health-checks.test.mjs`) and `tools/health/nightly.mjs`; locally
+`node tools/health/nightly.mjs [--limit 20]`. What to do when it fails: docs/demo-day.md, "Checks
+that run by themselves".

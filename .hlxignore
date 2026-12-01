@@ -16,6 +16,8 @@ tools/instruments/*
 tools/smoke/*
 tools/lighthouse/*
 tools/feeds/*
+tools/a11y/*
+tools/health/*
 tools/load/*
 tools/new-site/*
 # the Cloudflare Worker (code, package, lockfile) is deployed by wrangler, not served

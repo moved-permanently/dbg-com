@@ -146,6 +146,26 @@ klappt") are in the demo script; use those during the demo.
   names pending schedule requests the admin log cannot attribute; they cannot be approved → see
   "A second person for four-eyes" above (reject, new time, preview the sheet yourself).
 
+## Checks that run by themselves: where to look, what to do
+
+All on GitHub, repository moved-permanently/dbg-com, tab **Actions**; open a run and read its
+**job summary** (the tables are at the top of the run page).
+
+| Workflow | When | Fails when | What to do |
+|---|---|---|---|
+| **Nightly content health** | every night 02:30 CET (03:30 CEST), and by hand ("Run workflow") | a page in a query index is not 200, has no or several h1, has `about:error`, shows an image or media from www.deutsche-boerse.com or www.eurex.com (also its share image, `og:image`), links in its main area to something that does not resolve, or its language does not match its folder | The summary names each page and the reason; the full list is the artifact **health-report** (JSON) at the bottom of the run. Fix the DA document (or the importer that made it), publish it, run the workflow by hand again. Broken links list the pages that link them. A page that redirects is noted, not counted. |
+| **Lighthouse**, job `lighthouse` | after every successful Build on main, and by hand | a page under performance 85, accessibility 95 or best practices 90 (mobile, median of 3) | The table shows the page and the category; reproduce with `node tools/lighthouse/ci.mjs --runs 1 --only "<page name>"` or PageSpeed Insights. A one-off dip in performance: run it by hand once more before acting. |
+| **Lighthouse**, job `axe` | with the Lighthouse job (one run per push) | a serious or critical axe-core violation in our markup on one of 12 pages | The summary names the page, the rule and the elements (CSS selectors). Fix the block or the content; never add an exception for our own markup. A third-party frame other than EQS or YouTube fails too: name it in `tools/a11y/axe-report.mjs` with a reason only if its markup is truly not ours. |
+| **Demo readiness check** | every 6 hours and after each deploy | see "If a check fails" above | as described there |
+
+Before the demo, check that the latest run of each is green; a red nightly run from the night
+before is usually a content problem that a publish fixes in minutes.
+
+The first nightly run (by hand, 1 Dec 2026, 18:55 UTC; 539 pages and 525 distinct links in 2.4 min)
+found one thing: 3 press releases whose share image (`og:image`, `twitter:image`) still points to
+www.deutsche-boerse.com (the portrait photos of the people announced). Their metadata needs an
+image on the showcase.
+
 ## If someone asks why Investor Relations shows best practices 81
 
 PageSpeed Insights (Lighthouse 13.6.0, 1 Dec 2026, 11:14 CET) scores `/dbg-de/investor-relations`

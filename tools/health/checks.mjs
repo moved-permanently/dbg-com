@@ -1,0 +1,129 @@
+/**
+ * The nightly content health check (order 102), the pure part: what is wrong with one page's
+ * served HTML, where its internal links are checked, and the job summary. The runner is
+ * tools/health/nightly.mjs, the workflow .github/workflows/nightly-health.yaml.
+ * Unit tests: test/health-checks.test.mjs.
+ */
+import { servedLang } from '../smoke/checks.mjs';
+
+export const CHECKS = ['status', 'h1', 'about-error', 'www-media', 'links', 'lang'];
+/** at least this long between two requests (one at a time) */
+export const SPACING_MS = 250;
+
+export const SITES = {
+  dbg: { live: 'https://main--dbg-com--moved-permanently.aem.live', brand: 'https://deutsche-boerse.goeslive.today' },
+  eurex: { live: 'https://main--dbg-eurex--moved-permanently.aem.live', brand: 'https://eurex.goeslive.today' },
+};
+const WWW = /^https?:\/\/www\.(deutsche-boerse|eurex)\.com\//i;
+const decode = (s) => String(s).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+
+/** the h1 elements of the served HTML (header and footer are loaded later, so this is the page's own) */
+export const h1Count = (html) => (String(html).match(/<h1[\s>]/gi) || []).length;
+
+/** images whose source failed when the content was made (src or srcset "about:error") */
+export const aboutErrors = (html) => (String(html).match(/about:error/g) || []).length;
+
+/** images and media served from www (img, source, video, audio, poster, og:image, CSS backgrounds) */
+export function wwwMedia(html) {
+  const src = String(html);
+  const urls = [];
+  const add = (u) => { const v = decode(u).trim(); if (WWW.test(v)) urls.push(v); };
+  src.replace(/<(?:img|source|video|audio|track)\b[^>]*>/gi, (tag) => {
+    tag.replace(/\b(?:src|poster|data-src)\s*=\s*["']([^"']+)["']/gi, (a, u) => add(u));
+    tag.replace(/\bsrcset\s*=\s*["']([^"']+)["']/gi, (a, set) => set.split(',').forEach((part) => add(part.trim().split(/\s+/)[0])));
+    return tag;
+  });
+  src.replace(/<meta\b(?=[^>]*property=["']og:image["'])[^>]*content=["']([^"']+)["'][^>]*>/gi, (a, u) => add(u));
+  src.replace(/url\(\s*['"]?([^'")]+)['"]?\s*\)/gi, (a, u) => add(u));
+  return [...new Set(urls)];
+}
+
+/** the href of every link in the main area, as written */
+export function mainLinks(html) {
+  const main = /<main[\s>][\s\S]*?<\/main>/i.exec(String(html))?.[0] || '';
+  return [...main.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']*)["']/gi)].map((m) => decode(m[1]));
+}
+
+const siteOfHost = (host) => Object.entries(SITES).find(([, s]) => new URL(s.live).host === host || new URL(s.brand).host === host)?.[0];
+const workerRoute = (path) => path.startsWith('/api/') || path.startsWith('/_');
+
+/**
+ * where an internal link is checked: aem.live for pages and media (also when written on the
+ * brand host), the brand host for the Worker's routes (/api/*, /_*); null for anchors, mailto,
+ * tel and external links
+ */
+export function linkTarget(href, from) {
+  const raw = String(href || '').trim();
+  if (!raw || raw.startsWith('#') || /^(mailto|tel|javascript|data):/i.test(raw)) return null;
+  let url;
+  try {
+    url = new URL(raw, from);
+  } catch (e) {
+    return null;
+  }
+  if (!/^https?:$/.test(url.protocol)) return null;
+  const site = siteOfHost(url.host);
+  if (!site) return null;
+  const base = workerRoute(url.pathname) ? SITES[site].brand : SITES[site].live;
+  return `${base}${url.pathname}${url.search}`;
+}
+
+const folderOf = (path) => /^\/([a-z]+-(de|en))(?:\/|$)/.exec(path || '');
+
+/** null when the page's language matches its folder, else why not */
+export function langMismatch(html, path, hostname) {
+  const folder = folderOf(path);
+  if (!folder) return null;
+  const served = String(servedLang(html, path, hostname) || '').toLowerCase().split('-')[0];
+  return served === folder[2] ? null : `the page says ${served || 'nothing'}, its folder /${folder[1]}/ ${folder[2]}`;
+}
+
+/** the problems of one page (links are checked across pages, see the runner): [{ check, detail }] */
+export function pageProblems({
+  status, html, path, url, finalUrl,
+}) {
+  if (status !== 200) return [{ check: 'status', detail: String(status) }];
+  const problems = [];
+  const h1 = h1Count(html);
+  if (h1 !== 1) problems.push({ check: 'h1', detail: `${h1} h1 (one expected)` });
+  const errors = aboutErrors(html);
+  if (errors) problems.push({ check: 'about-error', detail: `${errors} about:error` });
+  const media = wwwMedia(html);
+  if (media.length) problems.push({ check: 'www-media', detail: `${media.length} from www: ${media.slice(0, 3).join(' ')}` });
+  const lang = langMismatch(html, path, new URL(finalUrl || url).hostname);
+  if (lang) problems.push({ check: 'lang', detail: lang });
+  return problems;
+}
+
+const brokenLink = (l) => l.error || l.status >= 400;
+const MAX_ROWS = 100;
+
+/** the job summary: { broken, counts (failing pages per check, broken links), markdown } */
+export function summarize({ pages, links }) {
+  const counts = Object.fromEntries(CHECKS.map((c) => [c, 0]));
+  pages.forEach((p) => [...new Set(p.problems.map((x) => x.check))].forEach((c) => { counts[c] += 1; }));
+  const broken = links.filter(brokenLink);
+  counts.links = broken.length;
+  const failing = pages.filter((p) => p.problems.length);
+  const redirected = pages.filter((p) => p.redirectedTo);
+  const more = (n) => (n > MAX_ROWS ? [`… and ${n - MAX_ROWS} more (see the report artifact)`] : []);
+  const lines = [
+    '| Check | Failing |',
+    '|---|---|',
+    `| Pages checked | ${pages.length} |`,
+    `| Links checked | ${links.length} |`,
+    ...CHECKS.map((c) => `| ${c} | ${counts[c]} |`),
+  ];
+  if (failing.length) {
+    lines.push('', '### Failing pages', '', '| Page | Problems |', '|---|---|',
+      ...failing.slice(0, MAX_ROWS).map((p) => `| [${p.path}](${p.url}) | ${p.problems.map((x) => `${x.check}: ${x.detail}`).join('; ')} |`),
+      ...more(failing.length));
+  }
+  if (broken.length) {
+    lines.push('', '### Broken links', '', '| Link | Status | Linked from |', '|---|---|---|',
+      ...broken.slice(0, MAX_ROWS).map((l) => `| ${l.url} | ${l.error || l.status} | ${l.from.slice(0, 5).join(', ')}${l.from.length > 5 ? ` and ${l.from.length - 5} more` : ''} |`),
+      ...more(broken.length));
+  }
+  lines.push('', `Redirected (not counted as broken): ${redirected.length}`);
+  return { broken: failing.length > 0 || broken.length > 0, counts, markdown: lines.join('\n') };
+}
