@@ -2,7 +2,8 @@
  * chart — the source's data charts (dbx-chart, amCharts), redrawn as inline SVG from authored
  * values. Added by cluster-static.
  *
- * Authored: one row per slice — cell 1 the label, cell 2 the value (e.g. `90,0%`).
+ * Authored: one row per slice — cell 1 the label, cell 2 the value in the page language
+ * (`90,0%` on German pages, `90.0%` on English pages: chartNumber).
  * Variant `donut` (source data-js-type="donut-chart", 400 px high): slices clockwise from
  * 12 o'clock in the source palette, each labelled outside its slice ("label: value").
  * The authored rows stay in the block as a visually hidden list (EW: the values remain
@@ -72,18 +73,25 @@ function drawDonut(box, data) {
   box.replaceChildren(svg);
 }
 
-function parseNum(text) {
-  const n = parseFloat((text || '').replace(/\./g, '').replace(',', '.'));
+const isEnglish = (lang) => /^en\b/i.test(lang || '');
+
+/**
+ * a chart value in the page language (<html lang>): on English pages "." is the decimal mark and
+ * "," groups thousands (90.5, 1,234.5), on German pages the other way round (90,5, 1.234,5);
+ * text around the number (%, €, Mrd.) is ignored, no number is 0
+ */
+export function chartNumber(text, lang) {
+  const plain = isEnglish(lang)
+    ? String(text ?? '').replace(/,/g, '')
+    : String(text ?? '').replace(/\./g, '').replace(',', '.');
+  const n = parseFloat((plain.match(/-?\d+(?:\.\d+)?/) || [''])[0]);
   return Number.isFinite(n) ? n : 0;
 }
 
-const fmt = (n) => n.toLocaleString('de-DE');
+/** the locale of the axis and value labels for the page language */
+export const chartLocale = (lang) => (isEnglish(lang) ? 'en-GB' : 'de-DE');
 
-/** a chart value in the page language (stub: German only) */
-export const chartNumber = (text) => parseNum(text);
-
-/** the locale of the axis labels (stub) */
-export const chartLocale = () => 'de-DE';
+const pageLang = () => document.documentElement.lang;
 
 function niceStep(max) {
   const raw = max / 7;
@@ -91,7 +99,8 @@ function niceStep(max) {
   return [1, 2, 5, 10].map((m) => m * mag).find((st) => st >= raw) || mag * 10;
 }
 
-function drawStacked(box, series, cats) {
+function drawStacked(box, series, cats, lang) {
+  const fmt = (n) => n.toLocaleString(chartLocale(lang));
   const w = box.clientWidth;
   if (!w || !cats.length) return;
   const h = 400;
@@ -164,11 +173,12 @@ function drawStacked(box, series, cats) {
 }
 
 function decorateStacked(block) {
+  const lang = pageLang();
   const [head, ...rows] = [...block.children].map((r) => [...r.children]
     .map((c) => c.textContent.trim()));
   const series = (head || []).slice(1);
   const cats = rows.filter((r) => r[0]).map((r) => ({
-    label: r[0], texts: r.slice(1), values: series.map((_, j) => parseNum(r[j + 1])),
+    label: r[0], texts: r.slice(1), values: series.map((_, j) => chartNumber(r[j + 1], lang)),
   }));
   const list = document.createElement('ul');
   list.className = 'chart-data';
@@ -181,7 +191,7 @@ function decorateStacked(block) {
   box.className = 'chart-canvas';
   block.replaceChildren(box, list);
   if (window.ResizeObserver) {
-    new ResizeObserver(() => drawStacked(box, series, cats)).observe(box);
+    new ResizeObserver(() => drawStacked(box, series, cats, lang)).observe(box);
   }
 }
 
@@ -190,10 +200,10 @@ export default function decorate(block) {
     decorateStacked(block);
     return;
   }
+  const lang = pageLang();
   const data = [...block.children].map((row) => {
     const [l, v] = [...row.children].map((c) => c.textContent.trim());
-    const value = parseFloat((v || '').replace(/\./g, '').replace(',', '.'));
-    return { label: l || '', text: v || '', value: Number.isFinite(value) ? value : 0 };
+    return { label: l || '', text: v || '', value: chartNumber(v, lang) };
   }).filter((d) => d.label && d.value > 0);
   const list = document.createElement('ul');
   list.className = 'chart-data';
