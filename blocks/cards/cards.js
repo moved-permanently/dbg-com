@@ -13,6 +13,8 @@
  *   source's gridHalfCol / gridAbsoluteQuarterCol rows (styled by the cluster-listing unit).
  *   `more` — www's blog search list (Insights): 6 cards and a "Mehr anzeigen" / "Show more"
  *   button for the rest, "Weniger anzeigen" / "Show less" once open (show-more.js).
+ *   `figures` — key figures (Careers: Employees >17,000): the figure large and blue. A card
+ *   without a link (these tiles) gets no arrow.
  */
 
 import { pageLabel } from '../../scripts/labels.js';
@@ -62,10 +64,13 @@ function buildCard(row) {
     body.append(wrapNode(n, 'card-text'));
   });
   card.append(body);
-  const arrow = document.createElement('i');
-  arrow.className = 'icon icon-arrow-right';
-  arrow.setAttribute('aria-hidden', 'true');
-  card.append(arrow);
+  // the arrow marks a card that links somewhere; a key-figure tile (no link) has none, as on www
+  if (href) {
+    const arrow = document.createElement('i');
+    arrow.className = 'icon icon-arrow-right';
+    arrow.setAttribute('aria-hidden', 'true');
+    card.append(arrow);
+  }
   const li = document.createElement('li');
   li.append(card);
   return li;

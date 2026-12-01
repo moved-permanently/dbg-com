@@ -80,11 +80,25 @@
   width: 100px;
 }
 
+/* the name: bold 24/36 as the source's .teaser-content-name.normal-contact (the person variant sets its own below) */
 .teaser-grid.contact .teaser-grid-body :is(h2, h3) {
   margin-top: 0;
   color: var(--font-color);
-  font-size: 17px;
-  line-height: 24px;
+  font-family: var(--ff-bold);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 36px;
+}
+
+/* the address box (contact without a person: Hotlines "Kontakt / Internet-Hotline", AGM "Kontakt"):
+   its label as the source's .teaser-content-title.normal-contact, bold 24/36 at every width; the
+   lines below stay 17/24 */
+.teaser-grid.contact:not(.person) :where(.teaser-grid-body > p:first-child) {
+  margin: 0;
+  color: var(--font-color);
+  font-family: var(--ff-bold);
+  font-size: 24px;
+  line-height: 36px;
 }
 
 @media (width >= 769px) {

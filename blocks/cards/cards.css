@@ -236,3 +236,12 @@ main .default-content-wrapper + .cards-wrapper .cards.listing {
   padding: 17px 32px;
   font-size: 17px;
 }
+
+/* variant figures (Careers key figures: Employees >17,000): the figure as www's p--heading-2,
+   bold 30/40 brand blue under the 22 px title; the tiles link nowhere, so no arrow */
+.cards.figures .card-text p {
+  color: var(--primary-color);
+  font-family: var(--ff-bold);
+  font-size: 30px;
+  line-height: 40px;
+}
