@@ -43,12 +43,12 @@
   --background-color: #fff;
 
   /* fonts (captured face names first, metric-matched fallback second) */
-  --ff-roman: "newsGothic_roman", news-gothic-fallback, "News Gothic BT Web", arimo,
-    "Liberation Sans", sans-serif;
-  --ff-bold: "newsGothic_bold", news-gothic-bold-fallback, "News Gothic BT Web", arimo,
-    "Liberation Sans", sans-serif;
-  --ff-demi: "newsGothic_demi", news-gothic-fallback, "News Gothic BT Web", arimo,
-    "Liberation Sans", sans-serif;
+  --ff-roman: "newsGothic_roman", news-gothic-fallback, news-gothic-fallback-roboto,
+    news-gothic-fallback-dejavu, "News Gothic BT Web", arimo, "Liberation Sans", sans-serif;
+  --ff-bold: "newsGothic_bold", news-gothic-bold-fallback, news-gothic-bold-fallback-roboto,
+    news-gothic-bold-fallback-dejavu, "News Gothic BT Web", arimo, "Liberation Sans", sans-serif;
+  --ff-demi: "newsGothic_demi", news-gothic-fallback, news-gothic-fallback-roboto,
+    news-gothic-fallback-dejavu, "News Gothic BT Web", arimo, "Liberation Sans", sans-serif;
   --body-font-family: var(--ff-roman);
 
   /* layout (source grid tiers) */
@@ -91,22 +91,63 @@
   }
 }
 
-/* metric-matched fallbacks (News Gothic BT Web advance widths + hhea metrics vs Arial/Arimo) */
+/* metric-matched fallbacks. size-adjust: the width of the showcase's text in News Gothic vs the
+   local face (10 EN and DE pages; body text for the regular faces, headings for the bold ones).
+   Overrides: News Gothic's ascent 1.017 em and descent 0.369 em, divided by size-adjust.
+   Arial (Windows, macOS, iOS; Arimo and Liberation Sans share its widths), Roboto (Android) and
+   DejaVu Sans (Linux) each get their own scale: a fallback 12 to 30 % too wide wrapped the text
+   onto extra lines that jumped back when the brand font arrived (CLS 0.1 to 0.23 on phones). */
 @font-face {
   font-family: news-gothic-fallback;
-  src: local("Arial"), local("Arimo"), local("Liberation Sans");
-  size-adjust: 95.83%;
-  ascent-override: 106.1%;
-  descent-override: 38.5%;
+  src: local("Arial"), local("ArialMT"), local("Arimo"), local("Liberation Sans");
+  size-adjust: 86.54%;
+  ascent-override: 117.49%;
+  descent-override: 42.63%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: news-gothic-fallback-roboto;
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 87.23%;
+  ascent-override: 116.56%;
+  descent-override: 42.3%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: news-gothic-fallback-dejavu;
+  src: local("DejaVu Sans"), local("DejaVuSans");
+  size-adjust: 85.65%;
+  ascent-override: 118.71%;
+  descent-override: 43.08%;
   line-gap-override: 0%;
 }
 
 @font-face {
   font-family: news-gothic-bold-fallback;
-  src: local("Arial Bold"), local("Arimo Bold"), local("Liberation Sans Bold");
-  size-adjust: 92.8%;
-  ascent-override: 109.6%;
-  descent-override: 39.8%;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Arimo Bold"), local("Liberation Sans Bold");
+  size-adjust: 79.2%;
+  ascent-override: 128.42%;
+  descent-override: 46.63%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: news-gothic-bold-fallback-roboto;
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  size-adjust: 79.71%;
+  ascent-override: 127.6%;
+  descent-override: 46.34%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: news-gothic-bold-fallback-dejavu;
+  src: local("DejaVu Sans Bold"), local("DejaVuSans-Bold");
+  size-adjust: 78.03%;
+  ascent-override: 130.35%;
+  descent-override: 47.33%;
   line-gap-override: 0%;
 }
 
