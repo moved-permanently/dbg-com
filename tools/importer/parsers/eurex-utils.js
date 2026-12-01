@@ -209,11 +209,22 @@ export function dataBlock(document, name, rows) {
 /** dbx accordion items -> one accordion block per item (title | content); tables follow as table blocks */
 export function accordion(document, el) {
   const out = [];
-  el.querySelectorAll('.dbx-accordion__title').forEach((t) => {
+  // only this accordion's own items: an accordion nested in an item's panel (Trader admission:
+  // the exam centres under Trader Examination) stays in that panel, its titles as h3; it was
+  // flattened into the outer accordion. Their titles become bold labels over their text (a
+  // compact list of the centres and their dates), not headings
+  [...el.querySelectorAll('.dbx-accordion__title')].filter((t) => t.closest('.dbx-accordion') === el).forEach((t) => {
     const content = t.nextElementSibling;
     const cell = document.createElement('div');
     const tables = [];
     if (content) {
+      content.querySelectorAll('.dbx-accordion__title').forEach((nt) => {
+        const label = document.createElement('p');
+        const b = document.createElement('strong');
+        b.textContent = txt(nt);
+        label.append(b);
+        nt.replaceWith(label);
+      });
       content.querySelectorAll('table').forEach((tb) => { tables.push(tb); tb.remove(); });
       richHeadings(document, content);
       // text blocks and pictures in their order (the portraits on Management Boards)
