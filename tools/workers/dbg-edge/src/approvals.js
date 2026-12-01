@@ -15,6 +15,7 @@
  * what was approved. The import token may name a demo editor as requester (requestedBy).
  * State in D1 IMPORTS, table approvals.
  */
+import { archiveNow } from './archive.js';
 import { ApiError } from './api/http.js';
 
 const STATUS = 'https://admin.hlx.page/status/moved-permanently/dbg-com/main';
@@ -170,6 +171,7 @@ async function decide(request, env, by) {
   });
   const status = resp.ok ? 'approved' : 'failed';
   const result = await settle(env, row.id, { ...fields, status, publish: resp.status });
+  if (resp.ok) await archiveNow(env, row.path);
   return { status: resp.ok ? 200 : 502, body: { item: result } };
 }
 

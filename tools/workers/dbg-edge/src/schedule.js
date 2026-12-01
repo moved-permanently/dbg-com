@@ -6,6 +6,7 @@
  * page as last previewed. A failed publish is tried again on the next runs, five times at most.
  * State per row (path and time) in D1 IMPORTS, table schedule; GET /api/import/schedule shows it.
  */
+import { archiveNow } from './archive.js';
 import { berlinToIso } from './api/eurex.js';
 
 export const SCHEDULE_SHEET = 'https://main--dbg-com--moved-permanently.aem.page/schedule.json';
@@ -68,6 +69,7 @@ export async function runSchedule(env, now = new Date()) {
       VALUES (?, ?, ?, 1, ?, ?) ON CONFLICT(path, at) DO UPDATE SET status = excluded.status,
       attempts = attempts + 1, done_at = excluded.done_at, ms = excluded.ms`)
       .bind(row.path, row.at, resp.status, new Date().toISOString(), ms).run();
+    if (resp.ok) await archiveNow(env, row.path);
     done.push({ ...row, status: resp.status });
   }), Promise.resolve());
   return done;
