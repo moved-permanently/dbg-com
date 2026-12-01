@@ -7,7 +7,7 @@
  * Variants: cols-2|3|4 from the tile width, "contact" with the highlighted address box (teaserSpecial),
  * otherwise "contact person".
  */
-import { text, image } from './utils.js';
+import { text, image, wrapperParts } from './utils.js';
 
 function para(document, node) {
   const p = document.createElement('p');
@@ -54,5 +54,8 @@ export function contactGridBlock(element, document) {
 }
 
 export default function parse(element, { document }) {
-  element.replaceWith(contactGridBlock(element, document));
+  // in a www .teaser-content wrapper: its title and loose text go along (Volontariat: "Du hast Fragen?")
+  const { before, after } = wrapperParts(element, document);
+  const block = contactGridBlock(element, document);
+  element.replaceWith(...before, block, ...after);
 }

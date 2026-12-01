@@ -46,3 +46,40 @@ export function richText(root, document) {
   });
   return out;
 }
+
+const INLINE = new Set(['A', 'STRONG', 'B', 'EM', 'I', 'SPAN', 'SUP', 'SUB', 'BR', 'ABBR', 'CODE']);
+
+/**
+ * A block inside a www .teaser-content wrapper (grid-item > teaser-content > teaser-innerContent:
+ * Volontariat "Du hast Fragen?" above a contact, AGM 2026 the note under the speeches): the
+ * wrapper's own title (h2.teaser-title) and its loose text, which no block claims. Returns the
+ * nodes to put before and after the block; a wrapper gives them once.
+ */
+export function wrapperParts(element, document) {
+  const none = { before: [], after: [] };
+  const wrap = element.closest('.teaser-content');
+  const inner = wrap?.querySelector(':scope > .teaser-innerContent');
+  if (!wrap || !inner || !inner.contains(element) || wrap.hasAttribute('data-dbg-wrap')) return none;
+  if (wrap.parentElement?.closest('.teaserBox, .magazine-item, .contact-block, .teaser-content')) return none;
+  wrap.setAttribute('data-dbg-wrap', '');
+  const before = []; const after = [];
+  const title = text(wrap.querySelector(':scope > .teaser-title'));
+  if (title) { const h = document.createElement('h2'); h.textContent = title; before.push(h); }
+  // the loose text of the container holding the block, as paragraphs before and after it
+  const container = [...inner.children].find((c) => c.contains(element)) || inner;
+  let side = before;
+  let p = null;
+  const flush = () => { if (p && p.textContent.trim()) side.push(p); p = null; };
+  [...container.childNodes].forEach((n) => {
+    if (n.nodeType === 1 && n.contains(element)) { flush(); side = after; return; }
+    if (n.nodeType === 3 || (n.nodeType === 1 && INLINE.has(n.tagName))) {
+      if (!p) p = document.createElement('p');
+      p.append(n.cloneNode(true));
+      return;
+    }
+    flush();
+    if (n.nodeType === 1 && n.tagName === 'P' && text(n)) { const c = document.createElement('p'); c.append(...[...n.cloneNode(true).childNodes]); side.push(c); }
+  });
+  flush();
+  return { before, after };
+}

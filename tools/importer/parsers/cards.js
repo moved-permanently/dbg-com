@@ -28,7 +28,8 @@ export default function parse(element, { document, url }) {
     const a = item.closest('a[href]') || item.querySelector('a[href]');
     const body = document.createElement('div');
     const title = text(item.querySelector('.magazine-item-title'));
-    const p = document.createElement('p');
+    // a tile without a link (Careers key figures) keeps its title as a heading, not a paragraph
+    const p = document.createElement(a ? 'p' : 'h3');
     if (a) p.append(link(a, document, title)); else p.textContent = title;
     body.append(p);
     const t = text(item.querySelector('.magazine-item-text'));
@@ -45,6 +46,9 @@ export default function parse(element, { document, url }) {
   if (!tiles && ![...element.querySelectorAll('.magazine-item-text')].some((t) => text(t))) variants.push('title-only');
   // www's blog search list (Insights) shows 6 tiles and "Mehr anzeigen": variant more does the same
   if (element.querySelector('[data-js-id="hits-blog-load-more"]')) variants.push('more');
+  // key figures (Careers: Employees >17,000): no links, the text a p--heading-2 figure
+  const items = [...element.querySelectorAll('.magazine-item')];
+  if (!tiles && items.length && items.every((i) => !(i.closest('a[href]') || i.querySelector('a[href]')) && i.querySelector('.magazine-item-text .p--heading-2'))) variants.push('figures');
   const tile = element.querySelector('.magazine-item')?.closest('.grid-item');
   if (tile && /gridHalfCol(?!-)/.test(tile.className.replace(/gridHalfCol-md/g, ''))) variants.push('half');
   // the related articles of an explainer or insight article: block magazine (same cells), as the German articles

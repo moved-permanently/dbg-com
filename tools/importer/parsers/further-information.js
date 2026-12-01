@@ -1,7 +1,7 @@
 /* eslint-disable */
 /* global WebImporter */
 /* further-information: www .furtherInformation-outer-container -> one cell: <h2>title</h2> and a list of its links */
-import { text, link } from './utils.js';
+import { text, link, wrapperParts } from './utils.js';
 
 export function furtherBlock(element, document) {
   const cell = document.createElement('div');
@@ -20,5 +20,8 @@ export function furtherBlock(element, document) {
 }
 
 export default function parse(element, { document }) {
-  element.replaceWith(furtherBlock(element, document));
+  // in a www .teaser-content wrapper: its title and loose text go along (AGM 2026: the note under the speeches)
+  const { before, after } = wrapperParts(element, document);
+  const block = furtherBlock(element, document);
+  element.replaceWith(...before, block, ...after);
 }

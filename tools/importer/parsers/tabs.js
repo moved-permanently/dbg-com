@@ -23,6 +23,9 @@ function panelParts(panel, document) {
   const parts = [];
   panel.querySelectorAll(`.dbg-headline-container, .contact-big-teaser, .eurex-document-teaser-container, .teaserBox.furtherInformation, .furtherInformation-outer-container, ${CARD}, ${CONTACT}, ${MAGAZINE}`).forEach((el) => {
     if (el.parentElement.closest('.teaserBox.furtherInformation, .furtherInformation-outer-container')) return;
+    // a further-information box of a document teaser goes with that teaser (article/flow in default.js);
+    // taking it again here doubled it (Regulierung: Handel, Clearing & Daten)
+    if (el.matches('.teaserBox.furtherInformation, .furtherInformation-outer-container') && el.closest('.eurex-document-teaser-container')) return;
     if (el.matches('.contact-big-teaser')) { parts.push([profileBlock(el, document)]); return; }
     // contact tiles (Strategic event formats, Team): a run of them is one contact teaser-grid
     if (el.matches(CONTACT)) {

@@ -23,7 +23,9 @@ export default function parse(element, { document }) {
   const rows = [...element.querySelectorAll('.dbg-slider-container .teaser-media-container')].map((tile) => {
     const bg = (tile.querySelector('[style*="background-image"]')?.getAttribute('style') || '').match(/url\(['"]?([^'")]+)/);
     const poster = tile.querySelector('video[poster]')?.getAttribute('poster');
-    const src = (bg && bg[1]) || poster;
+    // photo albums: a lazy <img> (data-src; the src is a 1 px placeholder)
+    const lazy = [...tile.querySelectorAll('img')].map((i) => [i.getAttribute('data-src'), i.getAttribute('src')].find((u) => u && !u.startsWith('data:'))).find(Boolean);
+    const src = (bg && bg[1]) || poster || lazy;
     const pic = document.createElement('p');
     if (src) { const img = document.createElement('img'); img.src = new URL(src, WWW).href; img.alt = ''; pic.append(img); }
     const title = document.createElement('h3');
