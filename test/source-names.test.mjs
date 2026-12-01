@@ -12,6 +12,9 @@ const SOURCES = {
   'Xetra tradable instruments and Eurex products (public reference data) plus invented certificates and warrants (test data)':
     'Handelbare Xetra-Instrumente und Eurex-Produkte (öffentliche Referenzdaten) sowie erfundene Zertifikate und Optionsscheine (Testdaten)',
   'Eurex (www.eurex.com)': 'Eurex (www.eurex.com)',
+  'Deutsche Börse ad-hoc announcements': 'Ad-hoc-Meldungen der Deutsche Börse',
+  'Deutsche Börse notifications of major holdings': 'Stimmrechtsmitteilungen der Deutsche Börse',
+  'Deutsche Börse other regulatory announcements': 'Sonstige regulatorische Meldungen der Deutsche Börse',
 };
 
 test('every Worker source has a German name on German pages', () => {
