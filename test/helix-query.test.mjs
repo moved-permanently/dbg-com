@@ -106,8 +106,9 @@ test('library, fragments, drafts, migration status, nav and footer stay out', ()
   const exclude = list('exclude');
   ['/library/**', '/fragments/**', '/drafts/**', '/migration-status/**', '/nav', '/footer', '/**/nav', '/**/footer']
     .forEach((glob) => assert.ok(exclude.includes(glob), glob));
-  // experiment and audience variants of the demo pages (/dbg-de/demo/ab-test-variante-b …)
-  assert.ok(exclude.includes('/dbg-de/demo/*-variante-*'), 'demo variants');
+  // experiment and audience variants in any folder of either brand (/dbg-de/demo/ab-test-variante-b,
+  // /dbg-en/…-variante-…, /ex-en/…-variante-…)
+  assert.ok(exclude.includes('/**/*-variante-*'), 'variants in any folder');
   assert.deepEqual(list('include'), ['/**']);
   assert.match(yaml, /target: \/query-index\.json/);
 });
