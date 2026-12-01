@@ -19,6 +19,7 @@ import { fixDeadLink } from './lib/dead-links.js';
 import { decodeEntities } from './lib/text.js';
 import { headingLevels } from './lib/headings.js';
 import { pageMeta } from './lib/pagemeta.js';
+import { shareImage } from './lib/shareimage.js';
 import { listFor } from './lib/lists.js';
 import { resultPages, mergeHits } from './lib/glossary.js';
 import { pageHits } from './parsers/glossary.js';
@@ -75,7 +76,7 @@ function localizeLinks(root, set, url) {
   });
 }
 
-function metadataBlock(document, path, features) {
+function metadataBlock(document, path, features, { content, url } = {}) {
   const meta = {};
   const og = document.querySelector('meta[property="og:title"]')?.getAttribute('content');
   const title = og || document.querySelector('title')?.textContent || '';
@@ -83,6 +84,17 @@ function metadataBlock(document, path, features) {
   if (title.trim()) meta.Title = decodeEntities(title.trim());
   const desc = document.querySelector('meta[name="description"]')?.getAttribute('content');
   if (desc) meta.Description = decodeEntities(desc.trim());
+  // the share image, named so Edge Delivery does not pick a linked www photo (order 103)
+  const image = shareImage({
+    og: document.querySelector('meta[property="og:image"]')?.getAttribute('content'),
+    links: [...(content || document).querySelectorAll('a[href]')].map((a) => a.getAttribute('href')),
+    url: url || `https://www.deutsche-boerse.com${path}`,
+  });
+  if (image) {
+    const img = document.createElement('img');
+    img.src = image;
+    meta.Image = img;
+  }
   const page = PAGES.pages.find((p) => p.en === path || p.de === path);
   // a new page has no German twin to copy its rows from: lib/pagemeta.js
   if (page?.meta === 'auto') Object.assign(meta, pageMeta(path, features));
@@ -209,7 +221,7 @@ export default {
       h.replaceWith(n);
     });
     result.append(document.createElement('hr'));
-    result.append(metadataBlock(document, path, features));
+    result.append(metadataBlock(document, path, features, { content: result, url: source }));
     executeTransformers('afterTransform', result, payload);
     return [{ element: result, path }];
   },
