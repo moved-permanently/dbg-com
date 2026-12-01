@@ -20,7 +20,7 @@ type Query {
     limit: Int = 20 @max(value: 100)
     offset: Int = 0 @max(value: 10000)
   ): PageList
-  """One page by its path."""
+  """One page by its path (also a published page the query index does not list). Its content costs 10 more."""
   page(path: String!): Page
   """The latest items of a news source (as /api/news)."""
   news(
@@ -68,6 +68,66 @@ type Page {
   type: String
   """last modified, ISO 8601"""
   date: String
+  """the page's content, as /api/content answers it (only on page(path:), 10 more cost)"""
+  content: PageContent
+}
+
+"""A page's content (as /api/content): metadata, sections, then items (default content and blocks) in order."""
+type PageContent {
+  title: String
+  description: String
+  """the page language (de, en), from the page or its language folder"""
+  lang: String
+  metadata: [Entry!]!
+  sections: [Section!]!
+  """default content and blocks of all sections, in order; each says its section"""
+  items: [ContentItem!]!
+}
+
+type Entry {
+  name: String!
+  value: String!
+}
+
+type Section {
+  index: Int!
+  """section metadata (style and the like)"""
+  metadata: [Entry!]!
+}
+
+type ContentItem {
+  """the index of its section"""
+  section: Int!
+  """default (text, headings, images) or block"""
+  kind: String!
+  """the block name (null for default content)"""
+  name: String
+  variants: [String!]!
+  """default content as sanitized HTML (text markup, links and images, absolute URLs); null for a block"""
+  html: String
+  """default content as plain text, one line per paragraph, heading or list item; null for a block"""
+  text: String
+  images: [Image!]!
+  """a block's cells, row by row (empty for default content)"""
+  cells: [Cell!]!
+}
+
+type Cell {
+  row: Int!
+  column: Int!
+  """sanitized HTML"""
+  html: String!
+  """plain text"""
+  text: String!
+  images: [Image!]!
+}
+
+type Image {
+  """absolute, on the brand host"""
+  src: String!
+  alt: String!
+  width: Int
+  height: Int
 }
 
 type NewsList {
@@ -84,7 +144,10 @@ type NewsItem {
   date: String
   time: String
   title: String!
+  """the item on www"""
   url: String
+  """the showcase's own copy of the item on the brand host, where it has one (else null)"""
+  showcaseUrl: String
   tags: [String!]!
 }
 

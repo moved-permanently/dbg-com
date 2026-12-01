@@ -22,6 +22,7 @@ import { OPENAPI } from './openapi.js';
 import { atomFeed, changes } from '../changes.js';
 import { statusApi } from '../status.js';
 import { limitRequest } from '../ratelimit.js';
+import { brands } from '../origins.js';
 
 // D1 refuses work when too many requests queue up; that is temporary, not an internal error
 const BUSY = /overloaded|too many requests/i;
@@ -102,9 +103,11 @@ async function graphql(request, env, ctx, url) {
     input = { query: p.get('query'), variables, operationName: p.get('operationName') || null };
   } else return json(errorBody('method-not-allowed', 'only GET or POST'), { status: 405 });
   const ages = [];
-  const call = async (path) => {
+  // { brand } runs the route as on that brand's host (a page's content comes from its own site)
+  const call = async (path, { brand } = {}) => {
+    const host = brand && brands(env).find((b) => b.brand === brand)?.host;
     // eslint-disable-next-line no-use-before-define
-    const resp = await api(new Request(new URL(path, url.origin)), env, ctx);
+    const resp = await api(new Request(new URL(path, host ? `https://${host}` : url.origin)), env, ctx);
     const body = await resp.json().catch(() => null);
     ages.push(Number(/max-age=(\d+)/.exec(resp.headers.get('cache-control') || '')?.[1] || 0));
     const { meta = {}, ...rest } = body || {};

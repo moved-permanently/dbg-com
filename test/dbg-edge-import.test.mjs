@@ -198,6 +198,8 @@ test('GET /api/news?source=feeds lists the published imports, newest first, one 
     title: 'Erste Meldung',
     url: 'https://deutsche-boerse.goeslive.today/dbg-de/feeds/eqs/a',
     tags: ['Demo-Feed', 'Mitteilung'],
+    // a feed import is a showcase page itself (order 111)
+    showcaseUrl: 'https://deutsche-boerse.goeslive.today/dbg-de/feeds/eqs/a',
   });
   assert.equal(body.meta.mock, true);
   assert.match(res.headers.get('cache-control'), /max-age=15\b/);

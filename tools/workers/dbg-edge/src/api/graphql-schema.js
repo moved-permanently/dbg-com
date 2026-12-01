@@ -1,13 +1,15 @@
 /**
  * The schema of POST/GET /api/graphql (order 84) and its resolvers. Read-only, over the data the
  * showcase already serves: every resolver calls an existing route in-process (`call(path)`:
- * /api/search-index.json, /api/news, /api/instruments/search), so that route's caching, last good
- * answer and limits apply as they are. Since order 91 the schema is SDL built by graphql-js.
+ * /api/search-index.json, /api/news, /api/instruments/search and, for a page's content (order 111),
+ * /api/content), so that route's caching, last good answer and limits apply as they are. Since
+ * order 91 the schema is SDL built by graphql-js.
  * Unit tests: test/dbg-edge-graphql.test.mjs, test/dbg-edge-graphql-js.test.mjs.
  */
 
 import { buildSchema } from 'graphql';
 import { SCHEMA_SDL } from './graphql-sdl.js';
+import { contentFor } from './page-content.js';
 
 // the SDL lives in graphql-sdl.js (order 95), so the schema route needs no graphql-js
 export { SCHEMA_SDL };
@@ -26,8 +28,8 @@ class RouteError extends Error {
   }
 }
 
-async function routed(ctx, path) {
-  const r = await ctx.call(path);
+async function routed(ctx, path, options) {
+  const r = await ctx.call(path, options);
   if (r.status !== 200) throw new RouteError(r);
   return r;
 }
@@ -42,6 +44,29 @@ const pageOf = (row) => ({
   type: row.type || null,
   date: row.lastModified ? new Date(Number(row.lastModified) * 1000).toISOString() : null,
 });
+
+/** a published page's path as /api/content takes it, or null (no query, fragment or dots) */
+const contentPath = (path) => {
+  const p = `/${String(path || '').replace(/^\/+/, '')}`.replace(/\/+$/, '') || '/';
+  return /^\/[\w\-/%.]*$/.test(p) && !p.includes('..') ? p : null;
+};
+
+/**
+ * the content field of a page (order 111): fetched only when a query asks for it, once; the
+ * default resolver of graphql-js calls it. `known` is a /api/content answer already read.
+ */
+const lazyContent = (ctx, path, brand, known) => {
+  let promise = known ? Promise.resolve(contentFor(known)) : null;
+  return () => {
+    promise ||= routed(ctx, `/api/content${path}`, { brand }).then((r) => contentFor(r.body));
+    return promise;
+  };
+};
+
+const langOf = (lang) => {
+  const l = upper(String(lang || '').slice(0, 2));
+  return ['DE', 'EN'].includes(l) ? l : null;
+};
 
 const metaOf = (m = {}) => ({
   source: m.source ?? null,
@@ -80,7 +105,25 @@ export const resolvers = {
   async page(args, ctx) {
     const r = await routed(ctx, '/api/search-index.json');
     const row = (r.body.items || []).find((x) => x.path === args.path);
-    return row ? pageOf(row) : null;
+    if (row) return { ...pageOf(row), content: lazyContent(ctx, row.path, row.brand) };
+    // not in the query index (a demo page, a page published a moment ago): its content tells
+    const path = contentPath(args.path);
+    if (!path) return null;
+    const brand = /^\/ex-/.test(path) ? 'eurex' : 'dbg';
+    const c = await ctx.call(`/api/content${path}`, { brand });
+    if (c.status === 404) return null;
+    if (c.status !== 200) throw new RouteError(c);
+    return {
+      path: c.body.path,
+      url: c.body.url,
+      title: c.body.metadata?.title || null,
+      description: c.body.metadata?.description || null,
+      lang: langOf(c.body.lang),
+      brand: upper(brand),
+      type: null,
+      date: null,
+      content: lazyContent(ctx, path, brand, c.body),
+    };
   },
   async news(args, ctx) {
     const p = new URLSearchParams({
@@ -97,6 +140,7 @@ export const resolvers = {
         time: i.time ?? null,
         title: i.title,
         url: i.url ?? null,
+        showcaseUrl: i.showcaseUrl ?? null,
         tags: i.tags || [],
       })),
       total: r.body.total ?? null,

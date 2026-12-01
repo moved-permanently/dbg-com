@@ -5,11 +5,15 @@
  * press releases' markup). Optional `tag`: only items with that tag (case-insensitive), before
  * the limit. The pages are server-rendered; the Worker reads them and caches for 10 minutes.
  * Source `feeds`: the pages published by the feed import (IMPORTS), so a fresh import shows
- * within seconds.
+ * within seconds. Since order 111 each item has showcaseUrl: the showcase's own copy of the item
+ * on the brand host (a press release imported into dbg-com), where the query index lists it, else
+ * null.
  */
 import { ApiError, CORS, upstream } from './http.js';
 import { berlinToIso } from './eurex.js';
 import { decode, isoDate, textOf } from './text.js';
+import searchIndex from './search-index.js';
+import { brands } from '../origins.js';
 
 // the IR list pages: the same paths on www and, since 1 Dec 2026, on the showcase
 const IR_DE = '/dbg-de/investor-relations/mitteilungen-und-services';
@@ -210,6 +214,66 @@ const CHANNEL = {
   },
 };
 
+const WWW_BRANDS = {
+  'www.deutsche-boerse.com': 'dbg', 'deutsche-boerse.com': 'dbg', 'www.eurex.com': 'eurex', 'eurex.com': 'eurex',
+};
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+/**
+ * the path a www link gets in the showcase's import (tools/importer/lib/paths.js: each segment
+ * lower case, other characters as -, no .html) and its brand: { brand, path }, or null
+ */
+export function showcasePath(url) {
+  let u;
+  let pathname;
+  try {
+    u = new URL(url);
+    pathname = decodeURIComponent(u.pathname);
+  } catch {
+    return null;
+  }
+  const brand = WWW_BRANDS[u.hostname.toLowerCase()];
+  if (!brand) return null;
+  const segments = pathname.replace(/\.html?$/i, '').split('/')
+    .map(slug)
+    .filter(Boolean);
+  return { brand, path: `/${segments.join('/')}` };
+}
+
+const SHOWCASE_HOSTS = { dbg: 'deutsche-boerse.goeslive.today', eurex: 'eurex.goeslive.today' };
+
+/**
+ * the items with showcaseUrl (order 111): on the brand host where `index` ({ dbg, eurex }: Sets of
+ * the query indexes' paths) has the item's import path, else null; feed imports are showcase
+ * pages already. `hosts`: the brand hosts ({ dbg, eurex }).
+ */
+export function withShowcaseLinks(items, index, hosts = SHOWCASE_HOSTS) {
+  return items.map((item) => {
+    if (item.source === 'feeds') return { ...item, showcaseUrl: item.url ?? null };
+    const at = index && showcasePath(item.url);
+    const host = at && hosts[at.brand];
+    return { ...item, showcaseUrl: host && index[at.brand]?.has(at.path) ? `https://${host}${at.path}` : null };
+  });
+}
+
+/**
+ * the paths of both query indexes ({ dbg, eurex }: Sets) and the brand hosts; null when none
+ * answers
+ */
+async function showcaseIndex(url, env) {
+  try {
+    const { body, meta } = await searchIndex(new URL('/api/search-index.json', url), env);
+    if ((meta.missing || []).length >= brands(env).length) return null;
+    const index = { dbg: new Set(), eurex: new Set() };
+    (body.items || []).forEach((row) => index[row.brand]?.add(String(row.path).toLowerCase()));
+    const own = Object.fromEntries(brands(env).map((b) => [b.brand, b.host]));
+    const hosts = { ...SHOWCASE_HOSTS, ...own };
+    return { index, hosts };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * GET /api/news?source=eurex-circulars|eurex-news|dbg-press|dbg-ad-hoc|dbg-voting-rights|
  * dbg-regulatory|feeds|all&limit=10&lang=en|de, and an optional &tag=
@@ -237,12 +301,19 @@ export async function news(url, env = {}) {
     const html = await upstream(LISTS[s](lang), 600, { accept: 'text/html' });
     return { items: parseNews(s, html), total: listTotal(html) };
   };
-  const lists = await Promise.all(sources.map(read));
+  // the showcase links: one lookup of both query indexes, alongside the lists (order 111)
+  const [lists, showcase] = await Promise.all([
+    Promise.all(sources.map(read)), showcaseIndex(url, env),
+  ]);
   const key = (i) => `${i.date}|${i.time || ''}`;
   const matching = lists.flatMap((l) => l.items)
     .filter((i) => !tag || (i.tags || []).some((t) => t.toLowerCase() === tag))
     .sort((a, b) => key(b).localeCompare(key(a)));
-  const items = matching.slice(0, limit);
+  const items = withShowcaseLinks(
+    matching.slice(0, limit),
+    showcase?.index ?? null,
+    showcase?.hosts,
+  );
   // total: what the sources have (www's counts), when every source states it and no tag filters;
   // more: entries exist beyond this answer (the limit, www's first page only, the 3-year cap)
   const totalsKnown = !tag && lists.every((l) => l.total !== null);

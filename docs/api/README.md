@@ -173,6 +173,18 @@ and Eurex news lists), or by the IR lists' 3-year cap. So `limit=20` with 10 ite
 `"more": true` is "cut off", with `"more": false` it is "that is all". `meta.partial` (below) says a
 list was read only in part. The fields are new; nothing was removed or renamed.
 
+Since order 111 each item also has `showcaseUrl`: the showcase's own copy of the item on the brand
+host, where it has one (a press release imported into dbg-com, a Eurex circular imported into
+dbg-eurex), else `null`; `url` stays the www link. The item's www path is turned into the path
+the import gives it (`tools/importer/lib/paths.js`: each segment lower case, other characters as
+`-`, no `.html`: `…/press-releases/Deutsche-B-rse-Group-…-5742594` becomes
+`…/press-releases/deutsche-b-rse-group-…-5742594`) and looked up in the query index of that
+brand. One lookup per news answer: `/api/search-index.json`'s two query-index reads (cached 30 s at
+Cloudflare), alongside the list reads, and the answer is kept by the news cache like the rest
+(5 min fresh). If the query indexes do not answer, every `showcaseUrl` is `null` and the news
+still answers. A feed import (`source: feeds`) is a showcase page itself: its `showcaseUrl` is
+its `url`. The RSS feed keeps the www links.
+
 Each www list page shows its 10 newest entries. Since order 105 the Worker reads further pages of
 these three lists: after the first page (which names the list's search action) pages of 50 from
 www's list search (`…!search?query=&hitsPerPage=50&pageNum=N`; 100 falls back to 10), one at a
@@ -209,7 +221,8 @@ of waiting for the upstream (before: 0.65-1.55 s for each new limit, measured 1 
 
 ```json
 { "items": [ { "source": "eurex-circulars", "date": "2026-11-30", "title": "082/2026: Money Market Derivatives: …",
-  "url": "https://www.eurex.com/ex-en/find/circulars/circular-5789404", "tags": ["Market-Making & Liquidity Provisioning"] } ],
+  "url": "https://www.eurex.com/ex-en/find/circulars/circular-5789404", "showcaseUrl": null,
+  "tags": ["Market-Making & Liquidity Provisioning"] } ],
   "meta": { ... } }
 ```
 
@@ -234,6 +247,9 @@ site renders. `lang` is the page's own (`<html lang>`, which the showcase's page
 since order 108, its language folder: `/dbg-de/…` de, `/dbg-en/…` and `/ex-en/…` en; `null` only
 for paths without one (`/`, `/library/…`). Example:
 `test/fixtures/api/content-dbg-de-investor-relations-live.json`
+
+The same content is in GraphQL since order 111 (`page(path:) { content { … } }`, below), with each
+fragment as sanitized HTML and as plain text and images as objects. This route stays as it is.
 
 ## Status
 
@@ -320,14 +336,60 @@ since; the first GraphQL request of an instance pays the ~23 ms once. Demo pages
 | Root field | Calls | Arguments |
 |---|---|---|
 | `pages` | `/api/search-index.json` (both brands) | `brand: DBG\|EUREX`, `lang: DE\|EN`, `type`, `query` (words in title, description or path), `limit` (20, max 100), `offset` |
-| `page` | `/api/search-index.json` | `path: String!` |
+| `page` | `/api/search-index.json`; `/api/content` for its `content`, and for a page the index does not list | `path: String!` |
 | `news` | `/api/news` | `source` (`ALL`, `DBG_PRESS`, `DBG_AD_HOC`, `DBG_VOTING_RIGHTS`, `DBG_REGULATORY`, `EUREX_CIRCULARS`, `EUREX_NEWS`, `FEEDS`), `lang` (EN), `limit` (10, max 50; 300 for `DBG_AD_HOC`, `DBG_VOTING_RIGHTS`, `DBG_REGULATORY` since order 108), `tag`; answers `items`, `total`, `more`, `meta` |
 | `instruments` | `/api/instruments/search` | `query`, `isin`, `wkn`, `type`, `issuer`, `underlying`, `currency`, `venue` (lists), `maturityFrom`, `maturityTo`, `sort: RELEVANCE\|NAME\|MATURITY`, `limit` (20, max 100), `offset` |
 | `instrument` | `/api/instruments/search` | `isin` or `wkn` (the exact match, or `null`) |
 
 Pages carry `path url title description lang brand type date` (last modified, ISO 8601), newest
-first. Lists carry `meta { source asOf stale mock }` from the route they came from; instruments
+first; on `page(path:)` also `content` (below). News items carry `url` (www) and `showcaseUrl`
+(the showcase's copy, see News). Lists carry `meta { source asOf stale mock }` from the route they came from; instruments
 carry `testData: true` (invented QZ ISINs, see Search).
+
+### Page content: `page(path:) { content }`
+Since order 111 one API serves a headless frontend: `page(path:)` has `content`, what
+`/api/content/{path}` answers, in a shape that needs no HTML parsing:
+
+| Field | What |
+|---|---|
+| `title`, `description`, `lang` | from the page's metadata; `lang` as /api/content (`de`, `en`, from the folder) |
+| `metadata` | all metadata as `[{ name value }]` (`og:image`, …) |
+| `sections` | `[{ index metadata }]` (section metadata, e.g. `style`) |
+| `items` | default content and blocks of all sections, in order: `section` (its index), `kind` (`default` or `block`), `name`, `variants`, for default content `html`, `text` and `images`; for a block `cells` |
+| `cells` | a block's cells row by row: `row`, `column`, `html`, `text`, `images` |
+| `images` | `[{ src alt width height }]`, `src` absolute on the brand host |
+
+`html` is sanitized: an allow-list of text markup (`p`, `h1`-`h6`, lists, `a`, `strong`/`em`/`b`/`i`,
+`br`, tables, `img`), `href` and `src` absolute http(s) only (else a link is its text alone and an
+image is left out), no other attributes (no `class`, `style`, `on…`); `script`, `style`, `iframe`,
+`svg` and the like are dropped with their content, `picture`/`source`/`div` wrappers lose their
+tags and keep their content. `text` is one line per paragraph, heading, list item or row. The
+structure is flat (items, then cells, then images) so the deepest query,
+`page { content { items { cells { images { src } } } } }`, is depth 6, the limit. Code:
+`tools/workers/dbg-edge/src/api/page-content.js` (pure functions, test
+`test/dbg-edge-page-content.test.mjs`).
+
+Cost: `content` adds 10 to its `page` field (reading and converting a page is more work than an
+index lookup): `{ page(path: "…") { title } }` costs 1, with `content` 11, five pages with content
+in one query 55. `content` is only available on the root `page(path:)`, never inside
+`pages { items }` (a list of 100 pages with content would be 100 page reads for one query): such a
+query is refused before anything runs with "content is only available on page(path:)". The content
+is read only when the query asks for it (one in-process call of `/api/content` on the page's brand
+host, its 60 s caching included). `page(path:)` also answers a published page the query index does
+not list (a demo page, a page published a moment ago) from its content; then `type` and `date`
+are `null`, and a path with no page is `null` as before.
+
+```graphql
+{
+  page(path: "/dbg-en/about-us/deutsche-boerse-group") {
+    title url date
+    content {
+      lang
+      items { section kind name text images { src alt width height } cells { row column text images { src alt } } }
+    }
+  }
+}
+```
 
 ### `POST /api/graphql`
 Body `{ "query": "…", "variables": { … }, "operationName": "…" }` as JSON. Answers
@@ -343,7 +405,8 @@ The schema as SDL (`text/plain`). Introspection (`__schema`, `__type`, `__typena
 
 Limits, checked before anything runs (the answer is then HTTP 400 with `errors` and no `data`): at
 most 8,000 characters, queries only (read-only), depth 6, 5 root fields (also through fragments),
-cost 500 (each root field costs 1 plus its `limit`), and each argument at most its `@max` in the
+cost 500 (each root field costs 1 plus its `limit`; `page` with `content` 11), `content` only on
+`page(path:)`, and each argument at most its `@max` in the
 SDL (`limit` 100 for pages and instruments, 50 for news; `offset` 10,000). These are graphql-js
 validation rules (`limitRules`) that also see the variable values, so a `limit` given as a variable
 is checked too. Everything the spec's rules refuse (unknown fields or arguments, wrong types, a
@@ -363,7 +426,8 @@ error code, e.g. `busy` or `too-broad`); the other fields still answer.
 ### Cost and the rate limit
 Every request counts against the `graphql` rate-limit group (see Rate limits) with its computed
 cost, not 1: each root field 1 plus its `limit` (the default when none is given: `pages` 20,
-`news` 10, `instruments` 20; `page`, `instrument` and introspection count 1), at least 1. So
+`news` 10, `instruments` 20; `page`, `instrument` and introspection count 1, `page` with its
+`content` 11 since order 111), at least 1. So
 `{ pages(limit: 1) { total } }` costs 2, five `instruments(limit: 99)` cost 500, and the group
 allows 1,200 units a minute per address. A query refused by the limits still counts its cost (it
 was parsed and validated). The answer's `x-rate-limit` header shows it, e.g.
@@ -413,7 +477,9 @@ and four of them the group's 1,200 units a minute. `NewsList` has `total` and `m
 
 Tests: `test/dbg-edge-graphql.test.mjs` (schema, resolvers, validation, limits, introspection, the
 Worker route), `test/dbg-edge-graphql-js.test.mjs` (graphql-js pinned and installed, SDL, the limit
-rules with variables and fragments), `test/graphql-example.test.mjs` (the demo block). Locally,
+rules with variables and fragments), `test/dbg-edge-page-content.test.mjs` (page content, its cost
+and rule), `test/dbg-edge-news-showcase.test.mjs` (`showcaseUrl`), `test/graphql-example.test.mjs`
+(the demo block). Locally,
 `npm ci --prefix tools/workers/dbg-edge` once before `npm test`.
 
 ## Feed import (machine-made pages)

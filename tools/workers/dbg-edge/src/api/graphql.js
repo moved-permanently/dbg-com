@@ -4,14 +4,16 @@
  * (the specified rules of the GraphQL spec) and executes the query against the SDL schema
  * (graphql-schema.js), introspection included. The endpoint's own limits are validation rules
  * too, checked before anything runs: the query's length, read-only (queries only), depth (without
- * introspection), root fields, cost (each root field 1 plus its `limit`) and each argument's `@max`
- * from the schema; they see the request's variable values. Unit tests:
+ * introspection), root fields, cost (each root field 1 plus its `limit`; `content` on page(path:)
+ * 10 more, order 111), `content` only on page(path:) and each argument's `@max` from the schema;
+ * they see the request's variable values. Unit tests:
  * test/dbg-edge-graphql.test.mjs, test/dbg-edge-graphql-js.test.mjs.
  */
 import {
   GraphQLError, Kind, execute as executeGraphql, parse, specifiedRules, validate, version,
 } from 'graphql';
 import { schema } from './graphql-schema.js';
+import { CONTENT_COST } from './page-content.js';
 
 export const GRAPHQL_VERSION = version;
 const IR_NEWS = ['DBG_AD_HOC', 'DBG_VOTING_RIGHTS', 'DBG_REGULATORY'];
@@ -71,13 +73,21 @@ const variableDefaults = (operation) => new Map((operation.variableDefinitions |
   .filter((v) => v.defaultValue?.kind === Kind.INT)
   .map((v) => [v.variable.name.value, Number(v.defaultValue.value)]));
 
-/** the root fields of an operation (without introspection) and their cost: 1 plus the limit each */
+/** page(path:) asks for its content (directly or through fragments) */
+const asksContent = (field, context) => field.name.value === 'page'
+  && fieldsOf(field.selectionSet, context).some((f) => f.name.value === 'content');
+
+/**
+ * the root fields of an operation (without introspection) and their cost: 1 plus the limit each;
+ * a page(path:) with its content 1 plus CONTENT_COST
+ */
 function rootCost(operation, context, variables) {
   const rootFields = schema.getQueryType().getFields();
   const defaults = variableDefaults(operation);
   const fields = fieldsOf(operation.selectionSet, context).filter((f) => !isMeta(f.name.value));
   const cost = fields.reduce((sum, f) => {
     const limitArg = rootFields[f.name.value]?.args.find((a) => a.name === 'limit');
+    if (asksContent(f, context)) return sum + 1 + CONTENT_COST;
     if (!limitArg) return sum + 1;
     const given = numberOf(f.arguments?.find((a) => a.name.value === 'limit')?.value, variables, defaults);
     return sum + 1 + (given ?? defaultOf(limitArg) ?? 0);
@@ -185,7 +195,22 @@ export function limitRules(variables = {}, limits = LIMITS) {
     };
   };
 
-  return [readOnlyRule, depthRule, costRule, maxRule, newsRule];
+  // a page's content (order 111) only on page(path:): never for each page of a list
+  const contentRule = (context) => ({
+    OperationDefinition(node) {
+      const walk = (set, chain) => fieldsOf(set, context).forEach((f) => {
+        const name = f.name.value;
+        if (isMeta(name) || chain.length > limits.depth) return;
+        if (name === 'content' && !(chain.length === 1 && chain[0] === 'page')) {
+          error(context, `content is only available on page(path:), not under ${chain.join('.') || 'the root'}`, f);
+        }
+        if (f.selectionSet) walk(f.selectionSet, [...chain, name]);
+      });
+      walk(node.selectionSet, []);
+    },
+  });
+
+  return [readOnlyRule, depthRule, costRule, maxRule, newsRule, contentRule];
 }
 
 /** the messages of the limit rules alone for a query (for tests and the README) */

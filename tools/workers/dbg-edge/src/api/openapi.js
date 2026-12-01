@@ -379,7 +379,7 @@ export const OPENAPI = {
         operationId: 'getGraphql',
         tags: ['graphql'],
         summary: 'A GraphQL query as a GET address (cacheable)',
-        description: 'Schema: GET /api/graphql/schema. Limits, checked before anything runs: 8,000 characters, queries only, depth 6, 5 root fields, cost 500 (each root field 1 plus its `limit`). Each request counts with its cost against the rate limit (also a query refused by the limits); the answer\'s `x-rate-limit` header shows it, over the limit 429.',
+        description: 'Schema: GET /api/graphql/schema. Limits, checked before anything runs: 8,000 characters, queries only, depth 6, 5 root fields, cost 500 (each root field 1 plus its `limit`; a page\'s `content`, only on `page(path:)`, 10 more). A page\'s content (`page(path:) { content { … } }`) is what /api/content answers, with each fragment as sanitized HTML and plain text and images as objects. Each request counts with its cost against the rate limit (also a query refused by the limits); the answer\'s `x-rate-limit` header shows it, over the limit 429.',
         parameters: [
           query('query', str, '{ pages(limit: 1) { total } }', 'the GraphQL query', true),
           query('variables', str, '{"n":1}', 'variables as JSON'),
@@ -487,7 +487,13 @@ export const OPENAPI = {
         meta: ref('Meta'),
       }),
       NewsItem: object({
-        source: str, date: strOrNull, time: strOrNull, title: str, url: strOrNull, tags: arrayOf(str),
+        source: str,
+        date: strOrNull,
+        time: strOrNull,
+        title: str,
+        url: { type: ['string', 'null'], description: 'the item on www' },
+        showcaseUrl: { type: ['string', 'null'], description: 'the showcase\'s own copy of the item on the brand host (an imported press release, a feed import), where the query index lists it; else null' },
+        tags: arrayOf(str),
       }, ['source', 'title', 'tags']),
       NewsList: object({
         items: arrayOf(ref('NewsItem')),
