@@ -1,0 +1,16 @@
+{
+  "name": "Newsroom announcements (JSON)",
+  "target": "news",
+  "format": "json",
+  "records": "data.announcements",
+  "key": "id",
+  "fields": {
+    "type": { "from": "kind", "type": "map", "map": { "AdHoc": "ad-hoc", "Press": "press" } },
+    "headline": "title",
+    "date": { "from": "published", "type": "date" },
+    "issuer": "company.name",
+    "isin": { "from": "company.isin", "type": "isin" },
+    "wkn": "company.wkn",
+    "paragraphs": { "from": "body", "type": "paragraphs" }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Exchange reference data (XML, attributes and elements)",
+  "target": "instruments",
+  "format": "xml",
+  "records": "referenceData.instrument",
+  "fields": {
+    "isin": { "from": "@isin", "type": "isin" },
+    "name": "name",
+    "type": "type",
+    "issuer": "issuer",
+    "underlying": "underlying",
+    "currency": "currency",
+    "venue": "venue",
+    "maturity": { "from": "maturity", "type": "day", "nulls": ["open end"] },
+    "strike": { "from": "strike", "type": "number" },
+    "segment": "@segment"
+  }
+}

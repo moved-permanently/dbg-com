@@ -1,0 +1,6 @@
+ISIN;WKN;Produktname;Produkttyp;Emittent;Basiswert;Währung;Fälligkeit;Basispreis;Handelsplatz
+QZFEEDA00011;QZFEA1;"Turbo Long DAX 24.000";Knock-out;Mainufer Bank;DAX;EUR;18.06.2027;24.000,00;Frankfurt
+QZFEEDA00029;QZFEA2;;Discount-Zertifikat;Mainufer Bank;SAP SE;EUR;17.12.2027;180,00;Frankfurt
+QZFEEDA00037;QZFEA3;"Bonus-Zertifikat Siemens";Bonus-Zertifikat;Mainufer Bank;Siemens AG;EUR;31.13.2027;;Frankfurt
+QZFEEDA00011;QZFEA1;"Turbo Long DAX 24.000 (again)";Knock-out;Mainufer Bank;DAX;EUR;18.06.2027;24.000,00;Frankfurt
+QZFEEDA00012;QZFEA4;"Wrong check digit";Knock-out;Mainufer Bank;DAX;EUR;18.06.2027;abc;Frankfurt

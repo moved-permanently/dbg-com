@@ -1,0 +1,14 @@
+{
+  "name": "Newsroom feed (RSS 2.0 or Atom 1.0)",
+  "target": "news",
+  "format": "rss",
+  "key": ["guid", "id"],
+  "fields": {
+    "type": { "from": ["category.@term", "category"], "type": "map", "map": { "AdHoc": "ad-hoc", "Press": "press" }, "default": "press" },
+    "headline": "title",
+    "date": { "from": ["pubDate", "updated", "published"], "type": "date" },
+    "issuer": { "from": ["author.name", "dc:creator"], "default": "" },
+    "paragraphs": { "from": ["description", "summary", "content"], "type": "paragraphs" }
+  },
+  "required": ["date"]
+}

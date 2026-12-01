@@ -1,0 +1,18 @@
+{
+  "name": "Issuer instrument list (CSV, German columns)",
+  "target": "instruments",
+  "format": "csv",
+  "csv": { "delimiter": ";" },
+  "fields": {
+    "isin": { "from": "ISIN", "type": "isin" },
+    "wkn": "WKN",
+    "name": "Produktname",
+    "type": "Produkttyp",
+    "issuer": "Emittent",
+    "underlying": "Basiswert",
+    "currency": "Währung",
+    "maturity": { "from": "Fälligkeit", "type": "day" },
+    "strike": { "from": "Basispreis", "type": "number", "decimal": "," },
+    "venue": "Handelsplatz"
+  }
+}

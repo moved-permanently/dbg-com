@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- an exchange's reference data delivery (invented for the demo) -->
+<referenceData asOf="2026-12-01">
+  <instrument isin="QZFEEDX00013" segment="Zertifikate &amp; Hebelprodukte">
+    <name>Faktor-Zertifikat DAX 5x Long</name>
+    <type>Faktor-Zertifikat</type>
+    <issuer>Ostend Finance</issuer>
+    <underlying>DAX</underlying>
+    <currency>EUR</currency>
+    <venue>Frankfurt</venue>
+    <maturity>open end</maturity>
+  </instrument>
+  <instrument isin="QZFEEDX00021" segment="Zertifikate &amp; Hebelprodukte">
+    <name><![CDATA[Optionsschein Call Allianz 300]]></name>
+    <type>Optionsschein</type>
+    <issuer>Ostend Finance</issuer>
+    <underlying>Allianz SE</underlying>
+    <currency>EUR</currency>
+    <venue>Frankfurt</venue>
+    <maturity>2027-03-19</maturity>
+    <strike unit="EUR">300.00</strike>
+  </instrument>
+</referenceData>

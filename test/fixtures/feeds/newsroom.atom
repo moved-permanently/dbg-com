@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Newsroom (Atom, invented for the demo)</title>
+  <id>tag:newsroom.example,2026:feed</id>
+  <updated>2026-12-01T07:05:00Z</updated>
+  <entry>
+    <id>tag:newsroom.example,2026:bornheim-buyback</id>
+    <title type="html">Bornheim Invest completes its share buyback</title>
+    <link href="https://newsroom.example/bornheim-buyback"/>
+    <updated>2026-11-30T15:45:00Z</updated>
+    <category term="Press"/>
+    <author><name>Bornheim Invest</name></author>
+    <summary type="html">&lt;p&gt;Bornheim Invest has completed the buyback announced in June.&lt;/p&gt;</summary>
+  </entry>
+</feed>

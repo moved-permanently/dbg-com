@@ -1,0 +1,15 @@
+{
+  "generated": "2026-12-01T09:00:00Z",
+  "data": {
+    "announcements": [
+      { "id": "a-101", "kind": "AdHoc", "company": { "name": "Mainufer Solar AG", "isin": "DE000A0D6554", "wkn": "A0D655" },
+        "title": "Mainufer Solar AG raises its 2026 guidance", "published": "2026-12-01T08:30:00+01:00",
+        "body": "<p>Mainufer Solar AG raises its revenue guidance for 2026.</p><p>The board expects EBIT of EUR 42 million.</p>" },
+      { "id": "a-102", "kind": "Press", "company": { "name": "Taunus Capital" },
+        "title": "Taunus Capital opens an office in Frankfurt", "published": "2026-11-30T14:00:00Z",
+        "body": "Taunus Capital opens its new office.\n\nThe team starts with 25 people." },
+      { "id": "a-103", "kind": "Press", "company": { "name": "Westhafen Invest" },
+        "title": "Westhafen Invest names a new CFO", "published": "2026-11-29T10:15:00Z", "body": "<p>Anna Beispiel becomes CFO on 1 January 2027.</p>" }
+    ]
+  }
+}
