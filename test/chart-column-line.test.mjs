@@ -30,3 +30,12 @@ test('columnLineModel: German numbers on German pages; rows without a label are 
 test('columnLineModel: nothing to draw without categories', () => {
   assert.equal(columnLineModel(head, [], 'en').cats.length, 0);
 });
+
+test('axisDecimals: tick labels carry the decimals of the step, as the source axis (1.0, 0.8 …)', async () => {
+  const { axisDecimals } = await import('../blocks/chart/chart.js');
+  assert.equal(axisDecimals(0.2), 1);
+  assert.equal(axisDecimals(0.5), 1);
+  assert.equal(axisDecimals(0.25), 2);
+  assert.equal(axisDecimals(1), 0);
+  assert.equal(axisDecimals(10000), 0);
+});
