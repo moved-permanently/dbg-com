@@ -1,0 +1,33 @@
+import { graphql } from '../../../lib/api.mjs';
+import { pressList, pressQuery } from '../../../lib/map.mjs';
+
+export const dynamicParams = false;
+export function generateStaticParams() {
+  return [{ lang: 'en' }, { lang: 'de' }];
+}
+
+const TEXT = {
+  en: { title: 'Press releases', source: 'Source', asOf: 'as of' },
+  de: { title: 'Pressemitteilungen', source: 'Quelle', asOf: 'Stand' },
+};
+
+export default async function Press({ params }) {
+  const { lang } = await params;
+  const t = TEXT[lang];
+  const list = pressList(await graphql(pressQuery(lang)));
+  return (
+    <div lang={lang}>
+      <h1>{t.title}</h1>
+      <ul>
+        {list.items.map((item) => (
+          <li key={item.url || item.title}>
+            <time dateTime={item.date}>{item.date}</time>
+            {' · '}
+            {item.url ? <a href={item.url}>{item.title}</a> : item.title}
+          </li>
+        ))}
+      </ul>
+      <p className="note">{t.source}: {list.source}, {t.asOf} {list.asOf} (GraphQL <code>news(source: DBG_PRESS)</code>)</p>
+    </div>
+  );
+}

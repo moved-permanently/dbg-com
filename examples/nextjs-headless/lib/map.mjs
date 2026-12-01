@@ -1,0 +1,149 @@
+/**
+ * The data mapping of the headless example (order 107): plain functions from the showcase's
+ * public API answers to what the pages render. No React, no network. Tests: test/map.test.mjs.
+ *
+ * Page HTML (default content and block cells of /api/content/<path>) becomes plain nodes:
+ * headings, paragraphs (text and links), lists and images. Nothing else is rendered: no raw
+ * HTML, scripts or frames, so the example never needs dangerouslySetInnerHTML.
+ */
+
+/** blocks the example renders from their cells (headings, text, images); all others are a named box */
+export const KNOWN_BLOCKS = ['teaser', 'cards', 'columns', 'lightbox-image'];
+
+const ENTITIES = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
+};
+const decode = (s) => String(s).replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, e) => {
+  if (e[0] === '#') return String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1)));
+  return ENTITIES[e.toLowerCase()] ?? all;
+});
+const attr = (tag, name) => {
+  const m = new RegExp(`\\b${name}\\s*=\\s*"([^"]*)"`, 'i').exec(tag);
+  return m ? decode(m[1]) : null;
+};
+const safeHref = (href) => (href && /^https?:\/\//i.test(href) ? href : null);
+
+/** text runs and links of an inline HTML fragment: [{ text }, { text, href }] */
+function inline(html) {
+  const parts = [];
+  const push = (text, href = null) => {
+    const t = text.replace(/\s+/g, ' ');
+    if (!t) return;
+    const last = parts[parts.length - 1];
+    if (last && !last.href && !href) last.text += t;
+    else parts.push(href ? { text: t, href } : { text: t });
+  };
+  const re = /<a\b([^>]*)>([\s\S]*?)<\/a>|<br\s*\/?>|<[^>]+>|([^<]+)/gi;
+  for (const [, aAttrs, aText, text] of String(html).matchAll(re)) {
+    if (aAttrs !== undefined) {
+      const label = decode(aText.replace(/<[^>]+>/g, ''));
+      const href = safeHref(attr(`<a ${aAttrs}>`, 'href'));
+      push(label, href);
+    } else if (text !== undefined) push(decode(text));
+  }
+  if (parts.length) {
+    parts[0].text = parts[0].text.replace(/^\s+/, '');
+    parts[parts.length - 1].text = parts[parts.length - 1].text.replace(/\s+$/, '');
+  }
+  return parts.filter((p) => p.text);
+}
+
+/** a page HTML fragment as nodes: heading, paragraph, list, image */
+export function htmlToNodes(html) {
+  const nodes = [];
+  const src = String(html || '').replace(/<(script|style|iframe|template|noscript)\b[\s\S]*?<\/\1>/gi, '');
+  const re = /<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>|<(ul|ol)\b[^>]*>([\s\S]*?)<\/\3>|<picture\b[^>]*>([\s\S]*?)<\/picture>|(<img\b[^>]*>)|<p\b[^>]*>([\s\S]*?)<\/p>/gi;
+  for (const [, level, heading, listTag, list, picture, img, para] of src.matchAll(re)) {
+    if (level) {
+      const text = decode(heading.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+      if (text) nodes.push({ type: 'heading', level: Number(level), text });
+    } else if (listTag) {
+      const items = [...list.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map(([, li]) => inline(li)).filter((i) => i.length);
+      if (items.length) nodes.push({ type: 'list', ordered: listTag.toLowerCase() === 'ol', items });
+    } else if (picture !== undefined || img) {
+      const tag = img || /<img\b[^>]*>/i.exec(picture)?.[0];
+      const url = tag ? safeHref(attr(tag, 'src')) : null;
+      if (url) {
+        const node = { type: 'image', src: url, alt: attr(tag, 'alt') || '' };
+        const width = Number(attr(tag, 'width'));
+        const height = Number(attr(tag, 'height'));
+        if (width && height) Object.assign(node, { width, height });
+        nodes.push(node);
+      }
+    } else if (para !== undefined) {
+      // a paragraph that only wraps a picture is the image
+      const pic = /<picture\b[\s\S]*?<\/picture>|<img\b[^>]*>/i.exec(para);
+      if (pic && !para.replace(pic[0], '').replace(/<[^>]+>/g, '').trim()) nodes.push(...htmlToNodes(pic[0]));
+      else {
+        const parts = inline(para);
+        if (parts.length) nodes.push({ type: 'paragraph', parts });
+      }
+    }
+  }
+  return nodes;
+}
+
+const langFrom = (path) => /^\/[a-z]+-(de|en)(\/|$)/.exec(path || '')?.[1] ?? null;
+
+/** a page of /api/content/<path>: { path, url, title, description, lang, sections } */
+export function contentView(json) {
+  if (!json || json.error) throw new Error(json?.message || 'no page');
+  return {
+    path: json.path,
+    url: json.url,
+    title: json.metadata?.title || json.path,
+    description: json.metadata?.description || '',
+    // the page JSON has lang only when the page sets it; the showcase's pages say it by folder
+    lang: json.lang || langFrom(json.path),
+    sections: (json.sections || []).map((section) => ({
+      items: (section.content || []).map((item) => {
+        if (item.type !== 'block') return { type: 'content', nodes: htmlToNodes(item.html) };
+        if (!KNOWN_BLOCKS.includes(item.name)) {
+          return {
+            type: 'block', name: item.name, variants: item.variants || [], known: false,
+          };
+        }
+        return {
+          type: 'block', name: item.name, variants: item.variants || [], known: true, cells: (item.rows || []).map((row) => row.flatMap((cell) => htmlToNodes(cell))),
+        };
+      }),
+    })),
+  };
+}
+
+const failOn = (body) => {
+  if (!body?.data && body?.errors?.length) throw new Error(body.errors.map((e) => e.message).join('; '));
+  if (body?.error) throw new Error(body.message || body.error);
+};
+
+/** the GraphQL query of the press list (newest 20) */
+export const pressQuery = (lang) => `{ news(source: DBG_PRESS, lang: ${lang === 'de' ? 'DE' : 'EN'}, limit: 20) { items { date title url } meta { source asOf stale } } }`;
+
+/** the press list: { items: [{ date, title, url }], source, asOf, stale } */
+export function pressList(body) {
+  failOn(body);
+  const news = body.data?.news;
+  return {
+    items: (news?.items || []).map((i) => ({ date: i.date, title: i.title, url: safeHref(i.url) })),
+    source: news?.meta?.source || '',
+    asOf: news?.meta?.asOf || null,
+    stale: Boolean(news?.meta?.stale),
+  };
+}
+
+export const INSTRUMENT_QUERY = 'query ($isin: String) { instrument(isin: $isin) { isin wkn symbol name type issuer underlying currency venue maturity strike segment testData } }';
+
+const FACTS = [['ISIN', 'isin'], ['WKN', 'wkn'], ['Symbol', 'symbol'], ['Type', 'type'], ['Issuer', 'issuer'], ['Underlying', 'underlying'], ['Currency', 'currency'], ['Venue', 'venue'], ['Maturity', 'maturity'], ['Strike', 'strike'], ['Segment', 'segment']];
+
+/** one instrument: { isin, name, testData, facts: [[label, value]] } or null */
+export function instrumentView(body) {
+  failOn(body);
+  const i = body.data?.instrument;
+  if (!i) return null;
+  return {
+    isin: i.isin,
+    name: i.name,
+    testData: Boolean(i.testData),
+    facts: FACTS.filter(([, key]) => i[key] !== null && i[key] !== undefined && i[key] !== '').map(([label, key]) => [label, String(i[key])]),
+  };
+}

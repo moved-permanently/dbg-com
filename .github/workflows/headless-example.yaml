@@ -1,0 +1,49 @@
+name: Headless example
+# The headless Next.js example (order 107, examples/nextjs-headless, docs/headless.md): npm ci, its
+# mapping tests and next build (a static export; at build time it reads the public API a few
+# times, one request at a time, with one retry). Nothing is hosted or deployed. A workflow of its
+# own, so an API hiccup during its build never turns Build red (Build starts the Lighthouse runs).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'examples/nextjs-headless/**'
+      - '.github/workflows/headless-example.yaml'
+  workflow_dispatch:
+
+concurrency:
+  group: headless-example
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: examples/nextjs-headless
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - run: npm ci
+    - run: npm test
+    - run: npm run build
+    - name: Size of the static export
+      run: |
+        {
+          echo "## Headless example (static export, not hosted)"
+          echo ""
+          echo "| | |"
+          echo "|---|---|"
+          echo "| out/ | $(du -sh out | cut -f1) |"
+          echo "| files | $(find out -type f | wc -l) |"
+          echo "| pages | $(find out -name '*.html' | wc -l) |"
+          echo "| of it, _next/ (JavaScript, CSS) | $(du -sh out/_next | cut -f1) |"
+        } >> "$GITHUB_STEP_SUMMARY"

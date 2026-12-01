@@ -1,0 +1,17 @@
+{
+  "name": "dbg-headless-example",
+  "private": true,
+  "description": "A headless example for the Deutsche Börse Group showcase (order 107): static Next.js pages built from the public API only. Not hosted.",
+  "scripts": {
+    "build": "next build",
+    "test": "node --test 'test/*.test.mjs'"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "engines": {
+    "node": ">=20.9"
+  }
+}
