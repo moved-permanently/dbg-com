@@ -11,6 +11,12 @@
 /** blocks the example renders from their cells (headings, text, images); all others are a named box */
 export const KNOWN_BLOCKS = ['teaser', 'cards', 'columns', 'lightbox-image'];
 
+/**
+ * card-like blocks: from GraphQL their structured entries (order 116), so the example needs no
+ * knowledge of their cell layout (title, text, image, link per card)
+ */
+export const CARD_BLOCKS = ['cards', 'teaser', 'teaser-grid', 'columns'];
+
 const ENTITIES = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
 };
@@ -121,7 +127,26 @@ const failOn = (body) => {
  * the GraphQL query of a page with its content (order 111): one API for the whole example. The
  * HTML is sanitized by the API already; htmlToNodes reads it all the same. Cost 11, depth 5.
  */
-export const PAGE_QUERY = 'query ($path: String!) { page(path: $path) { path url title content { title description lang items { section kind name variants html cells { row column html } } } } }';
+export const PAGE_QUERY = 'query ($path: String!) { page(path: $path) { path url title content { title description lang items { section kind name variants html cells { row column html } form entries { title text image { src alt width height } link { href label } } } } } }';
+
+const safeImage = (image) => {
+  const src = safeHref(image?.src);
+  if (!src) return null;
+  const out = { src, alt: image.alt || '' };
+  if (image.width && image.height) Object.assign(out, { width: image.width, height: image.height });
+  return out;
+};
+
+/** a structured entry as the example renders it: { title, text (lines), image, link } */
+const entryView = (e) => {
+  const href = safeHref(e.link?.href);
+  return {
+    title: e.title || null,
+    text: String(e.text || '').split('\n').filter(Boolean),
+    image: safeImage(e.image),
+    link: href ? { href, label: e.link.label || e.title || href } : null,
+  };
+};
 
 /** a page from GraphQL page(path:) { content }: the same view as contentView */
 export function pageView(body) {
@@ -137,11 +162,13 @@ export function pageView(body) {
       items.push({ type: 'content', nodes: htmlToNodes(item.html) });
       return;
     }
-    const known = KNOWN_BLOCKS.includes(item.name);
+    const cards = CARD_BLOCKS.includes(item.name) && item.form === 'items';
+    const known = cards || KNOWN_BLOCKS.includes(item.name);
     const block = {
       type: 'block', name: item.name, variants: item.variants || [], known,
     };
-    if (known) {
+    if (cards) block.entries = (item.entries || []).map(entryView);
+    else if (known) {
       // one node list per row, as contentView
       const rows = [];
       (item.cells || []).forEach((cell) => { (rows[cell.row] ||= []).push(...htmlToNodes(cell.html)); });

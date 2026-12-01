@@ -19,7 +19,20 @@ export default async function PageFromJson() {
             return (
               <div key={i} className="block">
                 <p className="block-name">{item.name}{item.variants.length ? ` (${item.variants.join(', ')})` : ''}</p>
-                {item.known ? item.cells.map((cell, c) => <Nodes key={c} nodes={cell} />) : null}
+                {item.entries ? (
+                  <ul className="entries">
+                    {item.entries.map((e, k) => (
+                      <li key={k} className="entry">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {e.image ? <img src={e.image.src} alt={e.image.alt} width={e.image.width} height={e.image.height} loading="lazy" /> : null}
+                        {e.title ? <p className="entry-title">{e.link ? <a href={e.link.href}>{e.title}</a> : e.title}</p> : null}
+                        {e.text.map((line, n) => <p key={n}>{line}</p>)}
+                        {e.link && !e.title ? <p><a href={e.link.href}>{e.link.label}</a></p> : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {item.known && item.cells ? item.cells.map((cell, c) => <Nodes key={c} nodes={cell} />) : null}
               </div>
             );
           })}

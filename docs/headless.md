@@ -16,8 +16,10 @@ Worker serving the static export, on its workers.dev address and on dbg-nextjs.g
 | `/page-json/` | GraphQL `page(path: "/dbg-en/about-us/deutsche-boerse-group") { content }` (since order 111; before, `/api/content/…`): the published company page |
 
 Since order 111 the example needs **one API, GraphQL**. The page renders headings, paragraphs (with links), lists and images of the default
-content, and the cells of four simple blocks (teaser, cards, columns, lightbox-image) the same
-way; every other block (breadcrumb, sub-navigation, video, …) is a plain box with the block's
+content the same way. Since order 116 the card-like blocks (cards, teaser, teaser-grid, columns)
+come from their **structured form** (GraphQL `form` and `entries { title text image link }`, see
+docs/api/README.md, "Structured blocks") as a grid of cards, with no knowledge of their cell
+layout; lightbox-image is still read from its cells; every other block (breadcrumb, sub-navigation, video, …) is a plain box with the block's
 name. Nothing is passed through as raw HTML: the mapping (`lib/map.mjs`) turns the page HTML into
 plain nodes first, so scripts, frames and unknown markup cannot get in. The mapping functions are
 tested with `node --test` (`test/map.test.mjs`, `npm test` in the folder); they are not part of the
@@ -102,7 +104,9 @@ runs `npm ci`, `npm test` and `npm run build` in the folder and deploys the resu
   `page(path:) { content }` in GraphQL (above); the example reads GraphQL only.
 - **Blocks arrive as HTML in table cells** (Document Authoring's model): there is no structured
   schema per block, so a frontend has to parse HTML and know each block's cell layout to render it;
-  the example knows four blocks and shows the rest as named boxes.
+  the example knew four blocks and showed the rest as named boxes. *Fixed in order 116* for the
+  most used blocks: /api/content and GraphQL give them a structured form next to the cells (items,
+  links, accordion, tabs, table, news-feed, video); the example renders its card-like blocks from it.
 - **No language on most pages.** `lang` in the page JSON was `null` unless the page set it.
   *Fixed in order 108*: the API now fills it from the language folder (`/dbg-en/…` en).
 - **Fewer news items than asked, silently.** `news(source: DBG_PRESS, limit: 20)` answers 10: the

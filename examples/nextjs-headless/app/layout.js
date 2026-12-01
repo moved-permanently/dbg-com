@@ -15,6 +15,10 @@ const css = `
   th, td { padding: 6px 12px 6px 0; text-align: left; border-bottom: 1px solid #eee; }
   .block { margin: 16px 0; padding: 12px 16px; border: 1px dashed #999; background: #fafafa; }
   .block-name { margin: 0 0 8px; font: 12px/1.4 ui-monospace, monospace; color: #555; }
+  .entries { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; padding: 0; list-style: none; }
+  .entry { background: #fff; border: 1px solid #ddd; padding: 12px; }
+  .entry img { max-width: 100%; height: auto; display: block; margin-bottom: 8px; }
+  .entry-title { font-weight: 600; }
   .note { color: #555; font-size: 14px; }
 `;
 
