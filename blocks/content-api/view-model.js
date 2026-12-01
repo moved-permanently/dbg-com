@@ -104,6 +104,9 @@ export function pageOptions(items, brand, lang) {
     if (!item || typeof item.path !== 'string' || seen.has(item.path)) return false;
     if (brand && item.brand && item.brand !== brand) return false;
     if (brand && !item.brand) return false;
+    // English pages offer the English pages (an evaluator who switched to English stays there);
+    // German pages keep every page of the brand
+    if (!isGerman(lang) && item.lang && !String(item.lang).toLowerCase().startsWith('en')) return false;
     seen.add(item.path);
     return true;
   });
