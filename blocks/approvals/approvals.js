@@ -53,7 +53,11 @@ export default function decorate(block, options = {}) {
 
   /* ask form */
   const ids = {
-    page: nextId('approvals-page'), list: nextId('approvals-pages'), note: nextId('approvals-note'), status: nextId('approvals-status'),
+    page: nextId('approvals-page'),
+    list: nextId('approvals-pages'),
+    note: nextId('approvals-note'),
+    status: nextId('approvals-status'),
+    at: nextId('approvals-at'),
   };
   const askForm = el('form', 'approvals-ask');
   const pageInput = el('input');
@@ -65,6 +69,9 @@ export default function decorate(block, options = {}) {
   datalist.id = ids.list;
   const noteInput = el('textarea');
   Object.assign(noteInput, { id: ids.note, rows: 2, maxLength: NOTE_MAX });
+  // optional publish time (order 83): approved before it, the page is published at that time
+  const atInput = el('input');
+  Object.assign(atInput, { id: ids.at, type: 'datetime-local', step: 60 });
   const askButton = el('button', 'button primary', t('ask'));
   askButton.type = 'submit';
   const askMessage = el('p', 'approvals-message');
@@ -76,7 +83,7 @@ export default function decorate(block, options = {}) {
     wrap.append(l, control);
     return wrap;
   };
-  askForm.append(el('h2', '', t('askTitle')), field(ids.page, t('page'), pageInput), datalist, field(ids.note, t('note'), noteInput), askButton, askMessage);
+  askForm.append(el('h2', '', t('askTitle')), field(ids.page, t('page'), pageInput), datalist, field(ids.note, t('note'), noteInput), field(ids.at, t('at'), atInput), askButton, askMessage);
 
   /* list */
   const select = el('select');
@@ -109,6 +116,8 @@ export default function decorate(block, options = {}) {
     fact(dl, t('requestedBy'), v.requestedBy);
     fact(dl, t('requestedAt'), v.requestedAt);
     fact(dl, t('preview'), v.preview);
+    if (v.publishAt) fact(dl, t('publishAt'), v.publishAt);
+    if (v.publishedAt) fact(dl, t('publishedAt'), v.publishedAt);
     fact(dl, t('note').replace(' (optional)', ''), v.note);
     if (v.decided) {
       fact(dl, t('decidedBy'), v.decided.by);
@@ -223,7 +232,7 @@ export default function decorate(block, options = {}) {
     askMessage.classList.remove('is-error');
     askMessage.textContent = '';
     askButton.disabled = true;
-    const r = await ask(pageInput.value, noteInput.value, { ...deps, lang });
+    const r = await ask(pageInput.value, noteInput.value, { ...deps, lang, at: atInput.value });
     askButton.disabled = false;
     if (r.error) {
       askMessage.textContent = r.error.message;
@@ -233,6 +242,7 @@ export default function decorate(block, options = {}) {
     askMessage.textContent = t('asked');
     pageInput.value = '';
     noteInput.value = '';
+    atInput.value = '';
     if (status === 'pending' || status === 'all') {
       data.items = addItem(data.items, r.item);
       render();

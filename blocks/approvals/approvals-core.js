@@ -7,7 +7,7 @@
  */
 
 export const HOST = 'https://deutsche-boerse.goeslive.today';
-export const STATUSES = ['pending', 'approved', 'rejected', 'stale', 'failed', 'all'];
+export const STATUSES = ['pending', 'scheduled', 'approved', 'rejected', 'stale', 'failed', 'all'];
 export const REFRESH_MS = 30000;
 export const NOTE_MAX = 500;
 const GROUP_PAGE = /^\/dbg-(de|en)(\/|$)/;
@@ -15,6 +15,7 @@ const GROUP_PAGE = /^\/dbg-(de|en)(\/|$)/;
 const LABELS = {
   de: {
     pending: 'Offen',
+    scheduled: 'Freigegeben, geplant',
     approved: 'Freigegeben',
     rejected: 'Abgelehnt',
     stale: 'Veraltet',
@@ -24,6 +25,9 @@ const LABELS = {
     page: 'Seite',
     pageHint: '/dbg-de/…',
     note: 'Notiz (optional)',
+    at: 'Veröffentlichen am (optional, Frankfurter Zeit)',
+    publishAt: 'Geplant für',
+    publishedAt: 'Veröffentlicht am',
     ask: 'Freigabe anfordern',
     asked: 'Anfrage gestellt.',
     listTitle: 'Anfragen',
@@ -51,6 +55,7 @@ const LABELS = {
     'bad-path': 'Nur Seiten unter /dbg-de oder /dbg-en.',
     'not-previewed': 'Diese Seite hat noch keine Vorschau. Bitte zuerst in DA die Vorschau erzeugen.',
     'ask-pending': 'Für diese Seite wartet schon eine Anfrage.',
+    'bad-time': 'Die Zeit muss in der Zukunft liegen (Frankfurter Zeit).',
     'four-eyes': 'Eigene Anfrage: eine zweite Person gibt frei.',
     'not-approver': 'Nur Freigebende entscheiden.',
     'person-required': 'Entscheiden kann nur eine angemeldete Person.',
@@ -64,6 +69,7 @@ const LABELS = {
   },
   en: {
     pending: 'Pending',
+    scheduled: 'Approved, scheduled',
     approved: 'Approved',
     rejected: 'Rejected',
     stale: 'Stale',
@@ -73,6 +79,9 @@ const LABELS = {
     page: 'Page',
     pageHint: '/dbg-en/…',
     note: 'Note (optional)',
+    at: 'Publish at (optional, Frankfurt time)',
+    publishAt: 'Scheduled for',
+    publishedAt: 'Published at',
     ask: 'Ask for approval',
     asked: 'Request sent.',
     listTitle: 'Requests',
@@ -100,6 +109,7 @@ const LABELS = {
     'bad-path': 'Only pages under /dbg-de or /dbg-en.',
     'not-previewed': 'This page has no preview yet. Please preview it in DA first.',
     'ask-pending': 'A request for this page is already waiting.',
+    'bad-time': 'The time must be in the future (Frankfurt time).',
     'four-eyes': 'Your own request: a second person approves it.',
     'not-approver': 'Only approvers decide.',
     'person-required': 'Only a signed-in person can decide.',
@@ -138,12 +148,23 @@ export function listRequest(status) {
 }
 
 /** { url, init } for asking */
-export const askRequest = (path, note) => ({
+export const askRequest = (path, note, at) => ({
   url: '/api/import/approvals',
   init: {
-    method: 'POST', credentials: 'include', headers: json, body: JSON.stringify({ path, note }),
+    method: 'POST', credentials: 'include', headers: json, body: JSON.stringify({ path, note, ...(at ? { at } : {}) }),
   },
 });
+
+/**
+ * the time field (datetime-local "YYYY-MM-DDTHH:MM") as Frankfurt "YYYY-MM-DD HH:MM"; null when
+ * empty, undefined when it is no time
+ */
+export function scheduleInput(value) {
+  const v = String(value ?? '').trim();
+  if (!v) return null;
+  const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})$/.exec(v);
+  return m ? `${m[1]} ${m[2]}` : undefined;
+}
 
 /** { url, init } for a decision */
 export const decideRequest = (id, decision, note) => ({
@@ -153,8 +174,8 @@ export const decideRequest = (id, decision, note) => ({
   },
 });
 
-/** { path, note } for a group page (a URL becomes its path), or { error, message } */
-export function validateAsk(value, note, lang) {
+/** { path, note[, at] } for a group page (a URL becomes its path), or { error, message } */
+export function validateAsk(value, note, lang, time) {
   let path = String(value || '').trim();
   try {
     if (/^https?:\/\//i.test(path)) path = new URL(path).pathname;
@@ -165,7 +186,9 @@ export function validateAsk(value, note, lang) {
   if (path && !path.startsWith('/')) path = `/${path}`;
   path = path.replace(/\/+$/, '');
   if (!GROUP_PAGE.test(path)) return { error: 'bad-path', message: label('bad-path', lang) };
-  return { path, note: String(note || '').trim().slice(0, NOTE_MAX) };
+  const at = scheduleInput(time);
+  if (at === undefined) return { error: 'bad-time', message: label('bad-time', lang) };
+  return { path, note: String(note || '').trim().slice(0, NOTE_MAX), ...(at ? { at } : {}) };
 }
 
 function common(status, body, lang) {
@@ -178,7 +201,7 @@ function common(status, body, lang) {
 /** what to show when asking failed: { kind, message, href? } */
 export function askError(status, body, lang) {
   const code = body?.error;
-  if (code === 'not-previewed' || code === 'bad-path') return { kind: code, message: label(code, lang) };
+  if (['not-previewed', 'bad-path', 'bad-time'].includes(code)) return { kind: code, message: label(code, lang) };
   if (code === 'pending') return { kind: 'pending', message: label('ask-pending', lang) };
   return common(status, body, lang);
 }
@@ -238,6 +261,8 @@ export function rowView(item, lang) {
     note: item.note || '',
     status: item.status,
     statusLabel: label(item.status, lang),
+    publishAt: item.publishAt ? formatBerlin(item.publishAt) : null,
+    publishedAt: item.publishedAt ? formatBerlin(item.publishedAt) : null,
     decided,
     links: item.status === 'approved' ? {
       live: pageHref(item),
@@ -298,10 +323,10 @@ export async function loadApprovals(status, { fetchFn = defaultFetch } = {}) {
 }
 
 /** ask for approval: { item } or { error } (checked before asking) */
-export async function ask(path, note, { fetchFn = defaultFetch, lang } = {}) {
-  const v = validateAsk(path, note, lang);
+export async function ask(path, note, { fetchFn = defaultFetch, lang, at = '' } = {}) {
+  const v = validateAsk(path, note, lang, at);
   if (v.error) return { error: { kind: v.error, message: v.message } };
-  const r = await call(askRequest(v.path, v.note), fetchFn);
+  const r = await call(askRequest(v.path, v.note, v.at), fetchFn);
   if (r.status === 201 && r.body?.item) return { item: r.body.item };
   return { error: askError(r.status, r.body, lang) };
 }

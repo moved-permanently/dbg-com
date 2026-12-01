@@ -105,7 +105,7 @@
   border-left-color: var(--data-accent-2);
 }
 
-.approvals .approvals-item.is-approved {
+.approvals .approvals-item:is(.is-approved, .is-scheduled) {
   border-left-color: var(--data-up);
 }
 
@@ -136,7 +136,7 @@
   white-space: nowrap;
 }
 
-.approvals .approvals-badge.is-approved {
+.approvals .approvals-badge:is(.is-approved, .is-scheduled) {
   color: var(--data-up);
 }
 
