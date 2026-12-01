@@ -36,7 +36,8 @@ export default {
     { name: 'news-list', instances: ['.row-one-slot:has(.outerList)'] },
     { name: 'teaser-grid', instances: ['.dbg-grid-container > div:has(> .teaser-content)'] },
     { name: 'news-slider', instances: ['.dbg-full-content-row:has(> div > .dbg-outer-content-container .dbg-slider-container)'] },
-    { name: 'cards', instances: ['.row-one-slot:has(.magazine-item)'] },
+    // magazine collections, and the blog search list of News & Stories (Insights: its cards as static content)
+    { name: 'cards', instances: ['.row-one-slot:has(.magazine-item)', '[data-module="m15-search-list-blog"]'] },
     { name: 'teaser', instances: ['.engagement-outer-container'] },
     { name: 'stage', instances: ['section.dbg-headline-content-section div.stage-module', '[data-module="m01-stage"]'] },
     { name: 'heading', instances: ['h2.row-slot-title', '.magazine-collection-title h2', '.job-offers-text-teaser-collection h2'] },
