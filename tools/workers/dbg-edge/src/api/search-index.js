@@ -3,6 +3,7 @@
  * host URL. Short cache times (30 s here, 60 s in the browser): a page the query index lists
  * (about 35 s after publishing) is searchable within about two minutes.
  */
+import { isDarksitePath } from '../darksite.js';
 import { brands } from '../origins.js';
 
 export default async function searchIndex(url, env) {
@@ -16,7 +17,7 @@ export default async function searchIndex(url, env) {
       });
       if (!resp.ok) throw new Error(String(resp.status));
       const { data = [] } = await resp.json();
-      return data.map((row) => ({
+      return data.filter((row) => !isDarksitePath(row.path)).map((row) => ({
         ...row,
         brand,
         url: `https://${host}${row.path}`,

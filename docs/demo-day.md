@@ -156,17 +156,22 @@ APIs or third parties, so it also works while aem.live is down.
 
 1. Open the DA sheet `/darksite` (dbg-com). One row per brand: `brand` (dbg or eurex),
    `darksite` (on/off), `message` (optional, shown at the top of the dark site).
-2. Set `darksite` of the brand to `on`, optionally a message, and click **Preview** in DA.
+2. Set `darksite` of the brand to `on`, optionally a message, then **publish** the sheet in DA
+   (Preview, then Publish). The Worker reads the published sheet only, so a switch needs publish
+   rights like any other live change; a preview alone switches nothing.
 3. Within about 30 s every page of that brand shows its dark site (reload; it is never cached).
    The status pages (`/migration-status`), the APIs, code and media keep working.
-4. Back: set `off`, Preview, wait about 30 s, reload.
+4. Back: set `off`, publish the sheet, wait about 30 s, reload.
+
+While aem.live itself is down the sheet cannot be published or read: switch by webhook (below).
 
 Check at any time: `https://deutsche-boerse.goeslive.today/api/darksite` (state per brand, the
 copies and their age). A page answer carries `x-darksite: on` (switched) or `origin` (aem.live
 failed and the copy stepped in).
 
 **Automatically:** when aem.live fails, answers with a server error or does not answer within 8 s,
-each page answers with the dark-site copy the Worker keeps (refreshed by the cron every 10 minutes).
+each page answers with the dark-site copy the Worker keeps (refreshed by the cron every 10 minutes
+from the published dark-site pages; a change in DA reaches the copy once it is published).
 Nothing to do; it ends with the outage. To show it without an outage, use the sheet.
 
 **By webhook (monitoring, Cloudflare DDoS notification):**
@@ -182,8 +187,8 @@ DDoS alert of the zone that sends to it. Which DDoS alerts the account offers de
 The import token: ask Ben; it is never put into a chat, a ticket, a document or a commit.
 
 **Readiness check:** "Dark site off" (FAIL when a brand is on: switch it off before the demo) and
-"Dark-site copy" (FAIL when a copy is missing: preview or publish the dark-site documents and wait
-for the next cron run; WARN when a copy is older than 30 minutes: the cron is not running).
+"Dark-site copy" (FAIL when a copy is missing: publish the dark-site documents and wait for the
+next cron run; WARN when a copy is older than 30 minutes: the cron is not running).
 
 ## During the demo: do not
 

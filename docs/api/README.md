@@ -439,14 +439,17 @@ A stripped-down crisis page that replaces a brand's public pages during an incid
   `/ex-en/darksite` (dbg-eurex): logo, a short notice, contact and press contact, links to the
   investor announcements on www. The cron keeps a copy of each in D1 (`darksite_copies`: the
   document's text without scripts, frames, media or metadata, and the brand logo), refreshed when
-  older than 10 minutes, from the published page or else the preview.
+  older than 10 minutes, from the published page on aem.live only (never the preview: since
+  order 87). The dark-site pages are left out of the query indexes (`helix-query.yaml`) and the
+  site search.
 - The answer: a standalone HTML page (inline style and logo, nothing loaded from aem.live, our
   APIs or third parties) in the visitor's language (the path's, else `Accept-Language`; Eurex in
   English), status 200, `cache-control: no-store`, `x-darksite: on` (switched) or `origin`
   (aem.live failed). Only pages are replaced (GET/HEAD, no file extension or `.html`): `/api/*`,
   `/migration-status*`, the sign-in, `/_archive`, `/_overlay`, `.plain.html` fragments, code and
   media keep working.
-- Manual switch: the DA sheet `/darksite` (env `DARKSITE_SHEET`, the previewed sheet), one row per
+- Manual switch: the DA sheet `/darksite` (env `DARKSITE_SHEET`, the published sheet on aem.live:
+  a switch needs publish rights, since order 87), one row per
   brand with the columns `brand` (dbg or eurex), `darksite` (on/off, also an/aus, ja/nein) and
   `message` (optional, shown at the top). Read at most every 30 s.
 - Automatic switch: a page request that fails at aem.live, gets a 5xx or no answer within
@@ -454,8 +457,8 @@ A stripped-down crisis page that replaces a brand's public pages during an incid
 
 ### `GET /api/darksite`
 Public, nothing secret: `{ "brands": { "dbg": { "on", "source": "sheet"|"webhook"|null, "message",
-"since" }, "eurex": … }, "copies": [{ "brand", "lang", "title", "source": "live"|"page",
-"fetchedAt", "bytes" }], "sheet" }`.
+"since" }, "eurex": … }, "copies": [{ "brand", "lang", "title", "source": "live",
+"fetchedAt", "bytes" }] }`.
 
 ### `POST /api/darksite/switch?brand=dbg|eurex|all[&state=off]`
 The webhook for a monitoring alert (for example a Cloudflare DDoS notification). The token

@@ -4,12 +4,14 @@
  *
  * Content: one DA document per brand and language (/dbg-de/darksite, /dbg-en/darksite on dbg-com,
  * /ex-en/darksite on dbg-eurex): logo, a short notice, contacts, links to the IR announcements.
- * The cron keeps a copy of each (D1 IMPORTS, darksite_copies: the document's text, cleaned, and
- * the brand logo), so the dark site needs nothing from aem.live, our APIs or third parties.
+ * The cron keeps a copy of each published page (aem.live, never the preview; D1 IMPORTS,
+ * darksite_copies: the document's text, cleaned, and the brand logo), so the dark site needs
+ * nothing from aem.live, our APIs or third parties when it is shown.
  *
  * Switching a brand on, either way:
- * - manually: the DA sheet /darksite (env DARKSITE_SHEET, the previewed sheet), one row per brand
- *   (brand, darksite on/off, message), read at most every 30 s;
+ * - manually: the DA sheet /darksite (env DARKSITE_SHEET, the published sheet on aem.live, so a
+ *   switch needs publish rights), one row per brand (brand, darksite on/off, message), read at
+ *   most every 30 s;
  * - by webhook: POST /api/darksite/switch?brand=dbg|eurex|all[&state=off] with the token in
  *   Authorization: Bearer … or cf-webhook-auth (a Cloudflare notification's secret); state in
  *   D1 darksite_switch until switched off the same way.
@@ -80,6 +82,9 @@ export function darksiteLang(brand, pathname, acceptLanguage) {
   const first = String(acceptLanguage || '').split(',').map((s) => s.trim().slice(0, 2).toLowerCase()).find((l) => ['de', 'en'].includes(l));
   return first || 'de';
 }
+
+/** a dark-site page of either brand (kept out of the site search; helix-query.yaml excludes it) */
+export const isDarksitePath = (path) => /^(\/(dbg-de|dbg-en|ex-en))?\/darksite$/.test(String(path || ''));
 
 /** the DA document of a brand's dark site in a language */
 export const darksitePath = (brand, lang) => (brand === 'eurex' ? '/ex-en/darksite' : `/dbg-${lang === 'en' ? 'en' : 'de'}/darksite`);
@@ -264,7 +269,7 @@ export async function darkOnFailure(request, env) {
   return darkResponse(env, brand, lang, 'origin', '');
 }
 
-/** cron: refresh each copy that is older than 10 minutes (published document, else the preview) */
+/** cron: refresh each copy that is older than 10 minutes, from the published page only */
 export async function refreshDarksites(env, now = new Date(clock(env))) {
   if (!enabled(env)) return [];
   await tables(env);
@@ -277,8 +282,9 @@ export async function refreshDarksites(env, now = new Date(clock(env))) {
       const path = darksitePath(brand, lang);
       let body = null;
       let source = null;
+      // the published page only: what a preview shows must not become the dark site (order 87)
       // eslint-disable-next-line no-restricted-syntax
-      for (const tier of ['live', 'page']) {
+      for (const tier of ['live']) {
         // eslint-disable-next-line no-await-in-loop
         const resp = await fetch(`https://main--${b.site}--moved-permanently.aem.${tier}${path}.plain.html`, { signal: AbortSignal.timeout(8000) }).catch(() => null);
         if (resp?.ok) {
@@ -335,7 +341,7 @@ export async function darksiteApi(request, env) {
           bytes: c.bytes,
         }));
     } catch (e) { /* none yet */ }
-    return reply({ brands: state, copies, sheet: env.DARKSITE_SHEET });
+    return reply({ brands: state, copies });
   }
   if (url.pathname === '/api/darksite/switch') {
     if (request.method !== 'POST') return reply({ error: 'method-not-allowed', message: 'only POST' }, 405);

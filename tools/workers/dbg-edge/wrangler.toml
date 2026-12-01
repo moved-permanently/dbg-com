@@ -14,11 +14,12 @@ INSTRUMENTS_AS_OF = "2026-11-30T17:51:00Z"
 # Four-eyes publishing (src/approvals.js): who may approve a request (signed-in emails, comma
 # separated); the person who asked can never approve their own request.
 APPROVERS = "benp@adobe.com,tausendp@adobe.com"
-# Dark site (src/darksite.js, docs/demo-day.md): the previewed DA sheet with one row per brand
+# Dark site (src/darksite.js, docs/demo-day.md): the published DA sheet with one row per brand
 # (brand, darksite on/off, message), read at most every 30 s; setting it switches the feature on.
+# The published sheet (aem.live, not the preview): switching a brand needs publish rights (order 87).
 # The webhook /api/darksite/switch takes DARKSITE_TOKEN (a secret, if set) or else IMPORT_TOKEN.
 # ORIGIN_TIMEOUT_MS: after this long without an answer from aem.live, a page gets the dark-site copy.
-DARKSITE_SHEET = "https://main--dbg-com--moved-permanently.aem.page/darksite.json"
+DARKSITE_SHEET = "https://main--dbg-com--moved-permanently.aem.live/darksite.json"
 ORIGIN_TIMEOUT_MS = "8000"
 
 # Instrument search (/api/instruments/search): 2,000,000 rows, built by tools/instruments/build.py

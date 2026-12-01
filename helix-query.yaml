@@ -8,7 +8,7 @@ version: 1
 # test/helix-query.test.mjs evaluates these expressions the way the indexer does.
 # Excluded: library, fragments, drafts, status pages, nav and footer, and the experiment and
 # audience variants (any page named *-variante-*, in any folder of either brand), which are content
-# for the experimentation plugin.
+# for the experimentation plugin, and the dark-site pages (/dbg-de|dbg-en|ex-en/darksite: order 87).
 indices:
   pages:
     include:
@@ -23,6 +23,8 @@ indices:
       - '/**/nav'
       - '/**/footer'
       - '/**/*-variante-*'
+      - '/darksite'
+      - '/**/darksite'
     target: /query-index.json
     properties:
       title:
