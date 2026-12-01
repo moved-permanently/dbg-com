@@ -17,13 +17,18 @@
  */
 /**
  * true when a cell of the row holds two link paragraphs one after the other (Impressum: the
- * social media links); cells: per cell, for each paragraph, whether it is a link paragraph
+ * social media links); cells: per cell, for each paragraph, whether it is a link paragraph.
+ * A link paragraph is nothing but one link: links in a sentence or under a label are inline
+ * targets, which WCAG 2.5.8 allows at any size (company history, media contacts)
  */
 export function stacksLinks(cells) {
   return cells.some((ps) => ps.some((isLink, i) => isLink && ps[i - 1]));
 }
 
-const isLinkParagraph = (p) => Boolean(p.querySelector(':scope > a'));
+const isLinkParagraph = (p) => {
+  const links = p.querySelectorAll(':scope > a');
+  return links.length === 1 && p.textContent.trim() === links[0].textContent.trim();
+};
 
 export default function decorate(block) {
   block.setAttribute('role', 'table');
