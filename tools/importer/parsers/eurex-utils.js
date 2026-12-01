@@ -170,11 +170,19 @@ export function accordion(document, el) {
     if (content) {
       content.querySelectorAll('table').forEach((tb) => { tables.push(tb); tb.remove(); });
       richHeadings(document, content);
-      [...content.querySelectorAll('p, ul, ol, h2, h3, h4')]
-        .filter((n) => !n.parentElement.closest('p, ul, ol, h2, h3, h4') && txt(n))
+      // text blocks and pictures in their order (the portraits on Management Boards)
+      [...content.querySelectorAll('p, ul, ol, h2, h3, h4, picture, img')]
+        .filter((n) => !n.parentElement.closest('p, ul, ol, h2, h3, h4, picture'))
+        .filter((n) => (/^(PICTURE|IMG)$/.test(n.tagName) ? !!(n.tagName === 'IMG' ? n : n.querySelector('img')) : txt(n)))
         .forEach((n) => cell.append(n));
+      // the source's alt texts here are file names (_DSC5644, Eurex-M50-0058_03_ECIrgbV2.tiff_…,
+      // some naming another person) or empty: the item's title (the person) instead
+      cell.querySelectorAll('img').forEach((img) => {
+        const alt = img.getAttribute('alt') || '';
+        if (!alt.trim() || /_|\d{3,}|\.(tiff?|jpe?g|png)\b/i.test(alt)) img.setAttribute('alt', txt(t));
+      });
     }
-    out.push(block(document, 'Accordion', [[p(document, txt(t))], ...(txt(cell) ? [[cell]] : [])]));
+    out.push(block(document, 'Accordion', [[p(document, txt(t))], ...(txt(cell) || cell.querySelector('img') ? [[cell]] : [])]));
     tables.forEach((tb) => { const b = tableBlock(document, tb); if (b) out.push(b); });
   });
   return out;

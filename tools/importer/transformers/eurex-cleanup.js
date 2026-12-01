@@ -59,6 +59,37 @@ export const IMPORTED = [
   '/ex-en/markets/idx/qis-index-futures',
   '/ex-en/rules-regs/eurex-rules-regulations',
   '/ex-en/find/asia-markets-hub',
+  // order 55: batch 5, the nav's level-2 pages and the Find pages the showcase links to most
+  '/ex-en/find/forum',
+  '/ex-en/find/us-markets-hub',
+  '/ex-en/markets/did',
+  '/ex-en/trade/market-making-and-liquidity-provisioning',
+  '/ex-en/rules-regs/eurex-repo-rules-regulations',
+  '/ex-en/markets/etf-etc',
+  '/ex-en/markets/crypto',
+  '/ex-en/markets/com',
+  '/ex-en/trade/participant-lists',
+  '/ex-en/trade/sponsored-access',
+  '/ex-en/trade/order-book-trading',
+  '/ex-en/trade/eurex-t7-entry-services',
+  '/ex-en/trade/market-models',
+  '/ex-en/trade/trading-tools',
+  '/ex-en/trade/margin-calculators',
+  '/ex-en/support/information-channels',
+  '/ex-en/support/f7',
+  '/ex-en/rules-regs/corporate-actions',
+  '/ex-en/rules-regs/eurex-derivatives-us',
+  '/ex-en/rules-regs/regulations',
+  '/ex-en/rules-regs/sanctions',
+  '/ex-en/find/about-us/eurex-repo',
+  '/ex-en/find/contact-us/addresses',
+  '/ex-en/find/contact-us/complaints',
+  '/ex-en/find/contact-us/whistleblowers',
+  '/ex-en/find/news-center/eurex-podcast',
+  '/ex-en/find/news-center/events',
+  '/ex-en/find/news-center/news',
+  '/ex-en/find/about-us/management-boards',
+  '/ex-en/data/statistics',
 ];
 
 /** source pages imported under another path: the source's site search is /ex-en/find/search */
@@ -168,6 +199,38 @@ const IMAGE_OVERRIDES = {
   5660228: `${DA_MEDIA}/eurex-global-markets-asian-perspective.jpg`,
   5745374: `${DA_MEDIA}/eurex-waterfall-otc-clear-teaser.jpg`,
   5746252: `${DA_MEDIA}/eurex-daily-options-beach-basic.jpg`,
+  // order 55: the images of batch 5, DA media copies from the start (same encoding)
+  2244586: `${DA_MEDIA}/eurex-volatility-suite-skydivers.jpg`,
+  2263356: `${DA_MEDIA}/eurex-w277-otc-vol-en.png`,
+  2264378: `${DA_MEDIA}/eurex-etf-options-swimmers.jpg`,
+  2264734: `${DA_MEDIA}/eurex-jonas-ullmann.jpg`,
+  2264752: `${DA_MEDIA}/eurex-matthias-graulich.jpg`,
+  2264758: `${DA_MEDIA}/eurex-thomas-book.jpg`,
+  2606696: `${DA_MEDIA}/eurex-dividends-eyeem.jpg`,
+  2651792: `${DA_MEDIA}/eurex-frozen-lake-cropped.jpg`,
+  2798666: `${DA_MEDIA}/eurex-jeff-tessler-quer-250x350px.jpg`,
+  3148656: `${DA_MEDIA}/eurex-tumbnail2.jpg`,
+  3317648: `${DA_MEDIA}/eurex-melanie-dannheimer.jpg`,
+  3723364: `${DA_MEDIA}/eurex-equity-puzzle.jpg`,
+  3814398: `${DA_MEDIA}/eurex-klaus-loeber.jpg`,
+  3919656: `${DA_MEDIA}/eurex-03a-animated-video-part-one-thumbnail.jpg`,
+  3919660: `${DA_MEDIA}/eurex-03b-animated-video-part-two-thumbnail.jpg`,
+  3960846: `${DA_MEDIA}/eurex-w50-market-models.png`,
+  4018766: `${DA_MEDIA}/eurex-white-blocks-2832x1593.jpg`,
+  4062468: `${DA_MEDIA}/eurex-cryptocurrency-spiderweb-with-drops.jpg`,
+  4330784: `${DA_MEDIA}/eurex-quinten-koekenbier.jpg`,
+  4361562: `${DA_MEDIA}/eurex-robbert-booij-new-pic.jpg`,
+  4462632: `${DA_MEDIA}/eurex-volatility-suite-skydivers-product-visual-cropped.jpg`,
+  4717854: `${DA_MEDIA}/eurex-jens-schulte-76x106.jpg`,
+  4762980: `${DA_MEDIA}/eurex-technology-night-lights.jpg`,
+  4763496: `${DA_MEDIA}/eurex-etf-options-swimmers-product-visual-cropped.jpg`,
+  4788574: `${DA_MEDIA}/eurex-sponsored-access-workflow.png`,
+  4983930: `${DA_MEDIA}/eurex-michael-krautzberger.jpg`,
+  4983942: `${DA_MEDIA}/eurex-vincent-mortier.jpg`,
+  4983946: `${DA_MEDIA}/eurex-fritzi-k-hler-geib.jpg`,
+  5050040: `${DA_MEDIA}/eurex-skyscraper-derivatives-insights-us-us-markets-hub.jpg`,
+  5311672: `${DA_MEDIA}/eurex-eurex-podcast.jpg`,
+  5398952: `${DA_MEDIA}/eurex-derivatives-forum-2027.jpg`,
 };
 
 /** the source id of a www.eurex.com image: /resource/blob/<id>/… and cropped /resource/image/<id>/… */
@@ -198,6 +261,25 @@ function contactCards(document, table) {
 export default function transform(hookName, element, payload) {
   const { document } = payload;
   if (hookName === 'beforeTransform') {
+    // custom HTML boxes are dropped below; two of them on the Derivatives Forum page carry
+    // content: the key topics (a list) and the save-the-date line (its countdown is left out)
+    element.querySelectorAll('.htmlBox ul.ekt-key-topics-list').forEach((list) => {
+      const ul = document.createElement('ul');
+      list.querySelectorAll('li.ekt-key-topic-item').forEach((li) => {
+        if (txt(li)) { const x = document.createElement('li'); x.textContent = txt(li); ul.append(x); }
+      });
+      list.closest('.htmlBox').replaceWith(ul);
+    });
+    element.querySelectorAll('.htmlBox .countdown-heading').forEach((h) => {
+      const box = h.closest('.htmlBox');
+      const out = document.createElement('div');
+      const sub = box.querySelector('.countdown-subtitle');
+      if (sub && txt(sub)) { const x = document.createElement('p'); x.textContent = txt(sub); out.append(x); }
+      const h2 = document.createElement('h2');
+      h2.textContent = txt(h);
+      out.append(h2);
+      box.replaceWith(out);
+    });
     WebImporter.DOMUtils.remove(element, [
       'header.header', '.dbx-footer-main', '.dbx-footer-nav', '.dbx-card--footer-logo', '#cookiescript_injected', '[id^="cookiescript"]', '.dbx-toolbar',
       '.dbx-eurex-status-box', '.dbx-print-btns', '.dbx-print-share', '.dbx-image-lightbox',
