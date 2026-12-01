@@ -140,14 +140,22 @@ function pricesAsOf() {
 }
 
 /** page metadata: the default rule (title, description, image) plus Theme: eurex */
-function addTheme(main, document) {
+/**
+ * Theme eurex on every page; Template search-results on the pages whose list comes from the
+ * source's search app (product, member, contact, document and news lists): the navy header band
+ * and the result cards in styles/eurex.css
+ */
+function addTheme(main, document, searchResults = false) {
+  const rows = [['Theme', 'eurex'], ...(searchResults ? [['Template', 'search-results']] : [])];
   const meta = [...main.querySelectorAll('table')].find((t) => /^metadata$/i.test((t.querySelector('tr') || {}).textContent?.trim() || ''));
   if (meta) {
-    const tr = document.createElement('tr');
-    ['Theme', 'eurex'].forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.append(td); });
-    (meta.querySelector('tbody') || meta).append(tr);
+    rows.forEach((row) => {
+      const tr = document.createElement('tr');
+      row.forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.append(td); });
+      (meta.querySelector('tbody') || meta).append(tr);
+    });
   } else {
-    main.append(WebImporter.Blocks.getMetadataBlock(document, { Theme: 'eurex' }));
+    main.append(WebImporter.Blocks.getMetadataBlock(document, Object.fromEntries(rows)));
   }
 }
 
@@ -159,6 +167,7 @@ export default {
     const { document, url, params } = payload;
     const main = document.body;
     params.fragments = [];
+    params.searchResults = false;
     params.pricesAsOf = pricesAsOf();
 
     if (!params.targets) markPageTargets(payload);
@@ -178,7 +187,7 @@ export default {
 
     main.appendChild(document.createElement('hr'));
     WebImporter.rules.createMetadata(main, document);
-    addTheme(main, document);
+    addTheme(main, document, !!params.searchResults);
     WebImporter.rules.transformBackgroundImages(main, document);
     WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
     finishPage(document, main); // images the rules above made (background images) get their DA copies

@@ -1258,6 +1258,89 @@ body.eurex main .tabs .tabs-strip .tabs-item {
   white-space: nowrap;
 }
 
+/* ---------- search-result pages (Template search-results: product, member, contact, document
+   and news lists from the source's search app): the navy header band with the green title, then
+   grey result cards, the category above the title ---------- */
+body.eurex.search-results main .page-headline {
+  margin-bottom: 32px;
+  padding: 32px 0 40px;
+  background: var(--eurex-navy);
+  box-shadow: 0 0 0 100vmax var(--eurex-navy);
+  clip-path: inset(0 -100vmax);
+}
+
+body.eurex.search-results main .page-headline h1 {
+  margin: 0;
+  color: #01ce7c;
+  font-family: var(--ff-noto);
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 48px;
+}
+
+body.eurex.search-results main .page-headline .site-functions,
+body.eurex.search-results main .page-headline .site-functions :is(a, button, span) {
+  color: #fff;
+}
+
+@media (width >= 769px) {
+  body.eurex.search-results main .page-headline h1 {
+    font-size: 59px;
+    line-height: 70px;
+  }
+}
+
+body.eurex main .teaser-grid.results {
+  row-gap: 12px;
+}
+
+/* the contact boxes' own 40 px padding (teaser-grid.css) gives way to the result card's */
+body.eurex main .teaser-grid.results .teaser-grid-card,
+body.eurex main .teaser-grid.contact.results .teaser-grid-card {
+  padding: 0;
+  background: var(--eurex-grey);
+}
+
+body.eurex main .teaser-grid.results .teaser-grid-body,
+body.eurex main .teaser-grid.contact.results .teaser-grid-body {
+  padding: 16px;
+}
+
+@media (width >= 769px) {
+  body.eurex main .teaser-grid.results .teaser-grid-body,
+  body.eurex main .teaser-grid.contact.results .teaser-grid-body {
+    padding: 16px 24px;
+  }
+}
+
+body.eurex main .teaser-grid.results .teaser-grid-body p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+body.eurex main .teaser-grid.results .teaser-grid-body > p:first-child {
+  margin-bottom: 4px;
+  color: var(--eurex-green-text);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+body.eurex main .teaser-grid.results .teaser-grid-body :is(h2, h3) {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+body.eurex.search-results main .news-feed .news-feed-item {
+  margin-bottom: 12px;
+  padding: 16px;
+  border: 0;
+  background: var(--eurex-grey);
+}
+
 /* ---------- accordion ---------- */
 body.eurex main .accordion :is(summary, button:not(.accordion-toggle), .accordion-title) {
   background: #f5f5f5;

@@ -164,6 +164,7 @@ export function circulars(element, { document, params }) {
   }
   const path = new URL(params.originalURL || 'https://x/').pathname;
   if (/\/find\/news-center\/news\/?$/.test(path)) {
+    params.searchResults = true;
     element.replaceWith(dataBlock(document, 'News-feed', [['source', 'eurex-news'], ['limit', '10']]));
     return;
   }
@@ -174,11 +175,17 @@ export function circulars(element, { document, params }) {
       .flatMap((d) => [...d.querySelectorAll('.teasable-search-result-container')])
       .filter((e) => e.querySelector(CONTACT) || e.querySelector(MEMBER));
     const cell = (e) => {
-      if (e.querySelector('.search-result-sub-content-headline')) return brokerCell(document, e);
-      return e.querySelector(CONTACT) ? contactCell(document, e) : participantCell(document, e);
+      let c;
+      if (e.querySelector('.search-result-sub-content-headline')) c = brokerCell(document, e);
+      else c = e.querySelector(CONTACT) ? contactCell(document, e) : participantCell(document, e);
+      // the entry's category first (Market Makers, Broker, Contact), as on the source's cards
+      const tag = txt(e.querySelector('.search-result-tagline'));
+      if (tag) c.prepend(p(document, tag));
+      return c;
     };
+    params.searchResults = true;
     element.replaceWith(frag(document, [...listIntro(document, element),
-      block(document, 'Teaser-grid (cols-4, contact)', entries.map((e) => [cell(e)]))]));
+      block(document, 'Teaser-grid (cols-1, contact, results)', entries.map((e) => [cell(e)]))]));
     return;
   }
   if (element.querySelector('.dbx-search-result__title-media')) {
@@ -206,6 +213,7 @@ export function circulars(element, { document, params }) {
         if (desc) body.append(p(document, desc));
         return img ? [media, body] : [body];
       });
+    params.searchResults = true;
     element.replaceWith(block(document, 'Teaser-grid (cols-3)', cards));
     return;
   }
@@ -217,28 +225,33 @@ export function circulars(element, { document, params }) {
     .flatMap((d) => [...d.querySelectorAll('.search-result-download-content .search-result-description')]) : [];
   if (titles.length) {
     const out = listIntro(document, element);
-    const ul = document.createElement('ul');
+    const rows = [];
     titles.forEach((t) => {
       const title = txt(t);
       const a = t.closest('a.teasable-search-result-link');
       if (!title || !a) return;
       const content = t.closest('.search-result-content') || t.parentElement;
-      const li = document.createElement('li');
+      const cell = document.createElement('div');
+      const tag = txt(content.querySelector('.search-result-tagline'));
+      if (tag) cell.append(p(document, tag));
+      const h = document.createElement('h3');
       const href = (a.getAttribute('href') || '').trim();
-      li.append(href ? link(document, href, title) : title);
-      const tags = [txt(content.querySelector('.search-result-date')),
-        txt(content.querySelector('.search-result-tagline')).replace(/^Rules and Regulations \| /, '')].filter(Boolean);
-      if (tags.length) li.append(` (${tags.join(', ')})`);
+      if (href) h.append(link(document, href, title)); else h.textContent = title;
+      cell.append(h);
+      const date = txt(content.querySelector('.search-result-date'));
+      if (date) cell.append(p(document, date));
       const dl = t.closest('.search-result-download-content').querySelector('a.search-result-download[href]');
       if (dl) {
         const ext = (dl.getAttribute('href').match(/\.(\w+)$/) || [])[1];
-        li.append(' – ', link(document, dl.getAttribute('href'), ext ? `Download (${ext.toUpperCase()})` : 'Download'));
+        cell.append(p(document, link(document, dl.getAttribute('href'), ext ? `Download (${ext.toUpperCase()})` : 'Download')));
       }
-      ul.append(li);
+      rows.push([cell]);
     });
-    out.push(ul);
+    params.searchResults = true;
+    out.push(block(document, 'Teaser-grid (cols-1, results)', rows));
     element.replaceWith(frag(document, out));
     return;
   }
+  params.searchResults = true;
   element.replaceWith(dataBlock(document, 'News-feed', [['source', 'eurex-circulars']]));
 }
