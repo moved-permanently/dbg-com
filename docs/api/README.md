@@ -91,10 +91,18 @@ Query: `q` (ISIN, WKN or words of the name), `type`, `issuer`, `underlying`, `cu
   "meta": { ... } }
 ```
 
-Word searches match name, ISIN, WKN and symbol by prefix (single letters exactly). When a word
-search has more than 20,000 hits, `total` and the facet counts are estimated from an even sample
-of the hits and the answer carries `"estimated": true` (show "ca."); the items stay exact. Sorting
-by `name` or `maturity` needs at most 250,000 hits, otherwise the answer is 400 `too-broad`.
+Word searches match name, ISIN, WKN and symbol by prefix (single letters exactly). The hit count
+of the words is exact. When a word search has more synthetic hits than its sample (a quarter of
+the hits, between 2,000 and 10,000), the facet counts, and `total` when filters are set too, are
+estimated from the first synthetic hits in id order (the rows were generated in random order);
+real instruments among the hits always count exactly. Such answers carry `"estimated": true`
+(show "ca."); the items stay exact. Sorting by `name` or `maturity` needs at most 250,000 hits,
+otherwise the answer is 400 `too-broad`.
+
+Each search answer has a `Server-Timing` header: `batch` (the one D1 round trip as the Worker
+sees it), `items-db` and `stats-db` (D1's own time for the item list and for the counts; the
+rest of `batch` is connection and queueing) and `total` (the whole answer). Benchmark with fresh
+words, spaced: `node tools/instruments/bench-search.mjs word "two words" …`.
 
 Rows with `"synthetic": true` are generated for the demo to reach realistic volume (the block shows
 "synthetic" next to them); all other rows are real public reference data (Xetra tradable instruments,
