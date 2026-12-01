@@ -124,3 +124,14 @@ test('estimated totals and facet counts carry "ca." / "about"', () => {
   assert.equal(formatCount(812345, 'en', false), '812,345');
   assert.equal(formatCount(3, 'en', true), 'about 3');
 });
+
+test('typedSearch: while typing, no search for one letter or for what is already shown', async () => {
+  const { typedSearch } = await import('../blocks/instrument-search/query.js');
+  assert.equal(typedSearch('s', ''), null, 'one letter waits for the next');
+  assert.equal(typedSearch(' si ', ''), 'si');
+  assert.equal(typedSearch('siemens', 'siemens'), null, 'unchanged');
+  assert.equal(typedSearch('siemens ', 'siemens'), null);
+  assert.equal(typedSearch('', 'siemens'), '', 'a cleared field shows everything again');
+  assert.equal(typedSearch('7', 'dax'), null);
+  assert.equal(typedSearch('71', 'dax'), '71');
+});
