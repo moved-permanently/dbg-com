@@ -16,7 +16,9 @@ import { schema } from './graphql-schema.js';
 import { CONTENT_COST } from './page-content.js';
 
 export const GRAPHQL_VERSION = version;
-const IR_NEWS = ['DBG_AD_HOC', 'DBG_VOTING_RIGHTS', 'DBG_REGULATORY'];
+// the lists /api/news reads across www's pages: up to 300 (the IR lists, order 105; the press
+// lists, order 114)
+const PAGED_NEWS = ['DBG_PRESS', 'DBG_AD_HOC', 'DBG_VOTING_RIGHTS', 'DBG_REGULATORY', 'EUREX_CIRCULARS', 'EUREX_NEWS'];
 const NEWS_LIMIT = 50;
 export const LIMITS = {
   length: 8000, depth: 6, rootFields: 5, cost: 500,
@@ -175,7 +177,7 @@ export function limitRules(variables = {}, limits = LIMITS) {
     };
   };
 
-  // news: up to 300 for the three IR lists (their further www pages, order 105), 50 for the rest
+  // news: up to 300 for the lists read across www's pages (orders 105 and 114), 50 for the rest
   const newsRule = (context) => {
     let defaults = new Map();
     return {
@@ -189,8 +191,8 @@ export function limitRules(variables = {}, limits = LIMITS) {
         let source = 'ALL';
         if (sourceNode?.kind === Kind.ENUM) source = sourceNode.value;
         else if (sourceNode?.kind === Kind.VARIABLE) source = String(variables?.[sourceNode.name.value] ?? 'ALL');
-        if (IR_NEWS.includes(source)) return;
-        error(context, `Argument "limit" of "Query.news": the limit is ${NEWS_LIMIT} for ${source} (300 for ${IR_NEWS.join(', ')}) (found ${limit})`, node);
+        if (PAGED_NEWS.includes(source)) return;
+        error(context, `Argument "limit" of "Query.news": the limit is ${NEWS_LIMIT} for ${source} (300 for ${PAGED_NEWS.join(', ')}) (found ${limit})`, node);
       },
     };
   };

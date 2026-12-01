@@ -198,11 +198,29 @@ it. Cost: one refresh of a list is 1 + up to 6 upstream requests (measured on 1 
 ad-hoc lists 2 requests for 10 items, the voting rights 4 for 109, the other regulatory
 announcements 3 for 92 (de) and 93 (en)), at most once per 5 minutes per list and
 language and Cloudflare location (the news cache), and the paged URLs are themselves cached 10 min.
-The status probe of each IR source still reads the first page only. The news-feed block's search
+The status probe of each IR source still reads the first page only.
+
+Since order 114 the **press lists** page the same way: `dbg-press` (de: `…/media-releases/2582!search`,
+en: `…/press-releases/2584!search`), `eurex-circulars` (`/ex-en/find/circulars/1720!search`) and
+`eurex-news` (`/ex-en/find/news-center/news/2378!search`), each the search action its first page
+names under the list's own path (the Eurex pages also carry the site search, `/ex-en/search/…`,
+which is not used), pages of 50 on the list's host, one at a time, the same timeouts, 10-minute
+upstream cache and 6 s budget, bounded to **the last 12 months or 300 items**, whichever comes first,
+6 pages at most, never fewer than the first page's 10. Only when more than the first page is asked
+(`limit` 11 to 300) and the source is asked alone: a widget with `limit` 10 or fewer still reads
+the first page alone (one www request per refresh), with its cache entry as before, and a list
+beyond the first page has an entry of its own (key `…&pages=all`, holding up to 300 items, each
+answer cut to its limit); `all` and `feeds` never page. `total` stays www's count (3,527 / 3,571
+press releases, 3,936 circulars, 1,205 Eurex news on 1 Dec 2026) and `more` is `true` when www has
+more than the 12 months; `showcaseUrl` as before; a page that fails or the time budget gives
+`meta.partial` (fresh 1 min, as for the IR lists); the last good answer steps in when the first
+page fails. Upstream cost per refresh (at most once per 5 min per list, language and Cloudflare
+location): the first page and one page of 50 per 50 releases of the last 12 months. `/api/news.rss` pages too when it is asked for more than 10; its
+pages come from the same 10-minute upstream cache. The news-feed block's search
 option asks for up to 300 items of these lists (50 of the others). The IR media releases (`…/media-releases`, `…/press-releases` under the IR path)
 are the same list as `dbg-press`; managers' transactions are an edited page of tables, not a
 list, and have no source. `all` is circulars, press releases and the feed imports (not the Eurex
-news and not the IR lists). `tag` (optional, case-insensitive): only items with that tag, applied before the limit;
+news and not the IR lists; first pages only). `tag` (optional, case-insensitive): only items with that tag, applied before the limit;
 `source=eurex-news&tag=Focus` is the News tab of the Eurex home page. Refresh every 10 min. `feeds`: the pages the feed import published
 (below), with a `time`, cached 15 s, so a fresh import shows within seconds; answers with them say
 `"mock": true`. There is no saved answer; the parser's tests read the upstream lists in
@@ -345,7 +363,7 @@ since; the first GraphQL request of an instance pays the ~23 ms once. Demo pages
 |---|---|---|
 | `pages` | `/api/search-index.json` (both brands) | `brand: DBG\|EUREX`, `lang: DE\|EN`, `type`, `query` (words in title, description or path), `limit` (20, max 100), `offset` |
 | `page` | `/api/search-index.json`; `/api/content` for its `content`, and for a page the index does not list | `path: String!` |
-| `news` | `/api/news` | `source` (`ALL`, `DBG_PRESS`, `DBG_AD_HOC`, `DBG_VOTING_RIGHTS`, `DBG_REGULATORY`, `EUREX_CIRCULARS`, `EUREX_NEWS`, `FEEDS`), `lang` (EN), `limit` (10, max 50; 300 for `DBG_AD_HOC`, `DBG_VOTING_RIGHTS`, `DBG_REGULATORY` since order 108), `tag`; answers `items`, `total`, `more`, `meta` |
+| `news` | `/api/news` | `source` (`ALL`, `DBG_PRESS`, `DBG_AD_HOC`, `DBG_VOTING_RIGHTS`, `DBG_REGULATORY`, `EUREX_CIRCULARS`, `EUREX_NEWS`, `FEEDS`), `lang` (EN), `limit` (10, max 50; 300 for `DBG_AD_HOC`, `DBG_VOTING_RIGHTS`, `DBG_REGULATORY` since order 108 and for `DBG_PRESS`, `EUREX_CIRCULARS`, `EUREX_NEWS` since order 114; `ALL` and `FEEDS` 50), `tag`; answers `items`, `total`, `more`, `meta` |
 | `instruments` | `/api/instruments/search` | `query`, `isin`, `wkn`, `type`, `issuer`, `underlying`, `currency`, `venue` (lists), `maturityFrom`, `maturityTo`, `sort: RELEVANCE\|NAME\|MATURITY`, `limit` (20, max 100), `offset` |
 | `instrument` | `/api/instruments/search` | `isin` or `wkn` (the exact match, or `null`) |
 
@@ -479,7 +497,9 @@ three IR lists, as `/api/news` does (50 for the others: `news(source: DBG_PRESS,
 400 with "Argument "limit" of "Query.news": the limit is 50 for DBG_PRESS (300 for DBG_AD_HOC,
 DBG_VOTING_RIGHTS, DBG_REGULATORY) (found 60)"); the cost model needs no change, because a field
 costs 1 plus its limit: `news(limit: 300)` costs 301, so one such query fits the cost cap of 500
-and four of them the group's 1,200 units a minute. `NewsList` has `total` and `more` (below) and
+and four of them the group's 1,200 units a minute. Since order 114 the same holds for `DBG_PRESS`,
+`EUREX_CIRCULARS` and `EUREX_NEWS` (two lists of 300 in one query cost 602, over the cap: one
+per query). `NewsList` has `total` and `more` (below) and
 `meta { partial }`. The OpenAPI description
 (`/api/openapi.json`, operations `getGraphql` and `postGraphql`) says the same.
 

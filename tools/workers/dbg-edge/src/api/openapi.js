@@ -171,7 +171,7 @@ export const OPENAPI = {
           query('source', { type: 'string', enum: NEWS_SOURCES, default: 'all' }, 'dbg-press'),
           query('limit', {
             type: 'integer', minimum: 1, maximum: 300, default: 10,
-          }, 5, 'at most 50; the IR lists (dbg-ad-hoc, dbg-voting-rights, dbg-regulatory) up to 300, the last 3 years'),
+          }, 5, 'at most 50 for all and feeds; up to 300 for the lists read across www\'s pages: the IR lists (dbg-ad-hoc, dbg-voting-rights, dbg-regulatory, the last 3 years) and the press lists (dbg-press, eurex-circulars, eurex-news, the last 12 months, read beyond www\'s first page only when more than 10 are asked)'),
           query('lang', { type: 'string', enum: ['de', 'en'], default: 'en' }, 'en'),
           query('tag', str, 'Focus', 'only items with this tag (case-insensitive)'),
         ],
@@ -498,7 +498,7 @@ export const OPENAPI = {
       NewsList: object({
         items: arrayOf(ref('NewsItem')),
         total: { type: ['integer', 'null'], description: 'how many entries the source has (www\'s count); null when unknown (a tag filter, the feed imports)' },
-        more: { type: 'boolean', description: 'entries exist beyond this answer: cut off by the limit, the 3-year cap of the IR lists or a source read only in part' },
+        more: { type: 'boolean', description: 'entries exist beyond this answer: cut off by the limit, www\'s first page, the 3-year cap of the IR lists, the 12-month cap of the press lists or a source read only in part' },
         meta: ref('Meta'),
       }, ['items', 'meta']),
       Instrument: object({

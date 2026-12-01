@@ -9,9 +9,12 @@ import { newsCacheKey, cutNews } from '../tools/workers/dbg-edge/src/api/news-ca
 const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
 const u = (q) => new URL(`https://eurex.goeslive.today/api/news${q}`);
 
-test('newsCacheKey: the limit is not part of the key (one entry serves every limit)', () => {
+test('newsCacheKey: the limit is not part of the key (one entry serves every limit), except a press list beyond its first page (order 114)', () => {
   assert.equal(newsCacheKey(u('?source=eurex-circulars&limit=3&lang=en')), newsCacheKey(u('?source=eurex-circulars&limit=10&lang=en')));
-  assert.equal(newsCacheKey(u('?source=eurex-circulars&lang=en')), newsCacheKey(u('?source=eurex-circulars&limit=50&lang=en')));
+  assert.equal(newsCacheKey(u('?source=eurex-circulars&lang=en')), newsCacheKey(u('?source=eurex-circulars&limit=7&lang=en')));
+  assert.equal(newsCacheKey(u('?source=eurex-circulars&limit=50&lang=en')), newsCacheKey(u('?source=eurex-circulars&limit=300&lang=en')), 'one entry for every limit beyond the first page');
+  assert.notEqual(newsCacheKey(u('?source=eurex-circulars&limit=10')), newsCacheKey(u('?source=eurex-circulars&limit=11')));
+  assert.equal(newsCacheKey(u('?source=all&limit=3')), newsCacheKey(u('?source=all&limit=50')));
   assert.notEqual(newsCacheKey(u('?source=eurex-circulars&tag=focus')), newsCacheKey(u('?source=eurex-circulars')));
   assert.notEqual(newsCacheKey(u('?source=dbg-press&lang=de')), newsCacheKey(u('?source=dbg-press&lang=en')));
 });

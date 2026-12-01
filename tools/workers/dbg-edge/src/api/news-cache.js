@@ -11,10 +11,15 @@
  *   list (NEWS_MAX items) and every answer is cut to its own limit, so a list asked with a limit
  *   no page uses (the GraphQL demo's 3) is served from the entry the pages made instead of
  *   waiting for the upstream.
+ * - since order 114 a press list (dbg-press, eurex-circulars, eurex-news) asked for more than
+ *   www's first page has an entry of its own (`pages=all`, the list read across its pages); asked
+ *   for 10 or fewer it keeps the first-page entry, so widgets still cost one www request.
  * Headers: x-news-cache fresh | stale | miss. Unit tests: test/dbg-edge-news-cache.test.mjs,
  * test/dbg-edge-news-cache-limits.test.mjs.
  */
-import { maxLimit } from './news.js';
+import {
+  FIRST_PAGE, PRESS_SOURCES, maxLimit, readsPages,
+} from './news.js';
 
 const LISTS = { freshMs: 5 * 60000, staleMs: 30 * 60000 };
 /** the most items /api/news answers (the IR lists: 300, see news.js maxLimit) */
@@ -22,7 +27,14 @@ export const NEWS_MAX = 50;
 const PARTIAL_FRESH_MS = 60000;
 const FEEDS = { freshMs: 15000, staleMs: 0 };
 
-/** the normalized query: source and language with their defaults, and the tag if set */
+const sourceOf = (url) => url.searchParams.get('source') || 'all';
+/** the limit asked for: 1 to the source's maximum (50; 300 for the paged lists), default 10 */
+const limitOf = (url) => Math.min(Math.max(Number(url.searchParams.get('limit')) || 10, 1), maxLimit(sourceOf(url)));
+
+/**
+ * the normalized query: source and language with their defaults, the tag if set, and
+ * pages=all for a press list asked beyond its first page
+ */
 export function newsCacheKey(url) {
   const p = url.searchParams;
   const key = new URLSearchParams({
@@ -33,17 +45,21 @@ export function newsCacheKey(url) {
   // the lists without a tag stay as they were
   const tag = (p.get('tag') || '').trim().toLowerCase();
   if (tag) key.set('tag', tag);
+  // a press list beyond its first page (order 114); the IR lists always page and keep their key
+  const source = key.get('source');
+  if (PRESS_SOURCES.includes(source) && readsPages(source, limitOf(url))) key.set('pages', 'all');
   return key.toString();
 }
 
-const sourceOf = (url) => url.searchParams.get('source') || 'all';
-/** the limit asked for: 1 to the source's maximum (50; 300 for the IR lists), default 10 */
-const limitOf = (url) => Math.min(Math.max(Number(url.searchParams.get('limit')) || 10, 1), maxLimit(sourceOf(url)));
-
-/** the address the entry is computed for: the same list with the most items of its source */
+/**
+ * the address the entry is computed for: the same list with the most items of its source; a
+ * press list asked for its first page only: that page's 10 (order 114)
+ */
 export function fullNewsUrl(url) {
   const full = new URL(url);
-  full.searchParams.set('limit', String(maxLimit(sourceOf(url))));
+  const source = sourceOf(url);
+  const firstOnly = maxLimit(source) > 50 && !readsPages(source, limitOf(url));
+  full.searchParams.set('limit', String(firstOnly ? FIRST_PAGE : maxLimit(source)));
   return full;
 }
 

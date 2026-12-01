@@ -26,7 +26,7 @@ type Query {
   news(
     source: NewsSource = ALL
     lang: Lang = EN
-    """at most 50; for DBG_AD_HOC, DBG_VOTING_RIGHTS and DBG_REGULATORY up to 300 (the last 3 years)"""
+    """at most 50 for ALL and FEEDS; up to 300 for the lists read across www's pages: DBG_AD_HOC, DBG_VOTING_RIGHTS, DBG_REGULATORY (the last 3 years), DBG_PRESS, EUREX_CIRCULARS, EUREX_NEWS (the last 12 months)"""
     limit: Int = 10 @max(value: 300)
     tag: String
   ): NewsList

@@ -72,7 +72,11 @@ Object.entries(IR).forEach(([source, def]) => ['de', 'en'].forEach((lang) => {
     assert.ok(body.items.every((i) => i.source === source));
     assert.equal(body.meta.source, def.name.en, 'meta.source is English; German pages map it (scripts/source-names.js)');
     assert.equal(body.meta.mock, false);
-    assert.deepEqual(calls.filter((c) => c.startsWith(W)), [def[lang]]);
+    // the list page first; since order 114 its search action is found in these saved pages too
+    // (under the list's path), so the pages of 50 follow (here the same short page: paging ends)
+    const www = calls.filter((c) => c.startsWith(W));
+    assert.equal(www[0], def[lang]);
+    www.slice(1).forEach((c) => assert.ok(c.startsWith(`${def[lang]}/`) && c.includes('!search?query=&hitsPerPage=50&pageNum='), c));
   });
 }));
 

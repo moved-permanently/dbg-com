@@ -96,8 +96,46 @@ export const IR_PAGING = {
 };
 const WWW_DBG = 'https://www.deutsche-boerse.com';
 
-/** the most items /api/news answers for a source: 300 for the IR lists, else 50 */
-export const maxLimit = (source) => (IR_PAGES[source] ? IR_PAGING.maxItems : 50);
+/**
+ * Paging of the press lists (order 114): the group's press releases (de, en), the Eurex circulars
+ * and the Eurex news page the same way (www's list search, 50 a page, one page at a time, the same
+ * timeouts, upstream cache and time budget), bounded to the last 12 months or 300 items, whichever
+ * comes first (measured 1 Dec 2026: about 120 press releases a year in each language, 150
+ * circulars, 65 Eurex news). Only when more than the first page's 10 are asked: a widget with 10
+ * or fewer still reads the first page alone (its own cache entry, news-cache.js).
+ */
+export const PRESS_PAGING = {
+  perPage: 50, maxItems: 300, months: 12, maxPages: 6, budgetMs: IR_PAGING.budgetMs,
+};
+export const PRESS_SOURCES = ['dbg-press', 'eurex-circulars', 'eurex-news'];
+const PRESS = PRESS_SOURCES;
+/** what www's first page of a list shows */
+export const FIRST_PAGE = 10;
+
+/** the most items /api/news answers for a source: 300 for the IR and the press lists, else 50 */
+export const maxLimit = (source) => (IR_PAGES[source] || PRESS.includes(source)
+  ? IR_PAGING.maxItems : 50);
+
+/**
+ * whether a request reads further www pages: the IR lists always (order 105), a press list when it
+ * asks for more than the first page (order 114), source all and the feed imports never
+ */
+export const readsPages = (source, limit) => Boolean(IR_PAGES[source])
+  || (PRESS.includes(source) && Number(limit) > FIRST_PAGE);
+
+/**
+ * the search action of a list page under the list's own path (".../2584!search",
+ * ".../1720!search"), not the site search; null when the page has none
+ */
+export function listSearchAction(html, listUrl) {
+  const base = `${new URL(listUrl).pathname.replace(/\/+$/, '')}/`;
+  const actions = [...String(html).matchAll(/\baction="([^"]+!search)"/g)].map((m) => decode(m[1]));
+  return actions.find((a) => a.startsWith(base)) ?? null;
+}
+
+/** one page of 50 of a list's search, on the list's host */
+export const listPageUrl = (listUrl, action, page) => `${new URL(listUrl).origin}${action}`
+  + `?query=&hitsPerPage=${PRESS_PAGING.perPage}&pageNum=${page}`;
 
 /** the list search action of a www IR list page (".../3384616!search"), or null */
 export function irSearchAction(html) {
@@ -109,30 +147,34 @@ export const irPageUrl = (action, page) => `${WWW_DBG}${action}?query=&hitsPerPa
   IR_PAGING.perPage}&pageNum=${page}`;
 
 /**
- * An IR list read across its pages: { items (newest first, no doubles), partial, pages }.
+ * A list read across its pages (the IR lists, since order 114 the press lists, each with its
+ * bounds `paging`): { items (newest first, no doubles), partial, pages, total }. The pages of 50
+ * come from the search action the first page names under the list's path, on the list's host.
  * fetchPage(url) answers the HTML; the first page's failure is thrown (the last good answer
  * then steps in), a later one ends the paging with what was read (partial).
  */
-export async function readIrList(source, lang, {
+export async function readPagedList(source, lang, {
   now = Date.now(), fetchPage, clock = Date.now,
+  paging = IR_PAGES[source] ? IR_PAGING : PRESS_PAGING,
 } = {}) {
   const started = clock();
-  const first = await fetchPage(LISTS[source](lang));
+  const listUrl = LISTS[source](lang);
+  const first = await fetchPage(listUrl);
   const firstItems = parseNews(source, first);
-  const action = irSearchAction(first);
+  const action = listSearchAction(first, listUrl);
   if (!action) {
     return {
       items: firstItems, partial: true, pages: 1, total: listTotal(first),
     };
   }
-  const cutoff = new Date(now - IR_PAGING.years * 365.25 * 86400000)
-    .toISOString().slice(0, 10);
+  const backDays = paging.years ? paging.years * 365.25 : (paging.months / 12) * 365.25;
+  const cutoff = new Date(now - backDays * 86400000).toISOString().slice(0, 10);
   const seen = new Set();
   const items = [];
   let pages = 1;
   let partial = false;
-  for (let p = 0; p < IR_PAGING.maxPages; p += 1) {
-    if (clock() - started > IR_PAGING.budgetMs) {
+  for (let p = 0; p < paging.maxPages; p += 1) {
+    if (clock() - started > paging.budgetMs) {
       partial = true;
       break;
     }
@@ -140,7 +182,7 @@ export async function readIrList(source, lang, {
     try {
       // one page at a time: each waits for the one before (polite to www)
       // eslint-disable-next-line no-await-in-loop
-      html = await fetchPage(irPageUrl(action, p));
+      html = await fetchPage(listPageUrl(listUrl, action, p));
     } catch (e) {
       partial = true;
       break;
@@ -154,15 +196,20 @@ export async function readIrList(source, lang, {
       seen.add(item.url);
       items.push(item);
     });
-    const short = got.length < IR_PAGING.perPage;
+    const short = got.length < paging.perPage;
     const tooOld = got.some((i) => i.date && i.date < cutoff);
-    if (items.length >= IR_PAGING.maxItems || short || tooOld) break;
+    if (items.length >= paging.maxItems || short || tooOld) break;
   }
   const read = items.length ? items : firstItems;
   return {
-    items: read.slice(0, IR_PAGING.maxItems), partial, pages, total: listTotal(first),
+    items: read.slice(0, paging.maxItems), partial, pages, total: listTotal(first),
   };
 }
+
+/** an IR list read across its pages (order 105): readPagedList with the IR bounds */
+export const readIrList = (source, lang, options = {}) => readPagedList(source, lang, {
+  ...options, paging: IR_PAGING,
+});
 
 const berlinDay = (iso) => new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -293,8 +340,9 @@ export async function news(url, env = {}) {
   // each source's items and, where www states it, how many entries the source has (order 108)
   const read = async (s) => {
     if (s === 'feeds') return { items: await feeds(env, limit), total: null };
-    if (IR_PAGES[s]) {
-      const r = await readIrList(s, lang, { fetchPage: (u) => upstream(u, 600, { accept: 'text/html' }) });
+    // the IR lists always, a press list asked alone for more than its first page (order 114)
+    if (IR_PAGES[s] || (sources.length === 1 && readsPages(s, limit))) {
+      const r = await readPagedList(s, lang, { fetchPage: (u) => upstream(u, 600, { accept: 'text/html' }) });
       partial ||= r.partial;
       return { items: r.items, total: r.total ?? null };
     }
