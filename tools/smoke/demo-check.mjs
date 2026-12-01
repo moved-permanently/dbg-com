@@ -22,7 +22,8 @@
  * order 49 the English demo pages, the English nav's product search, the language map pairs and
  * the UK date style of English source lines; since order 56 that the headers and footers link the
  * showcase, not www, for every page the showcase has (FAIL), counting the www pages it does not
- * have yet (WARN, they are being brought over in batches); since order 60 (with the token only)
+ * have yet (WARN, unless it is on the list of pages kept on www on purpose, kept-on-www.mjs, since
+ * order 76); since order 60 (with the token only)
  * that the instrument import refuses a faulty file whole, which writes nothing; since order 68
  * the live IR lists (/api/news for the three IR sources in German and English, and their six list
  * pages on the brand host).
@@ -31,8 +32,9 @@ import {
   quoteFreshness, rssCheck, forcedVariant, noindex, summarize, formatLine, securityProblems,
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
   newsFeedUrl, viaCount, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
-  REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries,
+  REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww,
 } from './checks.mjs';
+import { keptPaths } from './kept-on-www.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -408,12 +410,15 @@ const list = (paths, n = 5) => `${paths.slice(0, n).join(', ')}${paths.length > 
     if (res.status !== 200) return fail(`${doc}.plain.html answers ${res.status}`);
     const html = await res.text();
     const { onShowcase, missing } = wwwLinks(html, await pathsOf(G), await pathsOf(E));
-    const later = `${missing.length} links to www pages the showcase does not have yet`;
+    // pages kept on www on purpose (kept-on-www.mjs) are fine; any other www page is a WARN
+    const { kept, unknown } = keptOnWww(missing, keptPaths());
+    const keptLine = `${kept.length} links to pages kept on www on purpose`;
+    const unknownLine = `${unknown.length} links to www pages not on the showcase and not on the kept-on-www list`;
     if (onShowcase.length) {
-      return fail(`${onShowcase.length} nav links www although the showcase has the page: ${list(onShowcase)}; ${later}`);
+      return fail(`${onShowcase.length} nav links www although the showcase has the page: ${list(onShowcase)}; ${keptLine}; ${unknownLine}`);
     }
-    if (missing.length) return warn(`${later} (being brought over): ${list(missing, 3)}`);
-    return ok('no links to www pages');
+    if (unknown.length) return warn(`${unknownLine}: ${list(unknown, 3)}; ${keptLine}`);
+    return ok(kept.length ? keptLine : 'no links to www pages');
   }));
 
 /* ---------- since order 60: the instrument import refuses a faulty file (no writes) ---------- */

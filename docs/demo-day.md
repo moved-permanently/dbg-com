@@ -104,8 +104,12 @@ klappt") are in the demo script; use those during the demo.
   republish `/dbg-en/nav` or `/language-map`, or switch to the German twins.
 - **Nav/footer stays on the showcase**: FAIL means a header or footer link goes to www although the
   showcase has that page (the line names it) → tell whoever maintains the nav and footer documents;
-  during the demo, use the showcase address of the page. WARN only counts the www pages not brought
-  over yet.
+  during the demo, use the showcase address of the page. Links to pages kept on www on purpose
+  (`tools/smoke/kept-on-www.mjs`: the regulatory news hub, Eurex forms, legal pages, calculators,
+  calendars, statistics and download lists) are OK ("N links to pages kept on www on purpose").
+  WARN means a www link that is neither on the showcase nor on that list ("not on the showcase
+  and not on the kept-on-www list"): a new link in the nav or footer → either bring the page
+  over, or add it to the list with its reason if it stays on www.
 - **IR lists** (ad-hoc, voting rights, other regulatory; German and English): a FAIL on
   `/api/news` means www.deutsche-boerse.com's list did not answer and there is no last good answer
   yet in that location → open the page once more after a minute; a FAIL on a list page means it

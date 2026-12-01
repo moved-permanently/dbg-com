@@ -479,8 +479,10 @@ lines, and a `FAIL` fails the job.
   `/footer` and `/dbg-en/footer` of the group and `/nav` and `/footer` of Eurex, a link to
   `www.deutsche-boerse.com/dbg-de|dbg-en/…` or `www.eurex.com/ex-en/…` whose page the showcase
   has (in the group or Eurex query index) is a FAIL ("nav links www although the showcase has the
-  page"); links to www pages the showcase does not have yet are only counted (WARN), while they
-  are brought over in batches. Each page counts once per document.
+  page"). Since order 76 links to pages kept on www on purpose, listed by brand with a reason per
+  group in `tools/smoke/kept-on-www.mjs` (built from the live nav and footer on 1 Dec 2026), are
+  OK; a www link that is neither on the showcase nor on that list is a WARN, so a new one shows
+  up. Each page counts once per document.
 - Since order 60, with the import token only: the instrument import refuses a file whose one row
   has an ISIN that can never be valid (400 `bad-feed`, row 2); a refused file writes nothing and
   records no run, so the check costs no writes. Without the token the line says "skipped".

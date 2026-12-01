@@ -423,3 +423,9 @@ export const IR_LISTS = [
 export const newsEntries = (body, source) => (Array.isArray(body?.items) ? body.items : [])
   .filter((i) => i?.source === source && String(i.title || '').trim() && /^https?:\/\//.test(i.url || '') && i.date)
   .length;
+
+/** the www links not on the showcase (wwwLinks().missing), split into kept on www on purpose and unknown */
+export function keptOnWww(missing, kept) {
+  const list = missing || [];
+  return { kept: list.filter((p) => kept.has(p)), unknown: list.filter((p) => !kept.has(p)) };
+}
