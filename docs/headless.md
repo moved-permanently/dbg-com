@@ -4,8 +4,8 @@ Since order 107, `examples/nextjs-headless/` is a small Next.js app (Next.js 16.
 19.3.1, pinned exactly, its own `package.json` and lockfile; App Router, static export) that reads
 **only the showcase's public API**: no access to Document Authoring, no token, no second content
 source. Since order 108 it is hosted as its own Cloudflare Worker, **dbg-nextjs**, an assets-only
-Worker serving the static export, on its workers.dev address and (attached in Cloudflare by Ben)
-on dbg-nextjs.goeslive.today.
+Worker serving the static export, on its workers.dev address and on dbg-nextjs.goeslive.today
+(a custom domain attached through the Cloudflare API, below).
 
 ## What it shows
 
@@ -74,8 +74,9 @@ runs `npm ci`, `npm test` and `npm run build` in the folder and deploys the resu
   `/press/en` and `/press/en/` both answer the page (`html_handling = "auto-trailing-slash"`).
   `public/_headers` adds `X-Robots-Tag: noindex, nofollow` to every answer; `robots.txt` says
   `Disallow: /` and every page has a noindex meta: it is a demo. The hostname is in neither the
-  configuration nor the code; the custom domain dbg-nextjs.goeslive.today is attached in the
-  Cloudflare dashboard, as for dbg-edge. Links into the showcase go to the brand host
+  configuration nor the code: the custom domain dbg-nextjs.goeslive.today was attached through
+  the Cloudflare API (`PUT /accounts/<id>/workers/domains`, 1 Dec 2026, 22:54 CET), not by the
+  deploy, which never touches domains or DNS. Links into the showcase go to the brand host
   (deutsche-boerse.goeslive.today); the press items link to the showcase's own copy of a release
   where the API names one (`showcaseUrl`, marked "on the showcase"), else to
   www.deutsche-boerse.com.

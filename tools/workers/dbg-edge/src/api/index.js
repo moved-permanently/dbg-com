@@ -38,7 +38,7 @@ const ROUTES = [
   [/^\/api\/content\/(.+)$/, (m, url, env) => content(m, url, env), '/api/content/{path}'],
   [/^\/api\/instruments\/search$/, (m, url, env) => instruments(url, env), '/api/instruments/search'],
   [/^\/api\/archive$/, (m, url, env) => archiveApi(url, env), '/api/archive'],
-  [/^\/api\/changes$/, (m, url, env) => changes(url, env), '/api/changes'],
+  [/^\/api\/changes$/, (m, url, env, ctx) => changes(url, env, ctx), '/api/changes'],
   [/^\/api\/status$/, (m, url, env) => statusApi(env), '/api/status'],
 ];
 
@@ -58,11 +58,13 @@ export const PUBLIC_ROUTES = [
   'GET /api/openapi.json',
 ];
 
-async function answer(route, url, env, started) {
+// ctx goes to the handler (order 113): a route that stores something after answering (changes.js
+// keeps its log reads 60 s) hands that write to ctx.waitUntil, else the runtime cancels it
+async function answer(route, url, env, started, ctx) {
   try {
     const {
       body, meta, maxAge, timing,
-    } = await route[1](route[0], url, env);
+    } = await route[1](route[0], url, env, ctx);
     const tookMs = Date.now() - started;
     const headers = timing ? { 'server-timing': timingHeader([...timing, { name: 'total', dur: tookMs }]) } : {};
     return json({ ...body, meta: { ...meta, tookMs } }, { maxAge, headers });
@@ -176,13 +178,13 @@ export default async function api(request, env, ctx) {
   }
   const route = ROUTES.map(([re, handle]) => [re.exec(url.pathname), handle]).find(([m]) => m);
   if (!route) return json(errorBody('not-found', `no API at ${url.pathname}`), { status: 404 });
-  const respond = () => answer(route, url, env, started);
+  const respond = () => answer(route, url, env, started, ctx);
   // the product search: identical searches within a minute go to D1 once (search-cache.js)
   if (url.pathname === '/api/instruments/search') return cachedSearch(url, env, respond, started, ctx);
   // the news lists: the last good answer while a fresh one is fetched (news-cache.js)
   // one entry per source, language and tag holds the longest list; each answer is cut to its limit
   if (url.pathname === '/api/news') {
-    const full = () => answer(route, fullNewsUrl(url), env, started);
+    const full = () => answer(route, fullNewsUrl(url), env, started, ctx);
     return withLastGood(url, env, () => cachedNews(url, env, full, ctx), ctx);
   }
   // the market and Eurex data: the last good answer when the upstream fails (last-good.js)

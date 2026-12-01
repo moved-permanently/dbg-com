@@ -162,7 +162,10 @@ async function siteChanges(env, site, fromMs, toMs, ctx) {
     const put = cache.put(id, new Response(JSON.stringify(result), {
       headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${CACHE_S}` },
     })).catch(() => {});
+    // after the answer only through waitUntil (the runtime cancels other open promises: until
+    // order 113 /api/changes, called without ctx, never kept a read); without ctx, before it
     if (ctx?.waitUntil) ctx.waitUntil(put);
+    else await put;
   }
   return result;
 }
