@@ -387,6 +387,15 @@ main .default-content-wrapper h3 {
   line-height: 24px;
 }
 
+/* h4: www's p--heading-2 label (order 106), bold blue 17/32, 17/40 from 769 px; group pages only
+   (Eurex h4 keep their own look) */
+body:not(.eurex) main .default-content-wrapper h4 {
+  color: var(--primary-color);
+  font-family: var(--ff-bold);
+  font-size: 17px;
+  line-height: 32px;
+}
+
 main .default-content-wrapper :is(p, ul, ol) {
   max-width: 100%;
   margin: 1em 0;
@@ -440,6 +449,10 @@ main .default-content-wrapper li:has(> a:only-child) {
   main .default-content-wrapper .prosemirror-editor:has(h1) + .prosemirror-editor h2 {
     font-size: 24px;
     line-height: 28px;
+  }
+
+  body:not(.eurex) main .default-content-wrapper h4 {
+    line-height: 40px;
   }
 
   /* detail text: 10 of 12 grid columns */
