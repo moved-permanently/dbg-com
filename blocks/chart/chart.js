@@ -79,6 +79,12 @@ function parseNum(text) {
 
 const fmt = (n) => n.toLocaleString('de-DE');
 
+/** a chart value in the page language (stub: German only) */
+export const chartNumber = (text) => parseNum(text);
+
+/** the locale of the axis labels (stub) */
+export const chartLocale = () => 'de-DE';
+
 function niceStep(max) {
   const raw = max / 7;
   const mag = 10 ** Math.floor(Math.log10(raw || 1));
