@@ -52,9 +52,10 @@ function withLog() {
 
 const env = { ORIGINS, LOG_KEY_COM: 'key-com', LOG_KEY_EUREX: 'key-eurex' };
 
-// one moment for the whole file: the log reads are kept per minute, so no test crosses a minute
+// the clock of the tests: one moment unless a test moves it
 const realNow = Date.now;
-Date.now = () => Date.parse('2026-12-01T22:07:30Z');
+let clock = Date.parse('2026-12-01T22:07:30Z');
+Date.now = () => clock;
 process.on('exit', () => { Date.now = realNow; });
 const at = (path) => new Request(`https://deutsche-boerse.goeslive.today${path}`);
 
@@ -79,4 +80,26 @@ test('GET /api/changes and /api/changes.atom share the stored reads, both ways',
   await run(at('/api/changes'), env);
   await run(at('/api/changes.atom?lang=de'), env);
   assert.equal(calls.length, 2, 'one read per site for all four (the same minute)');
+});
+
+test('a read is kept 60 s from when it was read, also across a minute (the window is not the key)', async () => {
+  const calls = withLog();
+  const { run } = runtime();
+  clock = Date.parse('2026-12-01T22:07:50Z');
+  await run(at('/api/changes'), env);
+  assert.equal(calls.length, 2);
+  clock = Date.parse('2026-12-01T22:08:20Z');
+  await run(at('/api/changes'), env);
+  await run(at('/api/changes.atom'), env);
+  assert.equal(calls.length, 2, '30 s later, in the next minute: still the first read');
+  clock = Date.parse('2026-12-01T22:08:51Z');
+  const late = await run(at('/api/changes'), env);
+  assert.equal(calls.length, 4, '61 s after the read: read again');
+  assert.match(calls[3], /to=2026-12-01T22%3A09%3A00\.000Z/, 'the new read reaches the present');
+  assert.match(calls[3], /from=2026-11-30T22%3A00%3A00\.000Z/, 'from the hour the window starts in');
+  assert.equal(JSON.parse(late.body).since, '2026-11-30T22:08:51.000Z', 'the answer keeps its own since');
+  clock = Date.parse('2026-12-01T22:09:00Z');
+  await run(at('/api/changes?since=2026-11-29T12:00:00Z'), env);
+  assert.equal(calls.length, 6, 'a window starting earlier than the kept read: its own read');
+  clock = Date.parse('2026-12-01T22:07:30Z');
 });
