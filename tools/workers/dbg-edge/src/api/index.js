@@ -57,7 +57,7 @@ export default async function api(request, env, ctx) {
   if (!['GET', 'HEAD'].includes(request.method)) {
     return json(errorBody('method-not-allowed', 'only GET'), { status: 405 });
   }
-  // how long one upstream attempt may take (http.js); 6 s unless the env says otherwise
+  // how long one upstream attempt may take (http.js); 4 s unless the env says otherwise
   if (env.UPSTREAM_TIMEOUT_MS) {
     UPSTREAM.timeoutMs = Number(env.UPSTREAM_TIMEOUT_MS) || UPSTREAM.timeoutMs;
   }

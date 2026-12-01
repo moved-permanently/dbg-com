@@ -50,6 +50,28 @@ This page only covers getting the site ready and what to do when something is of
 - **The "Technische Demo" notice**: click "Verstanden" once on both hosts, or show it on purpose
   in a private window.
 
+## If an upstream source is down during the demo
+
+The live data comes through the Worker from www.eurex.com and www.deutsche-boerse.com. When one
+of them answers with an error or does not answer at all, this is what the audience sees (measured
+on 1 Dec 2026 with every `/api` answer forced to 502, and with no answer at all):
+
+| Source (where in the demo) | Covered by | Then |
+|---|---|---|
+| Eurex futures quotes FDAX, FESX, FGBL (`/dbg-de/marktdaten`, Eurex DAX futures page) | Cloudflare keeps the order book 60 s and the statistics 10 min; after that the last good answer for 24 h | the last quotes with "letzter bekannter Stand 09.12.26, 09:58" / "last known data, as of 9 Dec 2026, 09:58" in the source line |
+| DAX simulation: snapshot, constituents, intraday chart (`/dbg-de/marktdaten`) | needs Eurex's previous close (10 min); then the last good answer for 24 h | as above, the last values with their time |
+| News lists: press releases, IR lists, Eurex circulars, Eurex news (`/dbg-de/media`, IR pages, Eurex home and Find) | the news cache: fresh 5 min, then stale up to 30 min more; after that the last good answer for 24 h | the last list, its source line saying "letzter bekannter Stand" / "last known data" |
+| RSS feeds (the RSS link under each list) | the last good feed for 24 h | the last feed (valid RSS) |
+| Instrument search (`/dbg-de/produktsuche`) | no upstream: its own database; word searches 60 s | if the database is busy: the note, the search form stays usable |
+
+Without a good answer from before (the first request of that page in that Cloudflare location),
+the block shows only the note "Die Daten sind gerade nicht verfügbar." / "The data is not
+available right now." where its data would be, without a blank area. A source that does not
+answer at all is given up after 2 x 4 s by the Worker and after 12 s by the browser, so nothing
+waits longer than that. Warming the caches from the room (step 3 above) also stores the last good
+answers there. Pages that already show data keep it when a later refresh fails; the note then
+adds "Wir versuchen es gleich noch einmal." / "We will try again shortly.".
+
 ## If a check fails
 
 Most likely cause, then the quickest fix or fallback. The per-step fallbacks ("Wenn es live nicht

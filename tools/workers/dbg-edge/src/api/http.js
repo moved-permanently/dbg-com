@@ -31,9 +31,11 @@ export const errorBody = (code, message) => ({ error: code, message: message || 
 
 /**
  * How long one upstream attempt may take (order 65): a www host that hangs instead of failing
- * must not hold the page's block in its loading state. UPSTREAM_TIMEOUT_MS in the Worker's env.
+ * must not hold the page's block in its loading state. Two attempts (8 s) stay inside the
+ * browser's 12 s (fetchApi), so a hang still ends with the last good answer, not the note.
+ * UPSTREAM_TIMEOUT_MS in the Worker's env.
  */
-export const UPSTREAM = { timeoutMs: 6000 };
+export const UPSTREAM = { timeoutMs: 4000 };
 
 /**
  * GET an upstream URL with Cloudflare's cache (ttl seconds) and a browser user agent, one retry

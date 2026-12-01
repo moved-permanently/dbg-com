@@ -18,10 +18,13 @@ export function apiUrl(path, hostname = window.location.hostname) {
  * GET an /api path as JSON; on a non-2xx answer throws an Error with the API's message, the HTTP
  * status (error.status) and the API's error code (error.code, e.g. 'too-broad').
  */
+/** how long a data block waits for an /api answer (the Worker's upstream attempts end earlier) */
+export const API_TIMEOUT_MS = 12000;
+
 export async function fetchApi(path, options = {}) {
   // a data block never waits forever (order 65): the Worker gives up on a hanging upstream after
   // its own timeouts; this covers the network to the Worker (a meeting-room Wi-Fi)
-  const { timeoutMs = 12000, ...init } = options;
+  const { timeoutMs = API_TIMEOUT_MS, ...init } = options;
   const timeout = AbortSignal.timeout(timeoutMs);
   // a block's own signal (the product search cancels an older search) and the timeout together
   const signal = init.signal && AbortSignal.any
