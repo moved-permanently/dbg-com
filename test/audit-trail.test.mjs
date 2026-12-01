@@ -129,6 +129,7 @@ test('table rows', () => {
     href: 'https://deutsche-boerse.goeslive.today/dbg-de/media',
     archive: '/dbg-de/demo/seitenarchiv?path=%2Fdbg-de%2Fmedia',
     user: 'someone@adobe.com',
+    userDetail: null,
     result: { kind: 'ok', text: 'ok' },
     ms: '1.830',
   });

@@ -127,7 +127,9 @@ export default function decorate(block, options = {}) {
       }
       const result = el('td', `audit-trail-result is-${r.result.kind}`);
       result.append(el('span', '', r.result.text));
-      tr.append(timeCell, el('td', 'is-text', r.brand), el('td', 'is-text', r.action), page, el('td', 'is-text audit-trail-user', r.user), result, el('td', '', r.ms));
+      const user = el('td', 'is-text audit-trail-user', r.user);
+      if (r.userDetail) user.append(el('span', 'audit-trail-user-key', r.userDetail));
+      tr.append(timeCell, el('td', 'is-text', r.brand), el('td', 'is-text', r.action), page, user, result, el('td', '', r.ms));
       return tr;
     }));
   };

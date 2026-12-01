@@ -205,6 +205,36 @@ export function resultView(status, lang) {
   return { kind: 'error', text: String(status) };
 }
 
+const PROVENANCE = {
+  de: {
+    approval: (a, b) => `Freigabe: angefragt von ${a}, freigegeben von ${b}`,
+    schedule: 'Zeitplan',
+    startedBy: (who) => `gestartet von ${who}`,
+    token: 'gestartet mit dem Import-Token',
+  },
+  en: {
+    approval: (a, b) => `Approval: requested by ${a}, approved by ${b}`,
+    schedule: 'Schedule',
+    startedBy: (who) => `started by ${who}`,
+    token: 'started with the import token',
+  },
+};
+
+/**
+ * Where a publish the Worker made came from (the audit API's via, requestedBy, approvedBy, feed,
+ * plan, startedBy), in the page language; null for everything a person did directly.
+ */
+export function provenanceLabel(item, lang) {
+  const w = isEnglish(lang) ? PROVENANCE.en : PROVENANCE.de;
+  if (item?.via === 'four-eyes') return w.approval(item.requestedBy || '–', item.approvedBy || '–');
+  if (item?.via === 'schedule') return w.schedule;
+  if (item?.via !== 'import') return null;
+  const what = `Import: ${item.feed || '–'}${item.plan ? ` (Plan ${item.plan})` : ''}`;
+  const by = item.startedBy;
+  if (!by || by === 'import plan') return what;
+  return `${what}, ${by === 'import token' ? w.token : w.startedBy(by)}`;
+}
+
 /** the table rows for the filters */
 export function auditRows(items, state, lang) {
   const num = new Intl.NumberFormat(isEnglish(lang) ? 'en-GB' : 'de-DE');
@@ -216,7 +246,9 @@ export function auditRows(items, state, lang) {
     path: i.path || '–',
     href: pageUrl(i),
     archive: archiveUrl(i),
-    user: i.user || '–',
+    user: provenanceLabel(i, lang) || i.user || '–',
+    // the identity the log shows (the site key) under the people it stands for
+    userDetail: provenanceLabel(i, lang) ? i.user || null : null,
     result: resultView(i.status, lang),
     ms: Number.isFinite(i.ms) ? num.format(i.ms) : '–',
   }));

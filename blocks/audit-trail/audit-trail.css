@@ -83,6 +83,13 @@
   overflow-wrap: anywhere;
 }
 
+/* the identity the admin log shows (the site key), under the people a Worker publish stands for */
+.audit-trail .audit-trail-user-key {
+  display: block;
+  font-size: 13px;
+  color: var(--data-muted);
+}
+
 /* refused attempts (401/403): marked by text, colour and a bar, not by colour alone */
 .audit-trail tr.is-refused td:first-child {
   box-shadow: inset 4px 0 0 var(--data-down);
