@@ -8,13 +8,23 @@ import { controlLabels } from '../../scripts/a11y-labels.js';
  *   a <picture>: the background visual
  *   a heading, then text paragraphs (the first is the claim, the next the sub line)
  *   a plain link to the job search: its URL is the form action (a query key, e.g.
- *     `?search=`, names the input; default `search`), its text the field placeholder
+ *     `?search=`, names the input; default `search`), its text the field placeholder;
+ *     a form on another host opens a new window, one on the page host stays (Eurex search)
  *   the CTA(s) as bold links (decorated .button)
  *
  * @ew-exempt search link — becomes the job-search form (action + placeholder), not text
  */
 
 const text = (el) => (el ? el.textContent.trim() : '');
+
+/** a form whose action is on another host (the careers portal) opens a new window */
+export function opensNewWindow(action, pageHref) {
+  try {
+    return new URL(action, pageHref).host !== new URL(pageHref).host;
+  } catch (e) {
+    return true;
+  }
+}
 
 function wrapNode(node, className) {
   const w = document.createElement('div');
@@ -29,7 +39,7 @@ function buildForm(link) {
   const form = document.createElement('form');
   form.className = 'job-search';
   form.action = `${url.origin}${url.pathname}`;
-  form.target = '_blank';
+  if (opensNewWindow(form.action, window.location.href)) form.target = '_blank';
   form.setAttribute('role', 'search');
   const input = document.createElement('input');
   input.type = 'text';
