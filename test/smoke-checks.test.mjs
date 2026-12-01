@@ -172,6 +172,16 @@ test('viaCount: change log entries with a given origin', async () => {
   assert.equal(viaCount(undefined, 'schedule'), 0);
 });
 
+/* order 99 */
+test('openapiProblems: /api/openapi.json answers, parses and describes the public API', async () => {
+  const { openapiProblems } = await import('../tools/smoke/checks.mjs');
+  const spec = JSON.stringify({ openapi: '3.1.0', info: { title: 't', version: '1' }, paths: { '/api/news': {}, '/api/graphql': {}, '/api/instruments/search': {} } });
+  assert.deepEqual(openapiProblems(200, spec), []);
+  assert.deepEqual(openapiProblems(404, '{}'), ['HTTP 404']);
+  assert.deepEqual(openapiProblems(200, 'not json'), ['not JSON']);
+  assert.deepEqual(openapiProblems(200, JSON.stringify({ openapi: '3.0.3', paths: {} })), ['openapi 3.0.3, want 3.1.x', 'no /api/news', 'no /api/graphql', 'no /api/instruments/search']);
+});
+
 /* order 96 */
 test('notLimited: one request per API group answers 200, none 429', async () => {
   const { notLimited } = await import('../tools/smoke/checks.mjs');
