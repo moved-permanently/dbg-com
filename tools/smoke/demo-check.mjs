@@ -26,13 +26,14 @@
  * order 76); since order 60 (with the token only)
  * that the instrument import refuses a faulty file whole, which writes nothing; since order 68
  * the live IR lists (/api/news for the three IR sources in German and English, and their six list
- * pages on the brand host).
+ * pages on the brand host); since order 83 the dark site: off for both brands, and a fresh copy of
+ * each dark-site document (GET /api/darksite).
  */
 import {
   quoteFreshness, rssCheck, forcedVariant, noindex, summarize, formatLine, securityProblems,
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
   newsFeedUrl, viaCount, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
-  REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww,
+  REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
 
@@ -446,6 +447,17 @@ IR_LISTS.forEach(([source]) => ['de', 'en'].forEach((lang) => add(`IR list: /api
   return ok(`${n} entries, newest ${body.items[0].date}${stale}`);
 })));
 IR_LISTS.forEach(([, de, en]) => [de, en].forEach((path) => add(`IR list page: ${path}`, () => page(G, path))));
+
+/* ---------- since order 83: the dark site (one request for the four lines) ---------- */
+
+let darkStatus;
+const darkLine = (name) => async () => {
+  darkStatus ||= getJson(`${G}/api/darksite`).then(({ res, body }) => (res.status === 200 ? body : null)).catch(() => null);
+  const line = darksiteVerdicts(await darkStatus).find((v) => v.name === name);
+  return { status: line.status, detail: line.detail };
+};
+['Dark site off: dbg', 'Dark site off: eurex', 'Dark-site copy: dbg (de, en)', 'Dark-site copy: eurex (en)']
+  .forEach((name) => add(name, darkLine(name)));
 
 /* ---------- run ---------- */
 

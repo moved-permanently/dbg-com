@@ -429,3 +429,31 @@ export function keptOnWww(missing, kept) {
   const list = missing || [];
   return { kept: list.filter((p) => kept.has(p)), unknown: list.filter((p) => !kept.has(p)) };
 }
+
+/* ---------- order 83: the dark site ---------- */
+
+const DARK_LANGS = { dbg: ['de', 'en'], eurex: ['en'] };
+
+/** the dark-site lines of the readiness check from GET /api/darksite: [{ name, status, detail }] */
+export function darksiteVerdicts(status, now = Date.now()) {
+  const out = [];
+  Object.entries(DARK_LANGS).forEach(([brand]) => {
+    const b = status?.brands?.[brand];
+    const name = `Dark site off: ${brand}`;
+    if (!b) out.push({ name, status: 'FAIL', detail: 'no answer from /api/darksite' });
+    else if (b.on) out.push({ name, status: 'FAIL', detail: `on by the ${b.source || 'switch'}${b.since ? ` since ${b.since}` : ''}` });
+    else out.push({ name, status: 'OK', detail: 'off' });
+  });
+  Object.entries(DARK_LANGS).forEach(([brand, langs]) => {
+    const name = `Dark-site copy: ${brand} (${langs.join(', ')})`;
+    if (!status) { out.push({ name, status: 'FAIL', detail: 'no answer from /api/darksite' }); return; }
+    const have = (status.copies || []).filter((c) => c.brand === brand);
+    const missing = langs.filter((l) => !have.some((c) => c.lang === l));
+    if (missing.length) { out.push({ name, status: 'FAIL', detail: `missing: ${missing.join(', ')}` }); return; }
+    const oldest = Math.max(...have.map((c) => now - Date.parse(c.fetchedAt)));
+    const minutes = Math.round(oldest / 60000);
+    if (oldest > 30 * 60000) out.push({ name, status: 'WARN', detail: `the oldest copy is ${minutes} min old: is the cron running?` });
+    else out.push({ name, status: 'OK', detail: `${have.length} copies, the oldest ${minutes} min old` });
+  });
+  return out;
+}
