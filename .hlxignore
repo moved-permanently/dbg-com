@@ -23,3 +23,5 @@ tools/load/*
 tools/new-site/*
 # the Cloudflare Worker (code, package, lockfile) is deployed by wrangler, not served
 tools/workers/*
+# the headless example (order 107): built in CI, never served by the code bus
+examples/*

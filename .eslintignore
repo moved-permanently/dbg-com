@@ -2,3 +2,4 @@ helix-importer-ui
 *.min.js
 tools/importer/*.bundle.js
 plugins/experimentation
+examples/*
