@@ -10,7 +10,8 @@ test('links to imported Eurex pages become their Edge Delivery path', () => {
 });
 
 test('links to pages that are not imported keep pointing at www.eurex.com', () => {
-  assert.equal(rewriteHref('/ex-en/markets/did'), 'https://www.eurex.com/ex-en/markets/did');
+  assert.equal(rewriteHref('/ex-en/data/trading-files'), 'https://www.eurex.com/ex-en/data/trading-files');
+  assert.equal(rewriteHref('/ex-en/trade/trading-calendar'), 'https://www.eurex.com/ex-en/trade/trading-calendar');
   assert.equal(rewriteHref('/ex-en/find/circulars/1720!search?query=dax'), 'https://www.eurex.com/ex-en/find/circulars/1720!search?query=dax');
   assert.equal(rewriteHref('/ex-en/markets?x=1'), 'https://www.eurex.com/ex-en/markets?x=1');
 });
@@ -47,7 +48,9 @@ test('order 2 pages are imported too: landing pages, FGBL, ODAX, News Center', (
   assert.equal(rewriteHref('/ex-en/markets/idx/dax/DAX-Options-139884'), '/ex-en/markets/idx/dax/dax-options-139884');
   // Clear has no page under /ex-en/ (it redirects to the Eurex Clearing site)
   assert.equal(rewriteHref('/ex-en/clear'), 'https://www.eurex.com/ex-en/clear');
-  assert.equal(rewriteHref('/ex-en/find/news-center/news'), 'https://www.eurex.com/ex-en/find/news-center/news');
+  // order 55: the News Center news and the Dividends overview are imported now
+  assert.equal(rewriteHref('/ex-en/find/news-center/news'), '/ex-en/find/news-center/news');
+  assert.equal(rewriteHref('https://www.eurex.com/ex-en/markets/did'), '/ex-en/markets/did');
 });
 
 test('the source search page is our /ex-en/find/search', () => {
