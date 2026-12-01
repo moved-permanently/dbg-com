@@ -292,3 +292,77 @@ test('a word with few hits more than the sample reads a quarter of them (at leas
   assert.equal(body.estimated, true, 'two of eight hits read, each counting four');
   assert.deepEqual(body.facets.issuer, { 'Mainufer Bank': 8 }, 'the first two hits are both Mainufer Bank');
 });
+
+/* the search cache (src/api/search-cache.js): a Map with the Cache API's match and put */
+function fakeCache() {
+  const store = new Map();
+  return {
+    store,
+    match: async (req) => store.get(typeof req === 'string' ? req : req.url)?.clone(),
+    put: async (req, res) => { store.set(typeof req === 'string' ? req : req.url, res.clone()); },
+  };
+}
+
+const counting = (db) => {
+  const calls = { batch: 0 };
+  const { batch } = db;
+  db.batch = (list) => { calls.batch += 1; return batch(list); };
+  return calls;
+};
+
+test('an identical search within a minute is answered from the cache, not from D1', async () => {
+  const db = d1(ROWS);
+  const calls = counting(db);
+  const env = { ...base, INSTRUMENTS: db, SEARCH_CACHE: fakeCache() };
+  const first = await search('?q=turbo%20dax', env);
+  const again = await search('?q=Turbo+DAX&sort=relevance&limit=20&offset=0', env);
+  assert.equal(calls.batch, 1, 'one D1 batch for both');
+  assert.equal(first.res.headers.get('x-search-cache'), 'miss');
+  assert.equal(again.res.headers.get('x-search-cache'), 'hit');
+  assert.deepEqual(again.body.items, first.body.items);
+  assert.equal(again.body.total, first.body.total);
+  assert.match(again.res.headers.get('server-timing'), /cache;desc="hit"/);
+  assert.match(again.res.headers.get('cache-control'), /max-age=60/);
+});
+
+test('identical searches arriving together share one D1 batch', async () => {
+  const db = d1(ROWS);
+  const calls = counting(db);
+  const env = { ...base, INSTRUMENTS: db, SEARCH_CACHE: fakeCache() };
+  const answers = await Promise.all([search('?q=siemens', env), search('?q=siemens', env), search('?q=SIEMENS', env)]);
+  assert.equal(calls.batch, 1);
+  answers.forEach((a) => assert.equal(a.body.total, 1));
+  assert.deepEqual(answers.map((a) => a.res.headers.get('x-search-cache')).sort(), ['miss', 'shared', 'shared']);
+});
+
+test('ISIN searches and failed answers are not cached; a busy database is not remembered', async () => {
+  const db = d1(ROWS);
+  const calls = counting(db);
+  const cache = fakeCache();
+  const env = { ...base, INSTRUMENTS: db, SEARCH_CACHE: cache };
+  await search('?q=DE0007164600', env);
+  await search('?q=DE0007164600', env);
+  assert.equal(calls.batch, 2);
+  assert.equal((await search('?q=DE0007164600', env)).res.headers.get('x-search-cache'), 'bypass');
+  assert.equal((await search('?limit=abc', env)).status, 400);
+  const fail = async () => { throw new Error('D1_ERROR: D1 DB is overloaded. Too many requests queued.'); };
+  const statement = { bind: () => statement, all: fail, first: fail };
+  const busyEnv = { ...base, INSTRUMENTS: { prepare: () => statement, batch: fail }, SEARCH_CACHE: cache };
+  assert.equal((await search('?q=bayer', busyEnv)).status, 503);
+  assert.equal((await search('?q=bayer', env)).status, 200, 'the 503 was not cached');
+  assert.ok(![...cache.store.keys()].some((k) => /DE0007164600/.test(k)));
+});
+
+test('after an import the cached searches are skipped (new version), so new rows show at once', async () => {
+  const { searchChanged } = await import('../tools/workers/dbg-edge/src/api/search-cache.js');
+  const db = d1(ROWS);
+  const calls = counting(db);
+  const env = { ...base, INSTRUMENTS: db, SEARCH_CACHE: fakeCache() };
+  await search('?q=dax', env);
+  await search('?q=dax', env);
+  assert.equal(calls.batch, 1);
+  await searchChanged(env);
+  const after = await search('?q=dax', env);
+  assert.equal(after.res.headers.get('x-search-cache'), 'miss');
+  assert.equal(calls.batch, 2);
+});

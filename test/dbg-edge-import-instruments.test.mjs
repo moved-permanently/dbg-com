@@ -168,3 +168,19 @@ test('a bad instrument file answers 400 and changes nothing; sample and news sta
   const news = await (await call(e, '/api/news?source=feeds', { headers: {} })).json();
   assert.equal(news.items.length, 0, 'instrument imports are no news items');
 });
+
+test('with the search cache on, an import is visible in the search right after it answers', async () => {
+  const store = new Map();
+  const cache = {
+    match: async (req) => store.get(req.url ?? req)?.clone(),
+    put: async (req, res) => { store.set(req.url ?? req, res.clone()); },
+  };
+  const e = env({ SEARCH_CACHE: cache });
+  const before = await search(e, '');
+  const cached = await call(e, '/api/instruments/search', { headers: {} });
+  assert.equal(cached.headers.get('x-search-cache'), 'hit');
+  const res = await call(e, '/api/import/instruments', { method: 'POST', headers: { ...auth, 'content-type': 'text/csv' } });
+  assert.equal(res.status, 200);
+  const after = await search(e, '');
+  assert.equal(after.total, before.total + 3, 'not the cached answer from before the import');
+});
