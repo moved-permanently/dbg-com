@@ -16,12 +16,17 @@
  *   `figures` — key figures (Careers: Employees >17,000): the figure large and blue. A card
  *   without a link (these tiles) gets no arrow.
  *   `tags` — www's Insights cards: a paragraph before the title holds the card's tags,
- *   separated by commas ("Podcast", "Corporate, Engagement"); they show as www's grey chips.
+ *   separated by commas ("Podcast", "Corporate, Engagement"); they show as www's grey chips,
+ *   and a filter row above the cards ("Alle (153)", "Podcast (53)" …, filter.js) shows one
+ *   topic's cards at a time, kept in the address as ?topic=.
  */
 
 import { pageLabel } from '../../scripts/labels.js';
 import { showMore } from './show-more.js';
 import { splitTags } from './tags.js';
+import {
+  topicCounts, rowTopics, activeTopic, filterHref, matching, filterLabels,
+} from './filter.js';
 
 const text = (el) => (el ? el.textContent.trim() : '');
 const HEADINGS = 'h1, h2, h3, h4, h5, h6';
@@ -98,30 +103,97 @@ function buildCard(row, { tags = false } = {}) {
 }
 
 // variant `more` (www's blog search list, Insights): the first cards and a button that shows
-// the rest and hides them again; hidden cards' lazy images load only once they are shown
-function addShowMore(block, ul) {
+// the rest and hides them again; hidden cards' lazy images load only once they are shown.
+// variant `tags` adds www's topic filter row above the cards (filter.js): a button per topic on
+// at least 3 cards with its count, one active at a time, kept in the address (?topic=),
+// announced politely; the show-more button then pages within the filtered cards
+function addListControls(block, ul) {
   const cards = [...ul.children];
-  if (!showMore(cards.length, false).button) return;
+  const tagLists = cards.map((li) => [...li.querySelectorAll('.card-tags li')].map((t) => text(t)));
+  const tags = block.classList.contains('tags');
+  const all = tags ? topicCounts(tagLists).map((x) => x.topic) : [];
+  const state = { topic: activeTopic(window.location.search, all), open: false };
+  // a button for topics on at least 3 cards (and for a smaller one opened from a shared link)
+  const topics = tags ? rowTopics(tagLists, state.topic) : [];
+  const more = block.classList.contains('more');
+  if (!topics.length && (!more || !showMore(cards.length, false).button)) return;
   ul.id = ul.id || `cards-${Math.random().toString(36).slice(2, 8)}`;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'button';
-  button.setAttribute('aria-controls', ul.id);
-  const render = (open) => {
-    const { shown, button: key } = showMore(cards.length, open);
-    cards.forEach((li, i) => { li.hidden = i >= shown; });
-    button.setAttribute('aria-expanded', String(open));
-    const icon = document.createElement('i');
-    icon.className = `icon icon-arrow-${open ? 'up' : 'down'}`;
-    icon.setAttribute('aria-hidden', 'true');
-    button.replaceChildren(pageLabel(key), icon);
+  const t = filterLabels(document.documentElement.lang);
+
+  let button = null;
+  let wrap = null;
+  if (more) {
+    button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button';
+    button.setAttribute('aria-controls', ul.id);
+    wrap = document.createElement('div');
+    wrap.className = 'cards-more';
+    wrap.append(button);
+  }
+
+  let row = null;
+  let status = null;
+  if (topics.length) {
+    row = document.createElement('div');
+    row.className = 'cards-filter';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', t.group);
+    [{ topic: null, count: cards.length }, ...topics].forEach(({ topic, count }) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = topic ? t.topic(topic, count) : t.all(count);
+      if (topic) b.dataset.topic = topic;
+      b.setAttribute('aria-controls', ul.id);
+      row.append(b);
+    });
+    status = document.createElement('p');
+    status.className = 'cards-filter-status';
+    status.setAttribute('aria-live', 'polite');
+  }
+
+  const render = () => {
+    const keep = new Set(matching(tagLists, state.topic));
+    const list = cards.filter((li, i) => keep.has(i));
+    const { shown, button: key } = more
+      ? showMore(list.length, state.open) : { shown: list.length, button: null };
+    cards.forEach((li) => { li.hidden = true; });
+    list.forEach((li, i) => { li.hidden = i >= shown; });
+    if (button) {
+      wrap.hidden = !key;
+      if (key) {
+        button.setAttribute('aria-expanded', String(state.open));
+        const icon = document.createElement('i');
+        icon.className = `icon icon-arrow-${state.open ? 'up' : 'down'}`;
+        icon.setAttribute('aria-hidden', 'true');
+        button.replaceChildren(pageLabel(key), icon);
+      }
+    }
+    if (row) {
+      row.querySelectorAll('button').forEach((b) => {
+        b.setAttribute('aria-pressed', String((b.dataset.topic || null) === state.topic));
+      });
+    }
+    return list.length;
   };
-  button.addEventListener('click', () => render(button.getAttribute('aria-expanded') !== 'true'));
-  render(false);
-  const wrap = document.createElement('div');
-  wrap.className = 'cards-more';
-  wrap.append(button);
-  block.append(wrap);
+
+  if (button) {
+    button.addEventListener('click', () => { state.open = !state.open; render(); });
+  }
+  if (row) {
+    row.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b || !row.contains(b)) return;
+      state.topic = b.dataset.topic || null;
+      state.open = false;
+      const n = render();
+      window.history.replaceState(window.history.state, '', filterHref(window.location.href, state.topic));
+      status.textContent = t.status(n, state.topic);
+    });
+    block.prepend(row, status);
+  }
+  render();
+  if (wrap) block.append(wrap);
 }
 
 export default function decorate(block) {
@@ -143,5 +215,5 @@ export default function decorate(block) {
     });
   }
   block.replaceChildren(ul);
-  if (block.classList.contains('more')) addShowMore(block, ul);
+  addListControls(block, ul);
 }

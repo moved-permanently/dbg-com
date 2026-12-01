@@ -257,6 +257,61 @@ main .default-content-wrapper + .cards-wrapper .cards.listing {
   line-height: 20px;
 }
 
+/* variant tags: www's topic filter row (.facet-blog-button, measured live order 115): buttons
+   17/22 grey on white with a 1 px #bdbdbd border, 13/24 px padding, 6 px apart, wrapping; the
+   active one brand blue with white text; 50 px above the cards (40 px on phones) */
+.cards.tags .cards-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 40px;
+}
+
+.cards.tags .cards-filter button {
+  padding: 13px 24px;
+  border: 1px solid #bdbdbd;
+  border-radius: 0;
+  background: #fff;
+  color: var(--font-color);
+  font-family: var(--ff-roman);
+  font-size: 17px;
+  line-height: 22px;
+  cursor: pointer;
+}
+
+.cards.tags .cards-filter button:hover {
+  border-color: var(--primary-color);
+}
+
+.cards.tags .cards-filter button[aria-pressed="true"] {
+  border-color: var(--primary-color);
+  background: var(--primary-color);
+  color: #fff;
+}
+
+.cards.tags .cards-filter button:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+/* the announcement after a filter change: read by screen readers, not shown */
+.cards.tags .cards-filter-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (width >= 769px) {
+  .cards.tags .cards-filter {
+    margin-bottom: 50px;
+  }
+}
+
 /* variant more (Insights): www's blog cards set the title bold 17/24 at every width, 13 px under
    the tag chips, and the text 16/24 (16/22 on phones) 8 px under the title */
 /* stylelint-disable-next-line no-descending-specificity -- the blog list (more) is never a tiles row */
