@@ -1,9 +1,23 @@
 /*
  * Metadata of a new group page (no German twin to copy it from). Unit tests:
  * test/importer-pagemeta.test.mjs.
+ *
+ * As the existing pages have it: detail pages (no stage, no card landing at the top) use the
+ * static template; investor relations and media pages carry their section's sidebar contact
+ * (the -en fragment on English pages); meta pages are static without the footer's brands strip.
  */
 
-/** stub */
-export const pageMeta = () => ({});
+/** the metadata rows for a page path and what its www page starts with */
+export function pageMeta(path, { stage, landing }) {
+  const en = /^\/dbg-en(\/|$)/.test(path);
+  if (/^\/dbg-(de|en)\/meta\//.test(path)) return { Template: 'static', 'footer-brands': 'off' };
+  const meta = {};
+  if (!stage && !landing) meta.Template = 'static';
+  let section = null;
+  if (/^\/dbg-(de|en)\/investor-relations\//.test(path)) section = 'ir';
+  else if (/^\/dbg-(de|en)\/media\//.test(path)) section = 'media';
+  if (section) meta['sidebar-contact'] = `/fragments/sidebar-contact-${section}${en ? '-en' : ''}`;
+  return meta;
+}
 
 export default pageMeta;
