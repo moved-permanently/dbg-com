@@ -13,6 +13,9 @@
  * the monthly-figures tables; added by cluster-article).
  * @variants block: (none) — table-styling-1 look; w-<n>-<n>… column widths; col-blue-<n>
  */
+/** stub */
+export const stacksLinks = () => false;
+
 export default function decorate(block) {
   block.setAttribute('role', 'table');
   const rows = [...block.children];
