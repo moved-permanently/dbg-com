@@ -8,7 +8,9 @@
 
 const GENERIC = new Set([
   'mehr', 'mehr erfahren', 'mehr lesen', 'weiterlesen', 'weiter', 'hier', 'details', 'zum artikel',
+  'mehr informationen', 'weitere informationen', 'mehr infos', 'zum beitrag',
   'more', 'read more', 'learn more', 'find out more', 'continue reading', 'click here', 'here',
+  'more information', 'more info', 'view more', 'see more',
 ]);
 const MAX = 120;
 

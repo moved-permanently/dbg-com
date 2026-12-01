@@ -7,6 +7,8 @@
  * authored element is MOVED into the card (EW1).
  * @variants block: cols-4 | cols-3 | cols-2 (grid width, default cols-4); contact (grey box)
  */
+import { addLinkContext } from '../../scripts/link-context.js';
+
 /**
  * variant `person` (added by cluster-static): tag the contact lines of a person card so CSS can
  * draw the source's phone / mail / LinkedIn glyphs; the line right after the name that is none
@@ -53,6 +55,9 @@ export default function decorate(block) {
     if (media.children.length) card.append(media);
     card.append(body);
     if (block.classList.contains('person')) markPerson(body);
+    // a "Read more" button names no target: the card's heading as hidden context (order 70)
+    const heading = body.querySelector('h1, h2, h3, h4, h5, h6')?.textContent;
+    body.querySelectorAll('a').forEach((a) => addLinkContext(a, heading));
     return card;
   });
   block.replaceChildren(...cards);

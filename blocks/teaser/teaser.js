@@ -8,6 +8,8 @@
  *   `background` — the image fills the band behind the copy (principles teaser)
  */
 
+import { addLinkContext } from '../../scripts/link-context.js';
+
 const text = (el) => (el ? el.textContent.trim() : '');
 
 function wrapNode(node, className) {
@@ -36,6 +38,11 @@ export default function decorate(block) {
       copy.append(wrapNode(n, 'teaser-text'));
     }
   });
-  if (actions) copy.append(actions);
+  if (actions) {
+    // "MORE INFORMATION" / "Mehr erfahren" names no target: the teaser's heading as hidden context
+    const heading = copy.querySelector('.teaser-headline')?.textContent;
+    actions.querySelectorAll('a').forEach((a) => addLinkContext(a, heading));
+    copy.append(actions);
+  }
   block.replaceChildren(...(pic ? [media] : []), copy);
 }
