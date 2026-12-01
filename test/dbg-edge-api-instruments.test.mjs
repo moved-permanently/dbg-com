@@ -366,3 +366,20 @@ test('after an import the cached searches are skipped (new version), so new rows
   assert.equal(after.res.headers.get('x-search-cache'), 'miss');
   assert.equal(calls.batch, 2);
 });
+
+test('a missed search answers before the cache has stored it (the store runs in waitUntil)', async () => {
+  let released = false;
+  const slow = new Promise((r) => { setTimeout(() => { released = true; r(); }, 300); });
+  const cache = fakeCache();
+  const { put } = cache;
+  cache.put = async (req, res) => { await slow; return put(req, res); };
+  const waits = [];
+  const env = { ...base, INSTRUMENTS: d1(ROWS), SEARCH_CACHE: cache };
+  const res = await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/instruments/search?q=bonus'), env, { waitUntil: (p) => waits.push(p) });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('x-search-cache'), 'miss');
+  assert.equal(released, false, 'answered while the store was still running');
+  assert.equal(waits.length, 1, 'the store was handed to waitUntil');
+  await Promise.all(waits);
+  assert.equal(cache.store.size, 1);
+});
