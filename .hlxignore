@@ -15,6 +15,7 @@ plugins/experimentation/playwright.config.js
 tools/instruments/*
 tools/smoke/*
 tools/lighthouse/*
+tools/feeds/*
 tools/load/*
 tools/new-site/*
 # the Cloudflare Worker (code, package, lockfile) is deployed by wrangler, not served
