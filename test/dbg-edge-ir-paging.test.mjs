@@ -93,8 +93,9 @@ test('GET /api/news: an IR list answers up to 300 items from several pages, the 
   const pages = [days(50, 0, 3), days(50, 150, 3), days(30, 300, 3)];
   globalThis.fetch = async (req) => {
     const url = typeof req === 'string' ? req : req.url;
-    if (url.startsWith(LIST)) return new Response(page(days(10, 0, 3)));
+    // the search action lies under the list's path: check it first
     if (url.includes('!search')) return new Response(page(pages[Number(new URL(url).searchParams.get('pageNum'))] || []));
+    if (url.startsWith(LIST)) return new Response(page(days(10, 0, 3)));
     return new Response('', { status: 404 });
   };
   const res = await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/news?source=dbg-voting-rights&lang=en&limit=300'), { ORIGINS }, { waitUntil: () => {} });
@@ -118,4 +119,13 @@ test('the status probe of an IR source still reads only the first page', async (
   };
   await runStatusProbes({ ORIGINS }, new Date(NOW)).catch(() => {});
   assert.equal(calls.filter((u) => u.includes('!search')).length, 0);
+});
+
+test('readIrList: never fewer than the first page\'s 10 newest, also when they are older than 3 years (ad-hoc lists)', async () => {
+  // 12 announcements over 5 years: only 3 within 3 years, but the first page showed 10
+  const spread = days(12, 0, 150);
+  const f = www([spread], { first: spread.slice(0, 10) });
+  const r = await readIrList('dbg-ad-hoc', 'en', { now: NOW, fetchPage: f.fetchPage });
+  assert.equal(r.items.length, 10);
+  assert.equal(r.partial, false);
 });
