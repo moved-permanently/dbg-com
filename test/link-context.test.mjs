@@ -20,3 +20,10 @@ test('contextFor: " – heading" for a generic text with a heading; nothing othe
   assert.equal(contextFor('More', 'more'), '', 'a heading that only repeats the text adds nothing');
   assert.equal(contextFor('Mehr', 'x'.repeat(200)).length, 3 + 120, 'long headings are cut at 120 characters');
 });
+
+test('isGeneric: "More information" and its German forms (order 70: the English home teaser)', () => {
+  ['MORE INFORMATION', 'More info', 'Mehr Informationen', 'Weitere Informationen', 'Mehr Infos', 'Zum Beitrag', 'View more', 'See more']
+    .forEach((t) => assert.equal(isGeneric(t), true, t));
+  assert.equal(contextFor('MORE INFORMATION', 'The principles through which we create trust.'), ' – The principles through which we create trust.');
+  assert.equal(isGeneric('More information on the DAX'), false);
+});
