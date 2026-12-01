@@ -85,14 +85,18 @@ export function changesQuery(url, now = Date.now()) {
   };
 }
 
-/** the entries newer than since, of the brands and language asked, newest first, at most 200 */
-export function selectChanges(list, { since, brands, lang }) {
+/**
+ * the entries newer than since, of the brands and language asked, newest first, at most 200;
+ * with { withTotal: true } also how many matched: { items, total }
+ */
+export function selectChanges(list, { since, brands, lang }, { withTotal = false } = {}) {
   const from = Date.parse(since);
-  return list
+  const matched = list
     .filter((e) => Date.parse(e.at) > from && brands.includes(e.brand))
     .filter((e) => !lang || e.lang === lang)
-    .sort((a, b) => b.at.localeCompare(a.at) || a.path.localeCompare(b.path))
-    .slice(0, MAX_CHANGES);
+    .sort((a, b) => b.at.localeCompare(a.at) || a.path.localeCompare(b.path));
+  const items = matched.slice(0, MAX_CHANGES);
+  return withTotal ? { items, total: matched.length } : items;
 }
 
 const xml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -171,11 +175,11 @@ export async function changes(url, env, ctx = null) {
   const now = Date.now();
   const from = Date.parse(query.since);
   const parts = await Promise.all(sites.map((s) => siteChanges(env, s, from, now, ctx)));
-  const items = selectChanges(parts.flatMap((p) => p.items), query);
+  const { items, total } = selectChanges(parts.flatMap((p) => p.items), query, { withTotal: true });
   return {
     body: {
       since: query.since,
-      truncated: query.clamped || parts.some((p) => p.truncated),
+      truncated: query.clamped || total > items.length || parts.some((p) => p.truncated),
       items,
     },
     meta: {
