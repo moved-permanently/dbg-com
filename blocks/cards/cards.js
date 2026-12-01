@@ -15,10 +15,13 @@
  *   button for the rest, "Weniger anzeigen" / "Show less" once open (show-more.js).
  *   `figures` — key figures (Careers: Employees >17,000): the figure large and blue. A card
  *   without a link (these tiles) gets no arrow.
+ *   `tags` — www's Insights cards: a paragraph before the title holds the card's tags,
+ *   separated by commas ("Podcast", "Corporate, Engagement"); they show as www's grey chips.
  */
 
 import { pageLabel } from '../../scripts/labels.js';
 import { showMore } from './show-more.js';
+import { splitTags } from './tags.js';
 
 const text = (el) => (el ? el.textContent.trim() : '');
 const HEADINGS = 'h1, h2, h3, h4, h5, h6';
@@ -35,7 +38,19 @@ function onlyLink(p) {
   return a && text(a) === text(p) ? a : null;
 }
 
-function buildCard(row) {
+/** variant tags: www's tag list (.tag-list), one chip per tag */
+function tagList(p) {
+  const ul = document.createElement('ul');
+  ul.className = 'card-tags';
+  splitTags(text(p)).forEach((t) => {
+    const li = document.createElement('li');
+    li.textContent = t;
+    ul.append(li);
+  });
+  return ul.children.length ? ul : null;
+}
+
+function buildCard(row, { tags = false } = {}) {
   const pic = row.querySelector('picture') || row.querySelector('img');
   const blocks = [...row.querySelectorAll(`${HEADINGS}, p, ul, ol`)]
     .filter((n) => !n.parentElement.closest(`${HEADINGS}, p, ul, ol`))
@@ -45,7 +60,11 @@ function buildCard(row) {
   if (!title) title = blocks.find((n) => n.tagName === 'P' && onlyLink(n));
   const titleLink = title ? title.querySelector('a[href]') : null;
   if (titleLink) href = titleLink.getAttribute('href');
-  const rest = blocks.filter((n) => n !== title);
+  // variant tags: a paragraph without a link before the title is the card's tag line
+  const tagP = tags && title
+    ? blocks.slice(0, blocks.indexOf(title)).find((n) => n.tagName === 'P' && !n.querySelector('a'))
+    : null;
+  const rest = blocks.filter((n) => n !== title && n !== tagP);
   const linkOnly = rest.filter((n) => n.tagName === 'P' && onlyLink(n));
   if (!href && linkOnly.length) href = onlyLink(linkOnly[0]).getAttribute('href');
 
@@ -54,6 +73,8 @@ function buildCard(row) {
   if (href) card.href = href;
   if (pic) card.append(wrapNode(pic.closest('picture') || pic, 'card-media'));
   const body = wrapNode(null, 'card-body');
+  const chips = tagP ? tagList(tagP) : null;
+  if (chips) body.append(chips);
   if (title) {
     // EW6: card-as-link — the href is read, the inner anchor unwrapped
     if (titleLink) titleLink.replaceWith(...titleLink.childNodes);
@@ -108,7 +129,9 @@ export default function decorate(block) {
   const ul = document.createElement('ul');
   ul.className = 'card-grid';
   [...block.children].forEach((row) => {
-    if (text(row) || row.querySelector('picture, img')) ul.append(buildCard(row));
+    if (text(row) || row.querySelector('picture, img')) {
+      ul.append(buildCard(row, { tags: block.classList.contains('tags') }));
+    }
   });
   // variant `sub-first` (added by cluster-landing, additive): tiles whose source subheadline
   // (e.g. "Finanzkalender") stands above the headline — the first text moves before the title

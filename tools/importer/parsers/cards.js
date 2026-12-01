@@ -4,9 +4,11 @@
  * cards: a www magazine collection (.magazine-item tiles) -> one row per tile:
  * image | <p><a>title</a></p> <p>text</p>. A collection title goes before the block as an <h2>
  * (plain "cards"); without one the block is "cards (listing)". A list with www's show-more button
- * (the blog search list of Insights) is "cards (listing, more)".
+ * (the blog search list of Insights) is "cards (listing, more)"; its items' tag lists (Podcast,
+ * Corporate, …) go in a paragraph before the title, variant tags.
  */
 import { text, image, link } from './utils.js';
+import { tagLine } from '../lib/cardtags.js';
 
 export default function parse(element, { document, url }) {
   // var3 tiles: subheadline, linked headline, detail text (no picture)
@@ -27,6 +29,9 @@ export default function parse(element, { document, url }) {
     }
     const a = item.closest('a[href]') || item.querySelector('a[href]');
     const body = document.createElement('div');
+    // the tag list (Insights: Podcast, Corporate): one paragraph before the title, variant tags
+    const tags = tagLine([...item.querySelectorAll('.tag-list__item')].map((t) => t.textContent));
+    if (tags) { const g = document.createElement('p'); g.textContent = tags; body.append(g); }
     const title = text(item.querySelector('.magazine-item-title'));
     // a tile without a link (Careers key figures) keeps its title as a heading, not a paragraph
     const p = document.createElement(a ? 'p' : 'h3');
@@ -46,6 +51,7 @@ export default function parse(element, { document, url }) {
   if (!tiles && ![...element.querySelectorAll('.magazine-item-text')].some((t) => text(t))) variants.push('title-only');
   // www's blog search list (Insights) shows 6 tiles and "Mehr anzeigen": variant more does the same
   if (element.querySelector('[data-js-id="hits-blog-load-more"]')) variants.push('more');
+  if (!tiles && element.querySelector('.magazine-item .tag-list__item')) variants.push('tags');
   // key figures (Careers: Employees >17,000): no links, the text a p--heading-2 figure
   const items = [...element.querySelectorAll('.magazine-item')];
   if (!tiles && items.length && items.every((i) => !(i.closest('a[href]') || i.querySelector('a[href]')) && i.querySelector('.magazine-item-text .p--heading-2'))) variants.push('figures');

@@ -237,6 +237,52 @@ main .default-content-wrapper + .cards-wrapper .cards.listing {
   font-size: 17px;
 }
 
+/* variant tags (www's Insights cards, .tag-list): the tags as grey chips above the title, 8 px
+   apart, each white 14/20 demi on #696969 with 6/8/5 px padding (measured live order 110) */
+.cards.tags .card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards.tags .card-tags li {
+  padding: 6px 8px 5px;
+  background: #696969;
+  color: #fff;
+  font-family: var(--ff-demi);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* variant more (Insights): www's blog cards set the title bold 17/24 at every width, 13 px under
+   the tag chips, and the text 16/24 (16/22 on phones) 8 px under the title */
+/* stylelint-disable-next-line no-descending-specificity -- the blog list (more) is never a tiles row */
+.cards.more .card-body {
+  gap: 0;
+}
+
+.cards.more .card-tags {
+  margin-bottom: 13px;
+}
+
+.cards.more .card-title :is(p, h1, h2, h3, h4, h5, h6) {
+  font-size: 17px;
+  line-height: 24px;
+}
+
+.cards.more .card-text {
+  margin-top: 8px;
+}
+
+@media (width >= 769px) {
+  .cards.more .card-text :is(p, ul, ol) {
+    font-size: 16px;
+  }
+}
+
 /* variant figures (Careers key figures: Employees >17,000): the figure as www's p--heading-2,
    bold 30/40 brand blue under the 22 px title; the tiles link nowhere, so no arrow */
 .cards.figures .card-text p {
