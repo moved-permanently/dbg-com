@@ -53,3 +53,10 @@ test('mediaPath: a known blob keeps its DA file; a new one gets <id>-<name> in t
   );
   assert.equal(mediaPath('https://charts3.equitystory.com/x.png', known, 'landing'), null);
 });
+
+test('localPath: a page named index (www IMS Index) is linked at its folder URL, where it is served', () => {
+  const set = new Set(['/dbg-de/maerkte-services/ims', '/dbg-de/maerkte-services/ims/index']);
+  assert.equal(localPath('https://www.deutsche-boerse.com/dbg-de/maerkte-services/ims/index', set), '/dbg-de/maerkte-services/ims/');
+  assert.equal(localPath('/dbg-de/maerkte-services/ims/index#daten', set), '/dbg-de/maerkte-services/ims/#daten');
+  assert.equal(localPath('https://www.deutsche-boerse.com/dbg-de/maerkte-services/ims', set), '/dbg-de/maerkte-services/ims');
+});
