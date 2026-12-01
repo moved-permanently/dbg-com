@@ -92,3 +92,12 @@
     min-height: 167px;
   }
 }
+
+/* no data yet and the note "not available" (order 65): no reserved height and no empty box */
+.index-snapshot:has(> .data-error):not(:has(.index-snapshot-last)) {
+  min-height: 0;
+}
+
+.index-snapshot:has(> .data-error) .index-snapshot-body:empty {
+  display: none;
+}

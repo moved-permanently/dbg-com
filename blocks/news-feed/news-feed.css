@@ -87,3 +87,9 @@
   margin: 0 0 10px;
   color: #b00020;
 }
+
+/* no news yet and the note "not available" (an upstream down, order 65): no reserved rows under
+   the note; a list that had items keeps them */
+.news-feed:has(> .data-error) .news-feed-items:empty {
+  min-height: 0;
+}

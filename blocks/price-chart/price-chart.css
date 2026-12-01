@@ -143,3 +143,9 @@
     fill: CanvasText;
   }
 }
+
+/* no data yet and the note "not available" (order 65): no reserved chart height under the note */
+.price-chart:has(> .data-error):not(:has(.price-chart-svg)),
+.price-chart:has(> .data-error):not(:has(.price-chart-svg)) .price-chart-plot {
+  min-height: 0;
+}

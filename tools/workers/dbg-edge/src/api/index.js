@@ -3,7 +3,7 @@
  * aem.page previews and localhost can read it too.
  */
 import {
-  ApiError, CORS, errorBody, json,
+  ApiError, CORS, errorBody, json, UPSTREAM,
 } from './http.js';
 import { futures } from './eurex.js';
 import { news, newsRss } from './news.js';
@@ -14,6 +14,7 @@ import { instruments, timingHeader } from './instruments.js';
 import { archiveApi } from '../archive.js';
 import { cachedSearch } from './search-cache.js';
 import { cachedNews } from './news-cache.js';
+import { keepsLastGood, withLastGood } from './last-good.js';
 
 // D1 refuses work when too many requests queue up; that is temporary, not an internal error
 const BUSY = /overloaded|too many requests/i;
@@ -56,13 +57,19 @@ export default async function api(request, env, ctx) {
   if (!['GET', 'HEAD'].includes(request.method)) {
     return json(errorBody('method-not-allowed', 'only GET'), { status: 405 });
   }
+  // how long one upstream attempt may take (http.js); 6 s unless the env says otherwise
+  if (env.UPSTREAM_TIMEOUT_MS) {
+    UPSTREAM.timeoutMs = Number(env.UPSTREAM_TIMEOUT_MS) || UPSTREAM.timeoutMs;
+  }
   if (url.pathname === '/api/news.rss') {
-    try {
-      return await newsRss(url, env);
-    } catch (e) {
-      if (e instanceof ApiError) return json(errorBody(e.code, e.message), { status: e.status });
-      throw e;
-    }
+    return withLastGood(url, env, async () => {
+      try {
+        return await newsRss(url, env);
+      } catch (e) {
+        if (e instanceof ApiError) return json(errorBody(e.code, e.message), { status: e.status });
+        throw e;
+      }
+    }, ctx);
   }
   const route = ROUTES.map(([re, handle]) => [re.exec(url.pathname), handle]).find(([m]) => m);
   if (!route) return json(errorBody('not-found', `no API at ${url.pathname}`), { status: 404 });
@@ -70,6 +77,10 @@ export default async function api(request, env, ctx) {
   // the product search: identical searches within a minute go to D1 once (search-cache.js)
   if (url.pathname === '/api/instruments/search') return cachedSearch(url, env, respond, started, ctx);
   // the news lists: the last good answer while a fresh one is fetched (news-cache.js)
-  if (url.pathname === '/api/news') return cachedNews(url, env, respond, ctx);
+  if (url.pathname === '/api/news') {
+    return withLastGood(url, env, () => cachedNews(url, env, respond, ctx), ctx);
+  }
+  // the market and Eurex data: the last good answer when the upstream fails (last-good.js)
+  if (keepsLastGood(url.pathname)) return withLastGood(url, env, respond, ctx);
   return respond();
 }

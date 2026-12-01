@@ -30,10 +30,26 @@ export function json(body, { status = 200, maxAge = 30, headers = {} } = {}) {
 export const errorBody = (code, message) => ({ error: code, message: message || code });
 
 /**
- * GET an upstream URL with Cloudflare's cache (ttl seconds) and a browser user agent, one retry
- * on failure; throws ApiError 502 'upstream' when the retry fails too.
+ * How long one upstream attempt may take (order 65): a www host that hangs instead of failing
+ * must not hold the page's block in its loading state. UPSTREAM_TIMEOUT_MS in the Worker's env.
  */
-export async function upstream(url, ttl, { accept = '*/*', as = 'text', notFound = false } = {}, tries = 2) {
+export const UPSTREAM = { timeoutMs: 6000 };
+
+/**
+ * GET an upstream URL with Cloudflare's cache (ttl seconds) and a browser user agent, one retry
+ * on failure or when an attempt takes longer than timeoutMs; throws ApiError 502 'upstream'
+ * when the retry fails too.
+ */
+export async function upstream(url, ttl, {
+  accept = '*/*', as = 'text', notFound = false, timeoutMs = UPSTREAM.timeoutMs,
+} = {}, tries = 2) {
+  const again = () => upstream(url, ttl, {
+    accept, as, notFound, timeoutMs,
+  }, tries - 1);
+  const { host, pathname } = new URL(url);
+  const gone = (e) => new ApiError(502, 'upstream', e?.name === 'TimeoutError'
+    ? `upstream did not answer within ${timeoutMs} ms: ${host}`
+    : `upstream not reachable: ${host}`);
   let resp;
   try {
     resp = await fetch(url, {
@@ -43,18 +59,24 @@ export async function upstream(url, ttl, { accept = '*/*', as = 'text', notFound
       },
       // only good answers are cached: an error must not stick for the whole ttl
       cf: { cacheTtlByStatus: { '200-299': tries > 1 ? ttl : 0, '300-599': 0 }, cacheEverything: true },
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (e) {
-    if (tries > 1) return upstream(url, ttl, { accept, as, notFound }, tries - 1);
-    throw new ApiError(502, 'upstream', `upstream not reachable: ${new URL(url).host}`);
+    if (tries > 1) return again();
+    throw gone(e);
   }
-  if (resp.status === 404 && notFound) throw new ApiError(404, 'not-found', `nothing at ${new URL(url).pathname}`);
+  if (resp.status === 404 && notFound) throw new ApiError(404, 'not-found', `nothing at ${pathname}`);
   if (!resp.ok) {
     // one retry without cache: www.eurex.com answers an occasional 404 for a page that exists
     const retry = tries > 1 && (resp.status === 404 || resp.status >= 500);
-    if (retry) return upstream(url, ttl, { accept, as, notFound }, tries - 1);
-    const { host, pathname } = new URL(url);
+    if (retry) return again();
     throw new ApiError(502, 'upstream', `upstream answered ${resp.status}: ${host}${pathname}`);
   }
-  return as === 'json' ? resp.json() : resp.text();
+  try {
+    return await (as === 'json' ? resp.json() : resp.text());
+  } catch (e) {
+    // the body stopped arriving (the timeout covers it too)
+    if (tries > 1) return again();
+    throw gone(e);
+  }
 }

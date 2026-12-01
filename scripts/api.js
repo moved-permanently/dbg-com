@@ -19,7 +19,27 @@ export function apiUrl(path, hostname = window.location.hostname) {
  * status (error.status) and the API's error code (error.code, e.g. 'too-broad').
  */
 export async function fetchApi(path, options = {}) {
-  const resp = await fetch(apiUrl(path), { ...options, headers: { accept: 'application/json', ...options.headers } });
+  // a data block never waits forever (order 65): the Worker gives up on a hanging upstream after
+  // its own timeouts; this covers the network to the Worker (a meeting-room Wi-Fi)
+  const { timeoutMs = 12000, ...init } = options;
+  const timeout = AbortSignal.timeout(timeoutMs);
+  // a block's own signal (the product search cancels an older search) and the timeout together
+  const signal = init.signal && AbortSignal.any
+    ? AbortSignal.any([init.signal, timeout])
+    : (init.signal || timeout);
+  let resp;
+  try {
+    resp = await fetch(apiUrl(path), {
+      ...init,
+      signal,
+      headers: { accept: 'application/json', ...init.headers },
+    });
+  } catch (e) {
+    if (e?.name !== 'TimeoutError') throw e;
+    const error = new Error(`no answer within ${timeoutMs} ms`);
+    error.code = 'timeout';
+    throw error;
+  }
   const body = await resp.json().catch(() => ({}));
   if (!resp.ok) {
     const error = new Error(body.message || `${resp.status} ${resp.statusText}`);
@@ -54,9 +74,13 @@ export function sourceLine(meta = {}, locale = document.documentElement.lang || 
   const parts = [`${de ? 'Quelle' : 'Source'}: ${localSource(meta.source, locale) || '-'}`];
   if (meta.mock) parts.push(de ? 'simulierte Daten für die Demo' : 'simulated data for the demo');
   if (meta.delayMinutes) parts.push(de ? `${meta.delayMinutes} Min. verzögert` : `${meta.delayMinutes} min delayed`);
-  if (meta.asOf) {
-    const time = formatAsOf(meta.asOf, locale);
-    if (time) parts.push(de ? `Stand ${time}` : `as of ${time}`);
+  const time = meta.asOf ? formatAsOf(meta.asOf, locale) : '';
+  // a stale answer (the Worker's last good one while the upstream is down) says so by its time
+  if (meta.stale) {
+    const words = de ? 'letzter bekannter Stand' : 'last known data';
+    parts.push(time ? `${words}${de ? '' : ', as of'} ${time}` : words);
+  } else if (time) {
+    parts.push(de ? `Stand ${time}` : `as of ${time}`);
   }
   return parts.join(' · ');
 }
