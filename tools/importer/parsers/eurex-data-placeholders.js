@@ -53,6 +53,73 @@ function listIntro(document, element) {
 }
 
 /** a contact entry of the contact search -> one contact card cell */
+/**
+ * a member entry of the participant lists (3rd-party information providers: company, LEI, then
+ * per service its member ID, the service name and the address) -> one contact card cell
+ */
+function participantCell(document, entry) {
+  const cell = document.createElement('div');
+  const strong = document.createElement('strong');
+  strong.textContent = txt(entry.querySelector('.search-result-description'));
+  cell.append(p(document, strong));
+  entry.querySelectorAll('.search-result-contact-lei, .search-result-member-id, .search-result-summary, .search-result-name')
+    .forEach((x) => {
+      if (!x.classList.contains('search-result-name')) { if (txt(x)) cell.append(p(document, txt(x))); return; }
+      // the address: lines split at the source's line breaks; phone and fax lines on their own
+      x.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+      const lines = x.textContent.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      const phones = lines.filter((l) => /^[TF] /.test(l));
+      const address = lines.filter((l) => !/^[TF] /.test(l)).join(', ');
+      if (address) cell.append(p(document, address));
+      phones.forEach((l) => cell.append(p(document, l)));
+    });
+  return cell;
+}
+
+/** the lines of an element, split at its line breaks */
+function lines(el) {
+  el.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+  return el.textContent.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+}
+
+/** a phone line ("T +49 …") as a tel: link, other text as it is */
+function phoneOrText(document, t) {
+  const num = (t.match(/\+[\d\s()-]{6,}/) || [])[0];
+  return num ? link(document, `tel:${num.replace(/\(0\)/g, '').replace(/[^\d+]/g, '')}`, t) : t;
+}
+
+/**
+ * a broker entry (company, address, then headed groups: "Services offered:" with the services,
+ * "Contact for …:" with each contact's name, phone and e-mail) -> one contact card cell
+ */
+function brokerCell(document, entry) {
+  const cell = document.createElement('div');
+  const strong = document.createElement('strong');
+  strong.textContent = txt(entry.querySelector('.search-result-description'));
+  cell.append(p(document, strong));
+  let first = true;
+  entry.querySelectorAll('.search-result-contactIntro, .search-result-sub-content-headline, .search-result-contact-info')
+    .forEach((x) => {
+      if (x.classList.contains('search-result-sub-content-headline')) {
+        const h = document.createElement('strong');
+        h.textContent = txt(x);
+        cell.append(p(document, h));
+      } else if (x.classList.contains('search-result-contact-info')) {
+        const mail = x.querySelector('a[href^="mailto:"]');
+        const href = mail ? mail.getAttribute('href') : '';
+        if (mail) mail.remove();
+        lines(x).forEach((l) => cell.append(p(document, phoneOrText(document, l))));
+        if (mail) cell.append(p(document, link(document, href, href.replace(/^mailto:/, ''))));
+      } else if (first) {
+        cell.append(p(document, lines(x).join(', ')));
+      } else if (txt(x)) {
+        cell.append(p(document, txt(x)));
+      }
+      if (x.classList.contains('search-result-contactIntro')) first = false;
+    });
+  return cell;
+}
+
 function contactCell(document, entry) {
   const cell = document.createElement('div');
   entry.querySelectorAll('br').forEach((br) => br.replaceWith(' '));
@@ -101,12 +168,17 @@ export function circulars(element, { document, params }) {
     return;
   }
   const CONTACT = '.search-result-contactIntro, .search-result-market-maker-id';
-  if (element.querySelector(CONTACT)) {
+  const MEMBER = '.search-result-member-id, .search-result-contact-lei';
+  if (element.querySelector(CONTACT) || element.querySelector(MEMBER)) {
     const entries = [element, ...otherResultPages(element)]
       .flatMap((d) => [...d.querySelectorAll('.teasable-search-result-container')])
-      .filter((e) => e.querySelector(CONTACT));
+      .filter((e) => e.querySelector(CONTACT) || e.querySelector(MEMBER));
+    const cell = (e) => {
+      if (e.querySelector('.search-result-sub-content-headline')) return brokerCell(document, e);
+      return e.querySelector(CONTACT) ? contactCell(document, e) : participantCell(document, e);
+    };
     element.replaceWith(frag(document, [...listIntro(document, element),
-      block(document, 'Teaser-grid (cols-4, contact)', entries.map((e) => [contactCell(document, e)]))]));
+      block(document, 'Teaser-grid (cols-4, contact)', entries.map((e) => [cell(e)]))]));
     return;
   }
   if (element.querySelector('.dbx-search-result__title-media')) {
