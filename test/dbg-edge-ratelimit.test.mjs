@@ -171,7 +171,10 @@ test('wrangler.toml has one binding per group with the limits of LIMITS_PER_MINU
   const blocks = [...toml.matchAll(/\[\[ratelimits\]\]\s*name = "(RL_\w+)"\s*namespace_id = "(\d+)"\s*simple = \{ limit = (\d+), period = (\d+) \}/g)]
     .map(([, name, id, limit, period]) => ({ name, id, limit: Number(limit), period: Number(period) }));
   const want = Object.entries(LIMITS_PER_MINUTE).map(([group, limit]) => ({ name: `RL_${group.toUpperCase()}`, limit, period: 60 }));
-  assert.deepEqual(blocks.map(({ name, limit, period }) => ({ name, limit, period })).sort((a, b) => a.name.localeCompare(b.name)), want.sort((a, b) => a.name.localeCompare(b.name)));
+  // the probe (order 96, temporary) is tiny and only for requests that ask for it
+  const probe = blocks.find((b) => b.name === 'RL_PROBE');
+  if (probe) assert.deepEqual([probe.limit, probe.period], [5, 10]);
+  assert.deepEqual(blocks.filter((b) => b.name !== 'RL_PROBE').map(({ name, limit, period }) => ({ name, limit, period })).sort((a, b) => a.name.localeCompare(b.name)), want.sort((a, b) => a.name.localeCompare(b.name)));
   assert.equal(new Set(blocks.map((b) => b.id)).size, blocks.length, 'a namespace each');
 });
 

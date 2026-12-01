@@ -100,12 +100,17 @@ export function tooMany(group) {
  */
 export async function limitRequest(request, env, group, delta = 1) {
   const weight = Math.max(1, Math.ceil(delta));
-  const result = (state, response = null) => ({ response, state, header: `${group}; cost=${weight}; ${state}` });
-  const binding = env[BINDINGS[group]];
+  // the probe (order 96, temporary): `x-rate-limit-probe: 1` counts only against RL_PROBE (5 in
+  // 10 s) under a key of its own, so it can limit nobody but its sender and never the real counters
+  const probe = request.headers.get('x-rate-limit-probe') === '1' && env.RL_PROBE?.limit;
+  const tag = probe ? '; probe' : '';
+  const result = (state, response = null) => ({ response, state, header: `${group}; cost=${weight}; ${state}${tag}` });
+  const binding = probe ? env.RL_PROBE : env[BINDINGS[group]];
   if (!binding?.limit) return result('no-binding');
   if (await exempt(request, env)) return result('exempt');
   try {
-    const { success } = await binding.limit({ key: clientKey(request, group), delta: weight });
+    const key = `${probe ? 'probe:' : ''}${clientKey(request, group)}`;
+    const { success } = await binding.limit({ key, delta: weight });
     if (success) return result('counted');
     const over = result('over', tooMany(group));
     over.response.headers.set('x-rate-limit', over.header);

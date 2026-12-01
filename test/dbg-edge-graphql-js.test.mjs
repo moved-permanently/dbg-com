@@ -34,7 +34,8 @@ test('the Worker pins graphql-js exactly, and both workflows install it before t
   assert.equal(GRAPHQL_VERSION, pkg.dependencies.graphql, 'the Worker runs the pinned version');
   const deploy = read('.github/workflows/deploy-dbg-edge.yaml');
   const ci = deploy.indexOf('npm ci');
-  assert.ok(ci > 0 && ci < deploy.indexOf('wrangler@4 deploy'), 'npm ci before wrangler deploy');
+  // the wrangler version is pinned since order 96
+  assert.ok(ci > 0 && ci < deploy.search(/wrangler@[\d.]+ deploy/), 'npm ci before wrangler deploy');
   assert.ok(deploy.indexOf('npm ci') < deploy.indexOf("node --test 'test/dbg-edge"), 'the test job installs too');
   const main = read('.github/workflows/main.yaml');
   assert.ok(main.includes('tools/workers/dbg-edge') && main.indexOf('tools/workers/dbg-edge') < main.indexOf('npm test'));

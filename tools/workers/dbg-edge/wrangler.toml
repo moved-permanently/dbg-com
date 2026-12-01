@@ -70,3 +70,10 @@ simple = { limit = 600, period = 60 }
 name = "RL_OTHER"
 namespace_id = "9605"
 simple = { limit = 1200, period = 60 }
+
+# The probe (order 96, temporary): only requests with x-rate-limit-probe: 1 count here, under a
+# key of their own, so it can limit nobody but the sender; shows whether delta counts live.
+[[ratelimits]]
+name = "RL_PROBE"
+namespace_id = "9609"
+simple = { limit = 5, period = 10 }

@@ -40,4 +40,5 @@ jobs:
       with:
         node-version: 24
     - run: npm ci
-    - run: npx -y wrangler@4 deploy
+    # pinned (order 96): the rate limits' weighted delta needs 4.157.0 or later
+    - run: npx -y wrangler@4.170.0 deploy
