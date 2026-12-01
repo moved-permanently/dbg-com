@@ -99,6 +99,15 @@ real instruments among the hits always count exactly. Such answers carry `"estim
 (show "ca."); the items stay exact. Sorting by `name` or `maturity` needs at most 250,000 hits,
 otherwise the answer is 400 `too-broad`.
 
+Word and filter searches are cached for 60 s per Cloudflare location (`x-search-cache: hit`,
+`miss`, `shared` or `bypass`; `Server-Timing: cache;desc=…`): the key is the normalized search
+(the full-text terms of the words, the filters in a fixed order, sort, limit, offset, scope) plus
+a data version; identical searches arriving together share one D1 batch. ISIN and WKN searches
+and answers other than 200 are never cached. An instrument import or the plan run gives the data
+a new version, so word searches skip what was cached before it (at once in the location that ran
+the import; elsewhere a cached answer is at most 60 s old). Load test:
+`node tools/instruments/load-search.mjs --client after`.
+
 Each search answer has a `Server-Timing` header: `batch` (the one D1 round trip as the Worker
 sees it), `items-db` and `stats-db` (D1's own time for the item list and for the counts; the
 rest of `batch` is connection and queueing) and `total` (the whole answer). Benchmark with fresh
