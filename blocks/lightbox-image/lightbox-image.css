@@ -88,3 +88,17 @@ main .section > .lightbox-image-wrapper {
 main .section.lightbox-image-container {
   display: flow-root;
 }
+
+/* variant small (order 97): the source's quarter-column picture beside the text (Publications:
+   346 px at 1280) when the file is larger than that; the text flows around it as around every
+   lightbox figure (the rules touch no editable element, so the DA editor needs no twin) */
+main .section > .lightbox-image-wrapper:has(> .lightbox-image.small) {
+  width: min(346px, calc(100% - 20px));
+}
+
+/* www shows its 5:3 crop of the picture (346 x 209, 308 x 186 on phones); the DA file is 16:9 */
+.lightbox-image.small .lightbox-trigger img {
+  width: 100%;
+  aspect-ratio: 346 / 209;
+  object-fit: cover;
+}
