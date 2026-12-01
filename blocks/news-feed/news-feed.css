@@ -175,3 +175,147 @@
 .news-feed:has(> .data-error) .news-feed-items:empty {
   min-height: 0;
 }
+
+/* option search (order 101): www's IR list search: a white 48 px field on the grey band, the blue
+   Search pill and Reset; then the result count (bold blue 30/34, 36/40 from 769 px) with the
+   pages beside it (40 px squares, the current one blue) */
+.news-feed .news-feed-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  align-items: center;
+  margin: 0 0 30px;
+  padding: 20px;
+  background: var(--grey-light);
+}
+
+.news-feed .news-feed-search-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.news-feed .news-feed-search-field {
+  position: relative;
+  flex: 1 1 100%;
+}
+
+.news-feed .news-feed-search-field .icon {
+  position: absolute;
+  top: 50%;
+  left: 20px;
+  color: var(--secondary-color);
+  font-size: 20px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.news-feed .news-feed-search-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 48px;
+  padding: 0 20px 0 64px;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  font: inherit;
+  font-size: 17px;
+  color: var(--font-color);
+}
+
+.news-feed .news-feed-search-input::placeholder {
+  color: #696969;
+}
+
+.news-feed .news-feed-search-actions {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  margin-left: auto;
+}
+
+.news-feed .news-feed-search-actions .news-feed-search-submit {
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.news-feed .news-feed-search-reset {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-family: var(--ff-demi);
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--font-color);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.news-feed .news-feed-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 24px;
+}
+
+.news-feed .news-feed-count {
+  margin: 0;
+  font-family: var(--ff-bold);
+  font-size: 30px;
+  line-height: 34px;
+  color: var(--primary-color);
+}
+
+.news-feed .news-feed-pager {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.news-feed .news-feed-pager[hidden] {
+  display: none;
+}
+
+.news-feed .news-feed-page,
+.news-feed .news-feed-page-gap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 6px;
+  font-size: 17px;
+}
+
+.news-feed .news-feed-page {
+  border: 0;
+  background: none;
+  font-family: inherit;
+  color: var(--font-color);
+  cursor: pointer;
+}
+
+.news-feed .news-feed-page[aria-current="page"] {
+  background: var(--primary-color);
+  color: #fff;
+}
+
+.news-feed :is(.news-feed-search-input, .news-feed-search-reset, .news-feed-page):focus-visible {
+  outline: 2px solid var(--secondary-color);
+  outline-offset: 2px;
+}
+
+@media (width >= 769px) {
+  .news-feed .news-feed-count {
+    font-size: 36px;
+    line-height: 40px;
+  }
+}

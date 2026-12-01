@@ -5,6 +5,9 @@ import {
 import {
   feedConfig, newsPath, formatStamp, safeUrl, refreshMs, titleTag, rssPath, rssLabel,
 } from './feed.js';
+import {
+  searchOption, listState, listSearch, filterItems, pageSlice, pagerItems, countLabel, listLabels,
+} from './list.js';
 
 /*
  * news-feed — the latest items of public news lists (/api/news, docs/api/README.md): date,
@@ -15,6 +18,9 @@ import {
  *            (default all: press releases, circulars and the feed import)
  *   limit  | 5 (1-50)
  *   tag    | only items with this tag, e.g. Focus (optional)
+ *   search | on: www's search field, result count and pages (the IR lists); pages: the count and
+ *            pages without the field. With it, limit is the number of items per page (order 101,
+ *            ./list.js, README.md)
  * Refreshes every 10 minutes (feeds: every 20 s) while the tab is visible; on an error the last
  * items stay.
  */
@@ -71,8 +77,106 @@ function renderItem(item, config, locale, t, headingTag) {
   return li;
 }
 
+/** option search: the field, the count and the pages over the feed's items, state in the URL */
+function searchList(block, list, { mode, size, lang }, render) {
+  const l = listLabels(lang);
+  const state = listState(window.location.search);
+  let items = [];
+  const count = el('p', 'news-feed-count');
+  count.setAttribute('aria-live', 'polite');
+  count.setAttribute('aria-atomic', 'true');
+  count.tabIndex = -1;
+  const pager = el('nav', 'news-feed-pager');
+  pager.setAttribute('aria-label', l.pages);
+  const head = el('div', 'news-feed-head');
+  head.append(count, pager);
+  const parts = [head];
+  let input;
+  if (mode === 'on') {
+    const form = el('form', 'news-feed-search');
+    form.setAttribute('role', 'search');
+    const id = `news-feed-q-${Math.random().toString(36).slice(2, 7)}`;
+    const label = el('label', 'news-feed-search-label', l.field);
+    label.htmlFor = id;
+    input = el('input', 'news-feed-search-input');
+    Object.assign(input, {
+      id, type: 'search', name: 'q', value: state.q, placeholder: l.placeholder, autocomplete: 'off',
+    });
+    const submit = el('button', 'button primary news-feed-search-submit', l.search);
+    submit.type = 'submit';
+    const reset = el('button', 'news-feed-search-reset', l.reset);
+    reset.type = 'button';
+    reset.prepend(el('i', 'icon icon-close'));
+    reset.firstChild.setAttribute('aria-hidden', 'true');
+    const actions = el('div', 'news-feed-search-actions');
+    actions.append(submit, reset);
+    const field = el('div', 'news-feed-search-field');
+    const lens = el('i', 'icon icon-search');
+    lens.setAttribute('aria-hidden', 'true');
+    field.append(lens, input);
+    form.append(label, field, actions);
+    parts.unshift(form);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.q = input.value.trim();
+      state.page = 1;
+      // eslint-disable-next-line no-use-before-define
+      show();
+    });
+    reset.addEventListener('click', () => {
+      input.value = '';
+      state.q = '';
+      state.page = 1;
+      // eslint-disable-next-line no-use-before-define
+      show();
+      input.focus();
+    });
+  }
+  block.prepend(...parts);
+
+  const pageButton = (text, page, attrs = {}) => {
+    const b = el('button', 'news-feed-page', text);
+    b.type = 'button';
+    Object.entries(attrs).forEach(([k, v]) => b.setAttribute(k, v));
+    b.addEventListener('click', () => {
+      state.page = page;
+      // eslint-disable-next-line no-use-before-define
+      show();
+      count.focus();
+    });
+    return b;
+  };
+
+  function show() {
+    const found = filterItems(items, state.q);
+    const slice = pageSlice(found.length, state.page, size);
+    state.page = slice.page;
+    render(found.slice(slice.start, slice.end), found.length ? '' : l.none);
+    count.textContent = countLabel(found.length, lang);
+    const nav = [];
+    if (slice.pages > 1) {
+      if (slice.page > 1) nav.push(pageButton('‹', slice.page - 1, { 'aria-label': l.previous }));
+      pagerItems(slice.page, slice.pages).forEach((n) => {
+        if (n === '…') nav.push(el('span', 'news-feed-page-gap', '…'));
+        else nav.push(pageButton(String(n), n, n === slice.page ? { 'aria-current': 'page', 'aria-label': l.page(n) } : { 'aria-label': l.page(n) }));
+      });
+      if (slice.page < slice.pages) nav.push(pageButton('›', slice.page + 1, { 'aria-label': l.next }));
+    }
+    pager.replaceChildren(...nav);
+    pager.hidden = !nav.length;
+    const search = listSearch(state, window.location.search);
+    if (search !== window.location.search) {
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${search}${window.location.hash}`);
+    }
+  }
+
+  return (next) => { items = next; show(); };
+}
+
 export default function decorate(block) {
-  const config = feedConfig(readRows(block));
+  const rows = readRows(block);
+  const config = feedConfig(rows);
+  const mode = searchOption(rows.search);
   const lang = pageLang();
   const locale = localeFor(lang);
   const t = LABELS[locale.startsWith('de') ? 'de' : 'en'];
@@ -80,7 +184,8 @@ export default function decorate(block) {
     .filter((h) => block.compareDocumentPosition(h) === Node.DOCUMENT_POSITION_PRECEDING);
   const headingTag = titleTag(before.at(-1)?.tagName);
   const list = el('ul', 'news-feed-items');
-  list.setAttribute('aria-live', 'polite');
+  // with the search option the count is announced instead of the whole list
+  if (!mode) list.setAttribute('aria-live', 'polite');
   // the same news as RSS in the page language: a visible link, and one in the head for feed readers
   const feedUrl = apiUrl(rssPath(config, lang));
   const rss = el('p', 'news-feed-rss');
@@ -100,14 +205,20 @@ export default function decorate(block) {
   }
   block.dataset.source = config.source;
   let hasData = false;
+  const renderList = (items, empty) => list.replaceChildren(...(items.length
+    ? items.map((item) => renderItem(item, config, locale, t, headingTag))
+    : [el('li', 'news-feed-empty', empty || t.empty)]));
+  // option search: up to 50 items from the feed, limit of them per page
+  const setItems = mode
+    ? searchList(block, list, { mode, size: config.limit, lang }, renderList)
+    : null;
+  const request = mode ? { ...config, limit: 50 } : config;
 
   async function load() {
     try {
-      const body = await fetchApi(newsPath(config, lang));
-      const items = (body.items || []).slice(0, config.limit);
-      list.replaceChildren(...(items.length
-        ? items.map((item) => renderItem(item, config, locale, t, headingTag))
-        : [el('li', 'news-feed-empty', t.empty)]));
+      const body = await fetchApi(newsPath(request, lang));
+      if (setItems) setItems(body.items || []);
+      else renderList((body.items || []).slice(0, config.limit));
       hasData = true;
       renderError(block, null);
       renderSource(block, body.meta, lang);
