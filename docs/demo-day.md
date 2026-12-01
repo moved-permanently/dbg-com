@@ -143,6 +143,46 @@ column, the home page's values and brands band, the English megamenu teasers, th
 heading as hidden text ("Read more – Analyst and Investor Conference"); what is shown is
 unchanged. With noindex kept, 69 is the most SEO can score.
 
+## Dark site: switch, check, switch back
+
+A dark site is the stripped-down crisis page that replaces a brand's site during an incident.
+Each brand has one (group in German and English, Eurex in English): a short notice, contact and
+press contact, links to the investor announcements on www. It needs nothing from aem.live, our
+APIs or third parties, so it also works while aem.live is down.
+
+**In the demo (about 30 s each way):**
+
+1. Open the DA sheet `/darksite` (dbg-com). One row per brand: `brand` (dbg or eurex),
+   `darksite` (on/off), `message` (optional, shown at the top of the dark site).
+2. Set `darksite` of the brand to `on`, optionally a message, and click **Preview** in DA.
+3. Within about 30 s every page of that brand shows its dark site (reload; it is never cached).
+   The status pages (`/migration-status`), the APIs, code and media keep working.
+4. Back: set `off`, Preview, wait about 30 s, reload.
+
+Check at any time: `https://deutsche-boerse.goeslive.today/api/darksite` (state per brand, the
+copies and their age). A page answer carries `x-darksite: on` (switched) or `origin` (aem.live
+failed and the copy stepped in).
+
+**Automatically:** when aem.live fails, answers with a server error or does not answer within 8 s,
+each page answers with the dark-site copy the Worker keeps (refreshed by the cron every 10 minutes).
+Nothing to do; it ends with the outage. To show it without an outage, use the sheet.
+
+**By webhook (monitoring, Cloudflare DDoS notification):**
+`POST https://deutsche-boerse.goeslive.today/api/darksite/switch?brand=dbg|eurex|all` with the
+token in `Authorization: Bearer …` or in the `cf-webhook-auth` header. The way back:
+the same call with `&state=off`. A webhook switch stays on until switched off this way, even if
+the sheet says off; `/api/darksite` shows `"source": "webhook"` then.
+
+For a Cloudflare notification: a webhook destination with the URL above (with `brand=`) and the
+token as its secret (Cloudflare sends it as `cf-webhook-auth`), then a notification on the
+DDoS alert of the zone that sends to it. Which DDoS alerts the account offers depends on its plan
+(the advanced HTTP DDoS alert needs a paid plan); someone with access to the account sets this up.
+The import token: ask Ben; it is never put into a chat, a ticket, a document or a commit.
+
+**Readiness check:** "Dark site off" (FAIL when a brand is on: switch it off before the demo) and
+"Dark-site copy" (FAIL when a copy is missing: preview or publish the dark-site documents and wait
+for the next cron run; WARN when a copy is older than 30 minutes: the cron is not running).
+
 ## During the demo: do not
 
 - **Push to main.** Code goes live at once on both hosts (no build, no release step). A push that

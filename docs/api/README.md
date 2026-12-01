@@ -412,6 +412,41 @@ version of the page that early, 400 for a time that is not ISO.
 The archived page with a yellow notice on top ("Archiv: diese Seite, wie sie ab … veröffentlicht
 war") and a link to the current version. Never indexed.
 
+## Dark site
+
+A stripped-down crisis page that replaces a brand's public pages during an incident (order 83;
+`tools/workers/dbg-edge/src/darksite.js`, runbook in `docs/demo-day.md`).
+
+- Content: the DA documents `/dbg-de/darksite` and `/dbg-en/darksite` (dbg-com) and
+  `/ex-en/darksite` (dbg-eurex): logo, a short notice, contact and press contact, links to the
+  investor announcements on www. The cron keeps a copy of each in D1 (`darksite_copies`: the
+  document's text without scripts, frames, media or metadata, and the brand logo), refreshed when
+  older than 10 minutes, from the published page or else the preview.
+- The answer: a standalone HTML page (inline style and logo, nothing loaded from aem.live, our
+  APIs or third parties) in the visitor's language (the path's, else `Accept-Language`; Eurex in
+  English), status 200, `cache-control: no-store`, `x-darksite: on` (switched) or `origin`
+  (aem.live failed). Only pages are replaced (GET/HEAD, no file extension or `.html`): `/api/*`,
+  `/migration-status*`, the sign-in, `/_archive`, `/_overlay`, `.plain.html` fragments, code and
+  media keep working.
+- Manual switch: the DA sheet `/darksite` (env `DARKSITE_SHEET`, the previewed sheet), one row per
+  brand with the columns `brand` (dbg or eurex), `darksite` (on/off, also an/aus, ja/nein) and
+  `message` (optional, shown at the top). Read at most every 30 s.
+- Automatic switch: a page request that fails at aem.live, gets a 5xx or no answer within
+  `ORIGIN_TIMEOUT_MS` (8 s) answers with the copy. Code and media then answer 502.
+
+### `GET /api/darksite`
+Public, nothing secret: `{ "brands": { "dbg": { "on", "source": "sheet"|"webhook"|null, "message",
+"since" }, "eurex": … }, "copies": [{ "brand", "lang", "title", "source": "live"|"page",
+"fetchedAt", "bytes" }], "sheet" }`.
+
+### `POST /api/darksite/switch?brand=dbg|eurex|all[&state=off]`
+The webhook for a monitoring alert (for example a Cloudflare DDoS notification). The token
+(`DARKSITE_TOKEN` if set, else the import token) in `Authorization: Bearer …` or in
+`cf-webhook-auth` (the secret header of Cloudflare webhook destinations). The body (an alert's
+JSON) is kept as a note, 300 characters. Default `state=on`; the way back is the same call with
+`state=off`. A switch by webhook stays on until switched off this way, whatever the sheet says.
+Answers `{ "ok", "state", "brands" }`; 401 without the token, 400 for an unknown brand.
+
 ## Security headers
 
 The Worker adds to what Edge Delivery sends (its HSTS `max-age=31557600` and its nonce CSP stay
@@ -437,7 +472,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 75 checks against the two brand hosts. The
+the time it took, what it saw), then a summary: 79 checks against the two brand hosts. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
@@ -490,6 +525,10 @@ lines, and a `FAIL` fails the job.
   `dbg-regulatory`, each in German and English, answers with entries (source, title, link and
   date; the line says so when it is the last good answer while www is down), and their six list
   pages on the brand host answer 200 with noindex.
+
+- Since order 83: the dark site is off for both brands (FAIL when on, naming the sheet or the
+  webhook), and a copy of each dark-site document is there (FAIL when missing, WARN when older than
+  30 minutes: the cron is not refreshing), from one request to `GET /api/darksite`.
 
 Other hosts: `--group https://… --eurex https://…`. Helpers and their tests:
 `tools/smoke/checks.mjs`, `test/smoke-checks.test.mjs`, `test/smoke-www-links.test.mjs`.
