@@ -257,7 +257,20 @@ the faulty file was refused with its rows untouched and the files after it went 
 import monitor's runs (`by`: `import token`; it lists the latest 20) and the change log. The
 change log shows no entries for these imports: it lists preview and publish events, and an
 instrument import publishes no page. Nothing is restored: the rows stay test data with their new
-values. Live figures: not measured yet (the run needs the import token).
+values. Measured on 1 Dec 2026, 09:25 CET (08:25 UTC), against https://deutsche-boerse.goeslive.today
+on the code of e8f0e0d (exit 0):
+
+| run | wall time | accepted (median / max) | written | searchable | server `totalMs` |
+|---|---|---|---|---|---|
+| 2 files of 500 | 2.9 s | 1,360 / 1,492 ms | 859 / 926 ms | 1,437 / 1,564 ms | 1,178 / 1,292 ms |
+| 20 files of 50 | 7.3 s | 270 / 398 ms | 98 / 200 ms | 334 / 473 ms | 159 / 293 ms |
+
+Every file found all its rows in the index (500/500, 50/50); of the 500-row files' server time,
+store took 791-926 ms and verify 272-366 ms. The faulty file after file 10 was refused in 32 ms
+(400 `bad-feed`, row 26), a row of it kept its value from the 500-row run, and the 10 files after
+it went through. The import monitor listed 20 of the 22 imports (its latest 20) by `import token`;
+the change log had none. Against the tender's 1,000 updates a day, a whole day's volume is about
+3 s of work, and a single 50-row update is searchable in about a third of a second.
 
 ### `GET /api/import/indexed?path={path}`
 Whether the query index lists the last published import of `path` yet, so the site search finds it
