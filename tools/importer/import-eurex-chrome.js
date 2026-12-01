@@ -13,7 +13,7 @@
  *          Group logo link) | 3 legal links
  * Bundle: aem-import-bundle.sh --importjs tools/importer/import-eurex-chrome.js
  */
-import { rewriteHref } from './transformers/eurex-cleanup.js';
+import { imageSrc, rewriteHref } from './transformers/eurex-cleanup.js';
 
 const SOURCE = 'https://www.eurex.com';
 const txt = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
@@ -150,7 +150,7 @@ function buildFooter(document) {
   const logo = member && member.querySelector('img');
   if (logo) {
     const img = document.createElement('img');
-    img.src = new URL(logo.getAttribute('src'), SOURCE).href;
+    img.src = imageSrc(new URL(logo.getAttribute('src'), SOURCE).href);
     img.alt = 'Deutsche Börse Group';
     const link = document.createElement('a');
     link.href = 'https://www.deutsche-boerse.com/dbg-en/';

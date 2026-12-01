@@ -138,6 +138,36 @@ const IMAGE_OVERRIDES = {
   5615244: `${DA_MEDIA}/eurex-japanese-ssf-ssdf.jpg`,
   2849812: `${DA_MEDIA}/eurex-trf-why-thumbnail.jpg`,
   2849814: `${DA_MEDIA}/eurex-trf-usage-thumbnail.jpg`,
+  // order 51: every other image of the batch-4 documents. The preview fetches www.eurex.com images
+  // again on every preview and www.eurex.com refuses some of those fetches (Beyond the Trade on
+  // /ex-en: about:error after three previews, the same bytes were accepted before), so they come
+  // from DA media copies: baseline JPEG q85 (PNG for the logo and diagrams), at most 1920 px
+  1950916: `${DA_MEDIA}/eurex-20200422-trf-part1-thumbnail.jpg`,
+  2244558: `${DA_MEDIA}/eurex-repo-connecting-bridge.jpg`,
+  2244570: `${DA_MEDIA}/eurex-trf-flower.jpg`,
+  2244572: `${DA_MEDIA}/eurex-fx-glow-worms.jpg`,
+  2247108: `${DA_MEDIA}/eurex-dbg-logo.png`,
+  2260722: `${DA_MEDIA}/eurex-w203-dax-price-movement.png`,
+  2262818: `${DA_MEDIA}/eurex-w49-thx-trading-phases.png`,
+  2263022: `${DA_MEDIA}/eurex-interest-rates-polar-light.jpg`,
+  2264372: `${DA_MEDIA}/eurex-dax-circle.jpg`,
+  2284176: `${DA_MEDIA}/eurex-thumbnail-trf-part-2-video.jpg`,
+  2284202: `${DA_MEDIA}/eurex-thumbnail-trf-part-3-video.jpg`,
+  2337220: `${DA_MEDIA}/eurex-msci-purple-rain.jpg`,
+  2370850: `${DA_MEDIA}/eurex-w24-2-fx-options-2.jpg`,
+  2551592: `${DA_MEDIA}/eurex-general-useage-street-in-forest.jpg`,
+  2554878: `${DA_MEDIA}/eurex-ftse-cactus.jpg`,
+  2754382: `${DA_MEDIA}/eurex-honeycomb-focus-day.jpg`,
+  2831896: `${DA_MEDIA}/eurex-stir-green-corals.jpg`,
+  2877278: `${DA_MEDIA}/eurex-20211213-trf-evolution-thumbnail.jpg`,
+  3843252: `${DA_MEDIA}/eurex-partnership-blow-ball-cropped.jpg`,
+  3941886: `${DA_MEDIA}/eurex-esg-index-derivatives-bubbles.jpg`,
+  4674014: `${DA_MEDIA}/eurex-qis-index-futures-sunset.jpg`,
+  4745788: `${DA_MEDIA}/eurex-beyond-the-trade-estx50-options.jpg`,
+  5617646: `${DA_MEDIA}/eurex-water-visual-darker.jpg`,
+  5660228: `${DA_MEDIA}/eurex-global-markets-asian-perspective.jpg`,
+  5745374: `${DA_MEDIA}/eurex-waterfall-otc-clear-teaser.jpg`,
+  5746252: `${DA_MEDIA}/eurex-daily-options-beach-basic.jpg`,
 };
 
 /** the source id of a www.eurex.com image: /resource/blob/<id>/… and cropped /resource/image/<id>/… */
@@ -145,7 +175,8 @@ export function imageId(src) {
   return (String(src || '').match(/\/resource\/(?:blob|image)\/(\d+)\//) || [])[1] || '';
 }
 
-function imageSrc(src) {
+/** an image's address in the documents: its DA media copy if it has one, else the cleaned www one */
+export function imageSrc(src) {
   return IMAGE_OVERRIDES[imageId(src)] || safeImageUrl(src);
 }
 
