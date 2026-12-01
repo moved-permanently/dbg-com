@@ -139,6 +139,7 @@ test('metadataWww: www images or media in a DA document\'s metadata block', () =
     { key: 'Video', value: 'https://www.eurex.com/v.mp4' },
   ]);
   assert.deepEqual(metadataWww('<body><main><p>no metadata</p></main></body>'), []);
+  assert.deepEqual(metadataWww(doc([['Image', '<img src="https://deutsche-boerse.com/c.jpg">']])), [{ key: 'Image', value: 'https://deutsche-boerse.com/c.jpg' }], 'also without www');
 });
 
 test('restore.mjs refuses to run without --dry-run', async () => {

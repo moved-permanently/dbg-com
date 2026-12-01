@@ -38,6 +38,8 @@ test('wwwMedia: images and media from www.deutsche-boerse.com or www.eurex.com; 
     'https://www.eurex.com/p.jpg',
   ]);
   assert.deepEqual(wwwMedia(page('<img src="https://deutsche-boerse.goeslive.today/media_1.png">')), []);
+  // order 103: the same servers without www (a share image on https://deutsche-boerse.com/… was missed)
+  assert.deepEqual(wwwMedia(page('<img src="https://eurex.com/a.png">', '<meta property="og:image" content="https://deutsche-boerse.com/resource/blob/1/x.jpg">')).sort(), ['https://deutsche-boerse.com/resource/blob/1/x.jpg', 'https://eurex.com/a.png']);
 });
 
 test('mainLinks and linkTarget: the main area\'s internal links, mapped to where they are checked', () => {
