@@ -172,6 +172,19 @@ test('viaCount: change log entries with a given origin', async () => {
   assert.equal(viaCount(undefined, 'schedule'), 0);
 });
 
+/* order 104 */
+test('statusProblems: fails when the probes stopped, warns before the first run and for checks that are down', async () => {
+  const { statusProblems } = await import('../tools/smoke/checks.mjs');
+  const check = (id, up) => ({ id, name: `Check ${id}`, up });
+  const ok = { fresh: true, checkedAt: '2026-12-01T20:15:00.000Z', checks: [check('a', true), check('b', true)] };
+  assert.deepEqual(statusProblems(200, ok), { fail: [], warn: [] });
+  assert.deepEqual(statusProblems(503, { error: 'unavailable' }), { fail: ['HTTP 503 unavailable'], warn: [] });
+  assert.deepEqual(statusProblems(200, { ...ok, checks: [] }), { fail: ['no checks'], warn: [] });
+  assert.deepEqual(statusProblems(200, { ...ok, fresh: false }), { fail: ['no probe run since 2026-12-01T20:15:00.000Z (they run every 5 minutes)'], warn: [] });
+  assert.deepEqual(statusProblems(200, { ...ok, fresh: false, checkedAt: null }), { fail: [], warn: ['no probe run yet (the first one within 5 minutes of a deploy)'] });
+  assert.deepEqual(statusProblems(200, { ...ok, checks: [check('a', true), check('b', false), check('c', null)] }), { fail: [], warn: ['down now: Check b'] });
+});
+
 /* order 100 */
 test('changesProblems: the publish event feed answers with its own fields only, nothing personal', async () => {
   const { changesProblems } = await import('../tools/smoke/checks.mjs');
