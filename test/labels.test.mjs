@@ -27,3 +27,10 @@ test('unknown languages fall back to German, unknown keys to the key', () => {
   assert.equal(label('print'), 'Drucken');
   assert.equal(label('nope', 'en'), 'nope');
 });
+
+test('the glossary words in the page language (Börsenlexikon / Glossary on www)', () => {
+  const de = ['glossaryPlaceholder', 'glossaryMissing', 'search', 'glossaryReset', 'glossaryResults', 'glossaryPerPage', 'glossarySort', 'glossaryTitleAsc', 'glossaryTitleDesc', 'glossaryRelevance', 'glossaryPages'].map((k) => label(k, 'de'));
+  assert.deepEqual(de, ['Vertrauen in Märkte finden.', 'Input is missing', 'Suchen', 'Reset', 'Ergebnisse', 'Ergebnisse pro Seite', 'Sortieren', 'Titel aufsteigend', 'Titel absteigend', 'Relevanz', 'Seiten'], 'German as the block always had them');
+  const en = ['glossaryPlaceholder', 'glossaryMissing', 'search', 'glossaryReset', 'glossaryResults', 'glossaryPerPage', 'glossarySort', 'glossaryTitleAsc', 'glossaryTitleDesc', 'glossaryRelevance', 'glossaryPages'].map((k) => label(k, 'en'));
+  assert.deepEqual(en, ['Find trust in markets.', 'Input is missing', 'Search', 'Reset', 'results', 'Hits per page', 'Sort', 'Title ascending', 'Title descending', 'Relevance', 'Pages']);
+});
