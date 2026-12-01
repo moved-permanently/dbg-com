@@ -1,6 +1,7 @@
 # The headless example (order 107/108, docs/headless.md): an assets-only Worker serving the static
-# export (out/). Deployed by .github/workflows/headless-example.yaml from main; the custom domain is
-# attached in the Cloudflare dashboard, so no hostname here or in the code (as for dbg-edge).
+# export (out/). Deployed by .github/workflows/headless-example.yaml from main. The custom domain
+# dbg-nextjs.goeslive.today was attached through the Cloudflare API (PUT /accounts/<id>/workers/
+# domains, 1 Dec 2026, 22:54 CET), not by the deploy, so no hostname here or in the code.
 name = "dbg-nextjs"
 compatibility_date = "2026-11-01"
 workers_dev = true
