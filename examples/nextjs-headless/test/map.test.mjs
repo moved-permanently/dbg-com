@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  htmlToNodes, contentView, pressList, instrumentView, pressQuery, INSTRUMENT_QUERY, KNOWN_BLOCKS,
+  htmlToNodes, contentView, pageView, PAGE_QUERY, pressList, instrumentView, pressQuery, INSTRUMENT_QUERY, KNOWN_BLOCKS,
 } from '../lib/map.mjs';
 
 const HOST = 'https://deutsche-boerse.goeslive.today';
@@ -68,7 +68,9 @@ test('pressList: the newest press releases from GraphQL news; errors are thrown'
     },
   };
   assert.deepEqual(pressList(body), {
-    items: [{ date: '2026-11-30', title: 'BKG Property Group Joins the Scale Segment', url: 'https://www.deutsche-boerse.com/dbg-en/media/x' }],
+    items: [{
+      date: '2026-11-30', title: 'BKG Property Group Joins the Scale Segment', url: 'https://www.deutsche-boerse.com/dbg-en/media/x', showcase: false,
+    }],
     source: 'Deutsche Börse press releases',
     asOf: '2026-12-01T20:00:00.000Z',
     stale: false,
@@ -83,6 +85,74 @@ test('pressList: the newest press releases from GraphQL news; errors are thrown'
   assert.match(pressQuery('en'), /\{ total more items/);
   assert.match(pressQuery('de'), /news\(source: DBG_PRESS, lang: DE, limit: \d+\)/);
   assert.match(pressQuery('en'), /lang: EN/);
+});
+
+test('pressList: an item links the showcase\'s own copy when the API names one (order 111), else www', () => {
+  const list = pressList({
+    data: {
+      news: {
+        items: [
+          { date: '2026-11-27', title: 'A', url: 'https://www.deutsche-boerse.com/dbg-en/media/a', showcaseUrl: `${HOST}/dbg-en/media/a` },
+          { date: '2026-11-26', title: 'B', url: 'https://www.deutsche-boerse.com/dbg-en/media/b', showcaseUrl: null },
+          { date: '2026-11-25', title: 'C', url: 'https://www.deutsche-boerse.com/dbg-en/media/c', showcaseUrl: 'javascript:alert(1)' },
+        ],
+        meta: {},
+      },
+    },
+  });
+  assert.deepEqual(list.items.map((i) => [i.url, i.showcase]), [
+    [`${HOST}/dbg-en/media/a`, true],
+    ['https://www.deutsche-boerse.com/dbg-en/media/b', false],
+    ['https://www.deutsche-boerse.com/dbg-en/media/c', false],
+  ]);
+  assert.match(pressQuery('en'), /items \{ date title url showcaseUrl \}/);
+});
+
+const GQL_PAGE = {
+  data: {
+    page: {
+      path: '/dbg-en/about-us/deutsche-boerse-group',
+      url: `${HOST}/dbg-en/about-us/deutsche-boerse-group`,
+      title: 'Deutsche Börse Group',
+      content: {
+        title: 'Deutsche Börse Group',
+        description: 'About us',
+        lang: 'en',
+        items: [
+          {
+            section: 0, kind: 'block', name: 'breadcrumb', variants: [], html: null, cells: [{ row: 0, column: 0, html: '<ul><li>Home</li></ul>' }],
+          },
+          {
+            section: 1, kind: 'default', name: null, variants: [], html: '<h1>Deutsche Börse Group</h1><p>We create trust.</p>', cells: [],
+          },
+          {
+            section: 1,
+            kind: 'block',
+            name: 'teaser',
+            variants: ['background'],
+            html: null,
+            cells: [{ row: 0, column: 0, html: `<img src="${HOST}/t.jpg" alt="Teaser" width="800" height="450">` }, { row: 0, column: 1, html: '<h3>Careers</h3><p>Join us.</p>' }, { row: 1, column: 0, html: '<p>More</p>' }],
+          },
+        ],
+      },
+    },
+  },
+};
+
+test('pageView: the page from GraphQL page(path:) { content } (order 111), the same view as contentView', () => {
+  const v = pageView(GQL_PAGE);
+  assert.deepEqual([v.path, v.url, v.title, v.description, v.lang], ['/dbg-en/about-us/deutsche-boerse-group', `${HOST}/dbg-en/about-us/deutsche-boerse-group`, 'Deutsche Börse Group', 'About us', 'en']);
+  assert.equal(v.sections.length, 2, 'grouped by section');
+  assert.deepEqual(v.sections.map((s) => s.items.map((i) => (i.type === 'block' ? `${i.name}:${i.known}` : i.type))), [['breadcrumb:false'], ['content', 'teaser:true']]);
+  const teaser = v.sections[1].items[1];
+  assert.deepEqual(teaser.cells.map((row) => row.map((n) => n.type)), [['image', 'heading', 'paragraph'], ['paragraph']], 'one node list per row, as contentView');
+  assert.deepEqual(teaser.cells[0][0], {
+    type: 'image', src: `${HOST}/t.jpg`, alt: 'Teaser', width: 800, height: 450,
+  });
+  assert.throws(() => pageView({ data: { page: null } }), /no page/);
+  assert.throws(() => pageView({ errors: [{ message: 'content is only available on page(path:)' }] }), /only available/);
+  assert.match(PAGE_QUERY, /query \(\$path: String!\) \{ page\(path: \$path\)/);
+  assert.match(PAGE_QUERY, /content \{ title description lang items \{ section kind name variants html cells \{ row column html \} \} \}/);
 });
 
 test('instrumentView: one instrument by ISIN as facts; null when GraphQL finds none', () => {
