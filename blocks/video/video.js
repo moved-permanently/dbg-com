@@ -3,13 +3,16 @@
  * Teilen / Download buttons right-aligned below, the caption heading under them).
  *
  * Authored rows (classified by content, any order):
- *   media row:   a link to the .mp4 (and optionally a poster picture — shown only when the
- *                row has no .mp4 link; with a video the first frame is shown, as on the source)
+ *   media row:   a link to the .mp4 and optionally a poster picture; with a picture it is the
+ *                player's poster and nothing of the film loads before Play, without one the
+ *                player shows the first frame (metadata only)
  *   caption row: a heading (the video's title)
  * A row without an .mp4 link and without a heading is kept as text under the caption.
  *
  * @ew-exempt video link — read as the <video> source and the Download target, never displayed
  */
+import { posterSource } from './video-core.js';
+
 function iconButton(cls, icon, label, tag = 'button') {
   const el = document.createElement(tag);
   if (tag === 'button') el.type = 'button';
@@ -67,20 +70,22 @@ export default function decorate(block) {
   if (src) {
     const video = document.createElement('video');
     video.controls = true;
-    // shows the first frame like the source player, but fetches only the metadata and that
-    // frame until Play: 'auto' downloaded whole films on load (13.7 MB on the group page)
-    video.preload = 'metadata';
     video.playsInline = true;
-    video.src = src;
-    if (caption) video.setAttribute('aria-label', caption.textContent.trim());
-    // a source mp4 served with Cross-Origin-Resource-Policy: same-site never loads off its
-    // site (ps-d7: MEDIA_ERR_SRC_NOT_SUPPORTED) — then the authored poster stands in for the
-    // first frame instead of a black player
+    // with an authored picture, that picture is the poster and the film is fetched only on Play
+    // (Chrome fetched the whole 13.7 MB film with preload 'metadata' on the group page); without
+    // one, metadata only, so the player shows the first frame
     const img = picture && (picture.querySelector('img') || picture);
     if (img && img.src) {
-      const usePoster = () => { video.poster = img.currentSrc || img.src; };
-      video.addEventListener('error', usePoster, { once: true });
+      const sources = [...picture.querySelectorAll('source')].map((el) => ({
+        type: el.type, media: el.media, srcset: el.srcset,
+      }));
+      video.poster = posterSource(sources, img.src, (q) => window.matchMedia(q).matches);
+      video.preload = 'none';
+    } else {
+      video.preload = 'metadata';
     }
+    video.src = src;
+    if (caption) video.setAttribute('aria-label', caption.textContent.trim());
     media.append(video);
   } else if (picture) {
     media.append(picture);
