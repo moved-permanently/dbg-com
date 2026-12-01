@@ -135,6 +135,10 @@
 .news-feed.results .news-feed-title {
   order: 3;
   flex-basis: 100%;
+
+  /* a flex item may shrink below its longest word, so long German words break inside the card
+     (Quartals-/Zwischenmitteilungen widened the page by 45 px at 390) */
+  min-width: 0;
   overflow-wrap: break-word;
   hyphens: auto;
   font-family: var(--ff-bold);
