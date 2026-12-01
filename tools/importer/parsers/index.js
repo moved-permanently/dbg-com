@@ -24,10 +24,14 @@ import financialCalendar from './financial-calendar.js';
 import contactGrid from './contact-grid.js';
 import profile from './profile.js';
 import embeddedTeaser from './embedded-teaser.js';
+import glossary from './glossary.js';
+import mediaAlbum from './media-album.js';
 
 export default {
   breadcrumb,
   'embedded-teaser': embeddedTeaser,
+  glossary,
+  'media-album': mediaAlbum,
   'sub-navigation': subNavigation,
   stage,
   'lightbox-image': lightboxImage,

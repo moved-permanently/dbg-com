@@ -12,6 +12,9 @@ export default {
     { name: 'sub-navigation', instances: ['div.sub-navi--outer'] },
     // tabs first: a page-tab panel holds headline and profiles the tabs parser builds itself
     { name: 'tabs', instances: ['[data-module="pe14-tabs"]'] },
+    // search lists of their own: the glossary terms, a media library album (Mediathek Audio)
+    { name: 'glossary', instances: ['[data-module="m15-search-list"]:has(form[action*="-article/"])'] },
+    { name: 'media-album', instances: ['[data-module="pe15-media-lightbox"]:has(.media-lib-album-header)'] },
     { name: 'profile', instances: ['.contact-big-teaser'] },
     // contact tiles in running text go with the text (default flow): Hotlines
     { name: 'contact-grid', instances: ['.grid-item:has(> .contact-block.normal-contact):not(.detailText .grid-item)'] },

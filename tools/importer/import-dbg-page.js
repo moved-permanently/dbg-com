@@ -18,6 +18,8 @@ import { sanitizePath, localPath, WWW } from './lib/paths.js';
 import { fixDeadLink } from './lib/dead-links.js';
 import { decodeEntities } from './lib/text.js';
 import { headingLevels } from './lib/headings.js';
+import { resultPages, mergeHits } from './lib/glossary.js';
+import { pageHits } from './parsers/glossary.js';
 
 const transformers = [cleanupTransformer];
 
@@ -89,6 +91,23 @@ export default {
   // onLoad (awaited by run-bulk-import) re-reads it from the page's own HTML when the script is gone
   // the charts (dbx-chart) load their values from a chartbox URL: kept on the element as JSON
   onLoad: async ({ document }) => {
+    // the glossary shows 20 terms per page: every result page of its search list, as JSON
+    const list = document.querySelector('[data-module="m15-search-list"]:has(form[action*="-article/"])');
+    const action = list?.querySelector('form[action*="-article/"]')?.getAttribute('action');
+    if (list && action && !list.hasAttribute('data-dbg-glossary')) {
+      const pages = [pageHits(list)];
+      const count = resultPages(list.querySelector('.hits-sl-result-count')?.textContent, 20);
+      const Parser = document.defaultView.DOMParser;
+      for (let i = 1; i < count; i += 1) {
+        try {
+          const url = new URL(`${action}?query=&sort=sTitle+asc&hitsPerPage=20&pageNum=${i}`, document.location.href);
+          // eslint-disable-next-line no-await-in-loop
+          const html = await (await fetch(url)).text();
+          pages.push(pageHits(new Parser().parseFromString(html, 'text/html')));
+        } catch (e) { /* a page less */ }
+      }
+      list.setAttribute('data-dbg-glossary', JSON.stringify(mergeHits(pages)));
+    }
     for (const chart of document.querySelectorAll('.dbx-chart[data-js-chart-path]:not([data-dbg-chart])')) {
       try {
         // eslint-disable-next-line no-await-in-loop

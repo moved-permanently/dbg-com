@@ -1,0 +1,38 @@
+/* eslint-disable */
+/* global WebImporter */
+/*
+ * media-album: a www media library album (pe15 media lightbox, Mediathek Audio) -> its header as
+ * <h2> and the "show all" link, then the tiles as teaser-grid (cols-3, media): picture | <h3> title,
+ * as the German page has it. The tiles' players and the lightbox are not content of the page.
+ */
+import { text } from './utils.js';
+
+const WWW = 'https://www.deutsche-boerse.com';
+
+export default function parse(element, { document }) {
+  const out = [];
+  const header = element.querySelector('.media-lib-album-header');
+  const h = text(header?.querySelector('h2, h3'));
+  if (h) { const n = document.createElement('h2'); n.textContent = h; out.push(n); }
+  const all = header?.querySelector('a[href]');
+  if (all) {
+    const p = document.createElement('p'); const a = document.createElement('a');
+    a.href = new URL(all.getAttribute('href'), WWW).href; a.textContent = text(all);
+    p.append(a); out.push(p);
+  }
+  const rows = [...element.querySelectorAll('.dbg-slider-container .teaser-media-container')].map((tile) => {
+    const bg = (tile.querySelector('[style*="background-image"]')?.getAttribute('style') || '').match(/url\(['"]?([^'")]+)/);
+    const poster = tile.querySelector('video[poster]')?.getAttribute('poster');
+    const src = (bg && bg[1]) || poster;
+    const pic = document.createElement('p');
+    if (src) { const img = document.createElement('img'); img.src = new URL(src, WWW).href; img.alt = ''; pic.append(img); }
+    const title = document.createElement('h3');
+    title.textContent = text(tile.querySelector('.media-desc-container h3, .media-desc-container h2'));
+    return [pic, title];
+  });
+  if (rows.length) {
+    out.push(document.createElement('hr'));
+    out.push(WebImporter.Blocks.createBlock(document, { name: 'teaser-grid', variants: ['cols-3', 'media'], cells: rows }));
+  }
+  element.replaceWith(...out);
+}
