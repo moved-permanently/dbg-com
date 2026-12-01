@@ -542,6 +542,36 @@ export default function transform(hookName, element, payload) {
       });
       list.closest('.htmlBox').replaceWith(ul);
     });
+    // embedded videos (Member Section releases): the player with its poster as two background
+    // images -> the poster (its DA copy) and a link to the video file on www.eurex.com, named
+    // after the file; left to the importer, the poster and the link stayed relative
+    element.querySelectorAll('.embedded.video').forEach((box) => {
+      const video = box.querySelector('video[src]');
+      if (!video) return;
+      const out = document.createElement('div');
+      const poster = video.getAttribute('poster');
+      if (poster) {
+        const img = document.createElement('img');
+        img.src = imageSrc(new URL(poster, SOURCE).href);
+        img.alt = '';
+        const para = document.createElement('p');
+        para.append(img);
+        out.append(para);
+      }
+      const src = new URL(video.getAttribute('src'), SOURCE).href;
+      let name = 'Video';
+      try {
+        name = decodeURIComponent(src.split('/').pop()).replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim() || name;
+      } catch (e) { /* keep "Video" */ }
+      const a = document.createElement('a');
+      a.href = src;
+      a.textContent = `${name} (MP4)`;
+      a.setAttribute('data-eurex-source', '');
+      const para = document.createElement('p');
+      para.append(a);
+      out.append(para);
+      box.replaceWith(out);
+    });
     element.querySelectorAll('.htmlBox .countdown-heading').forEach((h) => {
       const box = h.closest('.htmlBox');
       const out = document.createElement('div');

@@ -954,6 +954,13 @@ body.eurex main .teaser-grid.contact .teaser-grid-body {
 }
 
 /* ---------- further-information: the grey "Find it fast" / "Further information" box ---------- */
+
+/* file names as link text (F7_Connectivity_Guide_V8…) wrap instead of widening the page past
+   390 px (401 px before) */
+body.eurex main .further-information li a {
+  overflow-wrap: anywhere;
+}
+
 body.eurex main .further-information,
 body.eurex main .further-information .further-information-inner {
   border: 0;
