@@ -48,6 +48,7 @@ export const OPENAPI = {
   info: {
     title: 'Deutsche Börse Group showcase: public read API (dbg-edge)',
     version: '2026-12-01',
+    license: { name: 'Proprietary: showcase data for the demo, no license granted' },
     description: [
       'Read-only data APIs of the showcase, answered by the Cloudflare Worker dbg-edge on both brand hosts.',
       'Every answer is JSON with a `meta` object (`source`, `asOf`, `delayMinutes`, `mock`, `tookMs`); errors are',
@@ -60,6 +61,8 @@ export const OPENAPI = {
       'Human-readable reference: docs/api/README.md in the repository moved-permanently/dbg-com.',
     ].join(' '),
   },
+  // public: no route of this description needs authentication
+  security: [],
   servers: [
     { url: 'https://deutsche-boerse.goeslive.today', description: 'Deutsche Börse Group' },
     { url: 'https://eurex.goeslive.today', description: 'Eurex' },
