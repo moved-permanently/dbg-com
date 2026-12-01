@@ -35,6 +35,9 @@ const LABELS = {
     glossaryTitleDesc: 'Titel absteigend',
     glossaryRelevance: 'Relevanz',
     glossaryPages: 'Seiten',
+    // the cards variant `more` (blocks/cards), Insights
+    showMore: 'Mehr anzeigen',
+    showLess: 'Weniger anzeigen',
   },
   en: {
     share: 'Share',
@@ -66,6 +69,8 @@ const LABELS = {
     glossaryTitleDesc: 'Title descending',
     glossaryRelevance: 'Relevance',
     glossaryPages: 'Pages',
+    showMore: 'Show more',
+    showLess: 'Show less',
   },
 };
 

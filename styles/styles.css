@@ -280,6 +280,7 @@ i.icon::before {
   -webkit-font-smoothing: antialiased;
 }
 
+i.icon-arrow-down::before { content: "\f102"; }
 i.icon-arrow-right::before { content: "\f108"; }
 i.icon-arrow-right-down::before { content: "\f106"; }
 i.icon-arrow-up::before { content: "\f109"; }

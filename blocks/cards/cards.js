@@ -11,7 +11,12 @@
  *   source's empty collection-title spacing above the grid when no title h2 is authored
  *   before the block). `half` / `quarter` are emitted by the listing encoder for the
  *   source's gridHalfCol / gridAbsoluteQuarterCol rows (styled by the cluster-listing unit).
+ *   `more` — www's blog search list (Insights): 6 cards and a "Mehr anzeigen" / "Show more"
+ *   button for the rest, "Weniger anzeigen" / "Show less" once open (show-more.js).
  */
+
+import { pageLabel } from '../../scripts/labels.js';
+import { showMore } from './show-more.js';
 
 const text = (el) => (el ? el.textContent.trim() : '');
 const HEADINGS = 'h1, h2, h3, h4, h5, h6';
@@ -66,6 +71,33 @@ function buildCard(row) {
   return li;
 }
 
+// variant `more` (www's blog search list, Insights): the first cards and a button that shows
+// the rest and hides them again; hidden cards' lazy images load only once they are shown
+function addShowMore(block, ul) {
+  const cards = [...ul.children];
+  if (!showMore(cards.length, false).button) return;
+  ul.id = ul.id || `cards-${Math.random().toString(36).slice(2, 8)}`;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'button';
+  button.setAttribute('aria-controls', ul.id);
+  const render = (open) => {
+    const { shown, button: key } = showMore(cards.length, open);
+    cards.forEach((li, i) => { li.hidden = i >= shown; });
+    button.setAttribute('aria-expanded', String(open));
+    const icon = document.createElement('i');
+    icon.className = `icon icon-arrow-${open ? 'up' : 'down'}`;
+    icon.setAttribute('aria-hidden', 'true');
+    button.replaceChildren(pageLabel(key), icon);
+  };
+  button.addEventListener('click', () => render(button.getAttribute('aria-expanded') !== 'true'));
+  render(false);
+  const wrap = document.createElement('div');
+  wrap.className = 'cards-more';
+  wrap.append(button);
+  block.append(wrap);
+}
+
 export default function decorate(block) {
   if (block.querySelector(':scope > ul.card-grid')) return;
   const ul = document.createElement('ul');
@@ -83,4 +115,5 @@ export default function decorate(block) {
     });
   }
   block.replaceChildren(ul);
+  if (block.classList.contains('more')) addShowMore(block, ul);
 }

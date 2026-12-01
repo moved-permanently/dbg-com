@@ -3,7 +3,8 @@
 /*
  * cards: a www magazine collection (.magazine-item tiles) -> one row per tile:
  * image | <p><a>title</a></p> <p>text</p>. A collection title goes before the block as an <h2>
- * (plain "cards"); without one the block is "cards (listing)".
+ * (plain "cards"); without one the block is "cards (listing)". A list with www's show-more button
+ * (the blog search list of Insights) is "cards (listing, more)".
  */
 import { text, image, link } from './utils.js';
 
@@ -42,6 +43,8 @@ export default function parse(element, { document, url }) {
   if (!element.querySelector('.magazine-collection-title')) variants.push('no-title');
   if (tiles && [...element.querySelectorAll('.magazine-item-var3-subheadline')].some((t) => text(t))) variants.push('sub-first');
   if (!tiles && ![...element.querySelectorAll('.magazine-item-text')].some((t) => text(t))) variants.push('title-only');
+  // www's blog search list (Insights) shows 6 tiles and "Mehr anzeigen": variant more does the same
+  if (element.querySelector('[data-js-id="hits-blog-load-more"]')) variants.push('more');
   const tile = element.querySelector('.magazine-item')?.closest('.grid-item');
   if (tile && /gridHalfCol(?!-)/.test(tile.className.replace(/gridHalfCol-md/g, ''))) variants.push('half');
   // the related articles of an explainer or insight article: block magazine (same cells), as the German articles

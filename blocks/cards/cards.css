@@ -219,3 +219,20 @@ main .default-content-wrapper + .cards-wrapper .cards.listing {
 .cards.listing.tiles.sub-first .card-body > .card-text:first-child :is(p, h1, h2, h3, h4, h5, h6) {
   margin: 0 0 15px;
 }
+
+/* variant `more` (www's blog search list, Insights): the cards after the first 6 wait for the
+   centred show-more button (.load-more-button: 17 px text, 17 px 32 px padding, 20 px above) */
+.cards.more .card-grid > li[hidden] {
+  display: none;
+}
+
+.cards.more .cards-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.cards.more .cards-more .button {
+  padding: 17px 32px;
+  font-size: 17px;
+}
