@@ -69,6 +69,18 @@ test('fillDocument: brand, year and title filled in, media of the new site, the 
   );
 });
 
+test('fillDocument: the template\'s own Lang row is dropped, the new site\'s metadata.json sets the language', () => {
+  // the template documents say Lang | en so their own preview in dbg-com is English (order 93)
+  const meta = '<div class="metadata"><div><div>Title</div><div>[Article title]</div></div><div><div>Lang</div><div>en</div></div><div><div>Template</div><div>static</div></div></div>';
+  const want = '<div class="metadata"><div><div>Title</div><div>[Article title]</div></div><div><div>Template</div><div>static</div></div></div>';
+  ['de', 'en'].forEach((lang) => assert.equal(fillDocument(meta, {
+    title: 'V', lang, site: 's', year: 2027,
+  }), want, lang));
+  assert.equal(fillDocument('<div><div>lang</div><div> EN </div></div><p>x</p>', {
+    title: 'V', lang: 'de', site: 's', year: 2027,
+  }), '<p>x</p>');
+});
+
 test('mediaPaths: the template media a document uses, once each', () => {
   assert.deepEqual(mediaPaths(`<img src="${MEDIA}"><img src="${MEDIA}"><img src="https://content.da.live/moved-permanently/dbg-com/media/a/b.png?x=1">`), ['/media/landing/2409804-charts-pen.jpg', '/media/a/b.png']);
   assert.deepEqual(mediaPaths('<p>none</p>'), []);
