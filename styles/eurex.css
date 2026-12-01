@@ -636,6 +636,203 @@ body.eurex main .teaser.shapes::after {
   }
 }
 
+/* ---------- section style aside-first (homepage under the stage, as www.eurex.com): a navy band
+   with the product search field, then the newsletter card (1/3, flush left) next to the news
+   tabs (2/3); phones: band, card, tabs stacked ---------- */
+body.eurex main .section.aside-first {
+  padding: 0;
+}
+
+body.eurex main .section.aside-first > .career-search-wrapper {
+  background: var(--eurex-navy);
+}
+
+body.eurex main .section.aside-first .career-search {
+  background: transparent;
+}
+
+body.eurex main .section.aside-first .career-search .overlay {
+  position: static;
+  padding: 16px 0;
+}
+
+body.eurex main .section.aside-first .career-search .job-search {
+  width: 100%;
+  height: 52px;
+  margin: 0;
+  border-radius: 4px;
+}
+
+body.eurex main .section.aside-first .career-search .job-search input {
+  margin-left: 8px;
+  color: var(--eurex-ink);
+  font-family: var(--ff-noto);
+  font-size: 16px;
+}
+
+body.eurex main .section.aside-first .career-search .job-search input::placeholder {
+  color: #5c5c5c;
+}
+
+body.eurex main .section.aside-first .career-search .job-search .icon {
+  color: var(--eurex-ink);
+}
+
+/* the newsletter card: copy over the photo on every width, as on the source */
+body.eurex main .section.aside-first > .teaser-wrapper .teaser.background {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  min-height: 360px;
+  background: var(--eurex-navy);
+}
+
+body.eurex main .section.aside-first > .teaser-wrapper .teaser.background .teaser-media {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+body.eurex main .section.aside-first > .teaser-wrapper .teaser.background .teaser-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+body.eurex main .section.aside-first > .teaser-wrapper .teaser.background .teaser-copy {
+  position: relative;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 40px 20px;
+  background: linear-gradient(90deg, rgb(28 24 84 / 75%), rgb(28 24 84 / 35%));
+}
+
+body.eurex main .section.aside-first .teaser.background .teaser-headline :is(h1, h2, h3) {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 36px;
+}
+
+/* news lists in the band: the source's 22px titles, no rule above the first */
+body.eurex main .section.aside-first .news-list .news-list-items {
+  border-top: 0;
+}
+
+body.eurex main .section.aside-first .news-list .news-list-title,
+body.eurex main .section.aside-first .news-list .news-list-title a:any-link {
+  font-size: 20px;
+  line-height: 26px;
+}
+
+body.eurex main .section.aside-first > .tabs-wrapper {
+  margin: 0;
+  padding: 0 20px;
+}
+
+body.eurex main .section.aside-first .tabs .tabs-strip {
+  gap: 8px;
+  margin: 24px 0 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--eurex-navy);
+}
+
+body.eurex main .section.aside-first .tabs .tabs-item {
+  flex: 0 0 auto;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 20px;
+  color: #fff;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+/* source: white on green; navy on green keeps the contrast (7.7 : 1) */
+body.eurex main .section.aside-first .tabs .tabs-item.active,
+body.eurex main .section.aside-first .tabs .tabs-item[aria-selected="true"] {
+  background: var(--eurex-green);
+  color: var(--eurex-navy);
+}
+
+body.eurex main .section.aside-first .tabs .tabs-panels {
+  padding-top: 24px;
+}
+
+@media (width >= 769px) {
+  body.eurex main .section.aside-first .career-search .job-search {
+    height: 60px;
+  }
+}
+
+@media (width >= 1024px) {
+  body.eurex main .section.aside-first {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: stretch;
+
+    /* navy behind the search band (92px) and the tab bar (46px), to the window's right edge */
+    background: linear-gradient(var(--eurex-navy) 0 138px, transparent 138px);
+  }
+
+  body.eurex main .section.aside-first > div {
+    width: auto;
+    max-width: none;
+    margin: 0;
+  }
+
+  body.eurex main .section.aside-first > .career-search-wrapper {
+    grid-column: 1 / -1;
+  }
+
+  body.eurex main .section.aside-first > .teaser-wrapper {
+    grid-column: 1;
+  }
+
+  body.eurex main .section.aside-first > .teaser-wrapper .teaser.background,
+  body.eurex main .section.aside-first > .teaser-wrapper .teaser.background .teaser-media,
+  body.eurex main .section.aside-first > .teaser-wrapper .teaser.background .teaser-media img {
+    height: 100%;
+    min-height: 530px;
+  }
+
+  body.eurex main .section.aside-first > .teaser-wrapper .teaser.background .teaser-copy {
+    height: 100%;
+    padding: 40px 40px 40px max(40px, calc((100vw - 1280px) / 2));
+  }
+
+  body.eurex main .section.aside-first .news-list .news-list-title,
+  body.eurex main .section.aside-first .news-list .news-list-title a:any-link {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  body.eurex main .section.aside-first > .tabs-wrapper {
+    grid-column: 2;
+    padding: 0 max(40px, calc((100vw - 1280px) / 2)) 0 0;
+  }
+
+  /* the tab bar runs on the navy band, as on the source */
+  body.eurex main .section.aside-first .tabs .tabs-strip {
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+  }
+
+  body.eurex main .section.aside-first .tabs .tabs-item {
+    padding: 10px 32px;
+    border-radius: 0;
+    font-size: 22px;
+    line-height: 26px;
+  }
+
+  body.eurex main .section.aside-first .tabs .tabs-panels {
+    padding: 32px 0 32px 32px;
+  }
+}
+
 /* ---------- teaser-grid: Eurex cards (grey default, navy highlight) ---------- */
 body.eurex main .teaser-grid .teaser-grid-card {
   border: 0;
