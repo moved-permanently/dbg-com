@@ -781,10 +781,10 @@ body.eurex main .table .table-cell {
   line-height: 24px;
 }
 
-body.eurex main .table .table-row:first-child .table-cell {
+/* header rows carry their own bold (th -> strong in the import); a first data row (holiday
+   regulations) stays regular */
+body.eurex main .table .table-row:first-child .table-cell :is(strong, b) {
   color: var(--eurex-navy);
-  font-size: 14px;
-  font-weight: 700;
 }
 
 /* ---------- accordion ---------- */
