@@ -1,0 +1,92 @@
+.graphql-example .graphql-example-item {
+  margin: 0 0 32px;
+  padding: 0 0 24px;
+  border-bottom: 1px solid var(--data-line);
+}
+
+.graphql-example h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  color: var(--data-accent);
+}
+
+.graphql-example h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-family: var(--ff-demi, inherit);
+  color: var(--data-text);
+}
+
+.graphql-example .graphql-example-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.graphql-example pre {
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  background: var(--data-row-alt);
+  color: var(--data-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* room for the answer while it loads: the page does not jump when it arrives */
+.graphql-example .graphql-example-answer {
+  min-height: 200px;
+  max-height: 420px;
+}
+
+.graphql-example .graphql-example-timing {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--data-muted);
+}
+
+.graphql-example .has-errors .graphql-example-timing {
+  color: var(--data-text);
+}
+
+.graphql-example .graphql-example-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+  margin: 12px 0 0;
+}
+
+.graphql-example .graphql-example-run {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--data-accent);
+  background: var(--data-bg);
+  font: inherit;
+  font-size: 14px;
+  color: var(--data-accent);
+  cursor: pointer;
+}
+
+.graphql-example .graphql-example-run:disabled {
+  cursor: progress;
+}
+
+.graphql-example .graphql-example-get {
+  font-size: 14px;
+  color: var(--data-accent);
+}
+
+.graphql-example :is(pre, button, a):focus-visible {
+  outline: 2px solid var(--data-accent-2);
+  outline-offset: 2px;
+}
+
+@media (width >= 900px) {
+  .graphql-example .graphql-example-cols {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
