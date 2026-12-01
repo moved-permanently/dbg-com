@@ -174,3 +174,19 @@ test('wrangler.toml has one binding per group with the limits of LIMITS_PER_MINU
   assert.deepEqual(blocks.map(({ name, limit, period }) => ({ name, limit, period })).sort((a, b) => a.name.localeCompare(b.name)), want.sort((a, b) => a.name.localeCompare(b.name)));
   assert.equal(new Set(blocks.map((b) => b.id)).size, blocks.length, 'a namespace each');
 });
+
+test('x-rate-limit names group, weight and state on every counted API answer (live diagnosis)', async () => {
+  const { env, call } = setup({ graphql: 30, news: 5 });
+  const counted = await call('/api/graphql', gql('{ pages { total } }'));
+  assert.equal(counted.headers.get('x-rate-limit'), 'graphql; cost=21; counted');
+  const over = await call('/api/graphql', gql('{ pages { total } }'));
+  assert.equal(over.headers.get('x-rate-limit'), 'graphql; cost=21; over');
+  assert.equal((await call('/api/search-index.json')).headers.get('x-rate-limit'), 'content; cost=1; counted');
+  const exemptOne = await call('/api/search-index.json', { headers: { authorization: 'Bearer import-token' } });
+  assert.equal(exemptOne.headers.get('x-rate-limit'), 'content; cost=1; exempt');
+  delete env.RL_CONTENT;
+  assert.equal((await call('/api/search-index.json')).headers.get('x-rate-limit'), 'content; cost=1; no-binding');
+  env.RL_CONTENT = { limit: async () => { throw new TypeError('bad delta'); } };
+  assert.equal((await call('/api/search-index.json')).headers.get('x-rate-limit'), 'content; cost=1; failed:TypeError');
+  assert.equal((await call('/dbg-de/investor-relations')).headers.get('x-rate-limit'), null, 'pages carry none');
+});
