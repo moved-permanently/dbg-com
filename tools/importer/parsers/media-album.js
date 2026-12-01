@@ -2,10 +2,11 @@
 /* global WebImporter */
 /*
  * media-album: a www media library album (pe15 media lightbox, Mediathek Audio) -> its header as
- * <h2> and the "show all" link, then the tiles as teaser-grid (cols-3, media): picture | <h3> title,
- * as the German page has it. The tiles' players and the lightbox are not content of the page.
+ * <h2> and the "show all" link, then the tiles as teaser-grid (cols-3, media, carousel): picture |
+ * <h3> title and the tile's caption (role, © line; order 97, lib/album.js), as the German page has it. The tiles' players and the lightbox are not content of the page.
  */
 import { text } from './utils.js';
+import { captionLines, albumVariants } from '../lib/album.js';
 
 const WWW = 'https://www.deutsche-boerse.com';
 
@@ -30,11 +31,17 @@ export default function parse(element, { document }) {
     if (src) { const img = document.createElement('img'); img.src = new URL(src, WWW).href; img.alt = ''; pic.append(img); }
     const title = document.createElement('h3');
     title.textContent = text(tile.querySelector('.media-desc-container h3, .media-desc-container h2'));
-    return [pic, title];
+    // the caption under the title (photo albums): one paragraph, its lines kept apart by <br>
+    const caption = document.createElement('p');
+    captionLines(tile.querySelector('.media-desc-container > div:not([class]) > p')?.innerHTML).forEach((line, i) => {
+      if (i) caption.append(document.createElement('br'));
+      caption.append(line);
+    });
+    return caption.childNodes.length ? [pic, [title, caption]] : [pic, title];
   });
   if (rows.length) {
     out.push(document.createElement('hr'));
-    out.push(WebImporter.Blocks.createBlock(document, { name: 'teaser-grid', variants: ['cols-3', 'media'], cells: rows }));
+    out.push(WebImporter.Blocks.createBlock(document, { name: 'teaser-grid', variants: albumVariants(), cells: rows }));
   }
   element.replaceWith(...out);
 }
