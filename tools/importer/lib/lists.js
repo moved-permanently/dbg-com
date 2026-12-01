@@ -1,34 +1,35 @@
 /*
  * What a www search list (m15) becomes on a page. Unit tests: test/importer-lists.test.mjs.
  *
- * The lists are fed from systems on www. Media releases: the showcase's news-feed block (source
- * dbg-press, in the page language). Ad-hoc announcements, voting rights notifications, managers'
- * transactions and other regulatory announcements: no entries yet; live sources for them are on
- * the way (order 57), so the page keeps its intro until their block rows exist. Any other list:
- * the entries www shows today, as static content.
+ * The lists are fed from systems on www. Media releases and the IR announcement lists (ad-hoc
+ * announcements, notifications of major holdings, other regulatory announcements): the showcase's
+ * news-feed block with the live source of the list (the block reads the page language; identical
+ * rows in German and English). Managers' transactions has no live source: a static page with
+ * its year-by-year tables, as any other list, whose entries www shows today become static content.
+ * A path listed in PENDING (none at the moment) keeps only its intro until its source exists.
  */
 
-const MEDIA_RELEASES = [
-  '/dbg-de/media/news-stories/media-releases',
-  '/dbg-en/media/news-stories/press-releases',
-  '/dbg-de/investor-relations/mitteilungen-und-services/media-releases',
-  '/dbg-en/investor-relations/announcements-and-services/press-releases',
-];
+const DE = '/dbg-de/investor-relations/mitteilungen-und-services';
+const EN = '/dbg-en/investor-relations/announcements-and-services';
 
-const PENDING = [
-  '/dbg-de/investor-relations/mitteilungen-und-services/ad-hoc-meldungen',
-  '/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen',
-  '/dbg-de/investor-relations/mitteilungen-und-services/eigengeschaefte-von-fuehrungskraeften',
-  '/dbg-de/investor-relations/mitteilungen-und-services/sonstige-regulatorische-meldungen',
-  '/dbg-en/investor-relations/announcements-and-services/ad-hoc-announcements',
-  '/dbg-en/investor-relations/announcements-and-services/notifications-of-major-holdings',
-  '/dbg-en/investor-relations/announcements-and-services/managers-transactions',
-  '/dbg-en/investor-relations/announcements-and-services/other-regulatory-announcements',
-];
+const FEEDS = {
+  '/dbg-de/media/news-stories/media-releases': 'dbg-press',
+  '/dbg-en/media/news-stories/press-releases': 'dbg-press',
+  [`${DE}/media-releases`]: 'dbg-press',
+  [`${EN}/press-releases`]: 'dbg-press',
+  [`${DE}/ad-hoc-meldungen`]: 'dbg-ad-hoc',
+  [`${EN}/ad-hoc-announcements`]: 'dbg-ad-hoc',
+  [`${DE}/stimmrechtsmitteilungen`]: 'dbg-voting-rights',
+  [`${EN}/notifications-of-major-holdings`]: 'dbg-voting-rights',
+  [`${DE}/sonstige-regulatorische-meldungen`]: 'dbg-regulatory',
+  [`${EN}/other-regulatory-announcements`]: 'dbg-regulatory',
+};
+
+const PENDING = [];
 
 /** the list's replacement for a page path: a block with its rows, nothing yet, or static */
 export function listFor(path) {
-  if (MEDIA_RELEASES.includes(path)) return { block: 'news-feed', rows: [['source', 'dbg-press'], ['limit', '10']] };
+  if (FEEDS[path]) return { block: 'news-feed', rows: [['source', FEEDS[path]], ['limit', '10']] };
   if (PENDING.includes(path)) return { block: null, pending: true };
   return { block: 'static' };
 }
