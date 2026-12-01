@@ -85,6 +85,8 @@ test('selectChanges: newer than since, brand and language filters, newest first,
   assert.equal(MAX_CHANGES, 200);
   assert.equal(picked.length, 200);
   assert.equal(picked[0].path, '/p300');
+  // order 100 fix: the caller learns that the list was cut (truncated)
+  assert.equal(selectChanges(many, { since: '2026-11-30T00:00:00Z', brands: ['dbg'], lang: null }, { withTotal: true }).total, 300);
 });
 
 test('atomFeed: an Atom 1.0 feed, one entry per change, escaped, nothing personal', () => {
