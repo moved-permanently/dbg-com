@@ -37,3 +37,10 @@ test('names of the header icon buttons (account, Eye-Able, menu) in the page lan
   assert.equal(label('accessibility', 'en'), 'Accessibility (Eye-Able)');
   assert.equal(label('menu', 'en'), 'Menu');
 });
+
+test('the two search forms of the header have their own names (two search landmarks)', () => {
+  assert.equal(label('searchSite', 'de'), 'Website durchsuchen');
+  assert.equal(label('searchSecurities', 'de'), 'Wertpapiersuche');
+  assert.equal(label('searchSite', 'en'), 'Search the website');
+  assert.equal(label('searchSecurities', 'en-GB'), 'Security search');
+});
