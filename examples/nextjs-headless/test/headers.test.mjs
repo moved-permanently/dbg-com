@@ -19,11 +19,12 @@ test('contentSecurityPolicy: scripts from the site and the hashed inline scripts
   const csp = contentSecurityPolicy([sha('a'), sha('b')]);
   const directives = Object.fromEntries(csp.split(/;\s*/).filter(Boolean).map((d) => [d.split(' ')[0], d.split(' ').slice(1)]));
   assert.deepEqual(directives['default-src'], ["'self'"]);
-  assert.deepEqual(directives['script-src'], ["'self'", `'${sha('a')}'`, `'${sha('b')}'`]);
+  // Cloudflare Web Analytics: the zone injects its beacon into the custom domain's pages (order 116)
+  assert.deepEqual(directives['script-src'], ["'self'", `'${sha('a')}'`, `'${sha('b')}'`, 'https://static.cloudflareinsights.com']);
   assert.ok(!csp.includes("script-src 'self' 'unsafe-inline'") && !directives['script-src'].includes("'unsafe-eval'"));
   assert.deepEqual(directives['style-src'], ["'self'", "'unsafe-inline'"], 'the inline style and the 404 page\'s style attributes');
   assert.deepEqual(directives['img-src'], ["'self'", 'https://deutsche-boerse.goeslive.today', 'https://eurex.goeslive.today', 'data:']);
-  assert.deepEqual(directives['connect-src'], ["'self'"], 'the RSC payloads of client navigation');
+  assert.deepEqual(directives['connect-src'], ["'self'", 'https://cloudflareinsights.com'], 'the RSC payloads of client navigation, the beacon\'s reports');
   assert.deepEqual(directives['object-src'], ["'none'"]);
   assert.deepEqual(directives['base-uri'], ["'self'"]);
   assert.deepEqual(directives['form-action'], ["'self'"]);
