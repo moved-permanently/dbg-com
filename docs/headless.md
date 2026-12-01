@@ -82,7 +82,10 @@ runs `npm ci`, `npm test` and `npm run build` in the folder and deploys the resu
   plus the SHA-256 hash of every inline script Next writes into the built pages (a static file
   cannot carry a per-request nonce; the hashes change with each build, so they are computed from
   `out/`), `style-src 'self' 'unsafe-inline'` (the layout's style and the 404 page's style
-  attributes), images from the brand hosts, `connect-src 'self'`, `object-src 'none'`,
+  attributes), images from the brand hosts, `connect-src 'self'`, Cloudflare Web Analytics (the
+  zone injects its beacon into the custom domain's pages: `https://static.cloudflareinsights.com` in
+  `script-src`, `https://cloudflareinsights.com` in `connect-src`; found on the live pages, where
+  the first deploy blocked it), `object-src 'none'`,
   `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`. One rule for every path:
   Cloudflare joins the values of matching rules with commas, which would make two policies of
   two CSPs. Not set: `require-trusted-types-for` (the brand hosts have it), because Next's chunk

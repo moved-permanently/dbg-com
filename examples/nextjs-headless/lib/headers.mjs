@@ -16,6 +16,10 @@ export const MAX_LINE = 2000;
 
 const PERMISSIONS = 'accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), magnetometer=(), microphone=(), midi=(), payment=(), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()';
 const IMAGE_HOSTS = ['https://deutsche-boerse.goeslive.today', 'https://eurex.goeslive.today'];
+// Cloudflare Web Analytics: the zone injects its beacon into the pages of the custom domain (a
+// zone setting, not this site's); its script and the reports it sends
+const BEACON_SCRIPT = 'https://static.cloudflareinsights.com';
+const BEACON_REPORTS = 'https://cloudflareinsights.com';
 
 /** the CSP hashes ('sha256-…', without quotes) of a page's inline scripts, once each, in order */
 export function inlineScriptHashes(html) {
@@ -31,11 +35,11 @@ export function inlineScriptHashes(html) {
 export function contentSecurityPolicy(hashes) {
   return [
     "default-src 'self'",
-    `script-src 'self' ${hashes.map((h) => `'${h}'`).join(' ')}`.trim(),
+    `script-src 'self' ${hashes.map((h) => `'${h}'`).join(' ')} ${BEACON_SCRIPT}`.replace(/\s+/g, ' '),
     // the layout's <style> and the 404 page's style attributes (hashes do not cover attributes)
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' ${IMAGE_HOSTS.join(' ')} data:`,
-    "connect-src 'self'",
+    `connect-src 'self' ${BEACON_REPORTS}`,
     "font-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
