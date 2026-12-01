@@ -13,6 +13,7 @@ import { snapshot, intraday, constituents } from './index-sim.js';
 import { instruments, timingHeader } from './instruments.js';
 import { archiveApi } from '../archive.js';
 import { cachedSearch } from './search-cache.js';
+import { cachedNews } from './news-cache.js';
 
 // D1 refuses work when too many requests queue up; that is temporary, not an internal error
 const BUSY = /overloaded|too many requests/i;
@@ -68,5 +69,7 @@ export default async function api(request, env, ctx) {
   const respond = () => answer(route, url, env, started);
   // the product search: identical searches within a minute go to D1 once (search-cache.js)
   if (url.pathname === '/api/instruments/search') return cachedSearch(url, env, respond, started, ctx);
+  // the news lists: the last good answer while a fresh one is fetched (news-cache.js)
+  if (url.pathname === '/api/news') return cachedNews(url, env, respond, ctx);
   return respond();
 }
