@@ -103,6 +103,12 @@
           ]
         },
         {
+          "name": "eurex-chart-pair",
+          "instances": [
+            ".dbx-row-equalized:has(> [class*=\"dbx-col\"]:nth-child(1) .dbx-chart):has(> [class*=\"dbx-col\"]:nth-child(2) .dbx-chart)"
+          ]
+        },
+        {
           "name": "eurex-tabs",
           "instances": [
             ".dbx-tabs"

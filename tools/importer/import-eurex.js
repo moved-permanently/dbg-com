@@ -20,6 +20,7 @@ import chartParser from './parsers/eurex-chart.js';
 import textBoxParser from './parsers/eurex-text-box.js';
 import resourceHubParser from './parsers/eurex-resource-hub.js';
 import homeBandParser from './parsers/eurex-home-band.js';
+import chartPairParser from './parsers/eurex-chart-pair.js';
 import {
   accordions, newsList, linkList, picture, topline,
 } from './parsers/eurex-misc.js';
@@ -39,6 +40,7 @@ const PAGE_TEMPLATE = {
     { name: 'eurex-footer-teaser', instances: ['.dbx-footer-teaser'] },
     { name: 'eurex-text-box', instances: ['.dbx-row-equalized:has(> [class*="dbx-col-xl-8"] .dbx-richtext h1):has(> [class*="dbx-col-xl-4"] :is(aside.dbx-linklist, .dbx-card))'] },
     { name: 'eurex-resource-hub', instances: ['.resource-hub-collection'] },
+    { name: 'eurex-chart-pair', instances: ['.dbx-row-equalized:has(> [class*="dbx-col"]:nth-child(1) .dbx-chart):has(> [class*="dbx-col"]:nth-child(2) .dbx-chart)'] },
     { name: 'eurex-tabs', instances: ['.dbx-tabs'] },
     { name: 'eurex-card-group', instances: ['section.dbx-card-group'] },
     { name: 'eurex-card-row', instances: ['.dbx-row-equalized:has(.dbx-card):not(:has(.dbx-richtext, .dbx-tabs, .dbx-chart, .dbx-card-group, .dbx-row-equalized .dbx-richtext))'] },
@@ -63,6 +65,7 @@ const parsers = {
   'eurex-footer-teaser': footerTeaserParser,
   'eurex-text-box': textBoxParser,
   'eurex-resource-hub': resourceHubParser,
+  'eurex-chart-pair': chartPairParser,
   'eurex-tabs': tabsParser,
   'eurex-card-group': cardGroupParser,
   'eurex-card-row': cardRowParser,
