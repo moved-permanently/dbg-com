@@ -165,16 +165,17 @@ body.eurex main a:any-link {
 }
 
 @media (width >= 1101px) {
-  /* the reading measure; a paragraph holding only a picture (trading-hours and release
-     timeline diagrams) keeps the full width, as on the source */
-  body.eurex main .default-content-wrapper > :is(p, ul, ol, h2, h3, h4):not(:has(> picture:only-child)),
-  body.eurex main .default-content-wrapper > .prosemirror-editor:not(:has(p > picture:only-child)) {
+  /* the reading measure; a paragraph of pictures (trading-hours and release timeline diagrams,
+     the safeguard tables on Emergencies & safeguards, several in one paragraph) keeps the full
+     width, as on the source */
+  body.eurex main .default-content-wrapper > :is(p, ul, ol, h2, h3, h4):not(:has(> picture)),
+  body.eurex main .default-content-wrapper > .prosemirror-editor:not(:has(p > picture)) {
     max-width: 840px;
   }
 
   /* the editor twin: in the DA quick-edit canvas each p sits in its own .prosemirror-editor box */
-  body.eurex main .default-content-wrapper > p:has(> picture:only-child),
-  body.eurex main .default-content-wrapper .prosemirror-editor p:has(> picture:only-child) {
+  body.eurex main .default-content-wrapper > p:has(> picture),
+  body.eurex main .default-content-wrapper .prosemirror-editor p:has(> picture) {
     max-width: none;
   }
 }
@@ -365,10 +366,15 @@ body.eurex header .nav-primary a[aria-expanded="true"] {
     color: var(--eurex-green);
   }
 
-  /* the stage runs under the header: 770px high as on the source, copy kept below the header */
+  /* the stage runs under the header, copy kept below the header: www's small stage, 549 px high
+     (every page but two), and its full-size stage, 770 px (the home page and Markets: large) */
   body.eurex main > .section:first-child > .stage-wrapper:first-child .stage :is(.stage-media, .stage-media img) {
-    height: 770px;
+    height: 549px;
     max-height: none;
+  }
+
+  body.eurex main > .section:first-child > .stage-wrapper:first-child .stage.large :is(.stage-media, .stage-media img) {
+    height: 770px;
   }
 
   body.eurex main > .section:first-child > .stage-wrapper:first-child .stage .stage-content {
@@ -436,11 +442,13 @@ body.eurex main .stage .stage-headline :is(h1, h2, h3) {
   font-weight: 700;
 }
 
+/* each highlighted line hugs its text, also a line that wraps (www's Replica is narrower than
+   Noto Sans, so "A listed solution for implied" wraps at 1280 px): one green box per line */
 body.eurex main .stage .stage-headline em {
-  display: inline-block;
+  display: inline;
   max-width: 100%;
-  margin: 4px 0;
   padding: 3px 10px;
+  box-decoration-break: clone;
   background: var(--eurex-green);
   color: var(--eurex-navy);
   font-style: normal;
@@ -470,6 +478,18 @@ body.eurex main .stage .btn-row a.button:any-link {
   /* the imported stage images carry no width/height: keep the picture at the image's height */
   body.eurex main .stage .stage-media picture {
     height: auto;
+  }
+
+  /* phones: www's navy title block first, the picture below it, the title 40/46 (www 47/47 in
+     the narrower Replica) */
+  body.eurex main .stage .stage-slide {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  body.eurex main .stage .stage-headline :is(h1, h2, h3) {
+    font-size: 40px;
+    line-height: 46px;
   }
 }
 
@@ -1000,6 +1020,79 @@ body.eurex main .teaser-grid.contact .teaser-grid-body {
   padding: 0;
 }
 
+/* stats (the Derivatives Forum's event statistics): five tiles as on www, number 42/42 bold over
+   its label, in www's tile colours in order (navy, grey, green, mint, purple; navy type on the
+   light ones); two per row on phones with the last across, as on www */
+body.eurex main .teaser-grid.stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+}
+
+body.eurex main .teaser-grid.stats .teaser-grid-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  text-align: center;
+}
+
+body.eurex main .teaser-grid.stats .teaser-grid-card:last-child {
+  grid-column: 1 / -1;
+}
+
+body.eurex main .teaser-grid.stats .teaser-grid-body {
+  padding: 32px 16px;
+}
+
+body.eurex main .teaser-grid.stats .teaser-grid-body p {
+  margin: 0;
+  color: inherit;
+  font-family: var(--ff-replica);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+body.eurex main .teaser-grid.stats .teaser-grid-body p strong {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 32px;
+  line-height: 36px;
+}
+
+body.eurex main .teaser-grid.stats .teaser-grid-card:nth-child(1) { background: var(--eurex-navy); }
+body.eurex main .teaser-grid.stats .teaser-grid-card:nth-child(2) { background: #dcdcdc; }
+body.eurex main .teaser-grid.stats .teaser-grid-card:nth-child(3) { background: var(--eurex-green); }
+body.eurex main .teaser-grid.stats .teaser-grid-card:nth-child(4) { background: #a0dcc8; }
+body.eurex main .teaser-grid.stats .teaser-grid-card:nth-child(5) { background: #66348e; }
+
+body.eurex main .teaser-grid.stats .teaser-grid-card:is(:nth-child(1), :nth-child(5)) .teaser-grid-body p {
+  color: #fff;
+}
+
+body.eurex main .teaser-grid.stats .teaser-grid-card:is(:nth-child(2), :nth-child(3), :nth-child(4)) .teaser-grid-body p {
+  color: var(--eurex-navy);
+}
+
+@media (width >= 769px) {
+  body.eurex main .teaser-grid.stats {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  body.eurex main .teaser-grid.stats .teaser-grid-card:last-child {
+    grid-column: auto;
+  }
+
+  body.eurex main .teaser-grid.stats .teaser-grid-body {
+    padding: 40px 20px;
+  }
+
+  body.eurex main .teaser-grid.stats .teaser-grid-body p strong {
+    font-size: 42px;
+    line-height: 42px;
+  }
+}
+
 /* www's decorative card shapes (.dbx-card--shape; the importer names the card shape-N): in a
    158 × 240 px corner at the lower right, a 45° band above two 80 px squares: on a grey card a
    navy band falling to the right, green left of navy; on a navy card (all-navy rows and
@@ -1281,6 +1374,36 @@ body.eurex main .table .table-row:first-child .table-cell :is(strong, b) {
   color: var(--eurex-navy);
 }
 
+/* www's coloured rich-text tables (the importer's tableTone): a navy header row with white text
+   (eurexTableBlue: Order types, incentives), a green header row (eurexTableGreen: LTIR's strategy
+   boxes; navy text, white on green would not reach AA), grey cells (eurexTableGrey); cells
+   without content (spacer columns) stay white, with white lines between the coloured cells */
+body.eurex main .table.head-navy .table-row:first-child .table-cell {
+  background: var(--eurex-navy);
+}
+
+body.eurex main .table.head-navy .table-row:first-child .table-cell,
+body.eurex main .table.head-navy .table-row:first-child .table-cell :is(p, strong, b, a) {
+  color: #fff;
+}
+
+body.eurex main .table.head-green .table-row:first-child .table-cell:not(:empty) {
+  background: var(--eurex-green);
+  text-align: center;
+}
+
+body.eurex main .table.head-green .table-row:first-child .table-cell :is(p, strong, b) {
+  color: var(--eurex-navy);
+}
+
+body.eurex main .table.cells-grey .table-row:not(:first-child) .table-cell:not(:empty) {
+  background: var(--eurex-grey);
+}
+
+body.eurex main .table:is(.head-green, .cells-grey) .table-row {
+  border-bottom: 2px solid #fff;
+}
+
 /* table (compact): the values behind a source chart (traded contracts, open interest), kept as
    dense as the chart: chart width, short rows */
 body.eurex main .table.compact {
@@ -1530,13 +1653,25 @@ body.eurex main .columns.text ul > li::before {
   transform: rotate(45deg);
 }
 
+/* contacts (Columns (text, contacts)): www's contact grid, entries at 16/24 in every width,
+   24 px between rows */
+body.eurex main .columns.text.contacts :is(p, li) {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+body.eurex main .columns.text.contacts > div + div {
+  margin-top: 24px;
+}
+
 @media (width >= 769px) {
   body.eurex main .columns.text h2 {
     font-size: 30px;
     line-height: 36px;
   }
 
-  body.eurex main .columns.text :is(p, li) {
+  body.eurex main .columns.text:not(.contacts) :is(p, li) {
     font-size: 20px;
     line-height: 28px;
   }
