@@ -172,6 +172,21 @@ test('viaCount: change log entries with a given origin', async () => {
   assert.equal(viaCount(undefined, 'schedule'), 0);
 });
 
+/* order 100 */
+test('changesProblems: the publish event feed answers with its own fields only, nothing personal', async () => {
+  const { changesProblems } = await import('../tools/smoke/checks.mjs');
+  const item = {
+    brand: 'dbg', action: 'publish', path: '/dbg-de', url: 'https://deutsche-boerse.goeslive.today/dbg-de', lang: 'de', at: '2026-12-01T10:00:00.000Z',
+  };
+  const body = { since: '2026-11-24T10:00:00.000Z', truncated: false, items: [item], meta: {} };
+  assert.deepEqual(changesProblems(200, body), []);
+  assert.deepEqual(changesProblems(200, { ...body, items: [] }), [], 'no changes is fine');
+  assert.deepEqual(changesProblems(503, { error: 'unavailable' }), ['HTTP 503 unavailable']);
+  assert.deepEqual(changesProblems(200, { ...body, items: [{ ...item, user: 'x' }] }), ['unexpected field user']);
+  assert.deepEqual(changesProblems(200, { ...body, items: [{ ...item, path: '/a@b' }] }), ['an e-mail-like text in the feed']);
+  assert.deepEqual(changesProblems(200, { since: 's' }), ['no items list']);
+});
+
 /* order 99 */
 test('openapiProblems: /api/openapi.json answers, parses and describes the public API', async () => {
   const { openapiProblems } = await import('../tools/smoke/checks.mjs');
