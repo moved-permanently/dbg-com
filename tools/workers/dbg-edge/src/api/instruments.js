@@ -23,7 +23,7 @@
  */
 import { ApiError } from './http.js';
 
-const FILTERS = ['type', 'issuer', 'underlying', 'currency', 'venue'];
+export const FILTERS = ['type', 'issuer', 'underlying', 'currency', 'venue'];
 const FACETS = [...FILTERS.map((f) => [f, f]), ['maturityYear', 'maturity_year']];
 const DIMS = 'type, issuer, underlying, currency, venue, maturity, maturity_year';
 const ORDER = {
@@ -42,6 +42,10 @@ const SORT_MAX = 250000;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
 const WKN = /^(?=.*\d)[A-Z0-9]{6}$/;
+
+/** true for a search by ISIN or WKN (one indexed lookup, no full-text match) */
+export const isCode = (q) => ISIN.test(String(q || '').trim().toUpperCase())
+  || WKN.test(String(q || '').trim().toUpperCase());
 
 /**
  * The words of a search as FTS5 terms, quotes and operators dropped; or null. Words are prefixes

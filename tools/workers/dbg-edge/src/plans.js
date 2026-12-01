@@ -19,6 +19,7 @@
 import { ApiError } from './api/http.js';
 import { instruments as searchInstruments } from './api/instruments.js';
 import { insert, update, remove } from './import/instruments.js';
+import { searchChanged } from './api/search-cache.js';
 
 export const PLANS_SHEET = 'https://main--dbg-com--moved-permanently.aem.page/import-plans.json';
 const CASH = 'https://www.cashmarket.deutsche-boerse.com';
@@ -168,6 +169,7 @@ async function runXetra(env, step) {
   const overwrite = (row) => update(db, known.get(lineKey(row)), row);
   await changed.reduce((prev, row) => prev.then(() => overwrite(row)), Promise.resolve());
   await removed.reduce((prev, row) => prev.then(() => remove(db, row)), Promise.resolve());
+  if (added.length + changed.length + removed.length) await searchChanged(env);
   step('store');
   const probe = added[0] || changed[0] || rows[0];
   const lines = async (isin) => (await searchInstruments(

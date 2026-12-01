@@ -12,6 +12,7 @@ import { content } from './content.js';
 import { snapshot, intraday, constituents } from './index-sim.js';
 import { instruments, timingHeader } from './instruments.js';
 import { archiveApi } from '../archive.js';
+import { cachedSearch } from './search-cache.js';
 
 // D1 refuses work when too many requests queue up; that is temporary, not an internal error
 const BUSY = /overloaded|too many requests/i;
@@ -27,6 +28,25 @@ const ROUTES = [
   [/^\/api\/instruments\/search$/, (m, url, env) => instruments(url, env)],
   [/^\/api\/archive$/, (m, url, env) => archiveApi(url, env)],
 ];
+
+async function answer(route, url, env, started) {
+  try {
+    const {
+      body, meta, maxAge, timing,
+    } = await route[1](route[0], url, env);
+    const tookMs = Date.now() - started;
+    const headers = timing ? { 'server-timing': timingHeader([...timing, { name: 'total', dur: tookMs }]) } : {};
+    return json({ ...body, meta: { ...meta, tookMs } }, { maxAge, headers });
+  } catch (e) {
+    if (e instanceof ApiError) return json(errorBody(e.code, e.message), { status: e.status });
+    if (BUSY.test(e?.message)) {
+      return json(errorBody('busy', 'the database is busy, try again in a moment'), { status: 503, headers: { 'retry-after': '2' } });
+    }
+    // eslint-disable-next-line no-console
+    console.error('api', url.pathname, e);
+    return json(errorBody('internal', 'internal error'), { status: 500 });
+  }
+}
 
 export default async function api(request, env) {
   const started = Date.now();
@@ -45,20 +65,8 @@ export default async function api(request, env) {
   }
   const route = ROUTES.map(([re, handle]) => [re.exec(url.pathname), handle]).find(([m]) => m);
   if (!route) return json(errorBody('not-found', `no API at ${url.pathname}`), { status: 404 });
-  try {
-    const {
-      body, meta, maxAge, timing,
-    } = await route[1](route[0], url, env);
-    const tookMs = Date.now() - started;
-    const headers = timing ? { 'server-timing': timingHeader([...timing, { name: 'total', dur: tookMs }]) } : {};
-    return json({ ...body, meta: { ...meta, tookMs } }, { maxAge, headers });
-  } catch (e) {
-    if (e instanceof ApiError) return json(errorBody(e.code, e.message), { status: e.status });
-    if (BUSY.test(e?.message)) {
-      return json(errorBody('busy', 'the database is busy, try again in a moment'), { status: 503, headers: { 'retry-after': '2' } });
-    }
-    // eslint-disable-next-line no-console
-    console.error('api', url.pathname, e);
-    return json(errorBody('internal', 'internal error'), { status: 500 });
-  }
+  const respond = () => answer(route, url, env, started);
+  // the product search: identical searches within a minute go to D1 once (search-cache.js)
+  if (url.pathname === '/api/instruments/search') return cachedSearch(url, env, respond, started);
+  return respond();
 }

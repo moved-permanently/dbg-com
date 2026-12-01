@@ -331,7 +331,7 @@ test('identical searches arriving together share one D1 batch', async () => {
   const env = { ...base, INSTRUMENTS: db, SEARCH_CACHE: fakeCache() };
   const answers = await Promise.all([search('?q=siemens', env), search('?q=siemens', env), search('?q=SIEMENS', env)]);
   assert.equal(calls.batch, 1);
-  answers.forEach((a) => assert.equal(a.body.total, 1));
+  answers.forEach((a) => assert.equal(a.body.total, 2, 'the Siemens share and the Siemens call'));
   assert.deepEqual(answers.map((a) => a.res.headers.get('x-search-cache')).sort(), ['miss', 'shared', 'shared']);
 });
 

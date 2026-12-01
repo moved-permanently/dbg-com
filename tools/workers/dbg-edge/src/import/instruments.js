@@ -12,6 +12,7 @@
  */
 import { ApiError } from '../api/http.js';
 import { instruments as searchInstruments } from '../api/instruments.js';
+import { searchChanged } from '../api/search-cache.js';
 import { splitLine } from './render.js';
 
 const REQUIRED = ['isin', 'name', 'type', 'venue'];
@@ -182,6 +183,7 @@ export async function importInstruments(request, env, by) {
   await rows.reduce((prev, row) => prev.then(async () => {
     if (await store(env.INSTRUMENTS, row)) inserted += 1;
   }), Promise.resolve());
+  await searchChanged(env); // cached word searches would not show the new rows yet
   step('store');
   const found = await Promise.all(rows.map(async (row) => {
     const { body: answer } = await searchInstruments(new URL(`${HOST}/api/instruments/search?q=${row.isin}`), env);
