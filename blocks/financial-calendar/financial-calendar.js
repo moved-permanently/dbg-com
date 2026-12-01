@@ -13,22 +13,11 @@
  * days with an event page highlighted.
  */
 
-const I18N = {
-  month: 'Monat',
-  quarter: 'Quartal',
-  year: 'Jahr',
-  events: 'Veranstaltungen',
-  date: 'Datum',
-  title: 'Titel',
-  saveTheDate: 'Save the date',
-  download: 'PDF Download',
-};
-const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August',
-  'September', 'Oktober', 'November', 'Dezember'];
-const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct',
-  'Nov', 'Dec'];
-const WEEKDAYS = [['Mo', 'Montag'], ['Di', 'Dienstag'], ['Mi', 'Mittwoch'], ['Do', 'Donnerstag'],
-  ['Fr', 'Freitag'], ['Sa', 'Samstag'], ['So', 'Sonntag']];
+import { calendarLabels } from './labels.js';
+
+// the calendar's texts in the page language (./labels.js); set when the block decorates
+let L = calendarLabels('de');
+
 const DESKTOP = '(width >= 769px)';
 const ICON_CAL = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" '
   + 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
@@ -84,7 +73,7 @@ function readEvents(block) {
 }
 
 function formatLabel(ev) {
-  const f = (d) => `${String(d.getDate()).padStart(2, '0')} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+  const f = (d) => `${String(d.getDate()).padStart(2, '0')} ${L.monthsShort[d.getMonth()]} ${d.getFullYear()}`;
   return dayKey(ev.start) === dayKey(ev.end) ? f(ev.start) : `${f(ev.start)} - ${f(ev.end)}`;
 }
 
@@ -114,10 +103,10 @@ function periodOf(state) {
 
 function renderMonth(year, month, dayInfo, today) {
   const cal = el('div', 'fc-cal');
-  cal.innerHTML = `<h2>${MONTHS[month]} <span>${year}</span></h2>`;
+  cal.innerHTML = `<h2>${L.months[month]} <span>${year}</span></h2>`;
   const box = el('div', 'fc-month');
   const head = el('div', 'fc-weekdays');
-  WEEKDAYS.forEach(([s, l], i) => {
+  L.weekdays.forEach(([s, l], i) => {
     const w = el('div', `fc-weekday${i > 4 ? ' fc-weekend' : ''}`);
     const abbr = el('abbr', '', s);
     abbr.setAttribute('aria-label', l);
@@ -141,7 +130,7 @@ function renderMonth(year, month, dayInfo, today) {
     const b = el('button', cls.join(' '));
     b.type = 'button';
     const abbr = el('abbr', '', `<span>${d.getDate()}</span>`);
-    abbr.setAttribute('aria-label', `${d.getDate()}. ${MONTHS[d.getMonth()]} ${d.getFullYear()}`);
+    abbr.setAttribute('aria-label', L.dayLabel(d));
     b.append(abbr);
     if (info) b.title = info.titles.join('\n');
     days.append(b);
@@ -174,24 +163,24 @@ function renderEvent(ev, blobs) {
   blobs.push(url);
   ia.href = url;
   ia.download = `${ev.icsTitle}.ics`;
-  ia.title = I18N.saveTheDate;
-  ia.append(icon('dbg-icon-date'), I18N.saveTheDate);
+  ia.title = L.i18n.saveTheDate;
+  ia.append(icon('dbg-icon-date'), L.i18n.saveTheDate);
   ics.append(ia);
   media.append(ics);
   const dl = el('div', 'fc-downloads');
   if (ev.downloads.length === 1) {
     const a = el('a');
     a.href = ev.downloads[0].href;
-    a.title = I18N.download;
+    a.title = L.i18n.download;
     a.setAttribute('download', '');
-    a.append(icon('download'), I18N.download);
+    a.append(icon('download'), L.i18n.download);
     dl.append(a);
   } else if (ev.downloads.length > 1) {
     const pop = el('div', 'fc-popover');
     const toggle = el('button', 'fc-popover-toggle');
     toggle.type = 'button';
     toggle.setAttribute('aria-expanded', 'false');
-    toggle.append(icon('download'), I18N.download, icon('chevron-down'));
+    toggle.append(icon('download'), L.i18n.download, icon('chevron-down'));
     const list = el('ul', 'fc-popover-list');
     list.hidden = true;
     ev.downloads.forEach((d) => {
@@ -217,6 +206,7 @@ function renderEvent(ev, blobs) {
 }
 
 export default function decorate(block) {
+  L = calendarLabels(document.documentElement.lang);
   const events = readEvents(block);
   const now = new Date();
   const today = midnight(now);
@@ -242,7 +232,7 @@ export default function decorate(block) {
     const t = el('button', 'fc-tab');
     t.type = 'button';
     t.dataset.view = v;
-    t.textContent = I18N[v];
+    t.textContent = L.i18n[v];
     tabs.append(t);
   });
 
@@ -310,8 +300,8 @@ export default function decorate(block) {
     gridBtn.classList.toggle('active', !state.list);
     if (state.view === 'year') current.textContent = state.year;
     else if (state.view === 'quarter') current.textContent = `Q${Math.floor(state.month / 3) + 1} ${state.year}`;
-    else current.textContent = `${MONTHS[state.month]} ${state.year}`;
-    pickerButton.innerHTML = `${MONTHS[state.month]} ${state.year}${ICON_CAL}`;
+    else current.textContent = `${L.months[state.month]} ${state.year}`;
+    pickerButton.innerHTML = `${L.months[state.month]} ${state.year}${ICON_CAL}`;
     pickerInput.value = `${state.year}-${String(state.month + 1).padStart(2, '0')}`;
 
     const grid = el('div', `fc-grid ${state.view}`);
@@ -321,8 +311,8 @@ export default function decorate(block) {
     months.forEach((m) => grid.append(renderMonth(state.year, m, dayInfo, today)));
 
     const list = el('div', `fc-events ${state.view}`);
-    const head = el('div', 'fc-events-headline', `<h2> ${I18N.events}</h2>`);
-    const colHead = el('div', 'fc-events-header', `<span>${I18N.date}</span><span>${I18N.title}</span>`);
+    const head = el('div', 'fc-events-headline', `<h2> ${L.i18n.events}</h2>`);
+    const colHead = el('div', 'fc-events-header', `<span>${L.i18n.date}</span><span>${L.i18n.title}</span>`);
     const scroll = el('div', 'fc-events-list');
     inPeriod.forEach((ev) => scroll.append(renderEvent(ev, blobs)));
     list.append(head, colHead, scroll);
