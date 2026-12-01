@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromePath } from '../scripts/lang.js';
 import {
-  normalizePath, languageTargets, activeIndex,
+  normalizePath, indexPath, languageTargets, activeIndex,
 } from '../blocks/header/lang-switch.js';
 
 test('chromePath: nav and footer follow the page language folder; metadata wins', () => {
@@ -76,4 +76,28 @@ test('needsLanguageMap: only group-site pages fetch /language-map (Eurex and sta
   assert.equal(needsLanguageMap('/dbg-depot'), false);
   assert.equal(needsLanguageMap('/'), false);
   assert.equal(needsLanguageMap(undefined), false);
+});
+
+// a DA document named index (www's IMS "Index" page, /ims/index) is served at its folder, /ims/,
+// next to the page /ims: the two must not be mixed up
+const IMS = [
+  { de: '/dbg-de/maerkte-services/ims/', en: '/dbg-en/markets-services/ims/' },
+  { de: '/dbg-de/maerkte-services/ims', en: '/dbg-en/markets-services/ims' },
+];
+
+test('indexPath: the folder URL of an index page (/x/index, /x/), else null', () => {
+  assert.equal(indexPath('/dbg-de/maerkte-services/ims/index'), '/dbg-de/maerkte-services/ims/');
+  assert.equal(indexPath('/dbg-de/Maerkte-Services/IMS/'), '/dbg-de/maerkte-services/ims/');
+  assert.equal(indexPath('https://deutsche-boerse.goeslive.today/dbg-en/markets-services/ims/index.html?x=1'), '/dbg-en/markets-services/ims/');
+  assert.equal(indexPath('/dbg-de/maerkte-services/ims'), null);
+  assert.equal(indexPath('/'), null);
+  assert.equal(indexPath(''), null);
+});
+
+test('languageTargets: an index page (/ims/) and the page next to it (/ims) each get their own counterpart', () => {
+  const index = { de: '/dbg-de/maerkte-services/ims/', en: '/dbg-en/markets-services/ims/' };
+  assert.deepEqual(languageTargets(IMS, '/dbg-de/maerkte-services/ims/'), index);
+  assert.deepEqual(languageTargets(IMS, '/dbg-en/markets-services/ims/index'), index);
+  assert.deepEqual(languageTargets(IMS, '/dbg-de/maerkte-services/ims'), { de: '/dbg-de/maerkte-services/ims', en: '/dbg-en/markets-services/ims' }, 'the index row comes first, the page still finds its own');
+  assert.deepEqual(languageTargets([IMS[1]], '/dbg-de/maerkte-services/ims/'), { de: '/dbg-de/maerkte-services/ims', en: '/dbg-en/markets-services/ims' }, 'no index row: a trailing slash as before');
 });

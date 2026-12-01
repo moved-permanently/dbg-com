@@ -49,3 +49,10 @@ test('retargetLinks: rewrites href attributes in DA HTML and counts them', () =>
   assert.equal(changed, 2);
   assert.deepEqual(retargetLinks('<p>x</p>', EN), { html: '<p>x</p>', changed: 0 });
 });
+
+test('showcaseHref: a link to a www index page (/ims/index) goes to its folder URL on the showcase (/ims/)', () => {
+  const set = ['/dbg-de/maerkte-services/ims', '/dbg-de/maerkte-services/ims/index'];
+  assert.equal(showcaseHref('https://www.deutsche-boerse.com/dbg-de/maerkte-services/ims/index', set), '/dbg-de/maerkte-services/ims/');
+  assert.equal(showcaseHref('https://www.deutsche-boerse.com/dbg-de/maerkte-services/ims/Index#top', set), '/dbg-de/maerkte-services/ims/#top');
+  assert.equal(showcaseHref('https://www.deutsche-boerse.com/dbg-de/maerkte-services/ims', set), '/dbg-de/maerkte-services/ims', 'the page next to it');
+});
