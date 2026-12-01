@@ -28,12 +28,12 @@ export default function RootLayout({ children }) {
           <a href="/press/en/">Press (EN)</a>
           <a href="/press/de/">Presse (DE)</a>
           <a href="/instrument/DE0005810055/">Instrument</a>
-          <a href="/page-json/">Page from JSON</a>
+          <a href="/page-json/">Page content</a>
         </header>
         <main>{children}</main>
         <footer className="note">
           Built from the public API of https://deutsche-boerse.goeslive.today at build time
-          (GraphQL and /api/content). A showcase, not an official Deutsche Börse website.
+          (GraphQL). A showcase, not an official Deutsche Börse website.
         </footer>
       </body>
     </html>

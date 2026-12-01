@@ -2,7 +2,8 @@
  * The data mapping of the headless example (order 107): plain functions from the showcase's
  * public API answers to what the pages render. No React, no network. Tests: test/map.test.mjs.
  *
- * Page HTML (default content and block cells of /api/content/<path>) becomes plain nodes:
+ * Page HTML (default content and block cells, from GraphQL page(path:) { content } since order 111,
+ * or from /api/content/<path>) becomes plain nodes:
  * headings, paragraphs (text and links), lists and images. Nothing else is rendered: no raw
  * HTML, scripts or frames, so the example never needs dangerouslySetInnerHTML.
  */
@@ -116,15 +117,65 @@ const failOn = (body) => {
   if (body?.error) throw new Error(body.message || body.error);
 };
 
-/** the GraphQL query of the press list (newest 20) */
-export const pressQuery = (lang) => `{ news(source: DBG_PRESS, lang: ${lang === 'de' ? 'DE' : 'EN'}, limit: 20) { total more items { date title url } meta { source asOf stale } } }`;
+/**
+ * the GraphQL query of a page with its content (order 111): one API for the whole example. The
+ * HTML is sanitized by the API already; htmlToNodes reads it all the same. Cost 11, depth 5.
+ */
+export const PAGE_QUERY = 'query ($path: String!) { page(path: $path) { path url title content { title description lang items { section kind name variants html cells { row column html } } } } }';
 
-/** the press list: { items: [{ date, title, url }], source, asOf, stale, total, more } */
+/** a page from GraphQL page(path:) { content }: the same view as contentView */
+export function pageView(body) {
+  failOn(body);
+  const page = body.data?.page;
+  if (!page?.content) throw new Error(`no page${page ? ' content' : ''}`);
+  const c = page.content;
+  const sections = [];
+  (c.items || []).forEach((item) => {
+    sections[item.section] ||= { items: [] };
+    const { items } = sections[item.section];
+    if (item.kind !== 'block') {
+      items.push({ type: 'content', nodes: htmlToNodes(item.html) });
+      return;
+    }
+    const known = KNOWN_BLOCKS.includes(item.name);
+    const block = {
+      type: 'block', name: item.name, variants: item.variants || [], known,
+    };
+    if (known) {
+      // one node list per row, as contentView
+      const rows = [];
+      (item.cells || []).forEach((cell) => { (rows[cell.row] ||= []).push(...htmlToNodes(cell.html)); });
+      block.cells = Array.from(rows, (row) => row || []);
+    }
+    items.push(block);
+  });
+  return {
+    path: page.path,
+    url: page.url,
+    title: c.title || page.title || page.path,
+    description: c.description || '',
+    lang: c.lang || langFrom(page.path),
+    sections: sections.filter(Boolean),
+  };
+}
+
+/** the GraphQL query of the press list (newest 20) */
+export const pressQuery = (lang) => `{ news(source: DBG_PRESS, lang: ${lang === 'de' ? 'DE' : 'EN'}, limit: 20) { total more items { date title url showcaseUrl } meta { source asOf stale } } }`;
+
+/**
+ * the press list: { items: [{ date, title, url, showcase }], source, asOf, stale, total, more };
+ * url is the showcase's own copy where the API names one (showcase: true, order 111), else www
+ */
 export function pressList(body) {
   failOn(body);
   const news = body.data?.news;
   return {
-    items: (news?.items || []).map((i) => ({ date: i.date, title: i.title, url: safeHref(i.url) })),
+    items: (news?.items || []).map((i) => {
+      const own = safeHref(i.showcaseUrl);
+      return {
+        date: i.date, title: i.title, url: own || safeHref(i.url), showcase: Boolean(own),
+      };
+    }),
     source: news?.meta?.source || '',
     asOf: news?.meta?.asOf || null,
     stale: Boolean(news?.meta?.stale),

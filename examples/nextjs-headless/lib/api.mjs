@@ -1,6 +1,6 @@
 /**
- * The showcase's public API, read at build time (order 107): GraphQL and page-as-JSON only, on
- * the public brand host. Polite: one request at a time, at least 500 ms apart, one retry after
+ * The showcase's public API, read at build time (order 107): since order 111 GraphQL only (a
+ * page's content too); pageJson (/api/content) stays as the other way. On the public brand host. Polite: one request at a time, at least 500 ms apart, one retry after
  * 2 s (or Retry-After) on a network error, 429 or 5xx. No token, nothing written.
  */
 export const API = process.env.DBG_API || 'https://deutsche-boerse.goeslive.today';

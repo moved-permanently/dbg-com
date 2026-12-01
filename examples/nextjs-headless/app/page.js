@@ -10,7 +10,7 @@ export default function Home() {
       <ul>
         <li><a href="/press/en/">Press releases (English)</a> and <a href="/press/de/">Pressemitteilungen (Deutsch)</a>: GraphQL <code>news</code></li>
         <li><a href="/instrument/DE0005810055/">One instrument by ISIN</a>: GraphQL <code>instrument</code></li>
-        <li><a href="/page-json/">One published page</a>: <code>/api/content/&lt;path&gt;</code>, headings, text and images; blocks the example does not know are a named box</li>
+        <li><a href="/page-json/">One published page</a>: GraphQL <code>page(path:) {'{ content }'}</code>, headings, text and images; blocks the example does not know are a named box</li>
       </ul>
     </>
   );

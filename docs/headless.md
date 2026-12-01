@@ -11,11 +11,11 @@ on dbg-nextjs.goeslive.today.
 
 | Page of the example | Built from |
 |---|---|
-| `/press/en/`, `/press/de/` | GraphQL `news(source: DBG_PRESS, lang: EN \| DE)`: date, title, link |
+| `/press/en/`, `/press/de/` | GraphQL `news(source: DBG_PRESS, lang: EN \| DE)`: date, title, link (to the showcase's own copy where it has one, since order 111) |
 | `/instrument/DE0005810055/` | GraphQL `instrument(isin: …)`: the reference data of one instrument |
-| `/page-json/` | `/api/content/dbg-en/about-us/deutsche-boerse-group`: the published company page |
+| `/page-json/` | GraphQL `page(path: "/dbg-en/about-us/deutsche-boerse-group") { content }` (since order 111; before, `/api/content/…`): the published company page |
 
-The page from JSON renders headings, paragraphs (with links), lists and images of the default
+Since order 111 the example needs **one API, GraphQL**. The page renders headings, paragraphs (with links), lists and images of the default
 content, and the cells of four simple blocks (teaser, cards, columns, lightbox-image) the same
 way; every other block (breadcrumb, sub-navigation, video, …) is a plain box with the block's
 name. Nothing is passed through as raw HTML: the mapping (`lib/map.mjs`) turns the page HTML into
@@ -24,10 +24,28 @@ tested with `node --test` (`test/map.test.mjs`, `npm test` in the folder); they 
 repository's own `npm test` or lint, and the folder is not served by the code bus (`.hlxignore`).
 
 At build time the example reads the API four times (two press lists, one instrument, one page),
-one request at a time at least 500 ms apart, with one retry after 2 s (or `Retry-After`) on a
-network error, 429 or 5xx (`lib/api.mjs`). Each GraphQL request counts with its cost against the
-rate limit (docs/api/README.md): the two press lists 21 each and the instrument 1, so 43 of the
-`graphql` group's 1,200 units a minute; the page counts 1 in the `content` group.
+all GraphQL, one request at a time at least 500 ms apart, with one retry after 2 s (or
+`Retry-After`) on a network error, 429 or 5xx (`lib/api.mjs`). Each GraphQL request counts with
+its cost against the rate limit (docs/api/README.md): the two press lists 21 each, the instrument
+1 and the page with its content 11, so 54 of the `graphql` group's 1,200 units a minute.
+
+## Two ways to read a page
+
+Both exist, and both answer the same content, read from the same published page:
+
+| | GraphQL `page(path:) { content { … } }` | `GET /api/content/{path}` |
+|---|---|---|
+| Shape | flat: `items` (default content and blocks, each with its `section`), a block's `cells` with `row` and `column` | nested: `sections[].content[]`, a block's `rows[][]` |
+| Fragments | sanitized HTML (`html`: text markup, links, images, absolute URLs only) and plain text (`text`) | the page's HTML as published (absolute URLs) |
+| Images | objects `{ src alt width height }`, `src` on the brand host | inside the HTML (`<picture>`) |
+| Fields | only what the query asks for, with the page's index data (`date`, `type`) in the same answer | everything, always |
+| Cost | 11 in the `graphql` rate-limit group; only on `page(path:)`, not for each page of `pages` | 1 in the `content` group |
+| Caching | a GET query: as long as the routes it used (60 s); POST not at all | 60 s |
+
+GraphQL suits a frontend that already reads lists from GraphQL (one API, one client); the route
+suits a simple fetch or a frontend that wants the page's HTML unchanged. `/api/content` stays as
+it is. The example keeps `contentView` (the mapping of the route's JSON, tested) next to
+`pageView` (the GraphQL one): both give the same view.
 
 ## Run it locally
 
@@ -45,9 +63,8 @@ The build, measured on 1 Dec 2026: 980 KB in `out/`, 41 files, 8 HTML
 pages; 600 KB of it is Next.js's JavaScript in `out/_next/`, which a page this simple does not
 need (the pages also read fine with JavaScript off).
 
-CI: the workflow "Headless example" (`.github/workflows/headless-example.yaml`) runs `npm ci`,
-`npm test` and `npm run build` in the folder on every push that changes it (and by hand) and
-writes the size of `out/` to its job summary. It deploys nothing.
+CI: the workflow "Deploy dbg-nextjs (headless example)" (`.github/workflows/headless-example.yaml`)
+runs `npm ci`, `npm test` and `npm run build` in the folder and deploys the result (below).
 
 ## Hosting: the dbg-nextjs Worker
 
@@ -59,7 +76,9 @@ writes the size of `out/` to its job summary. It deploys nothing.
   `Disallow: /` and every page has a noindex meta: it is a demo. The hostname is in neither the
   configuration nor the code; the custom domain dbg-nextjs.goeslive.today is attached in the
   Cloudflare dashboard, as for dbg-edge. Links into the showcase go to the brand host
-  (deutsche-boerse.goeslive.today); the press items link to their source, www.deutsche-boerse.com.
+  (deutsche-boerse.goeslive.today); the press items link to the showcase's own copy of a release
+  where the API names one (`showcaseUrl`, marked "on the showcase"), else to
+  www.deutsche-boerse.com.
 - **How it is deployed**: the workflow "Deploy dbg-nextjs (headless example)"
   (`.github/workflows/headless-example.yaml`) runs `npm ci`, `npm test`, `npm run build` and, on
   main only, `wrangler deploy` with the same pinned wrangler (4.170.0), secret
@@ -75,10 +94,11 @@ writes the size of `out/` to its job summary. It deploys nothing.
   (`/api/changes`) shows a change.
 - Other static hosts would serve `out/` as is (it is plain files).
 
-## What the API made awkward (and what order 108 fixed)
+## What the API made awkward (and what orders 108 and 111 fixed)
 
 - **Two APIs for one site.** Lists (news, instruments, page index) are in GraphQL; a page's
-  content is only in `/api/content/<path>`, so a frontend talks to both.
+  content was only in `/api/content/<path>`, so a frontend talked to both. *Fixed in order 111*:
+  `page(path:) { content }` in GraphQL (above); the example reads GraphQL only.
 - **Blocks arrive as HTML in table cells** (Document Authoring's model): there is no structured
   schema per block, so a frontend has to parse HTML and know each block's cell layout to render it;
   the example knows four blocks and shows the rest as named boxes.
@@ -89,7 +109,10 @@ writes the size of `out/` to its job summary. It deploys nothing.
   news answers say `total` (3,527 on www) and `more: true`, so a client can tell "cut off" from
   "that is all"; the example shows "10 of 3,527".
 - **News links go to www**, not to the showcase's own press release pages, so a frontend cannot
-  link inside the showcase without mapping the URLs itself.
+  link inside the showcase without mapping the URLs itself. *Fixed in order 111*: news items (in
+  `/api/news` and GraphQL) have `showcaseUrl`, the showcase's own copy on the brand host where the
+  query index has it (on 1 Dec 2026: 6 of the 10 newest press releases in each language, 1 Eurex
+  circular, 1 notification of major holdings, the 3 feed imports); the example links to it.
 - **Instruments are reference data only**: no quote or price for a single instrument (only the DAX
   index and the Eurex futures have market data).
 - **GraphQL `news(limit:)` was at most 50**, while `/api/news` answers the IR lists with up to 300.
