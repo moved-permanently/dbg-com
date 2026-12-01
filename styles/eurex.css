@@ -1717,11 +1717,13 @@ body.eurex footer .brand-mosaic li {
   background: transparent;
 }
 
+/* the company links as on www.eurex.com: their names as text; 25 px tall targets (3 px above
+   and below the 19 px line) */
 body.eurex footer .brand-mosaic a:any-link {
-  display: inline;
+  display: inline-block;
   width: auto;
   height: auto;
-  padding: 0;
+  padding: 3px 0;
   background: transparent;
   color: #bfbebe;
   font-size: 16px;
@@ -1747,6 +1749,17 @@ body.eurex footer .brand-mosaic .brand-more {
 
 body.eurex footer .brand-mosaic .brand-more .icon {
   display: none;
+}
+
+/* keyboard focus visible on the dark footer: the browser's 1 px near-black ring did not show
+   on navy; Eurex green, 2 px, off the text */
+body.eurex footer a:any-link:focus-visible {
+  outline: 2px solid var(--eurex-green);
+  outline-offset: 3px;
+}
+
+body.eurex footer .brand-mosaic .brand-more a:any-link {
+  display: inline-block;
 }
 
 body.eurex footer .brand-mosaic .brand-more img {

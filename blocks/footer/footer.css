@@ -133,6 +133,18 @@ footer .brand-mosaic .brand-name {
   white-space: nowrap;
 }
 
+/* a brand without a logo (the Eurex footer's company links, text links on www.eurex.com) shows
+   its name: hidden, the tile was empty and the link 0 px tall under keyboard focus; the group
+   footers have a logo on every brand, so nothing changes there */
+footer .brand-mosaic li:not(.brand-more, :has(img)) .brand-name {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+}
+
 footer .brand-mosaic li img {
   display: inline;
   max-width: 100%;
