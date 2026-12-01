@@ -172,6 +172,16 @@ test('viaCount: change log entries with a given origin', async () => {
   assert.equal(viaCount(undefined, 'schedule'), 0);
 });
 
+/* order 96 */
+test('notLimited: one request per API group answers 200, none 429', async () => {
+  const { notLimited } = await import('../tools/smoke/checks.mjs');
+  assert.deepEqual(notLimited([{ group: 'graphql', status: 200 }, { group: 'news', status: 200 }]), []);
+  assert.deepEqual(notLimited([{ group: 'graphql', status: 429 }, { group: 'search', status: 503 }, { group: 'news', status: 200 }]), [
+    'graphql: 429 (rate-limited)', 'search: 503',
+  ]);
+  assert.deepEqual(notLimited([]), ['no requests']);
+});
+
 /* order 95 */
 test('graphqlProblems: a small query answers with data, a mutation is refused', async () => {
   const { graphqlProblems } = await import('../tools/smoke/checks.mjs');
