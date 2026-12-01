@@ -190,3 +190,29 @@ test('x-rate-limit names group, weight and state on every counted API answer (li
   assert.equal((await call('/api/search-index.json')).headers.get('x-rate-limit'), 'content; cost=1; failed:TypeError');
   assert.equal((await call('/dbg-de/investor-relations')).headers.get('x-rate-limit'), null, 'pages carry none');
 });
+
+test('the probe: with x-rate-limit-probe: 1 a request counts only against RL_PROBE, under a key of its own', async () => {
+  const { env, rl, call } = setup({ graphql: 1000 });
+  env.RL_PROBE = limiter(5);
+  const probe = (query) => call('/api/graphql', { ...gql(query), headers: { 'content-type': 'application/json', 'x-rate-limit-probe': '1' } });
+  const first = await probe('{ pages(limit: 2) { total } }');
+  assert.equal(first.status, 200);
+  assert.equal(first.headers.get('x-rate-limit'), 'graphql; cost=3; counted; probe');
+  assert.equal((await probe('{ pages(limit: 2) { total } }')).status, 429, '3 + 3 > 5');
+  assert.deepEqual(env.RL_PROBE.calls, [{ key: 'probe:graphql:198.51.100.9', delta: 3 }, { key: 'probe:graphql:198.51.100.9', delta: 3 }]);
+  assert.equal(rl.graphql.calls.length, 0, 'the real counter is not touched');
+  assert.equal((await call('/api/graphql', gql('{ pages(limit: 2) { total } }'))).status, 200, 'without the header the real limit applies');
+  assert.equal(rl.graphql.calls.length, 1);
+  delete env.RL_PROBE;
+  const noProbe = await probe('{ pages(limit: 2) { total } }');
+  assert.equal(noProbe.headers.get('x-rate-limit'), 'graphql; cost=3; counted', 'no probe binding: the real limit');
+});
+
+test('the deploy uses a pinned wrangler that supports delta in production (4.157.0 or later)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const flow = readFileSync(new URL('../.github/workflows/deploy-dbg-edge.yaml', import.meta.url), 'utf8');
+  const m = /npx -y wrangler@(\d+)\.(\d+)\.(\d+) deploy/.exec(flow);
+  assert.ok(m, 'an exact wrangler version');
+  const [major, minor] = [Number(m[1]), Number(m[2])];
+  assert.ok(major > 4 || (major === 4 && minor >= 157), `wrangler ${m[1]}.${m[2]}.${m[3]}`);
+});
