@@ -22,7 +22,16 @@
 
 // lightbox-image: article accordions hold floated figures (added by cluster-article)
 const ADOPTABLE = ['default-content-wrapper', 'table-wrapper', 'lightbox-image-wrapper'];
-const adoptable = (node) => !!node && ADOPTABLE.some((c) => node.classList.contains(c));
+
+/**
+ * the wrappers an item takes into its panel: on Eurex pages only tables and lightbox images —
+ * the Eurex importer writes the panel's text into the block, and the text after an item is the
+ * page's own (Management Boards' Supervisory Board heading was hidden in the last panel)
+ */
+export const adoptableClasses = (eurex) => (eurex
+  ? ADOPTABLE.filter((c) => c !== 'default-content-wrapper') : [...ADOPTABLE]);
+
+const adoptable = (node, classes) => !!node && classes.some((c) => node.classList.contains(c));
 
 function collectNodes(block) {
   const out = [];
@@ -78,8 +87,9 @@ export default function decorate(block) {
 
   // adopt the following siblings of this block's wrapper (capture next before moving)
   if (wrapper && wrapper.classList.contains('accordion-wrapper')) {
+    const classes = adoptableClasses(document.body.classList.contains('eurex'));
     let next = wrapper.nextElementSibling;
-    while (adoptable(next)) {
+    while (adoptable(next, classes)) {
       const after = next.nextElementSibling;
       panel.append(next);
       next = after;
