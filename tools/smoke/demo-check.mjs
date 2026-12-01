@@ -20,12 +20,14 @@
  * duplicates, the Eurex product search band and the DAX page's charts, the English glossary and
  * audio pages (WARN while they are not published) and the change log's schedule entries; since
  * order 49 the English demo pages, the English nav's product search, the language map pairs and
- * the UK date style of English source lines.
+ * the UK date style of English source lines; since order 56 that the headers and footers link the
+ * showcase, not www, for every page the showcase has (FAIL), counting the www pages it does not
+ * have yet (WARN, they are being brought over in batches).
  */
 import {
   quoteFreshness, rssCheck, forcedVariant, noindex, summarize, formatLine, securityProblems,
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
-  newsFeedUrl, viaCount, servedLang, navLinkFor, missingPairs, hasUkFormatter,
+  newsFeedUrl, viaCount, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
 } from './checks.mjs';
 
 const args = process.argv.slice(2);
@@ -384,6 +386,31 @@ add('English source lines: UK date style', async () => {
   if (!hasUkFormatter(js)) return fail('the served scripts/api.js has no UK formatter (formatAsOf, en-GB, 24-hour)');
   return ok('the date shows in the browser only; the served scripts/api.js writes it in UK style (30 Nov 2026, 16:30)');
 });
+
+/* ---------- since order 56: nav and footer keep visitors on the showcase ---------- */
+
+const indexPaths = {};
+const pathsOf = (base) => {
+  indexPaths[base] ||= getJson(`${base}/query-index.json?limit=2000`).then(({ res, body }) => {
+    if (res.status !== 200 || !Array.isArray(body?.data)) throw new Error(`query index of ${base} answers ${res.status}`);
+    return body.data.map((r) => r.path);
+  });
+  return indexPaths[base];
+};
+const list = (paths, n = 5) => `${paths.slice(0, n).join(', ')}${paths.length > n ? ` (+${paths.length - n} more)` : ''}`;
+[[G, '/nav'], [G, '/dbg-en/nav'], [G, '/footer'], [G, '/dbg-en/footer'], [E, '/nav'], [E, '/footer']]
+  .forEach(([base, doc]) => add(`Nav/footer stays on the showcase: ${new URL(base).host}${doc}`, async () => {
+    const res = await get(`${base}${doc}.plain.html`);
+    if (res.status !== 200) return fail(`${doc}.plain.html answers ${res.status}`);
+    const html = await res.text();
+    const { onShowcase, missing } = wwwLinks(html, await pathsOf(G), await pathsOf(E));
+    const later = `${missing.length} links to www pages the showcase does not have yet`;
+    if (onShowcase.length) {
+      return fail(`${onShowcase.length} nav links www although the showcase has the page: ${list(onShowcase)}; ${later}`);
+    }
+    if (missing.length) return warn(`${later} (being brought over): ${list(missing, 3)}`);
+    return ok('no links to www pages');
+  }));
 
 /* ---------- run ---------- */
 

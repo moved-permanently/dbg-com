@@ -380,7 +380,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 56 checks against the two brand hosts. The
+the time it took, what it saw), then a summary: 62 checks against the two brand hosts. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
@@ -418,6 +418,12 @@ lines, and a `FAIL` fails the job.
   Name/ISIN/WKN field pointing to `/dbg-en/product-search`, the three pairs in `/language-map`,
   and the UK date style of English source lines (the date itself shows in the browser only: the
   check reads the served `scripts/api.js`).
+- Since order 56: the header and footer keep visitors on the showcase. In `/nav`, `/dbg-en/nav`,
+  `/footer` and `/dbg-en/footer` of the group and `/nav` and `/footer` of Eurex, a link to
+  `www.deutsche-boerse.com/dbg-de|dbg-en/…` or `www.eurex.com/ex-en/…` whose page the showcase
+  has (in the group or Eurex query index) is a FAIL ("nav links www although the showcase has the
+  page"); links to www pages the showcase does not have yet are only counted (WARN), while they
+  are brought over in batches. Each page counts once per document.
 
 Other hosts: `--group https://… --eurex https://…`. Helpers and their tests:
-`tools/smoke/checks.mjs`, `test/smoke-checks.test.mjs`.
+`tools/smoke/checks.mjs`, `test/smoke-checks.test.mjs`, `test/smoke-www-links.test.mjs`.

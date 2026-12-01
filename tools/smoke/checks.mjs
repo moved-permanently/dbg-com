@@ -355,3 +355,48 @@ export function missingPairs(sheet, pairs) {
 
 /** the served source-line code formats English dates in UK style (formatAsOf, en-GB, 24-hour) */
 export const hasUkFormatter = (js) => /formatAsOf/.test(js) && /'en-GB'/.test(js) && /hourCycle:\s*'h23'/.test(js);
+
+/* ---------- order 56: nav and footer keep visitors on the showcase ---------- */
+
+/** the showcase path of a www path: decoded, lower case, no diacritics, `.html` and end slash gone */
+export function showcasePath(pathname) {
+  let p = String(pathname || '');
+  try {
+    p = decodeURIComponent(p);
+  } catch {
+    // keep it encoded
+  }
+  p = p.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\.html$/, '');
+  p = p.split('/').map((s) => s.replace(/[^a-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')).join('/');
+  return p.replace(/\/+$/, '') || '/';
+}
+
+const WWW = [
+  { host: /^(www\.)?deutsche-boerse\.com$/i, path: /^\/dbg-(de|en)(\/|$)/i, index: 0 },
+  { host: /^(www\.)?eurex\.com$/i, path: /^\/ex-en(\/|$)/i, index: 1 },
+];
+
+/**
+ * the www pages a nav or footer links to, each once in link order: those the showcase has (group
+ * links in the group index, www.eurex.com/ex-en links in the Eurex index) and those it does not
+ * have yet; other hosts, other languages, files and relative links are not counted
+ */
+export function wwwLinks(html, groupPaths, eurexPaths) {
+  const indexes = [new Set(groupPaths || []), new Set(eurexPaths || [])];
+  const onShowcase = [];
+  const missing = [];
+  [...String(html || '').matchAll(/<a\b[^>]*\bhref="([^"]*)"/gi)].forEach(([, href]) => {
+    let url;
+    try {
+      url = new URL(href.replace(/&amp;/g, '&'));
+    } catch {
+      return;
+    }
+    const brand = WWW.find((b) => b.host.test(url.hostname) && b.path.test(url.pathname));
+    if (!brand || /\.(?!html$)[a-z0-9]{2,5}$/i.test(url.pathname)) return;
+    const path = showcasePath(url.pathname);
+    const list = indexes[brand.index].has(path) ? onShowcase : missing;
+    if (!onShowcase.includes(path) && !missing.includes(path)) list.push(path);
+  });
+  return { onShowcase, missing };
+}

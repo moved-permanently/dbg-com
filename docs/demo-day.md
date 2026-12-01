@@ -79,6 +79,10 @@ klappt") are in the demo script; use those during the demo.
   "Deploy dbg-edge" run; this does not change what the audience sees.
 - **English demo pages, English nav, language map**: a document was changed by a clean-up →
   republish `/dbg-en/nav` or `/language-map`, or switch to the German twins.
+- **Nav/footer stays on the showcase**: FAIL means a header or footer link goes to www although the
+  showcase has that page (the line names it) → tell whoever maintains the nav and footer documents;
+  during the demo, use the showcase address of the page. WARN only counts the www pages not brought
+  over yet.
 - **Eurex band and charts**: a Eurex re-import changed the home or DAX page → republish it; the
   demo does not depend on it.
 - **Change log** (with the token): no schedule entry in the last 7 days → the line looks back 7
