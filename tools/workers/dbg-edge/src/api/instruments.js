@@ -3,14 +3,19 @@
  * built by tools/instruments/build.py from public reference data (Xetra tradable instruments,
  * Eurex products) plus synthetic certificates and warrants marked `synthetic`.
  *
- * Two statements per search: the items, and one for the total plus all facet counts. Without
- * search words the counts come from facet_cube (one row per combination of facet values, about
- * 200k rows instead of 2M); with words the FTS match runs once into a materialized set that every
- * count reads. Real rows have the lowest ids, so ordering by id lists them first.
+ * Two statements per search, sent as one D1 batch (one round trip, the D1 connection costs more
+ * than most queries): the items, and one row with the hit count, the total and all facet
+ * counts. Without search words the counts come from facet_cube (one row per combination of facet
+ * values, about 200k rows instead of 2M); with words the FTS match runs into a materialized set
+ * that every count reads. Real rows have the lowest ids, so ordering by id lists them first.
  *
- * Cost stays bounded (D1 answers 'overloaded' to a few heavy queries in a row): with more word
- * hits than INSTRUMENTS_SAMPLE the counts read every k-th hit by rowid, each weighted k, and the
- * answer says `estimated`; sorting by name or maturity refuses more than INSTRUMENTS_SORT_MAX hits.
+ * Cost stays bounded (D1 answers 'overloaded' to a few heavy queries in a row): the hit count is
+ * exact (it reads the FTS index only), but with more hits than INSTRUMENTS_SAMPLE the counts
+ * read only the first hits in id order, each weighted hits / sample, and the answer says
+ * `estimated`. The synthetic rows were generated in random order, so the first hits are a fair
+ * sample; reading every k-th hit instead walked all hits and fetched rows from all over the table
+ * (200-450 ms of D1 time for a broad word not read before). Sorting by name or maturity refuses
+ * more than INSTRUMENTS_SORT_MAX hits.
  */
 import { ApiError } from './http.js';
 
@@ -27,7 +32,7 @@ const FACET_SIZE = 20;
 const MAX_VALUES = 10; // per filter; D1 binds at most 100 values per statement
 const MAX_LIMIT = 100;
 const MAX_OFFSET = 10000;
-const SAMPLE = 20000;
+const SAMPLE = 10000; // first hits read for the counts of a broad search (INSTRUMENTS_SAMPLE)
 const SORT_MAX = 250000;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
@@ -45,9 +50,9 @@ export function ftsQuery(q) {
   return words.slice(0, 8).map((w) => (w.length > 1 ? `"${w}"*` : `"${w}"`)).join(' ');
 }
 
-/** Row ids of the FTS hits, or of every k-th hit. */
-const ftsRows = (ph, k = 1) => `SELECT rowid FROM instruments_fts WHERE instruments_fts MATCH ${ph}${
-  k > 1 ? ` AND rowid % ${k} = 0` : ''}`;
+/** Row ids of the FTS hits; with a limit the first ones in id order (FTS5 reads them in order). */
+const ftsRows = (ph, limit) => `SELECT rowid FROM instruments_fts WHERE instruments_fts MATCH ${ph}${
+  limit ? ` ORDER BY rowid LIMIT ${limit}` : ''}`;
 
 const bad = (message) => new ApiError(400, 'bad-request', message);
 
@@ -89,7 +94,7 @@ function conditions(params) {
   else if (ftsQuery(q)) {
     const ph = p(ftsQuery(q));
     list.push({
-      words: true, fts: ftsQuery(q), ph, sql: `id IN (${ftsRows(ph)})`, sample: (k) => `id IN (${ftsRows(ph, k)})`,
+      words: true, fts: ftsQuery(q), ph, sql: `id IN (${ftsRows(ph)})`, first: (n) => `id IN (${ftsRows(ph, n)})`,
     });
   }
   FILTERS.forEach((facet) => {
@@ -111,29 +116,40 @@ function conditions(params) {
 const where = (list) => (list.length ? `WHERE ${list.map((c) => c.sql).join(' AND ')}` : '');
 
 /**
- * One statement, one row: the total, and per facet a JSON list of [value, count] pairs that
- * ignores the facet's own condition. Scalar subqueries, not UNION ALL: D1 rejects compound
- * SELECTs of 7 terms. Without words, a facet left without conditions reads facet_all.
+ * One statement, one row: the hit count of the words (null without words), the total, and per
+ * facet a JSON list of [value, count] pairs that ignores the facet's own condition. Scalar
+ * subqueries, not UNION ALL: D1 rejects compound SELECTs of 7 terms. Without words, a facet left
+ * without conditions reads facet_all. With words, m holds the first `sample` hits, each weighted
+ * so that together they count as many as all hits.
  */
-function statsSql(list, k) {
+function statsSql(list, sample) {
   const words = list.find((c) => c.words);
   const rest = list.filter((c) => !c.words);
   const from = words ? 'm' : 'facet_cube';
+  const sum = 'CAST(ROUND(SUM(n)) AS INTEGER)';
   const total = !words && !rest.length
     ? "SELECT SUM(n) FROM facet_all WHERE facet = 'venue'"
-    : `SELECT SUM(n) FROM ${from} ${where(rest)}`;
+    : `SELECT ${sum} FROM ${from} ${where(rest)}`;
   const facets = FACETS.map(([key, column]) => {
     const own = rest.filter((c) => c.facet !== key);
     const counts = !words && !own.length
       ? `SELECT value AS v, n FROM facet_all WHERE facet = '${column}'`
-      : `SELECT ${column} AS v, SUM(n) AS n FROM ${from}
+      : `SELECT ${column} AS v, ${sum} AS n FROM ${from}
         ${where([...own, { sql: `${column} IS NOT NULL` }])} GROUP BY ${column}`;
     return `(SELECT json_group_array(json_array(v, n)) FROM (${counts} ORDER BY n DESC LIMIT ${FACET_SIZE}))
       AS ${column}`;
   });
-  const hits = k > 1 ? { sql: words.sample(k) } : words;
-  const cte = words ? `WITH m AS MATERIALIZED (SELECT ${DIMS}, ${k} AS n FROM instruments ${where([hits])}) ` : '';
-  return `${cte}SELECT (${total}) AS total, ${facets.join(',\n')}`;
+  let cte = '';
+  let hits = 'NULL';
+  if (words?.fts) {
+    cte = `WITH hits AS (SELECT COUNT(*) AS n FROM instruments_fts WHERE instruments_fts MATCH ${words.ph}),
+      s AS MATERIALIZED (SELECT ${DIMS} FROM instruments WHERE ${words.first(sample)}),
+      m AS MATERIALIZED (SELECT ${DIMS}, (SELECT n FROM hits) * 1.0 / MAX(1, (SELECT COUNT(*) FROM s)) AS n FROM s) `;
+    hits = '(SELECT n FROM hits)';
+  } else if (words) {
+    cte = `WITH m AS MATERIALIZED (SELECT ${DIMS}, 1 AS n FROM instruments ${where([words])}) `;
+  }
+  return `${cte}SELECT ${hits} AS hits, (${total}) AS total, ${facets.join(',\n')}`;
 }
 
 export async function instruments(url, env) {
@@ -146,19 +162,9 @@ export async function instruments(url, env) {
   if (!ORDER[sort]) throw bad(`sort must be one of ${Object.keys(ORDER).join(', ')}`);
   const { list, args } = conditions(params);
   const words = list.find((c) => c.words);
-  let k = 1;
-  let hits = null;
+  const sample = Number(env.INSTRUMENTS_SAMPLE) || SAMPLE;
   const timing = [];
   const clock = () => Date.now();
-  if (words?.fts) {
-    const start = clock();
-    const counted = await db.prepare('SELECT COUNT(*) AS n FROM instruments_fts WHERE instruments_fts MATCH ?')
-      .bind(words.fts).all();
-    hits = counted.results?.[0]?.n ?? 0;
-    timing.push({ name: 'count', dur: clock() - start }, { name: 'count-db', dur: dbTime(counted) });
-    const sample = Number(env.INSTRUMENTS_SAMPLE) || SAMPLE;
-    if (hits > sample) k = Math.ceil(hits / sample);
-  }
   // in rowid order the FTS table hands over hits one by one, so the first page stops early
   const itemsSql = words?.fts && sort === 'relevance'
     ? `SELECT ${ITEM.split(', ').map((c) => `i.${c} AS ${c}`).join(', ')}
@@ -167,7 +173,7 @@ export async function instruments(url, env) {
       ORDER BY instruments_fts.rowid`
     : `SELECT ${ITEM} FROM instruments ${where(list)} ORDER BY ${ORDER[sort]}`;
   const itemsStatement = db.prepare(`${itemsSql} LIMIT ${limit} OFFSET ${offset}`).bind(...args);
-  const statsStatement = db.prepare(statsSql(list, k)).bind(...args);
+  const statsStatement = db.prepare(statsSql(list, sample)).bind(...args);
   let rows;
   let stats;
   const start = clock();
@@ -189,6 +195,7 @@ export async function instruments(url, env) {
   }
   timing.push({ name: 'items-db', dur: dbTime(rows) }, { name: 'stats-db', dur: dbTime(stats) });
   const row = stats.results[0] || {};
+  const hits = row.hits ?? null;
   const exactWords = hits !== null && list.length === 1;
   const total = exactWords ? hits : (row.total ?? 0);
   // sampled counts can overshoot: a facet without its own filter never counts more than the total
@@ -199,7 +206,7 @@ export async function instruments(url, env) {
   const items = rows.results.map((r) => ({ ...r, synthetic: Boolean(r.synthetic) }));
   return {
     body: {
-      total, estimated: k > 1, offset, limit, items, facets,
+      total, estimated: hits !== null && hits > sample, offset, limit, items, facets,
     },
     meta: {
       source: 'Xetra tradable instruments and Eurex products (public reference data) plus synthetic certificates and warrants',
