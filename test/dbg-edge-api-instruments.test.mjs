@@ -279,3 +279,16 @@ test('the cron warms the search: each warm word runs the search queries, one aft
   warm.forEach((w) => assert.ok(seen.some((sql) => /MATCH/.test(sql)), w));
   assert.ok(seen.filter((sql) => /MATCH/.test(sql)).length >= 2 * warm.length);
 });
+
+test('a word with few hits more than the sample reads a quarter of them (at least INSTRUMENTS_SAMPLE_MIN)', async () => {
+  const rows = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({
+    isin: `QZAL${i}AAAAA${i}`, wkn: `QZAL${i}A`, name: `Turbo ${i % 2 ? 'Long' : 'Short'} Allianz ${400 + i}`, type: 'Knock-out', issuer: i < 3 ? 'Mainufer Bank' : 'Nordend Bank', underlying: 'Allianz', venue: 'Frankfurt', synthetic: true,
+  }));
+  const env = {
+    ...base, INSTRUMENTS: d1(rows), INSTRUMENTS_SAMPLE: '100', INSTRUMENTS_SAMPLE_MIN: '1',
+  };
+  const { body } = await search('?q=allianz', env);
+  assert.equal(body.total, 8);
+  assert.equal(body.estimated, true, 'two of eight hits read, each counting four');
+  assert.deepEqual(body.facets.issuer, { 'Mainufer Bank': 8 }, 'the first two hits are both Mainufer Bank');
+});
