@@ -6,6 +6,8 @@
  * entries become a list of links; downloads keep their date and type after the link (the
  * source's "Page" tagline on plain page links is left out); the Contacts panel becomes contact
  * cards. Other panel content stays as default content.
+ * The block is Tabs (panels, vertical, hub): the labels in a column beside the panel, in www's
+ * navy band (styles/eurex.css); each entry's type or date leads it as <em> (www's green line).
  */
 import {
   block, convertInner, frag, heading, hr, link, p, txt,
@@ -21,7 +23,7 @@ export default function parse(element, { document, params }) {
   const title = txt(element.querySelector('.resource-hub-collection-title, h2'));
   const out = [hr(document)];
   if (title) out.push(heading(document, 2, title));
-  out.push(block(document, 'Tabs (panels)', uniq.map((l) => [l])));
+  out.push(block(document, 'Tabs (panels, vertical, hub)', uniq.map((l) => [l])));
   panels.forEach((panel) => {
     out.push(hr(document));
     const people = [...panel.querySelectorAll('.resource-hub-page-element.grid-element')];
@@ -46,10 +48,14 @@ export default function parse(element, { document, params }) {
         if (!a) return;
         const li = document.createElement('li');
         const href = a.getAttribute('href');
-        li.append(href ? link(document, href, txt(a)) : txt(a)); // the source leaves some news links empty
         const tags = [...en.querySelectorAll('.search-result-date, .search-result-tagline')]
           .map(txt).filter((t) => t && t !== 'Page');
-        if (tags.length) li.append(` (${tags.join(', ')})`);
+        if (tags.length) {
+          const em = document.createElement('em');
+          em.textContent = tags.join(' | ');
+          li.append(em, ' ');
+        }
+        li.append(href ? link(document, href, txt(a)) : txt(a)); // the source leaves some news links empty
         ul.append(li);
       });
       out.push(ul);

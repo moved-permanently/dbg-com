@@ -1258,6 +1258,98 @@ body.eurex main .tabs .tabs-item[aria-selected="true"] {
   color: var(--eurex-green-text);
 }
 
+/* the Resource Hub (Tabs (panels, vertical, hub): FX, Long-term interest rates, Asia Markets
+   Hub) in www's navy band: the labels white in a column beside the panel (the active one green,
+   www's round icons left out), each entry a dark card with its type or date in green above the
+   white title, contacts in white */
+body.eurex main .section:has(.tabs.hub) {
+  background: var(--eurex-navy);
+}
+
+body.eurex main .section:has(.tabs.hub) h2 {
+  color: var(--eurex-green);
+}
+
+body.eurex main .tabs.hub .tabs-strip {
+  gap: 8px;
+  padding: 0 0 24px;
+  border: 0;
+  background: transparent;
+}
+
+body.eurex main .tabs.hub .tabs-item {
+  padding: 8px 0;
+  border: 0;
+  color: #fff;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+body.eurex main .tabs.hub .tabs-item.active,
+body.eurex main .tabs.hub .tabs-item[aria-selected="true"] {
+  color: var(--eurex-green);
+}
+
+body.eurex main .tabs.hub .tabs-panels {
+  padding: 0;
+}
+
+body.eurex main .tabs.hub .tabs-panels ul {
+  margin: 0;
+  padding: 0;
+}
+
+body.eurex main .tabs.hub .tabs-panels ul > li {
+  margin: 0 0 16px;
+  padding: 20px 24px;
+  background: rgb(255 255 255 / 7%);
+  color: #fff;
+}
+
+body.eurex main .tabs.hub .tabs-panels ul > li::before {
+  content: none;
+}
+
+body.eurex main .tabs.hub .tabs-panels ul > li em {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--eurex-green);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+body.eurex main .tabs.hub .tabs-panels ul > li a:any-link {
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+body.eurex main .tabs.hub .tabs-panels ul > li a:hover {
+  color: var(--eurex-green);
+}
+
+body.eurex main .tabs.hub .teaser-grid .teaser-grid-card {
+  background: transparent;
+}
+
+body.eurex main .tabs.hub .teaser-grid .teaser-grid-body :is(p, strong, a:any-link) {
+  color: #fff;
+}
+
+@media (width >= 769px) {
+  body.eurex main .tabs.hub .tabs-strip {
+    width: 260px;
+    padding: 0 24px 0 0;
+    border-right: 1px solid rgb(255 255 255 / 40%);
+  }
+
+  body.eurex main .tabs.hub .tabs-panels {
+    padding: 0 0 0 40px;
+  }
+}
+
 /* the live News tab of the homepage band (news-feed eurex-news, tag Focus) in the look of the
    band's news lists: title first (22/28, 20/26 on phones), the date under it (12 px grey),
    16 px per item, no tags and no rules; the source line stays */
