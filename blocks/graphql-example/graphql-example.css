@@ -71,7 +71,7 @@
   cursor: pointer;
 }
 
-.graphql-example .graphql-example-run:disabled {
+.graphql-example .graphql-example-run[aria-disabled="true"] {
   cursor: progress;
 }
 

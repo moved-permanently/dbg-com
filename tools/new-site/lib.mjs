@@ -104,7 +104,10 @@ export function fillDocument(html, {
     .replaceAll('[Brand]', brand)
     .replaceAll('[Home page title, 60 characters at most]', brand)
     .replaceAll('[Year]', String(year))
-    .replaceAll(TEMPLATE_MEDIA, `https://content.da.live/${ORG}/${site}/`);
+    .replaceAll(TEMPLATE_MEDIA, `https://content.da.live/${ORG}/${site}/`)
+    // the template's own Lang row (its preview in dbg-com is English): the new site's
+    // metadata.json sets the language, for every page
+    .replace(/<div><div>\s*lang\s*<\/div><div>[^<]*<\/div><\/div>/gi, '');
   if (lang === 'de') GERMAN.forEach(([en, de]) => { out = out.replaceAll(en, de); });
   return out;
 }

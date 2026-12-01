@@ -1,9 +1,12 @@
 /*
  * Shared styles of the data blocks (index-snapshot, index-table, price-chart, futures-prices,
- * instrument-search). Colours come from the site's custom properties, so a brand theme only
+ * instrument-search, graphql-example and others). Colours come from the site's custom properties, so a brand theme only
  * sets --primary-color etc. (and optionally --positive-color / --negative-color).
  */
-:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search, .content-api, .audit-trail, .approvals) {
+:is(
+  .index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search, .content-api,
+  .audit-trail, .approvals, .graphql-example
+) {
   --data-accent: var(--primary-color, #009);
   --data-accent-2: var(--secondary-color, #09f);
   --data-text: var(--font-color, #404040);

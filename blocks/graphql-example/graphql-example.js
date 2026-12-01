@@ -35,9 +35,12 @@ function readExamples(block) {
 }
 
 async function run(example, view, lang) {
+  // busy: the button stays focusable (aria-disabled, not disabled), so a keyboard user who
+  // pressed "Run again" keeps their place; a second press while it runs does nothing
+  if (view.item.getAttribute('aria-busy') === 'true') return;
   const { path, init } = graphqlRequest(example.query);
   view.item.setAttribute('aria-busy', 'true');
-  view.run.disabled = true;
+  view.run.setAttribute('aria-disabled', 'true');
   view.timing.textContent = label('loading', lang);
   const started = performance.now();
   try {
@@ -55,7 +58,7 @@ async function run(example, view, lang) {
     view.item.classList.add('has-errors');
   } finally {
     view.item.removeAttribute('aria-busy');
-    view.run.disabled = false;
+    view.run.removeAttribute('aria-disabled');
   }
 }
 
