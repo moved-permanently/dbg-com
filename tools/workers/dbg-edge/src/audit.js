@@ -5,6 +5,12 @@
  * LOG_KEY_COM and LOG_KEY_EUREX). Reads (status, GET) and network details (IP) are left out;
  * refused attempts stay in. GET /api/import/audit?since=24h&path=&user=&action=&limit= (signed
  * in or import token, import/index.js).
+ *
+ * The Worker's own previews and publishes (made with the site key) show the key's identity in the
+ * log (helix@adobe.com). For dbg-com they are matched with what asked for them in D1 IMPORTS
+ * (withSources): an approved four-eyes request (requestedBy, approvedBy), a done row of the
+ * schedule sheet, an import run or a plan run (feed, plan, startedBy). `user` stays as logged; the
+ * user filter also finds requestedBy, approvedBy and startedBy.
  */
 import { ApiError } from './api/http.js';
 
@@ -51,6 +57,81 @@ export function auditEntries(entries, site) {
     }));
 }
 
+// what the admin log shows as user for the Worker's site key (env AUDIT_KEY_USERS, comma list)
+const KEY_USERS = ['helix@adobe.com'];
+const AROUND = 2 * 60 * 1000; // decided_at and done_at are written right after the publish call
+const EARLY = 30 * 1000; // an import run's preview starts a moment after its start time
+
+const ms = (iso) => Date.parse(iso);
+
+/** candidates for one log item: { delta, fields } */
+function candidates(item, sources) {
+  const t = ms(item.at);
+  const same = (row) => row.path === item.path;
+  const out = [];
+  if (item.action === 'publish') {
+    (sources.approvals || []).filter(same).forEach((r) => {
+      const delta = Math.abs(t - ms(r.decided_at));
+      if (delta <= AROUND) {
+        out.push({ delta, fields: { via: 'four-eyes', requestedBy: r.requested_by, approvedBy: r.decided_by } });
+      }
+    });
+    (sources.schedule || []).filter(same).forEach((r) => {
+      const delta = Math.abs(t - ms(r.done_at));
+      if (delta <= AROUND) out.push({ delta, fields: { via: 'schedule', scheduledAt: r.at } });
+    });
+  }
+  (sources.runs || []).filter(same).forEach((r) => {
+    const start = ms(r.at);
+    const end = start + (Number(r.total_ms) || 0);
+    if (t >= start - EARLY && t <= end + AROUND) {
+      const fields = { via: 'import', feed: r.feed, startedBy: r.by || null };
+      if (r.plan) fields.plan = r.plan;
+      out.push({ delta: Math.abs(t - start), fields });
+    }
+  });
+  return out;
+}
+
+/**
+ * The log items with where the Worker's own previews and publishes of dbg-com came from: the
+ * closest of an approval, a schedule row and an import run within the tolerance. sources:
+ * { approvals: [{ path, requested_by, decided_by, decided_at }], schedule: [{ path, at, done_at }],
+ * runs: [{ feed, path, at, total_ms, by, plan }] }.
+ */
+export function withSources(items, sources = {}, { keyUsers = KEY_USERS } = {}) {
+  return items.map((item) => {
+    if (item.site !== 'dbg-com' || !['preview', 'publish'].includes(item.action) || !item.path) return item;
+    if (item.user && !keyUsers.includes(item.user)) return item;
+    const [best] = candidates(item, sources).sort((a, b) => a.delta - b.delta);
+    return best ? { ...item, ...best.fields } : item;
+  });
+}
+
+/** approvals, schedule rows and import runs since `sinceIso`, one batch (one round trip) */
+async function readSources(env, sinceIso) {
+  const db = env.IMPORTS;
+  if (typeof db?.prepare !== 'function' || typeof db?.batch !== 'function') return {};
+  try {
+    const [approvals, schedule, runs] = await db.batch([
+      db.prepare(`SELECT path, requested_by, decided_by, decided_at FROM approvals
+        WHERE status = 'approved' AND decided_at >= ?`).bind(sinceIso),
+      db.prepare(`SELECT path, at, done_at FROM schedule
+        WHERE done_at >= ? AND status BETWEEN 200 AND 299`).bind(sinceIso),
+      db.prepare(`SELECT r.feed, r.path, r.at, r.total_ms, r.by, p.plan FROM runs r
+        LEFT JOIN plan_runs p ON p.at = r.at
+        WHERE r.at >= ? AND r.path IS NOT NULL`).bind(sinceIso),
+    ]);
+    return { approvals: approvals.results, schedule: schedule.results, runs: runs.results };
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error('audit sources', e);
+    return {};
+  }
+}
+
+const userMatches = (i, user) => [i.user, i.requestedBy, i.approvedBy, i.startedBy].includes(user);
+
 /** One site's log from `url` on, following its next pages (at most MAX_PAGES). */
 async function siteLog(entry, url, env, page = 0) {
   const resp = await fetch(url, { headers: { authorization: `token ${env[entry.key]}` } });
@@ -74,10 +155,16 @@ export async function auditApi(url, env) {
   const user = url.searchParams.get('user');
   const action = url.searchParams.get('action');
   const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 200, 1), 1000);
-  const logs = await Promise.all(SITES.map((s) => siteLog(s, `${LOG}/${s.site}/main?since=${since}`, env)));
-  const items = logs.flat()
+  // the sources a little further back than the log: a run starts before its publish
+  const sinceIso = new Date(Date.now() - (Number(m[1]) * UNITS[m[2]] + 5) * 60000).toISOString();
+  const [logs, sources] = await Promise.all([
+    Promise.all(SITES.map((s) => siteLog(s, `${LOG}/${s.site}/main?since=${since}`, env))),
+    readSources(env, sinceIso),
+  ]);
+  const keyUsers = env.AUDIT_KEY_USERS ? env.AUDIT_KEY_USERS.split(',').map((u) => u.trim()) : KEY_USERS;
+  const items = withSources(logs.flat(), sources, { keyUsers })
     .filter((i) => !path || (i.path || '').startsWith(path))
-    .filter((i) => !user || i.user === user)
+    .filter((i) => !user || userMatches(i, user))
     .filter((i) => !action || i.action === action)
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, limit);
