@@ -10,6 +10,8 @@
  *   more rows:   a lone link paragraph ("MEHR")
  */
 
+import { addLinkContext } from '../../scripts/link-context.js';
+
 const text = (el) => (el ? el.textContent.trim() : '');
 
 function wrapNode(node, className) {
@@ -76,7 +78,10 @@ export default function decorate(block) {
       li.append(desc);
       values.append(li);
     } else if (row.querySelector('a[href]')) {
-      const p = row.querySelector('a[href]').closest('p') || row.querySelector('a[href]');
+      const a = row.querySelector('a[href]');
+      // "MEHR" names no target: the half's title as hidden context (order 67)
+      addLinkContext(a, current.querySelector('.slot-title')?.textContent);
+      const p = a.closest('p') || a;
       current.append(wrapNode(p, values ? 'more-link values-more' : 'more-link brands-more'));
     }
   });
