@@ -27,13 +27,17 @@ const env = () => ({
   ORIGINS: 'deutsche-boerse.goeslive.today=main--dbg-com--moved-permanently.aem.live,eurex.goeslive.today=main--dbg-eurex--moved-permanently.aem.live',
   IMPORTS: d1(),
   ADMIN_API_KEY: 'admin-key',
+  LOG_KEY_COM: 'log-key-com',
   OVERLAY_TOKEN: 'overlay-token',
   IMPORT_TOKEN: 'import-token',
   GATE_COOKIE_KEY: KEY,
   APPROVERS: 'approver@example.com, lead@example.com',
 });
 
-/** sheet rows, the page's preview time (changeable) and the publish answer */
+/**
+ * sheet rows, the page's preview time (changeable) and the publish answer; since order 92 the
+ * admin log names editor@example.com as whoever previewed the sheet and the pages
+ */
 function withAdmin({ rows = [], preview = 'Mon, 04 Jan 2027 20:00:00 GMT', live = 200 } = {}) {
   const calls = [];
   const state = { preview };
@@ -42,6 +46,14 @@ function withAdmin({ rows = [], preview = 'Mon, 04 Jan 2027 20:00:00 GMT', live 
     const method = init.method || 'GET';
     calls.push({ url, method, headers: new Headers(init.headers || {}) });
     if (url === SHEET) return Response.json({ total: rows.length, data: rows });
+    if (url.startsWith('https://admin.hlx.page/log/moved-permanently/dbg-com/main')) {
+      const paths = ['/schedule.json', ...rows.map((r) => r.path)];
+      return Response.json({
+        entries: paths.map((path) => ({
+          timestamp: Date.parse(state.preview) - 2000, method: 'POST', route: 'preview', path, user: 'editor@example.com', status: 200,
+        })),
+      });
+    }
     if (url.startsWith('https://admin.hlx.page/status/moved-permanently/dbg-com/main/')) {
       return Response.json({ preview: { status: 200, lastModified: state.preview }, live: { status: 200 } });
     }
@@ -74,7 +86,7 @@ const atIso = new Date(Math.floor(FUTURE.getTime() / 60000) * 60000).toISOString
 const before = new Date(Date.parse(atIso) - 60000).toISOString();
 const after = new Date(Date.parse(atIso) + 30000).toISOString();
 
-test('a sheet row becomes a pending request for its time (named requester or the sheet); nothing is published without approval', async () => {
+test('a sheet row becomes a pending request for its time (the requester from the admin log); nothing is published without approval', async () => {
   const e = env();
   const a = withAdmin({ rows: [{ path: PAGE, 'publish at': AT, 'requested by': 'editor@example.com' }, { path: '/dbg-en/demo/x', 'publish at': AT }] });
   await cron(e, before);
@@ -83,7 +95,11 @@ test('a sheet row becomes a pending request for its time (named requester or the
   assert.equal(items.length, 2, 'one request per row, not one per run');
   const mine = items.find((i) => i.path === PAGE);
   assert.deepEqual([mine.status, mine.requestedBy, mine.publishAt], ['pending', 'editor@example.com', atIso]);
-  assert.equal(items.find((i) => i.path === '/dbg-en/demo/x').requestedBy, 'Zeitplan-Sheet');
+  // since order 92: whoever previewed the sheet, also for a row without "requested by" (order 83:
+  // the column, else "Zeitplan-Sheet"); the column is kept as a note
+  assert.equal(items.find((i) => i.path === '/dbg-en/demo/x').requestedBy, 'editor@example.com');
+  assert.equal(mine.requesterNote, 'editor@example.com');
+  assert.equal(items.find((i) => i.path === '/dbg-en/demo/x').requesterNote, null);
   await cron(e, after);
   assert.equal(a.publishes().length, 0, 'not approved: not published at its time');
 });

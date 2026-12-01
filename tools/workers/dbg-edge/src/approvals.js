@@ -21,10 +21,18 @@
  * time (runScheduledApprovals), only if the page was not previewed again since the request (else
  * `stale`), five tries at most (then `failed`). Approved after its time, it publishes at once.
  * Not approved, nothing is published. The time and the publish in table approval_schedule.
+ *
+ * Requests from the sheet (order 92): the requester is not the free-text column "requested by"
+ * (kept as a note) but who the admin log names (requesters.js): whoever previewed the sheet in the
+ * run that first showed the row (requested_by) and whoever previewed the page version the request
+ * is for. Neither may approve. While the log cannot name both, the request stays pending with the
+ * note "Anfrage ohne nachweisbaren Antragsteller" and cannot be approved (a reject still works);
+ * the cron and every decision try again. Both names in table approval_requesters.
  */
 import { archiveNow } from './archive.js';
 import { ApiError } from './api/http.js';
 import { berlinToIso } from './api/eurex.js';
+import { NO_REQUESTER, nameRequesters } from './requesters.js';
 
 const STATUS = 'https://admin.hlx.page/status/moved-permanently/dbg-com/main';
 const LIVE = 'https://admin.hlx.page/live/moved-permanently/dbg-com/main';
@@ -35,13 +43,24 @@ const STATES = ['pending', 'scheduled', 'approved', 'rejected', 'stale', 'failed
 const MAX_ATTEMPTS = 5;
 const SCHEDULE_TABLE = `CREATE TABLE IF NOT EXISTS approval_schedule (approval_id INTEGER PRIMARY KEY,
   publish_at TEXT NOT NULL, published_at TEXT, attempts INTEGER NOT NULL DEFAULT 0)`;
-let scheduleReady = false;
+const REQUESTERS_TABLE = `CREATE TABLE IF NOT EXISTS approval_requesters (approval_id INTEGER PRIMARY KEY,
+  sheet_modified TEXT, sheet_by TEXT, page_by TEXT, noted TEXT, checked_at TEXT)`;
+const SEEN_TABLE = `CREATE TABLE IF NOT EXISTS schedule_seen (path TEXT NOT NULL, at TEXT NOT NULL,
+  sheet_modified TEXT NOT NULL, seen_at TEXT NOT NULL, PRIMARY KEY (path, at))`;
+/** the note of a request made from a /schedule row */
+export const SHEET_NOTE = 'Zeitplan /schedule';
+const ready = new WeakSet();
 
-/** creates approval_schedule on first use (the live database had no such table before order 83) */
+/**
+ * creates approval_schedule (order 83), approval_requesters and schedule_seen (order 92) on first
+ * use: the live database had none of them before
+ */
 export async function ensureSchedule(env) {
-  if (scheduleReady) return;
+  if (ready.has(env.IMPORTS)) return;
   await env.IMPORTS.prepare(SCHEDULE_TABLE).bind().run();
-  scheduleReady = true;
+  await env.IMPORTS.prepare(REQUESTERS_TABLE).bind().run();
+  await env.IMPORTS.prepare(SEEN_TABLE).bind().run();
+  ready.add(env.IMPORTS);
 }
 
 /** a publish time: Frankfurt "YYYY-MM-DD HH:MM" or ISO with a zone, as ISO UTC; null otherwise */
@@ -78,6 +97,11 @@ function mayDecide(env, by) {
   return !names.length || names.includes(by.toLowerCase());
 }
 
+/** a request made from the sheet: it has a requesters row, or (before order 92) the sheet note */
+const fromSheet = (r) => Boolean(r.q_id) || (r.note === SHEET_NOTE && Boolean(r.publish_at));
+/** a request from the sheet for which the log has not named both people yet */
+export const requesterMissing = (r) => fromSheet(r) && !(r.sheet_by && r.page_by);
+
 const item = (r) => ({
   id: r.id,
   path: r.path,
@@ -93,6 +117,12 @@ const item = (r) => ({
   publishStatus: r.publish_status,
   publishAt: r.publish_at ?? null,
   publishedAt: r.published_at ?? null,
+  fromSheet: fromSheet(r),
+  sheetPreviewedBy: r.sheet_by ?? null,
+  pagePreviewedBy: r.page_by ?? null,
+  requesterNote: r.noted ?? null,
+  requesterMissing: requesterMissing(r),
+  requesterProblem: requesterMissing(r) ? NO_REQUESTER : null,
 });
 
 /** When the page was last previewed (ISO), or null when it has no preview. */
@@ -107,8 +137,10 @@ export async function previewModified(env, path) {
   return preview?.status === 200 && !Number.isNaN(time) ? new Date(time).toISOString() : null;
 }
 
-const JOINED = `SELECT a.*, s.publish_at, s.published_at, s.attempts FROM approvals a
-  LEFT JOIN approval_schedule s ON s.approval_id = a.id`;
+const JOINED = `SELECT a.*, s.publish_at, s.published_at, s.attempts, q.approval_id AS q_id,
+  q.sheet_modified, q.sheet_by, q.page_by, q.noted FROM approvals a
+  LEFT JOIN approval_schedule s ON s.approval_id = a.id
+  LEFT JOIN approval_requesters q ON q.approval_id = a.id`;
 const byId = async (env, id) => {
   await ensureSchedule(env);
   return env.IMPORTS.prepare(`${JOINED} WHERE a.id = ?`).bind(id).first();
@@ -152,7 +184,7 @@ async function settle(env, id, fields) {
 
 /** a pending request (with its publish time, if any); used by ask and by the /schedule sheet */
 export async function createRequest(env, {
-  path, note: text = null, requester, modified, publishAt = null,
+  path, note: text = null, requester, modified, publishAt = null, requesters = null,
 }) {
   await ensureSchedule(env);
   const at = new Date().toISOString();
@@ -165,7 +197,43 @@ export async function createRequest(env, {
     await env.IMPORTS.prepare('INSERT INTO approval_schedule (approval_id, publish_at) VALUES (?, ?)')
       .bind(id, publishAt).run();
   }
+  if (requesters) {
+    await env.IMPORTS.prepare(`INSERT INTO approval_requesters (approval_id, sheet_modified, sheet_by,
+      page_by, noted, checked_at) VALUES (?, ?, ?, ?, ?, ?)`)
+      .bind(
+        id,
+        requesters.sheetModified ?? null,
+        requesters.sheetBy ?? null,
+        requesters.pageBy ?? null,
+        requesters.noted ?? null,
+        at,
+      )
+      .run();
+  }
   return byId(env, id);
+}
+
+/**
+ * asks the log again who previewed sheet and page for a sheet request that misses one of them;
+ * stores what it names (the sheet previewer becomes requested_by). A request from before order 92
+ * has no sheet time: its sheet previewer stays unknown, its old free text becomes the note.
+ */
+export async function completeRequesters(env, row) {
+  if (!requesterMissing(row) || row.status !== 'pending') return row;
+  const names = await nameRequesters(env, {
+    path: row.path, modified: row.preview_modified, sheetModified: row.sheet_modified,
+  });
+  const sheetBy = row.sheet_by || names.sheetBy;
+  const pageBy = row.page_by || names.pageBy;
+  const noted = row.q_id ? row.noted : (row.requested_by || null);
+  await env.IMPORTS.prepare(`INSERT INTO approval_requesters (approval_id, sheet_modified, sheet_by,
+    page_by, noted, checked_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (approval_id) DO UPDATE SET
+    sheet_by = excluded.sheet_by, page_by = excluded.page_by, checked_at = excluded.checked_at`)
+    .bind(row.id, row.sheet_modified ?? null, sheetBy, pageBy, noted, new Date().toISOString())
+    .run();
+  await env.IMPORTS.prepare('UPDATE approvals SET requested_by = ? WHERE id = ?')
+    .bind(sheetBy || '', row.id).run();
+  return byId(env, row.id);
 }
 
 async function ask(request, env, by) {
@@ -207,11 +275,21 @@ async function decide(request, env, by) {
   }
   if (by === TOKEN) throw new ApiError(403, 'person-required', 'a person decides: sign in');
   if (!mayDecide(env, by)) throw new ApiError(403, 'not-approver', `${by} is not on the approvers list`);
-  const row = await byId(env, Number(input.id) || 0);
+  let row = await byId(env, Number(input.id) || 0);
   if (!row) throw new ApiError(404, 'not-found', `no approval request ${input.id}`);
   if (row.status !== 'pending') throw new ApiError(409, 'decided', `request ${row.id} is ${row.status} already`);
+  // a sheet request: who asked comes from the admin log; ask it again if it named nobody yet
+  if (requesterMissing(row)) row = await completeRequesters(env, row);
   if (same(row.requested_by, by)) {
     throw new ApiError(403, 'four-eyes', 'the person who asked cannot approve: a second person decides');
+  }
+  if (decision === 'approve' && fromSheet(row)) {
+    if (requesterMissing(row)) {
+      throw new ApiError(409, 'no-requester', `${NO_REQUESTER}: the admin log does not name who previewed the schedule sheet and the page yet, so nobody can approve it (a reject works)`);
+    }
+    if (same(row.sheet_by, by) || same(row.page_by, by)) {
+      throw new ApiError(403, 'four-eyes', 'whoever previewed the schedule sheet or the page cannot approve: a second person decides');
+    }
   }
   const fields = { by, note: note(input.note) };
   if (decision === 'reject') {

@@ -48,7 +48,17 @@ This page only covers getting the site ready and what to do when something is of
   time); plan the approver for the schedule step too.
 - **A second person for four-eyes**: an approver (today benp@adobe.com or tausendp@adobe.com),
   signed in on `/migration-status/freigaben` in their own browser. The person who asks can never
-  approve.
+  approve. For a row of `/schedule` (since order 92) "who asks" is what the admin log shows, not
+  the `requested by` column: whoever previewed the sheet with the row and whoever last previewed
+  the page. Neither of them can approve, so the approver must be someone who previewed neither:
+  if Ben previews sheet and page, the approver is tausendp@adobe.com, and the other way round.
+  Typing another name into `requested by` changes nothing (it only shows as a note).
+- **"Anfrage ohne nachweisbaren Antragsteller"** on a schedule request: the admin log does not
+  name a person for the sheet or page preview yet (log not reachable, or the preview was made
+  with the Worker's site key, e.g. by an import run). It cannot be approved until it does; the
+  Worker asks the log again every minute and at every decision, so a log that was only late fixes
+  itself. If it stays: reject the request, change the row's time (a new time is a new request),
+  and preview the sheet yourself in DA (signed in, not through an import or the Worker).
 - **The "Technische Demo" notice**: click "Verstanden" once on both hosts, or show it on purpose
   in a private window.
 

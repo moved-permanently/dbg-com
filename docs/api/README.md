@@ -344,13 +344,24 @@ No sign-in needed.
 Since order 83 a scheduled publish goes through the four-eyes approval (below); nothing is
 published at its time without it. Authors list pages and times in the DA sheet `/schedule` of the
 group site (columns `path`, `publish at`: Frankfurt time `YYYY-MM-DD HH:MM` or ISO with a zone,
-and optionally `requested by`, the editor's address) and preview the sheet; or they ask on
+and optionally `requested by`, a note shown with the request) and preview the sheet; or they ask on
 `/migration-status/freigaben` with a time. A cron trigger of the Worker runs every minute and
 reads the previewed sheet (`https://main--dbg-com--moved-permanently.aem.page/schedule.json`,
 uncached): each row with a future time becomes one approval request for that time, for the page's
-current preview (requester: `requested by`, else `Zeitplan-Sheet`; a page without a preview is
-tried again on the next run). A second person on the approvers list approves it, never the person
-who asked; approved before its time, the request is `scheduled`, and the cron publishes it at the
+current preview (a page without a preview is tried again on the next run). Since order 92 who
+asked comes from the admin log of dbg-com, the way the change log attributes users
+(`requesters.js`, read with `LOG_KEY_COM`): the person whose preview of `/schedule` made the
+sheet version of the run that first showed the row (stored in D1 `schedule_seen`, so a later
+preview by someone else changes nothing) is the requester, and the person whose preview made the
+page version the request is for is stored too (`approval_requesters`). Neither may approve
+(403 `four-eyes`). The free-text column `requested by` is only a note (`requesterNote`), never the
+identity. When the log cannot name a person (not reachable, no entry for that version, or the
+Worker's site key made the preview), there is no fallback: the request stays pending with
+`requesterMissing: true` and the note "Anfrage ohne nachweisbaren Antragsteller", approving it is
+refused with 409 `no-requester` (a reject works), and every cron run and every decision ask the
+log again. Requests from the sheet made before order 92 have no stored sheet version: they cannot
+be approved, only rejected. A second person on the approvers list approves it, never one of those
+two; approved before its time, the request is `scheduled`, and the cron publishes it at the
 time with the site key, only if the page was not previewed again since the request (else
 `stale`: what is published is what was approved). A failed publish is tried again on the next
 runs, five times at most (then `failed`). Approved after its time, it publishes at once. A page
@@ -361,8 +372,10 @@ both origins: "Zeitplan, Freigabe: angefragt von …, freigegeben von …". Code
 
 ### `GET /api/import/schedule`
 Every row of the sheet with the state of its approval (same auth as the imports): `{ "sheet",
-"items": [ { "path", "at", "state", "error", "requestId", "requestedBy", "approvedBy", "status",
-"attempts", "doneAt" } ] }`. `state`: `not-previewed` (the page has no preview yet), `planned`
+"items": [ { "path", "at", "state", "error", "requestId", "requestedBy", "pagePreviewedBy",
+"requesterNote", "requesterMissing", "approvedBy", "status", "attempts", "doneAt" } ] }`
+(`requestedBy`: the sheet previewer named by the log, `null` while it names nobody; `requesterNote`:
+the `requested by` column). `state`: `not-previewed` (the page has no preview yet), `planned`
 (the request is made on the next run), `awaiting-approval`, `scheduled` (approved, waiting for its
 time), `published`, `stale`, `rejected`, `failed`, `missed` (its time passed without a request) or
 `invalid` (`error` says why). Rows published before order 83 keep `published`.
@@ -429,7 +442,8 @@ Code: `tools/workers/dbg-edge/src/approvals.js`, state in D1 `dbg-import`, table
 - `GET /api/import/approvals?status=` (`pending`, `approved`, `rejected`, `stale`, `failed`):
   `{ "me", "canDecide", "approvers", "items": [ { "id", "path", "url", "note", "requestedBy",
   "requestedAt", "previewModified", "status", "decidedBy", "decidedAt", "decisionNote",
-  "publishStatus" } ] }`, newest first, at most 100.
+  "publishStatus", "publishAt", "publishedAt", "fromSheet", "sheetPreviewedBy", "pagePreviewedBy",
+  "requesterNote", "requesterMissing", "requesterProblem" } ] }`, newest first, at most 100.
 - `POST /api/import/approvals` with `{ "path", "note" }`: 201 `{ "item" }`, a pending request with
   the time the page was last previewed. 400 `bad-path`, 404 `not-previewed` (preview it first),
   409 `pending` (one open request per page). An open request for an older preview of the page
@@ -438,7 +452,9 @@ Code: `tools/workers/dbg-edge/src/approvals.js`, state in D1 `dbg-import`, table
 - `POST /api/import/approvals/decide` with `{ "id", "decision": "approve" | "reject", "note" }`:
   200 `{ "item" }`. Refused with 403 `person-required` (the import token never decides),
   403 `not-approver` (not in `APPROVERS`, the comma-separated list in `wrangler.toml`; without
-  it any signed-in person), 403 `four-eyes` (the requester), 404 `not-found`, 409 `decided`.
+  it any signed-in person), 403 `four-eyes` (the requester; for a request from the sheet also
+  whoever previewed the sheet or the page), 404 `not-found`, 409 `decided`, 409 `no-requester`
+  (approving a sheet request whose requester the admin log cannot name yet).
   Approving checks the preview time again: when the page was previewed after the request, the
   request turns `stale` and nothing is published (409 `changed`), so what goes live is what was
   approved. A publish the admin service refuses is kept as `failed` with its status (502).

@@ -110,10 +110,11 @@ test('decide errors in German', () => {
 });
 
 test('who may decide: an approver, not the requester (case-insensitive), pending only', () => {
-  assert.deepEqual(decideView(PENDING, LIST), { canDecide: true, reason: null });
-  assert.deepEqual(decideView(PENDING, { ...LIST, me: 'editor@adobe.com' }), { canDecide: false, reason: 'Eigene Anfrage: eine zweite Person gibt frei.' });
-  assert.deepEqual(decideView(PENDING, { ...LIST, canDecide: false }), { canDecide: false, reason: 'Nur Freigebende entscheiden.' });
-  assert.deepEqual(decideView(APPROVED, LIST), { canDecide: false, reason: null }, 'decided requests show no buttons and no reason');
+  // canApprove since order 92 (false for a sheet request whose requester the log cannot name)
+  assert.deepEqual(decideView(PENDING, LIST), { canDecide: true, canApprove: true, reason: null });
+  assert.deepEqual(decideView(PENDING, { ...LIST, me: 'editor@adobe.com' }), { canDecide: false, canApprove: false, reason: 'Eigene Anfrage: eine zweite Person gibt frei.' });
+  assert.deepEqual(decideView(PENDING, { ...LIST, canDecide: false }), { canDecide: false, canApprove: false, reason: 'Nur Freigebende entscheiden.' });
+  assert.deepEqual(decideView(APPROVED, LIST), { canDecide: false, canApprove: false, reason: null }, 'decided requests show no buttons and no reason');
 });
 
 test('Berlin time as dd.mm.yyyy HH:MM', () => {

@@ -60,7 +60,7 @@ export function auditEntries(entries, site) {
 }
 
 // what the admin log shows as user for the Worker's site key (env AUDIT_KEY_USERS, comma list)
-const KEY_USERS = ['helix@adobe.com'];
+export const KEY_USERS = ['helix@adobe.com'];
 const AROUND = 2 * 60 * 1000; // decided_at and done_at are written right after the publish call
 const EARLY = 30 * 1000; // an import run's preview starts a moment after its start time
 

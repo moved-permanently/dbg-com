@@ -3,16 +3,20 @@
  * pages and times in the DA sheet /schedule (columns "path", "publish at": Frankfurt time
  * "YYYY-MM-DD HH:MM" or ISO with a zone, and optionally "requested by") and preview the sheet.
  * A cron trigger runs every minute and reads the previewed sheet: each row with a future time
- * becomes one approval request for that time (approvals.js; requester: the "requested by" column,
- * else "Zeitplan-Sheet"), for the page's current preview. A second person approves it on
+ * becomes one approval request for that time (approvals.js), for the page's current preview. Who
+ * asked comes from the admin log (order 92, requesters.js): whoever previewed the sheet in the run
+ * that first showed the row, and whoever previewed that page version; neither may approve. The
+ * "requested by" column is only a note. A second person approves it on
  * /migration-status/freigaben; the cron publishes it at the time only if approved and still the
  * version asked for. Nothing is published without approval. Rows published before order 83 (the
  * schedule table) keep their state. GET /api/import/schedule shows every row with its state.
  */
 import { berlinToIso } from './api/eurex.js';
 import {
-  createRequest, previewModified, requestFor, runScheduledApprovals,
+  SHEET_NOTE, completeRequesters, createRequest, ensureSchedule, previewModified, requestFor,
+  requesterMissing, runScheduledApprovals,
 } from './approvals.js';
+import { SHEET_STATUS_PATH, nameRequesters } from './requesters.js';
 
 export const SCHEDULE_SHEET = 'https://main--dbg-com--moved-permanently.aem.page/schedule.json';
 
@@ -54,23 +58,59 @@ async function readSheet() {
 }
 
 const published = (s) => s && s.status >= 200 && s.status < 300;
-const SHEET_REQUESTER = 'Zeitplan-Sheet';
+
+/**
+ * the sheet version of the run that first showed a row: stored on first sight (schedule_seen), so
+ * a later preview of the sheet by someone else does not change who asked; null while the sheet's
+ * preview time cannot be read (the next run tries again)
+ */
+async function firstSeen(env, row, sheetModified) {
+  const seen = () => env.IMPORTS.prepare('SELECT sheet_modified FROM schedule_seen WHERE path = ? AND at = ?')
+    .bind(row.path, row.at).first();
+  const known = await seen();
+  if (known) return known.sheet_modified;
+  const modified = await sheetModified();
+  if (!modified) return null;
+  await env.IMPORTS.prepare(`INSERT OR IGNORE INTO schedule_seen (path, at, sheet_modified, seen_at)
+    VALUES (?, ?, ?, ?)`).bind(row.path, row.at, modified, new Date().toISOString()).run();
+  return (await seen())?.sheet_modified ?? null;
+}
 
 /** One cron run: each new future row becomes a request; approved requests that are due publish. */
 export async function runSchedule(env, now = new Date()) {
   if (!env.IMPORTS || !env.ADMIN_API_KEY) return [];
   const rows = (await readSheet()).filter((r) => !r.error && Date.parse(r.at) > now.getTime());
+  await ensureSchedule(env);
   const asked = [];
+  let sheetTime;
+  const sheetModified = () => {
+    sheetTime ??= previewModified(env, SHEET_STATUS_PATH).catch(() => null);
+    return sheetTime;
+  };
   await rows.reduce((prev, row) => prev.then(async () => {
-    if (await requestFor(env, row.path, row.at)) return;
+    const existing = await requestFor(env, row.path, row.at);
+    if (existing) {
+      // the log did not name who asked yet: ask it again (the request cannot be approved before)
+      if (existing.status === 'pending' && requesterMissing(existing)) await completeRequesters(env, existing);
+      return;
+    }
+    const seenSheet = await firstSeen(env, row, sheetModified);
+    if (!seenSheet) return;
     const modified = await previewModified(env, row.path).catch(() => null);
     if (!modified) return; // not previewed yet: the next run tries again
+    const names = await nameRequesters(env, { path: row.path, modified, sheetModified: seenSheet });
     await createRequest(env, {
       path: row.path,
-      note: 'Zeitplan /schedule',
-      requester: row.requestedBy || SHEET_REQUESTER,
+      note: SHEET_NOTE,
+      requester: names.sheetBy || '',
       modified,
       publishAt: row.at,
+      requesters: {
+        sheetModified: seenSheet,
+        sheetBy: names.sheetBy,
+        pageBy: names.pageBy,
+        noted: row.requestedBy || null,
+      },
     });
     asked.push(row);
   }), Promise.resolve());
@@ -104,7 +144,10 @@ export async function scheduleList(env) {
       state,
       error: r.error,
       requestId: req?.id ?? null,
-      requestedBy: req?.requested_by ?? r.requestedBy ?? null,
+      requestedBy: req?.requested_by || null,
+      pagePreviewedBy: req?.page_by ?? null,
+      requesterNote: r.requestedBy ?? null,
+      requesterMissing: req ? requesterMissing(req) : false,
       approvedBy: req && ['scheduled', 'approved'].includes(req.status) ? req.decided_by : null,
       status: req?.publish_status ?? old?.status ?? null,
       attempts: req?.attempts ?? old?.attempts ?? 0,

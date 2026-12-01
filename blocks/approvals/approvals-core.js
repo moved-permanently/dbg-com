@@ -51,12 +51,18 @@ const LABELS = {
     request: 'Anfrage',
     requests: 'Anfragen',
     own: 'Eigene Anfrage: eine zweite Person gibt frei.',
+    ownPreview: 'Sie haben das Zeitplan-Sheet oder diese Seite in die Vorschau gestellt: eine zweite Person gibt frei.',
+    noRequester: 'Anfrage ohne nachweisbaren Antragsteller: Freigeben geht erst, wenn das Admin-Protokoll die Person nennt.',
+    sheetPreviewedBy: 'Zeitplan-Sheet in der Vorschau von',
+    pagePreviewedBy: 'Seite in der Vorschau von',
+    requesterNote: 'Angabe im Sheet („requested by“)',
     notApprover: 'Nur Freigebende entscheiden.',
     'bad-path': 'Nur Seiten unter /dbg-de oder /dbg-en.',
     'not-previewed': 'Diese Seite hat noch keine Vorschau. Bitte zuerst in DA die Vorschau erzeugen.',
     'ask-pending': 'Für diese Seite wartet schon eine Anfrage.',
     'bad-time': 'Die Zeit muss in der Zukunft liegen (Frankfurter Zeit).',
     'four-eyes': 'Eigene Anfrage: eine zweite Person gibt frei.',
+    'no-requester': 'Anfrage ohne nachweisbaren Antragsteller: Freigeben geht erst, wenn das Admin-Protokoll die Person nennt.',
     'not-approver': 'Nur Freigebende entscheiden.',
     'person-required': 'Entscheiden kann nur eine angemeldete Person.',
     changed: 'Die Seite wurde nach der Anfrage geändert. Bitte neu anfordern.',
@@ -105,12 +111,18 @@ const LABELS = {
     request: 'request',
     requests: 'requests',
     own: 'Your own request: a second person approves it.',
+    ownPreview: 'You previewed the schedule sheet or this page: a second person approves it.',
+    noRequester: 'Request without a provable requester: it can be approved once the admin log names the person.',
+    sheetPreviewedBy: 'Schedule sheet previewed by',
+    pagePreviewedBy: 'Page previewed by',
+    requesterNote: 'Given in the sheet ("requested by")',
     notApprover: 'Only approvers decide.',
     'bad-path': 'Only pages under /dbg-de or /dbg-en.',
     'not-previewed': 'This page has no preview yet. Please preview it in DA first.',
     'ask-pending': 'A request for this page is already waiting.',
     'bad-time': 'The time must be in the future (Frankfurt time).',
     'four-eyes': 'Your own request: a second person approves it.',
+    'no-requester': 'Request without a provable requester: it can be approved once the admin log names the person.',
     'not-approver': 'Only approvers decide.',
     'person-required': 'Only a signed-in person can decide.',
     changed: 'The page was changed after the request. Please ask again.',
@@ -209,7 +221,7 @@ export function askError(status, body, lang) {
 /** what to show when a decision failed: { kind, message, href? } */
 export function decideError(status, body, lang) {
   const code = body?.error;
-  if (['four-eyes', 'not-approver', 'person-required', 'changed', 'decided', 'not-found'].includes(code)) {
+  if (['four-eyes', 'no-requester', 'not-approver', 'person-required', 'changed', 'decided', 'not-found'].includes(code)) {
     return { kind: code, message: label(code, lang) };
   }
   if (status === 502 && body?.item?.status === 'failed') {
@@ -218,13 +230,20 @@ export function decideError(status, body, lang) {
   return common(status, body, lang);
 }
 
-/** whether this person may decide this request now, else the reason (pending requests only) */
+/**
+ * whether this person may decide this request now (canDecide), and approve it (canApprove), else
+ * the reason (pending requests only). A sheet request (order 92): whoever previewed the sheet or
+ * the page does not decide; while the admin log names nobody, it can be rejected but not approved.
+ */
 export function decideView(item, context, lang) {
   const { me, canDecide } = context || {};
-  if (item?.status !== 'pending') return { canDecide: false, reason: null };
-  if (same(item.requestedBy, me)) return { canDecide: false, reason: label('own', lang) };
-  if (!canDecide) return { canDecide: false, reason: label('notApprover', lang) };
-  return { canDecide: true, reason: null };
+  const no = (reason) => ({ canDecide: false, canApprove: false, reason });
+  if (item?.status !== 'pending') return no(null);
+  if (same(item.requestedBy, me)) return no(label('own', lang));
+  if (me && (same(item.sheetPreviewedBy, me) || same(item.pagePreviewedBy, me))) return no(label('ownPreview', lang));
+  if (!canDecide) return no(label('notApprover', lang));
+  if (item.requesterMissing) return { canDecide: true, canApprove: false, reason: label('noRequester', lang) };
+  return { canDecide: true, canApprove: true, reason: null };
 }
 
 const berlin = new Intl.DateTimeFormat('de-DE', {
@@ -255,7 +274,10 @@ export function rowView(item, lang) {
     id: item.id,
     path: item.path,
     href: pageHref(item),
-    requestedBy: item.requestedBy || '–',
+    requestedBy: item.requestedBy || (item.requesterMissing ? label('noRequester', lang).split(':')[0] : '–'),
+    sheetPreviewedBy: item.fromSheet ? (item.sheetPreviewedBy || '–') : null,
+    pagePreviewedBy: item.fromSheet ? (item.pagePreviewedBy || '–') : null,
+    requesterNote: item.requesterNote || '',
     requestedAt: formatBerlin(item.requestedAt),
     preview: formatBerlin(item.previewModified),
     note: item.note || '',

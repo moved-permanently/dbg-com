@@ -114,6 +114,9 @@ export default function decorate(block, options = {}) {
     head.append(link(v.href, v.path), el('span', `approvals-badge is-${v.status}`, v.statusLabel));
     const dl = el('dl', 'approvals-facts');
     fact(dl, t('requestedBy'), v.requestedBy);
+    if (v.sheetPreviewedBy) fact(dl, t('sheetPreviewedBy'), v.sheetPreviewedBy);
+    if (v.pagePreviewedBy) fact(dl, t('pagePreviewedBy'), v.pagePreviewedBy);
+    if (v.requesterNote) fact(dl, t('requesterNote'), v.requesterNote);
     fact(dl, t('requestedAt'), v.requestedAt);
     fact(dl, t('preview'), v.preview);
     if (v.publishAt) fact(dl, t('publishAt'), v.publishAt);
@@ -169,7 +172,8 @@ export default function decorate(block, options = {}) {
       approve.addEventListener('click', () => run('approve'));
       reject.addEventListener('click', () => run('reject'));
       const buttons = el('div', 'approvals-buttons');
-      buttons.append(approve, reject);
+      // no approve while the admin log names nobody for a sheet request (order 92)
+      buttons.append(...(who.canApprove === false ? [reject] : [approve, reject]));
       decision.append(l, area, buttons);
       li.append(decision);
       li.append(out);

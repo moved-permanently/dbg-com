@@ -44,7 +44,11 @@ CREATE TABLE IF NOT EXISTS approvals (id INTEGER PRIMARY KEY AUTOINCREMENT, path
   requested_by TEXT NOT NULL, requested_at TEXT NOT NULL, preview_modified TEXT, status TEXT NOT NULL,
   decided_by TEXT, decided_at TEXT, decision_note TEXT, publish_status INTEGER);
 CREATE TABLE IF NOT EXISTS approval_schedule (approval_id INTEGER PRIMARY KEY, publish_at TEXT NOT NULL,
-  published_at TEXT, attempts INTEGER NOT NULL DEFAULT 0);`;
+  published_at TEXT, attempts INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS approval_requesters (approval_id INTEGER PRIMARY KEY, sheet_modified TEXT,
+  sheet_by TEXT, page_by TEXT, noted TEXT, checked_at TEXT);
+CREATE TABLE IF NOT EXISTS schedule_seen (path TEXT NOT NULL, at TEXT NOT NULL, sheet_modified TEXT NOT NULL,
+  seen_at TEXT NOT NULL, PRIMARY KEY (path, at));`;
 
 const ADMIN = 'https://admin.hlx.page';
 const SITE = 'moved-permanently/dbg-com/main';
