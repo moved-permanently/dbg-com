@@ -12,13 +12,37 @@ import {
 import {
   loadSections,
 } from '../../scripts/aem.js';
+import { sharedSource, sectionsToHtml } from '../../scripts/shared-content.js';
 
 /**
- * Loads a fragment.
- * @param {string} path The path to the fragment
+ * A fragment of the other brand's site (content shared by both brands): its sections from that
+ * brand host's content API (JSON, CORS), rebuilt as authored markup and decorated here.
+ */
+async function loadSharedFragment(url) {
+  try {
+    const resp = await fetch(url, { headers: { accept: 'application/json' } });
+    if (!resp.ok) return null;
+    const json = await resp.json();
+    const main = document.createElement('main');
+    main.innerHTML = sectionsToHtml(json.sections);
+    if (!main.children.length) return null;
+    decorateMain(main);
+    await loadSections(main);
+    return main;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * Loads a fragment: a path of this site, or a link to a fragment of the other brand's site.
+ * @param {string} path The path (or link) to the fragment
  * @returns {HTMLElement} The root element of the fragment
  */
 export async function loadFragment(path) {
+  const source = sharedSource(path, window.location.hostname);
+  if (source?.kind === 'api') return loadSharedFragment(source.url);
+  if (source?.kind === 'local') path = source.path; // eslint-disable-line no-param-reassign
   if (path && path.startsWith('/') && !path.startsWith('//')) {
     const resp = await fetch(`${path}.plain.html`);
     if (resp.ok) {
