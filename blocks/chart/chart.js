@@ -14,6 +14,8 @@
  * series), every further row is a category — cell 1 the label (e.g. a year), then one value
  * per series. Columns stack the series bottom-up in the source palette on a gridded value
  * axis, each segment labelled with its value; the legend sits under the category axis.
+ * Series colours: --chart-color-1 … --chart-color-8 when set (e.g. the Eurex palette), else the
+ * group palette.
  *
  * Variant `column-line` (source data-js-type="column-line-mix": Eurex traded contracts and open
  * interest): authored as `stacked` (header row: category name, then two series; one row per
@@ -106,6 +108,12 @@ function niceStep(max) {
   return [1, 2, 5, 10].map((m) => m * mag).find((st) => st >= raw) || mag * 10;
 }
 
+/**
+ * a stacked series colour: --chart-color-1 … --chart-color-8 when the page sets them (the Eurex
+ * palette), else the group palette as before
+ */
+const seriesFill = (j) => `fill: var(--chart-color-${(j % COLORS.length) + 1}, ${COLORS[j % COLORS.length]})`;
+
 function drawStacked(box, series, cats, lang) {
   const fmt = (n) => n.toLocaleString(chartLocale(lang));
   const w = box.clientWidth;
@@ -145,10 +153,17 @@ function drawStacked(box, series, cats, lang) {
     c.values.forEach((v, j) => {
       const yTop = y(acc + v);
       svg.append(el('rect', {
-        x: bx, y: yTop, width: bw, height: y(acc) - yTop, fill: COLORS[j % COLORS.length],
+        x: bx,
+        y: yTop,
+        width: bw,
+        height: y(acc) - yTop,
+        fill: COLORS[j % COLORS.length],
+        style: seriesFill(j),
       }));
+      // a segment too thin for its number gets chart-value-small (a theme can hide those)
+      const cls = y(acc) - yTop < 16 ? 'chart-value chart-value-small' : 'chart-value';
       const t = el('text', {
-        x: bx + bw / 2, y: (yTop + y(acc)) / 2 + 4, 'text-anchor': 'middle', class: 'chart-value',
+        x: bx + bw / 2, y: (yTop + y(acc)) / 2 + 4, 'text-anchor': 'middle', class: cls,
       });
       t.textContent = fmt(v);
       svg.append(t);
@@ -165,7 +180,13 @@ function drawStacked(box, series, cats, lang) {
   series.forEach((name, j) => {
     const g = el('g', { transform: `translate(${lx} 0)` });
     g.append(el('rect', {
-      x: 0, y: 0, width: 12, height: 12, rx: 2, fill: COLORS[j % COLORS.length],
+      x: 0,
+      y: 0,
+      width: 12,
+      height: 12,
+      rx: 2,
+      fill: COLORS[j % COLORS.length],
+      style: seriesFill(j),
     }));
     const t = el('text', { x: 17, y: 11, class: 'chart-label' });
     t.textContent = name;
@@ -202,6 +223,12 @@ function decorateStacked(block) {
   }
 }
 
+/** the decimals a tick label needs for an axis step (0.2 -> 1, 0.25 -> 2, 10000 -> 0) */
+export function axisDecimals(step) {
+  const t = String(+Number(step).toPrecision(12));
+  return t.includes('.') ? t.split('.')[1].length : 0;
+}
+
 const roundTop = (max) => {
   const step = niceStep(max || 1);
   return { step, top: Math.max(step, Math.ceil((max || 0) / step) * step) };
@@ -226,7 +253,11 @@ export function columnLineModel(head = [], rows = [], lang = '') {
 }
 
 function drawColumnLine(box, m, lang) {
-  const fmt = (n) => n.toLocaleString(chartLocale(lang), { maximumFractionDigits: 4 });
+  const tick = (n, step) => {
+    const d = axisDecimals(step);
+    const opts = { minimumFractionDigits: d, maximumFractionDigits: d };
+    return n.toLocaleString(chartLocale(lang), opts);
+  };
   const w = box.clientWidth;
   if (!w || !m.cats.length) return;
   const h = 400;
@@ -245,14 +276,14 @@ function drawColumnLine(box, m, lang) {
     const t = el('text', {
       x: pad.left - 8, y: yl(v) + 4, 'text-anchor': 'end', class: 'chart-label',
     });
-    t.textContent = fmt(+v.toFixed(6));
+    t.textContent = tick(+v.toFixed(6), m.columns.step);
     svg.append(t);
   }
   for (let v = 0; v <= m.line.top + 1e-9; v += m.line.step) {
     const t = el('text', {
       x: pad.left + pw + 8, y: yr(v) + 4, 'text-anchor': 'start', class: 'chart-label chart-label-line',
     });
-    t.textContent = fmt(+v.toFixed(6));
+    t.textContent = tick(+v.toFixed(6), m.line.step);
     svg.append(t);
   }
   const band = pw / m.cats.length;
