@@ -18,6 +18,7 @@ import { originFor, brands } from './origins.js';
 import { runSchedule } from './schedule.js';
 import { captureArchive, archivePage } from './archive.js';
 import { runPlans } from './plans.js';
+import { warmInstruments } from './api/instruments.js';
 
 export { originFor };
 
@@ -84,12 +85,13 @@ const logged = (name, promise) => promise.catch((e) => {
   console.error(name, e);
 });
 
-/** Cron (every minute): scheduled publishing, the page archive, then the import plans. */
+/** Cron (every minute): scheduled publishing, page archive, import plans, search warm-up. */
 function scheduled(event, env, ctx) {
   const now = new Date(event.scheduledTime);
   ctx.waitUntil(logged('schedule', runSchedule(env, now))
     .then(() => logged('archive', captureArchive(env, now)))
-    .then(() => logged('plans', runPlans(env, now))));
+    .then(() => logged('plans', runPlans(env, now)))
+    .then(() => logged('warm', warmInstruments(env, now))));
 }
 
 export default { fetch: handle, scheduled };

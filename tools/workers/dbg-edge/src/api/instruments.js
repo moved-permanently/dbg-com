@@ -10,12 +10,15 @@
  * that every count reads. Real rows have the lowest ids, so ordering by id lists them first.
  *
  * Cost stays bounded (D1 answers 'overloaded' to a few heavy queries in a row): the hit count is
- * exact (it reads the FTS index only), but with more hits than INSTRUMENTS_SAMPLE the counts
- * read only the first hits in id order, each weighted hits / sample, and the answer says
- * `estimated`. The synthetic rows were generated in random order, so the first hits are a fair
- * sample; reading every k-th hit instead walked all hits and fetched rows from all over the table
- * (200-450 ms of D1 time for a broad word not read before). Sorting by name or maturity refuses
- * more than INSTRUMENTS_SORT_MAX hits.
+ * exact (it reads the FTS index only). Real instruments among the hits (the lowest ids, before
+ * the first synthetic row) are counted one by one; of the synthetic hits, with more than
+ * INSTRUMENTS_SAMPLE, the counts read only the first ones in id order, each weighted so that
+ * they stand for all synthetic hits, and the answer says `estimated`. The synthetic rows were
+ * generated in random order, so the first hits are a fair sample; reading every k-th hit instead
+ * walked all hits and fetched rows from all over the table (200-450 ms of D1 time for a broad
+ * word not read before). The one-minute cron runs two frequent words in turn (warmWords), so the
+ * table pages a first search reads are mostly in D1's memory. Sorting by name or maturity
+ * refuses more than INSTRUMENTS_SORT_MAX hits.
  */
 import { ApiError } from './http.js';
 
@@ -141,15 +144,24 @@ function statsSql(list, sample) {
   });
   let cte = '';
   let hits = 'NULL';
+  let weight = '1';
   if (words?.fts) {
-    cte = `WITH hits AS (SELECT COUNT(*) AS n FROM instruments_fts WHERE instruments_fts MATCH ${words.ph}),
-      s AS MATERIALIZED (SELECT ${DIMS} FROM instruments WHERE ${words.first(sample)}),
-      m AS MATERIALIZED (SELECT ${DIMS}, (SELECT n FROM hits) * 1.0 / MAX(1, (SELECT COUNT(*) FROM s)) AS n FROM s) `;
+    // lo: the first synthetic id (real rows come before it); without synthetic rows all are real
+    const match = `SELECT rowid FROM instruments_fts WHERE instruments_fts MATCH ${words.ph} AND rowid`;
+    cte = `WITH lo AS MATERIALIZED (SELECT COALESCE((SELECT id FROM instruments WHERE synthetic = 1 ORDER BY id LIMIT 1),
+        9223372036854775807) AS v),
+      hits AS (SELECT COUNT(*) AS n FROM instruments_fts WHERE instruments_fts MATCH ${words.ph}),
+      s AS MATERIALIZED (SELECT ${DIMS}, id < (SELECT v FROM lo) AS real FROM instruments
+        WHERE id IN (${match} < (SELECT v FROM lo))
+        OR id IN (${match} >= (SELECT v FROM lo) ORDER BY rowid LIMIT ${sample})),
+      w AS (SELECT ((SELECT n FROM hits) - TOTAL(real)) / MAX(1, COUNT(*) - TOTAL(real)) AS k FROM s),
+      m AS MATERIALIZED (SELECT ${DIMS}, CASE WHEN real THEN 1.0 ELSE (SELECT k FROM w) END AS n FROM s) `;
     hits = '(SELECT n FROM hits)';
+    weight = '(SELECT k FROM w)';
   } else if (words) {
     cte = `WITH m AS MATERIALIZED (SELECT ${DIMS}, 1 AS n FROM instruments ${where([words])}) `;
   }
-  return `${cte}SELECT ${hits} AS hits, (${total}) AS total, ${facets.join(',\n')}`;
+  return `${cte}SELECT ${hits} AS hits, ${weight} AS weight, (${total}) AS total, ${facets.join(',\n')}`;
 }
 
 export async function instruments(url, env) {
@@ -206,7 +218,7 @@ export async function instruments(url, env) {
   const items = rows.results.map((r) => ({ ...r, synthetic: Boolean(r.synthetic) }));
   return {
     body: {
-      total, estimated: hits !== null && hits > sample, offset, limit, items, facets,
+      total, estimated: (row.weight ?? 1) > 1, offset, limit, items, facets,
     },
     meta: {
       source: 'Xetra tradable instruments and Eurex products (public reference data) plus synthetic certificates and warrants',
@@ -217,4 +229,35 @@ export async function instruments(url, env) {
     maxAge: 60,
     timing,
   };
+}
+
+/** Frequent search words (underlyings, product kinds): the cron runs them in turn. */
+export const WARM_WORDS = ['dax', 'siemens', 'turbo', 'call', 'allianz', 'gold', 'commerzbank', 'put', 'sap',
+  'long', 'nvidia', 'faktor', 'deutsche', 'short', 'bitcoin', 'bonus', 'tesla', 'discount', 'mdax', 'basf',
+  'rheinmetall', 'express', 'stoxx', 'bayer', 'apple', 'nasdaq', 'telekom', 'infineon', 'mercedes', 'tecdax',
+  'bmw', 'adidas', 'amazon', 'microsoft', 'volkswagen', 'airbus', 'rwe', 'vonovia', 'zalando', 'henkel',
+  'merck', 'fresenius', 'continental', 'beiersdorf', 'daimler', 'symrise', 'hannover', 'münchener', 'mtu',
+  'heidelberg', 'dhl', 'alphabet', 'meta', 'netflix', 'amd', 'palantir', 'silber', 'brent', 'wti', 'nikkei',
+  'dow', 'eur', 'aktienanleihe', 'index', 'healthineers', 'energy', 'börse'];
+
+/** The two warm words of the minute of `now`: each word in WARM_WORDS.length / 2 min */
+export function warmWords(now) {
+  const minute = Math.floor(now.getTime() / 60000);
+  const n = WARM_WORDS.length;
+  return [WARM_WORDS[(2 * minute) % n], WARM_WORDS[(2 * minute + 1) % n]];
+}
+
+/**
+ * Cron: runs the search of the two warm words one after the other (never together: D1 answers
+ * 'overloaded' to heavy queries in a row), so the FTS lists and the table pages a first search
+ * reads stay in D1's memory. A busy database just skips the turn.
+ */
+export async function warmInstruments(env, now = new Date()) {
+  if (!env.INSTRUMENTS) return;
+  // eslint-disable-next-line no-restricted-syntax
+  for (const word of warmWords(now)) {
+    // eslint-disable-next-line no-await-in-loop
+    await instruments(new URL(`https://warm.invalid/api/instruments/search?q=${encodeURIComponent(word)}`), env)
+      .catch(() => {});
+  }
 }
