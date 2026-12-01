@@ -29,7 +29,8 @@ const PENDING = [];
 
 /** the list's replacement for a page path: a block with its rows, nothing yet, or static */
 export function listFor(path) {
-  if (FEEDS[path]) return { block: 'news-feed', rows: [['source', FEEDS[path]], ['limit', '10']] };
+  // the entries as www's result cards (grey card, date and tag chip, large title): variant results
+  if (FEEDS[path]) return { block: 'news-feed', variants: ['results'], rows: [['source', FEEDS[path]], ['limit', '10']] };
   if (PENDING.includes(path)) return { block: null, pending: true };
   return { block: 'static' };
 }

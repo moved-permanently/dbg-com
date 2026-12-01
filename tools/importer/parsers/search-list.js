@@ -14,7 +14,7 @@ const WWW = 'https://www.deutsche-boerse.com';
 export default function parse(element, { document }) {
   const rule = listFor(document.body.getAttribute('data-dbg-path') || '');
   if (rule.block === 'news-feed') {
-    element.replaceWith(WebImporter.Blocks.createBlock(document, { name: 'news-feed', cells: rule.rows }));
+    element.replaceWith(WebImporter.Blocks.createBlock(document, { name: 'news-feed', variants: rule.variants || [], cells: rule.rows }));
     return;
   }
   if (!rule.block) { element.remove(); return; }
