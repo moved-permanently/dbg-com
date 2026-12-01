@@ -4,7 +4,7 @@
  * .dbx-chart (amCharts column-line mix: traded contracts + open interest per month) -> table.
  * The chart data comes from the source's chartbox endpoint (data-js-chart-path), read with a
  * synchronous same-origin request during import. The dbg-com chart block has no column-line
- * variant, so the values go into a table block (the numbers stay authorable).
+ * variant, so the values go into a table (compact) block (the numbers stay authorable).
  */
 import { block, link, p } from './eurex-utils.js';
 
@@ -32,5 +32,6 @@ export default function parse(element, { document }) {
     s.textContent = k === 'year' ? 'Month' : k;
     return s;
   });
-  element.replaceWith(block(document, 'Table', [head, ...rows.map((r) => keys.map((k) => fmt(r[k])))]));
+  // compact: the values of a chart, kept dense as the chart they stand for (styles/eurex.css)
+  element.replaceWith(block(document, 'Table (compact)', [head, ...rows.map((r) => keys.map((k) => fmt(r[k])))]));
 }

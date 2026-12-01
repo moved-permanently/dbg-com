@@ -91,6 +91,12 @@
           ]
         },
         {
+          "name": "eurex-resource-hub",
+          "instances": [
+            ".resource-hub-collection"
+          ]
+        },
+        {
           "name": "eurex-tabs",
           "instances": [
             ".dbx-tabs"
