@@ -125,7 +125,7 @@ test('POST /api/import/instruments: records go straight into the product search,
   assert.equal(body.url, `https://deutsche-boerse.goeslive.today/dbg-de/produktsuche?q=${first}`);
   const found = await search(e, `?q=${first}`);
   assert.equal(found.total, 1);
-  assert.equal(found.items[0].synthetic, true, 'demo feed rows are marked');
+  assert.equal(found.items[0].testData, true, 'demo feed rows are marked as test data');
   const after = await search(e, '');
   assert.equal(after.total, before.total + 3, 'the unfiltered count grows');
   assert.equal(after.facets.venue.Frankfurt, 3);

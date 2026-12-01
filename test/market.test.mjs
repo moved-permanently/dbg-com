@@ -23,6 +23,14 @@ test('labels follow the document language and fill placeholders', () => {
   assert.equal(t('no-such-label', 'de'), 'no-such-label');
 });
 
+test('generated instruments are labelled test data, never "synthetic" (order 52)', () => {
+  assert.equal(t('testData', 'de'), 'Testdaten');
+  assert.equal(t('testData', 'en'), 'test data');
+  assert.equal(t('testDataNote', 'de'), 'Mit „Testdaten“ markierte Zeilen sind für die Demo erfunden (Emittenten und ISINs ausgedacht).');
+  assert.equal(t('testDataNote', 'en'), 'Rows marked “test data” are invented for the demo (made-up issuers and ISINs).');
+  ['de', 'en'].forEach((lang) => ['testData', 'testDataNote'].forEach((key) => assert.doesNotMatch(t(key, lang), /synthe/i)));
+});
+
 test('numbers use the locale and a dash when missing', () => {
   assert.equal(formatNumber(25373.68, 'de-DE'), '25.373,68');
   assert.equal(formatNumber(25373.68, 'en-GB'), '25,373.68');

@@ -33,7 +33,7 @@ function instrumentsDb(extra = '') {
            ('DE0007236101', '723610', 'SIE', 'SIEMENS AG NA O.N.', 'Share', 'Xetra', 'EUR', 'DAX'),
            ('DE000A1EWWW0', 'A1EWWW', 'ADS', 'ADIDAS AG NA O.N.', 'Share', 'Xetra', 'EUR', 'DAX'),
            ('QZ000000AAA1', 'Z00000', NULL, 'Turbo Demo', 'Knock-out', 'Frankfurt', 'EUR', NULL);
-  UPDATE instruments SET synthetic = 1 WHERE venue = 'Frankfurt';
+  UPDATE instruments SET synthetic = 1 WHERE venue = 'Frankfurt'; -- the column marks generated test rows
   ${extra}
   INSERT INTO instruments_fts(instruments_fts) VALUES('rebuild');`);
   ['type', 'issuer', 'underlying', 'currency', 'venue', 'maturity_year'].forEach((c) => db.exec(
@@ -176,7 +176,7 @@ test('parseXetra: active instruments by header name, mapped as the search databa
     maturity: null,
     strike: null,
     segment: 'DAX',
-    synthetic: 0,
+    testData: false,
   });
   assert.equal(rows[2].type, 'ETF');
   assert.equal(rows[2].issuer, 'iShares', 'ETF issuer from the first word of the name');
@@ -192,7 +192,7 @@ test('an active plan runs on the cron: new, changed and removed instruments reac
   assert.ok(calls.some((c) => c.url === CSV_URL), 'the CSV comes from the link on the Downloads page');
   assert.equal((await search(e, '?q=DE0005933931')).total, 1, 'new ETF is searchable');
   const etf = (await search(e, '?q=DE0005933931')).items[0];
-  assert.equal(etf.synthetic, false, 'rows from the exchange list are real');
+  assert.equal(etf.testData, false, 'rows from the exchange list are real');
   assert.equal((await search(e, '?q=DE0007236101')).items[0].name, 'SIEMENS AG NA O.N. (NEU)');
   assert.ok((await search(e, '?q=neu&venue=Xetra')).items.some((i) => i.isin === 'DE0007236101'), 'new name in the index');
   assert.equal((await search(e, '?q=DE000A1EWWW0')).total, 0, 'an instrument no longer on the list is removed');

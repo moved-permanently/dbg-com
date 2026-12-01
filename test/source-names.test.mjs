@@ -9,8 +9,8 @@ const SOURCES = {
   'Published page (Edge Delivery Services)': 'Veröffentlichte Seite (Edge Delivery Services)',
   'Query indexes of the brand sites': 'Seitenindizes der Markenseiten',
   'Simulated index feed for the demo (previous close: Eurex)': 'Simulierter Indexfeed für die Demo (Vortagesschluss: Eurex)',
-  'Xetra tradable instruments and Eurex products (public reference data) plus synthetic certificates and warrants':
-    'Handelbare Xetra-Instrumente und Eurex-Produkte (öffentliche Referenzdaten) sowie synthetische Zertifikate und Optionsscheine',
+  'Xetra tradable instruments and Eurex products (public reference data) plus invented certificates and warrants (test data)':
+    'Handelbare Xetra-Instrumente und Eurex-Produkte (öffentliche Referenzdaten) sowie erfundene Zertifikate und Optionsscheine (Testdaten)',
   'Eurex (www.eurex.com)': 'Eurex (www.eurex.com)',
 };
 

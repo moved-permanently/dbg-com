@@ -11,7 +11,7 @@ const data = JSON.parse(readFileSync(new URL('./fixtures/api/instruments-search-
 test('live answer has the fields the instrument-search block shows', () => {
   assert.ok(data.total > 0);
   data.items.forEach((item) => {
-    ['isin', 'name', 'type', 'currency', 'venue', 'synthetic'].forEach((key) => assert.ok(key in item, key));
+    ['isin', 'name', 'type', 'currency', 'venue', 'testData'].forEach((key) => assert.ok(key in item, key));
   });
   assert.deepEqual(Object.keys(data.facets).sort(), [...FACETS].sort());
 });

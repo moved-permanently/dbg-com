@@ -17,7 +17,7 @@ function d1(rows) {
     maturity_year, strike, segment, synthetic) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   rows.forEach((r, i) => insert.run(i + 1, r.isin, r.wkn ?? null, r.symbol ?? null, r.name, r.type, r.issuer ?? null,
     r.underlying ?? null, r.currency ?? 'EUR', r.venue, r.maturity ?? null, r.maturity ? Number(r.maturity.slice(0, 4)) : null,
-    r.strike ?? null, r.segment ?? null, r.synthetic ? 1 : 0));
+    r.strike ?? null, r.segment ?? null, r.testData ? 1 : 0));
   db.exec("INSERT INTO instruments_fts(instruments_fts) VALUES('rebuild')");
   ['type', 'issuer', 'underlying', 'currency', 'venue', 'maturity_year'].forEach((c) => db.exec(
     `INSERT INTO facet_all SELECT '${c}', ${c}, COUNT(*) FROM instruments WHERE ${c} IS NOT NULL GROUP BY ${c}`,
@@ -37,10 +37,10 @@ const ROWS = [
   { isin: 'DE0007236101', wkn: '723610', symbol: 'SIE', name: 'SIEMENS AG NA O.N.', type: 'Share', venue: 'Xetra' },
   { isin: 'IE00B4L5Y983', wkn: 'A0RPWH', symbol: 'EUNL', name: 'ISHARES CORE MSCI WORLD', type: 'ETF', issuer: 'iShares', venue: 'Xetra', currency: 'USD' },
   { isin: 'DE0008469594', symbol: 'FDAX', name: 'Future on DAX Index', type: 'Future', issuer: 'Eurex', underlying: 'DEUTSCHER AKTIENINDEX', venue: 'Eurex' },
-  { isin: 'QZTVXF3Q7L67', wkn: 'QZTVXF', name: 'Turbo Long DAX 24.000', type: 'Knock-out', issuer: 'Mainufer Bank', underlying: 'DAX', venue: 'Frankfurt', strike: 24000, synthetic: true },
-  { isin: 'QZVGNGCXNL20', wkn: 'QZVGNG', name: 'Turbo Short DAX 27.800 06/27', type: 'Knock-out', issuer: 'Taunus Capital', underlying: 'DAX', venue: 'Frankfurt', maturity: '2027-06-18', strike: 27800, synthetic: true },
-  { isin: 'QZAAAAAAAA11', wkn: 'QZAAAA', name: 'Call Siemens 260 12/27', type: 'Optionsschein', issuer: 'Mainufer Bank', underlying: 'Siemens', venue: 'Frankfurt', maturity: '2027-12-17', strike: 260, synthetic: true },
-  { isin: 'QZBBBBBBBB22', wkn: 'QZBBBB', name: 'Discount Münchener Rück 550 03/28', type: 'Discount-Zertifikat', issuer: 'Nordend Bank', underlying: 'Münchener Rück', venue: 'Frankfurt', maturity: '2028-03-17', strike: 550, synthetic: true },
+  { isin: 'QZTVXF3Q7L67', wkn: 'QZTVXF', name: 'Turbo Long DAX 24.000', type: 'Knock-out', issuer: 'Mainufer Bank', underlying: 'DAX', venue: 'Frankfurt', strike: 24000, testData: true },
+  { isin: 'QZVGNGCXNL20', wkn: 'QZVGNG', name: 'Turbo Short DAX 27.800 06/27', type: 'Knock-out', issuer: 'Taunus Capital', underlying: 'DAX', venue: 'Frankfurt', maturity: '2027-06-18', strike: 27800, testData: true },
+  { isin: 'QZAAAAAAAA11', wkn: 'QZAAAA', name: 'Call Siemens 260 12/27', type: 'Optionsschein', issuer: 'Mainufer Bank', underlying: 'Siemens', venue: 'Frankfurt', maturity: '2027-12-17', strike: 260, testData: true },
+  { isin: 'QZBBBBBBBB22', wkn: 'QZBBBB', name: 'Discount Münchener Rück 550 03/28', type: 'Discount-Zertifikat', issuer: 'Nordend Bank', underlying: 'Münchener Rück', venue: 'Frankfurt', maturity: '2028-03-17', strike: 550, testData: true },
 ];
 
 const base = {
@@ -64,8 +64,12 @@ test('no query: all instruments, real ones first, facets from the precomputed co
   assert.equal(status, 200);
   assert.equal(body.total, 8);
   assert.equal(body.items[0].isin, 'DE0007164600');
-  assert.equal(body.items[0].synthetic, false);
-  assert.equal(body.items[4].synthetic, true);
+  assert.equal(body.items[0].testData, false);
+  assert.equal(body.items[4].testData, true, 'generated rows are marked as test data');
+  assert.ok(body.items.every((i) => !('synthetic' in i)), 'the answer has no synthetic field (order 52)');
+  assert.equal(body.meta.source,
+    'Xetra tradable instruments and Eurex products (public reference data) plus invented certificates and warrants (test data)');
+  assert.equal(body.meta.mock, true);
   assert.equal(body.facets.type['Knock-out'], 2);
   assert.equal(body.facets.venue.Frankfurt, 4);
   assert.equal(body.facets.maturityYear['2027'], 2);
@@ -132,7 +136,7 @@ test('cost: filter-only counts come from facet_cube; a word search runs its FTS 
   seen.length = 0;
   const words = await search('?q=turbo%20dax&type=Knock-out', env);
   assert.equal(words.body.total, 2);
-  assert.ok(seen.join('\n').match(/MATCH/g).length <= 4, 'the FTS match runs for the items, the hit count (index only), the real hits and the first synthetic hits');
+  assert.ok(seen.join('\n').match(/MATCH/g).length <= 4, 'the FTS match runs for the items, the hit count (index only), the real hits and the first test-data hits');
   assert.ok(!/\bUNION\b/i.test(seen.join('\n')), 'no compound SELECT: D1 rejects 7 UNION terms (too many terms)');
 });
 
@@ -227,16 +231,16 @@ test('broad words: the counts read the first hits in id order (no scan of every 
   const { body } = await search('?q=dax', env);
   assert.equal(body.total, 3, 'the hit count stays exact');
   assert.equal(body.estimated, true);
-  assert.deepEqual(body.facets.type, { 'Knock-out': 2, Future: 1 }, 'the real DAX future counts once, the first synthetic hit stands for both synthetic ones');
+  assert.deepEqual(body.facets.type, { 'Knock-out': 2, Future: 1 }, 'the real DAX future counts once, the first test-data hit stands for both');
   assert.deepEqual(body.facets.venue, { Frankfurt: 2, Eurex: 1 });
   assert.deepEqual(body.items.map((i) => i.isin), ['DE0008469594', 'QZTVXF3Q7L67', 'QZVGNGCXNL20'], 'items unchanged');
 });
 
-test('real instruments among the hits are counted exactly, only synthetic ones are sampled', async () => {
+test('real instruments among the hits are counted exactly, only test-data ones are sampled', async () => {
   const rows = [
     { isin: 'DE0005140008', wkn: '514000', symbol: 'DBK', name: 'DEUTSCHE BANK AG NA O.N.', type: 'Share', venue: 'Xetra' },
     ...[1, 2, 3, 4, 5, 6].map((i) => ({
-      isin: `QZDB${i}AAAAA${i}`, wkn: `QZDB${i}A`, name: `Turbo Long Deutsche Bank ${20 + i}`, type: 'Knock-out', issuer: 'Mainufer Bank', underlying: 'Deutsche Bank', venue: 'Frankfurt', synthetic: true,
+      isin: `QZDB${i}AAAAA${i}`, wkn: `QZDB${i}A`, name: `Turbo Long Deutsche Bank ${20 + i}`, type: 'Knock-out', issuer: 'Mainufer Bank', underlying: 'Deutsche Bank', venue: 'Frankfurt', testData: true,
     })),
   ];
   const env = { ...base, INSTRUMENTS: d1(rows), INSTRUMENTS_SAMPLE: '2' };
@@ -282,7 +286,7 @@ test('the cron warms the search: each warm word runs the search queries, one aft
 
 test('a word with few hits more than the sample reads a quarter of them (at least INSTRUMENTS_SAMPLE_MIN)', async () => {
   const rows = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({
-    isin: `QZAL${i}AAAAA${i}`, wkn: `QZAL${i}A`, name: `Turbo ${i % 2 ? 'Long' : 'Short'} Allianz ${400 + i}`, type: 'Knock-out', issuer: i < 3 ? 'Mainufer Bank' : 'Nordend Bank', underlying: 'Allianz', venue: 'Frankfurt', synthetic: true,
+    isin: `QZAL${i}AAAAA${i}`, wkn: `QZAL${i}A`, name: `Turbo ${i % 2 ? 'Long' : 'Short'} Allianz ${400 + i}`, type: 'Knock-out', issuer: i < 3 ? 'Mainufer Bank' : 'Nordend Bank', underlying: 'Allianz', venue: 'Frankfurt', testData: true,
   }));
   const env = {
     ...base, INSTRUMENTS: d1(rows), INSTRUMENTS_SAMPLE: '100', INSTRUMENTS_SAMPLE_MIN: '1',
