@@ -7,3 +7,8 @@ package-lock.json
 test/*
 sync-block-collection.sh
 tools/importer/*
+
+# the experimentation plugin (git subtree): only src/ is served
+plugins/experimentation/tests/*
+plugins/experimentation/documentation/*
+plugins/experimentation/playwright.config.js

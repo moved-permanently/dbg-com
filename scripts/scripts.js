@@ -178,6 +178,45 @@ export function decorateMain(main) {
   decorateButtons(main);
 }
 
+/*
+ * Experiments, audiences and campaigns: plugins/experimentation (adobe/aem-experimentation 2.0.0,
+ * git subtree). The plugin and the audiences are imported only when the page metadata (or a
+ * section metadata key) asks for an experiment, an audience or a campaign, so every other page
+ * has no extra request and no layout change.
+ * Forcing a variant: ?experiment=<id>/<variant>, ?audience=<name>.
+ */
+const experimentationRequested = () => Boolean(document.head.querySelector(
+  '[name^="experiment"],[name^="campaign-"],[name^="audience-"],[property^="campaign:"],[property^="audience:"]',
+)) || [...document.querySelectorAll('.section-metadata > div > div:first-child')]
+  .some((d) => /^\s*(experiment|campaign|audience)/i.test(d.textContent));
+
+let experimentation = null;
+
+/** runs the page's experiment / audience before the main content is decorated */
+async function runExperimentation(doc) {
+  if (!experimentationRequested()) return;
+  try {
+    const [plugin, { createAudiences }] = await Promise.all([
+      // eslint-disable-next-line import/no-relative-packages
+      import('../plugins/experimentation/src/index.js'),
+      import('./audiences.js'),
+    ]);
+    const storage = {
+      getItem: (key) => window.localStorage.getItem(key),
+      setItem: (key, value) => window.localStorage.setItem(key, value),
+    };
+    const config = {
+      prodHost: 'deutsche-boerse.goeslive.today',
+      audiences: createAudiences({ storage, width: () => window.innerWidth }),
+    };
+    experimentation = { plugin, config };
+    await plugin.loadEager(doc, config);
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error('Experimentation failed', error);
+  }
+}
+
 /**
  * Loads everything needed to get to LCP.
  * @param {Element} doc The container element
@@ -188,6 +227,7 @@ async function loadEager(doc) {
     meta: getMetadata('lang'), path: window.location.pathname, hostname: window.location.hostname,
   });
   decorateTemplateAndTheme();
+  await runExperimentation(doc);
   // brand theme with its own stylesheet: Theme metadata `eurex` -> body.eurex -> styles/eurex.css
   if (document.body.classList.contains('eurex')) {
     await loadCSS(`${window.hlx.codeBasePath}/styles/eurex.css`).catch(() => {});
@@ -227,6 +267,8 @@ async function loadLazy(doc) {
 
   loadCSS(`${window.hlx.codeBasePath}/styles/lazy-styles.css`);
   loadFonts();
+  // the plugin's simulation panel (AEM Sidekick, preview hosts only), on experiment pages only
+  if (experimentation) experimentation.plugin.loadLazy(doc, experimentation.config).catch(() => {});
 }
 
 /**
