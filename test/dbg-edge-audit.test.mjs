@@ -109,3 +109,129 @@ test('the audit follows the next page of a site log and stops at the limit', asy
   const limited = await (await call(env(), '/api/import/audit?limit=2')).json();
   assert.equal(limited.items.length, 2);
 });
+
+/* order 38: the people behind the Worker's publishes, from D1 IMPORTS */
+const at = (iso) => ({ at: iso });
+const item = (iso, action, path, user = 'helix@adobe.com', site = 'dbg-com') => ({
+  ...at(iso), site, brand: site === 'dbg-com' ? 'Deutsche Börse Group' : 'Eurex', action, path, user, status: 200, ms: 900,
+});
+const SOURCES = {
+  approvals: [{
+    path: '/dbg-de/media/x', requested_by: 'anna@example.com', decided_by: 'ben@example.com', decided_at: '2026-11-30T21:00:03.200Z',
+  }],
+  schedule: [{
+    path: '/dbg-de/demo/geplante-veroeffentlichung', at: '2026-11-30T19:27:00.000Z', done_at: '2026-11-30T19:27:27.400Z', status: 200,
+  }],
+  runs: [
+    {
+      feed: 'eqs', path: '/dbg-de/feeds/eqs/20261130-183539-a', at: '2026-11-30T18:35:39.100Z', total_ms: 2600, by: 'ben@example.com', plan: null,
+    },
+    {
+      feed: 'xetra', path: '/dbg-de/produktsuche', at: '2026-11-30T17:00:00.000Z', total_ms: 9000, by: 'import plan', plan: 'xetra-taeglich',
+    },
+  ],
+};
+
+test('withSources: four-eyes, schedule and import publishes name where they came from; user stays as logged', async () => {
+  const { withSources } = await import('../tools/workers/dbg-edge/src/audit.js');
+  const items = withSources([
+    item('2026-11-30T21:00:02.000Z', 'publish', '/dbg-de/media/x'),
+    item('2026-11-30T19:27:26.000Z', 'publish', '/dbg-de/demo/geplante-veroeffentlichung'),
+    item('2026-11-30T18:35:40.000Z', 'preview', '/dbg-de/feeds/eqs/20261130-183539-a'),
+    item('2026-11-30T18:35:41.000Z', 'publish', '/dbg-de/feeds/eqs/20261130-183539-a'),
+    item('2026-11-30T17:00:05.000Z', 'publish', '/dbg-de/produktsuche'),
+  ], SOURCES);
+  assert.deepEqual(items[0], {
+    ...item('2026-11-30T21:00:02.000Z', 'publish', '/dbg-de/media/x'), via: 'four-eyes', requestedBy: 'anna@example.com', approvedBy: 'ben@example.com',
+  });
+  assert.equal(items[1].via, 'schedule');
+  assert.equal(items[1].scheduledAt, '2026-11-30T19:27:00.000Z');
+  assert.equal(items[1].user, 'helix@adobe.com', 'the log user is kept');
+  ['preview', 'publish'].forEach((a, i) => {
+    assert.equal(items[2 + i].via, 'import', a);
+    assert.equal(items[2 + i].feed, 'eqs');
+    assert.equal(items[2 + i].startedBy, 'ben@example.com');
+  });
+  assert.equal(items[4].plan, 'xetra-taeglich');
+  assert.equal(items[4].feed, 'xetra');
+});
+
+test('withSources: no match outside the tolerance, for people, for other actions and for Eurex', async () => {
+  const { withSources } = await import('../tools/workers/dbg-edge/src/audit.js');
+  const items = withSources([
+    item('2026-11-30T19:37:26.000Z', 'publish', '/dbg-de/demo/geplante-veroeffentlichung'), // 10 min later
+    item('2026-11-30T19:27:30.000Z', 'publish', '/dbg-de/demo/geplante-veroeffentlichung', 'benp@adobe.com'),
+    item('2026-11-30T19:27:28.000Z', 'unpublish', '/dbg-de/demo/geplante-veroeffentlichung'),
+    item('2026-11-30T19:27:26.000Z', 'publish', '/dbg-de/demo/geplante-veroeffentlichung', 'helix@adobe.com', 'dbg-eurex'),
+    item('2026-11-30T21:00:02.000Z', 'publish', '/dbg-de/media/other'),
+  ], SOURCES);
+  items.forEach((i) => assert.equal(i.via, undefined, `${i.at} ${i.user} ${i.action} ${i.site}`));
+  assert.equal(withSources([item('2026-11-30T21:00:02.000Z', 'publish', '/dbg-de/media/x')], {})[0].via, undefined, 'no sources');
+});
+
+test('withSources: when two sources fit, the one closest in time wins', async () => {
+  const { withSources } = await import('../tools/workers/dbg-edge/src/audit.js');
+  const [one] = withSources([item('2026-11-30T19:27:26.000Z', 'publish', '/dbg-de/demo/geplante-veroeffentlichung')], {
+    ...SOURCES,
+    approvals: [{
+      path: '/dbg-de/demo/geplante-veroeffentlichung', requested_by: 'a@x.test', decided_by: 'b@x.test', decided_at: '2026-11-30T19:28:50.000Z',
+    }],
+  });
+  assert.equal(one.via, 'schedule');
+});
+
+test('GET /api/import/audit: one D1 batch of three statements bounded by since; the user filter finds requester and approver', async () => {
+  const prepared = [];
+  let batches = 0;
+  const IMPORTS = {
+    prepare: (sql) => {
+      const st = { sql, args: [] };
+      prepared.push(st);
+      return { bind: (...a) => { st.args = a; return { st }; } };
+    },
+    batch: async (list) => {
+      batches += 1;
+      return list.map(({ st }) => {
+        if (/FROM approvals/.test(st.sql)) return { results: SOURCES.approvals };
+        if (/FROM schedule/.test(st.sql)) return { results: SOURCES.schedule };
+        return { results: SOURCES.runs };
+      });
+    },
+  };
+  const real = globalThis.fetch;
+  withLog({
+    'dbg-com': [
+      { ...entry(0, 'POST', 'live', '/dbg-de/media/x', 'helix@adobe.com'), timestamp: Date.parse('2026-11-30T21:00:02.000Z') },
+      entry(5, 'POST', 'preview', '/dbg-de/other', 'anna@example.com'),
+    ],
+  });
+  try {
+    const res = await call(env({ IMPORTS }), '/api/import/audit?since=24h');
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    const enriched = body.items.find((i) => i.path === '/dbg-de/media/x');
+    assert.equal(enriched.via, 'four-eyes');
+    assert.equal(enriched.approvedBy, 'ben@example.com');
+    assert.equal(batches, 1, 'one round trip');
+    assert.equal(prepared.length, 3, 'one statement per source');
+    prepared.forEach((st) => assert.match(String(st.args[0]), /^\d{4}-\d{2}-\d{2}T/, 'bounded by the since window'));
+    const byApprover = await (await call(env({ IMPORTS }), '/api/import/audit?since=24h&user=ben@example.com')).json();
+    assert.deepEqual(byApprover.items.map((i) => i.path), ['/dbg-de/media/x']);
+    const byRequester = await (await call(env({ IMPORTS }), '/api/import/audit?since=24h&user=anna@example.com')).json();
+    assert.deepEqual(byRequester.items.map((i) => i.path).sort(), ['/dbg-de/media/x', '/dbg-de/other']);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test('GET /api/import/audit: without the import database the log is answered as it is', async () => {
+  const real = globalThis.fetch;
+  withLog({ 'dbg-com': [entry(1, 'POST', 'live', '/dbg-de/media', 'helix@adobe.com')] });
+  try {
+    const body = await (await call(env({ IMPORTS: {} }), '/api/import/audit?since=24h')).json();
+    assert.equal(body.items.length, 1);
+    assert.equal(body.items[0].via, undefined);
+  } finally {
+    globalThis.fetch = real;
+  }
+});

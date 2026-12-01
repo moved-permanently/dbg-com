@@ -176,3 +176,32 @@ test('the log is read only on the group brand host, where the sign-in cookie liv
   assert.equal(isAuditHost('localhost'), false);
   assert.equal(isAuditHost('deutsche-boerse.goeslive.today.evil.example'), false);
 });
+
+test('provenanceLabel: the people behind the Worker publishes, in the page language', async () => {
+  const { provenanceLabel } = await import('../blocks/audit-trail/audit-core.js');
+  const fourEyes = { via: 'four-eyes', requestedBy: 'anna@example.com', approvedBy: 'ben@example.com' };
+  assert.equal(provenanceLabel(fourEyes, 'de'), 'Freigabe: angefragt von anna@example.com, freigegeben von ben@example.com');
+  assert.equal(provenanceLabel(fourEyes, 'en'), 'Approval: requested by anna@example.com, approved by ben@example.com');
+  assert.equal(provenanceLabel({ via: 'schedule' }, 'de'), 'Zeitplan');
+  assert.equal(provenanceLabel({ via: 'schedule' }, 'en-GB'), 'Schedule');
+  assert.equal(provenanceLabel({ via: 'import', feed: 'eqs', startedBy: 'ben@example.com' }, 'de'), 'Import: eqs, gestartet von ben@example.com');
+  assert.equal(provenanceLabel({ via: 'import', feed: 'eqs', startedBy: 'import token' }, 'en'), 'Import: eqs, started with the import token');
+  assert.equal(provenanceLabel({ via: 'import', feed: 'xetra', plan: 'xetra-taeglich', startedBy: 'import plan' }, 'de'), 'Import: xetra (Plan xetra-taeglich)');
+  assert.equal(provenanceLabel({ via: 'import', feed: 'figures' }, 'en'), 'Import: figures');
+  assert.equal(provenanceLabel({ user: 'x@y.z' }, 'de'), null);
+});
+
+test('auditRows: the user column shows where an automated publish came from, the log user below', () => {
+  const rows = auditRows([
+    {
+      at: '2026-11-30T19:27:26.000Z', site: 'dbg-com', brand: 'Deutsche Börse Group', action: 'publish', path: '/dbg-de/demo/geplante-veroeffentlichung', user: 'helix@adobe.com', status: 200, ms: 900, via: 'schedule',
+    },
+    {
+      at: '2026-11-30T19:15:38.000Z', site: 'dbg-com', brand: 'Deutsche Börse Group', action: 'preview', path: '/dbg-de/demo/geplante-veroeffentlichung', user: 'benp@adobe.com', status: 200, ms: 800,
+    },
+  ], defaultState(), 'de');
+  assert.equal(rows[0].user, 'Zeitplan');
+  assert.equal(rows[0].userDetail, 'helix@adobe.com');
+  assert.equal(rows[1].user, 'benp@adobe.com');
+  assert.equal(rows[1].userDetail, null);
+});
