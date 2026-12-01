@@ -937,9 +937,16 @@ body.eurex main .teaser-grid .teaser-grid-body:has(> ul) :is(h2, h3) {
   font-weight: 400;
 }
 
-/* contact cards: plain, no box */
+/* contact cards: plain, no box; min-width 0 with the wrapping below: long e-mail addresses
+   (market-maker contacts) stay inside the card instead of widening the grid past the page
+   (421 px at 390, 1,367 px at 1280 before) */
 body.eurex main .teaser-grid.contact .teaser-grid-card {
+  min-width: 0;
   background: transparent;
+}
+
+body.eurex main .teaser-grid.contact .teaser-grid-body :is(p, a) {
+  overflow-wrap: anywhere;
 }
 
 body.eurex main .teaser-grid.contact .teaser-grid-body {
