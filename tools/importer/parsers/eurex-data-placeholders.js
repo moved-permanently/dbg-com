@@ -11,8 +11,9 @@
  *   linking to its page, the date and category, and the download
  *   the News Center news list (/ex-en/find/news-center/news) -> news-feed | source | eurex-news,
  *   limit 10 (live from www, as the source page)
- *   the contact search (Addresses: 107 contacts on five result pages) -> contact cards with every
- *   contact of all result pages (read during import), authorable
+ *   the contact search (Addresses: 107 contacts on five result pages) and the market-maker lists
+ *   (company, Market Maker ID, contact, products) -> contact cards with every entry of all result
+ *   pages (read during import), authorable
  *   the media grid (News Center media: thumbnail, title, length and date, description) -> cards
  *   (teaser-grid cols-3) with every entry of all result pages
  *   document lists read all their result pages too (Webcast replays: 43 on 4 pages); an entry
@@ -36,6 +37,21 @@ function otherResultPages(element) {
   }).filter(Boolean);
 }
 
+/** the list's intro text and its "complete list" download (Market makers: csv), before the entries */
+function listIntro(document, element) {
+  const out = [...element.querySelectorAll('.on-site-search-detail-text p')]
+    .filter((x) => txt(x)).map((x) => p(document, txt(x)));
+  element.querySelectorAll('.on-site-search-download-all-container').forEach((c) => {
+    const a = c.querySelector('a.on-site-search-download-all[href]');
+    const label = txt(c.querySelector('p'));
+    if (!a) return;
+    const para = p(document, label ? `${label}: ` : '');
+    para.append(link(document, a.getAttribute('href'), /csv/i.test(`${label} ${a.getAttribute('href')}`) ? 'Download (CSV)' : 'Download'));
+    out.push(para);
+  });
+  return out;
+}
+
 /** a contact entry of the contact search -> one contact card cell */
 function contactCell(document, entry) {
   const cell = document.createElement('div');
@@ -46,6 +62,11 @@ function contactCell(document, entry) {
   strong.textContent = name || intro;
   cell.append(p(document, strong));
   if (name && intro) cell.append(p(document, intro));
+  // market-maker lists: the Market Maker ID and the contact person
+  ['.search-result-market-maker-id', '.search-result-name'].forEach((sel) => {
+    const x = entry.querySelector(sel);
+    if (txt(x)) cell.append(p(document, txt(x)));
+  });
   entry.querySelectorAll('.search-result-printAdress').forEach((x) => { if (txt(x)) cell.append(p(document, txt(x))); });
   // the source nests a div in the service-times p: the browser closes the p, the div follows it
   entry.querySelectorAll('.search-result-serviceTimes p, .search-result-serviceTimes + div p').forEach((x) => {
@@ -58,6 +79,8 @@ function contactCell(document, entry) {
     else if (t) cell.append(p(document, t));
   });
   entry.querySelectorAll('a.search-result-email[href^="mailto:"]').forEach((a) => cell.append(p(document, link(document, a.getAttribute('href'), txt(a)))));
+  // the products a market maker quotes
+  entry.querySelectorAll('a.search-result-product[href]').forEach((a) => cell.append(p(document, link(document, a.getAttribute('href'), txt(a)))));
   return cell;
 }
 
@@ -77,11 +100,13 @@ export function circulars(element, { document, params }) {
     element.replaceWith(dataBlock(document, 'News-feed', [['source', 'eurex-news'], ['limit', '10']]));
     return;
   }
-  if (element.querySelector('.search-result-contactIntro')) {
+  const CONTACT = '.search-result-contactIntro, .search-result-market-maker-id';
+  if (element.querySelector(CONTACT)) {
     const entries = [element, ...otherResultPages(element)]
       .flatMap((d) => [...d.querySelectorAll('.teasable-search-result-container')])
-      .filter((e) => e.querySelector('.search-result-contactIntro'));
-    element.replaceWith(block(document, 'Teaser-grid (cols-4, contact)', entries.map((e) => [contactCell(document, e)])));
+      .filter((e) => e.querySelector(CONTACT));
+    element.replaceWith(frag(document, [...listIntro(document, element),
+      block(document, 'Teaser-grid (cols-4, contact)', entries.map((e) => [contactCell(document, e)]))]));
     return;
   }
   if (element.querySelector('.dbx-search-result__title-media')) {
@@ -119,8 +144,7 @@ export function circulars(element, { document, params }) {
   const titles = isList ? [element, ...otherResultPages(element)]
     .flatMap((d) => [...d.querySelectorAll('.search-result-download-content .search-result-description')]) : [];
   if (titles.length) {
-    const out = [...element.querySelectorAll('.on-site-search-detail-text p')]
-      .filter((x) => txt(x)).map((x) => p(document, txt(x)));
+    const out = listIntro(document, element);
     const ul = document.createElement('ul');
     titles.forEach((t) => {
       const title = txt(t);
