@@ -89,16 +89,16 @@ Query: `q` (ISIN, WKN or words of the name), `type`, `issuer`, `underlying`, `cu
 ```json
 { "total": 1834211, "estimated": false, "offset": 0, "limit": 20,
   "items": [ { "isin": "DE000HC0AB12", "wkn": "HC0AB1", "name": "Turbo Long DAX 24000", "type": "Knock-out", "issuer": "HSBC",
-    "underlying": "DAX", "maturity": "2027-06-18", "strike": 24000, "currency": "EUR", "venue": "Frankfurt", "synthetic": true } ],
+    "underlying": "DAX", "maturity": "2027-06-18", "strike": 24000, "currency": "EUR", "venue": "Frankfurt", "testData": true } ],
   "facets": { "type": { "Knock-out": 812345 }, "issuer": { "HSBC": 120345 }, "underlying": { "DAX": 171211 },
     "currency": { "EUR": 1700000 }, "venue": { "Xetra": 5565 }, "maturityYear": { "2027": 400000 } },
   "meta": { ... } }
 ```
 
 Word searches match name, ISIN, WKN and symbol by prefix (single letters exactly). The hit count
-of the words is exact. When a word search has more synthetic hits than its sample (a quarter of
+of the words is exact. When a word search has more test-data hits than its sample (a quarter of
 the hits, between 2,000 and 10,000), the facet counts, and `total` when filters are set too, are
-estimated from the first synthetic hits in id order (the rows were generated in random order);
+estimated from the first test-data hits in id order (the rows were generated in random order);
 real instruments among the hits always count exactly. Such answers carry `"estimated": true`
 (show "ca."); the items stay exact. Sorting by `name` or `maturity` needs at most 250,000 hits,
 otherwise the answer is 400 `too-broad`.
@@ -117,10 +117,14 @@ sees it), `items-db` and `stats-db` (D1's own time for the item list and for the
 rest of `batch` is connection and queueing) and `total` (the whole answer). Benchmark with fresh
 words, spaced: `node tools/instruments/bench-search.mjs word "two words" …`.
 
-Rows with `"synthetic": true` are generated for the demo to reach realistic volume (the block shows
-"synthetic" next to them); all other rows are real public reference data (Xetra tradable instruments,
-Eurex products). The URL of a search page carries the filters (`?q=…&type=…`) so a filtered view
-can be shared. Example: `test/fixtures/api/instruments-search.json`
+Rows with `"testData": true` are test data: about 1.99 million certificates and warrants invented
+for the demo (made-up issuers, ISINs starting `QZ`) so the search runs at a realistic volume. The
+block marks them "Testdaten" on German pages and "test data" on English pages, with a note under
+the results; `meta.mock` is true when an answer has such rows. All other rows (`"testData": false`)
+are real public reference data (Xetra tradable instruments, Eurex products). (The D1 column that
+marks the test rows is still called `synthetic`; the answer never uses that word, because for
+financial instruments "synthetic" names a product type.) The URL of a search page carries the
+filters (`?q=…&type=…`) so a filtered view can be shared. Example: `test/fixtures/api/instruments-search.json`
 
 ### `GET /api/search-index.json?brand=dbg|eurex`
 All published pages of both brands for full-text search, merged from each site's `query-index.json`:
@@ -206,7 +210,7 @@ A CSV of instruments goes straight into the product search (same auth). Columns:
 (YYYY-MM-DD), `strike`, `segment`; at most 500 rows. An empty body imports three new demo
 products (ISINs `QZ…`, names ending in "Demo-Feed"). The whole file is checked first: a missing
 field, a wrong ISIN check digit, a bad date or an ISIN twice answers 400 `bad-feed` naming the
-row (`row 3: …`) and writes nothing. A known ISIN is updated. Rows are marked `synthetic`.
+row (`row 3: …`) and writes nothing. A known ISIN is updated. Imported rows are test data (`"testData": true` in the search).
 Answer: `{ "ok", "feed": "instruments", "count", "inserted", "updated", "isins": [...], "url"
 (the product search for the first ISIN), "title", "steps": [parse, store, verify], "totalMs" }`;
 `verify` finds every ISIN through `/api/instruments/search`. Facet counts follow new, updated and

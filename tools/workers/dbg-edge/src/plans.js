@@ -113,7 +113,7 @@ export function parseXetra(text) {
         maturity: null,
         strike: null,
         segment: r[col['Product Assignment Group Description']].trim(),
-        synthetic: 0,
+        testData: false,
       };
     });
   return { date: `${dated[3]}-${dated[2]}-${dated[1]}`, rows };
@@ -139,7 +139,7 @@ async function runXetra(env, step) {
   step('parse', { rows: rows.length });
   const db = env.INSTRUMENTS;
   const { results: existing } = await db.prepare(`SELECT id, isin, wkn, symbol, name, type, issuer, underlying, currency,
-    venue, maturity, segment FROM instruments WHERE venue = 'Xetra' AND synthetic = 0`).bind().all();
+    venue, maturity, segment FROM instruments WHERE venue = 'Xetra' AND synthetic = 0`).bind().all(); // real rows only
   const known = new Map();
   const doubled = [];
   existing.forEach((r) => {

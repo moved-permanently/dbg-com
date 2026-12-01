@@ -1,8 +1,8 @@
 { "total": 1834211, "offset": 0, "limit": 20,
   "items": [
-    { "isin": "DE000HC0AB12", "wkn": "HC0AB1", "name": "Turbo Long DAX 24000", "type": "Knock-out", "issuer": "HSBC", "underlying": "DAX", "maturity": "2027-06-18", "strike": 24000, "currency": "EUR", "venue": "Frankfurt", "synthetic": true },
+    { "isin": "DE000HC0AB12", "wkn": "HC0AB1", "name": "Turbo Long DAX 24000", "type": "Knock-out", "issuer": "HSBC", "underlying": "DAX", "maturity": "2027-06-18", "strike": 24000, "currency": "EUR", "venue": "Frankfurt", "testData": true },
     { "isin": "DE0005810055", "wkn": "581005", "name": "Deutsche Börse AG", "type": "Share", "issuer": "Deutsche Börse AG", "underlying": null, "maturity": null, "strike": null, "currency": "EUR", "venue": "Xetra" },
-    { "isin": "DE0008469008", "wkn": "846900", "name": "DAX Futures", "type": "Future", "issuer": "Eurex", "underlying": "DAX", "maturity": null, "strike": null, "currency": "EUR", "venue": "Eurex", "synthetic": false }
+    { "isin": "DE0008469008", "wkn": "846900", "name": "DAX Futures", "type": "Future", "issuer": "Eurex", "underlying": "DAX", "maturity": null, "strike": null, "currency": "EUR", "venue": "Eurex", "testData": false }
   ],
   "facets": { "type": { "Knock-out": 812345, "Share": 5565, "Future": 1234 }, "issuer": { "HSBC": 120345, "Eurex": 2341 },
     "underlying": { "DAX": 171211 }, "currency": { "EUR": 1700000, "USD": 134211 }, "venue": { "Xetra": 5565, "Frankfurt": 1700000, "Eurex": 2341 },

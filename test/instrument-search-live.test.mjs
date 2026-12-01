@@ -5,7 +5,8 @@ import {
   FACETS, facetOptions, resultSummary, totalPages, pagerItems,
 } from '../blocks/instrument-search/query.js';
 
-// Real answer of /api/instruments/search?q=DAX&type=Knock-out&limit=5, saved on 30 Nov 2026.
+// Real answer of /api/instruments/search?q=DAX&type=Knock-out&limit=5, saved on 30 Nov 2026
+// (field synthetic renamed testData and the new source text, as the Worker answers since order 52).
 const data = JSON.parse(readFileSync(new URL('./fixtures/api/instruments-search-live.json', import.meta.url)));
 
 test('live answer has the fields the instrument-search block shows', () => {

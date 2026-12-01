@@ -1,7 +1,9 @@
 /**
  * GET /api/instruments/search: structured instrument search over the D1 database INSTRUMENTS,
  * built by tools/instruments/build.py from public reference data (Xetra tradable instruments,
- * Eurex products) plus synthetic certificates and warrants marked `synthetic`.
+ * Eurex products) plus invented certificates and warrants: test data, marked `testData: true` in
+ * the answer (D1 column `synthetic` = 1; the column keeps its name and only marks generated test
+ * rows, not synthetic products in the financial sense).
  *
  * Two statements per search, sent as one D1 batch (one round trip, the D1 connection costs more
  * than most queries): the items, and one row with the hit count, the total and all facet
@@ -11,10 +13,10 @@
  *
  * Cost stays bounded (D1 answers 'overloaded' to a few heavy queries in a row): the hit count is
  * exact (it reads the FTS index only). Real instruments among the hits (the lowest ids, before
- * the first synthetic row) are counted one by one; of the synthetic hits, with more than
+ * the first test-data row) are counted one by one; of the test-data hits, with more than
  * INSTRUMENTS_SAMPLE, the counts read only the first ones in id order, each weighted so that
- * they stand for all synthetic hits, and the answer says `estimated` (a quarter of the hits,
- * between INSTRUMENTS_SAMPLE_MIN and INSTRUMENTS_SAMPLE). The synthetic rows were
+ * they stand for all test-data hits, and the answer says `estimated` (a quarter of the hits,
+ * between INSTRUMENTS_SAMPLE_MIN and INSTRUMENTS_SAMPLE). The test-data rows were
  * generated in random order, so the first hits are a fair sample; reading every k-th hit instead
  * walked all hits and fetched rows from all over the table (200-450 ms of D1 time for a broad
  * word not read before). The one-minute cron runs two frequent words in turn (warmWords), so the
@@ -152,7 +154,8 @@ function statsSql(list, sample) {
   let hits = 'NULL';
   let weight = '1';
   if (words?.fts) {
-    // lo: the first synthetic id (real rows come before it); without synthetic rows all are real
+    // lo: the first test-data id (column synthetic = 1; real rows come before it);
+    // without test rows all are real
     const match = `SELECT rowid FROM instruments_fts WHERE instruments_fts MATCH ${words.ph} AND rowid`;
     cte = `WITH lo AS MATERIALIZED (SELECT COALESCE((SELECT id FROM instruments WHERE synthetic = 1 ORDER BY id LIMIT 1),
         9223372036854775807) AS v),
@@ -227,16 +230,17 @@ export async function instruments(url, env) {
   const facets = Object.fromEntries(FACETS.map(([key, column]) => [
     key, Object.fromEntries(JSON.parse(row[column] || '[]').map(([v, n]) => [v, cap(key, n)])),
   ]));
-  const items = rows.results.map((r) => ({ ...r, synthetic: Boolean(r.synthetic) }));
+  // the D1 column `synthetic` marks generated test rows; the answer calls it testData
+  const items = rows.results.map(({ synthetic, ...r }) => ({ ...r, testData: Boolean(synthetic) }));
   return {
     body: {
       total, estimated: (row.weight ?? 1) > 1, offset, limit, items, facets,
     },
     meta: {
-      source: 'Xetra tradable instruments and Eurex products (public reference data) plus synthetic certificates and warrants',
+      source: 'Xetra tradable instruments and Eurex products (public reference data) plus invented certificates and warrants (test data)',
       asOf: env.INSTRUMENTS_AS_OF || null,
       delayMinutes: null,
-      mock: items.some((i) => i.synthetic),
+      mock: items.some((i) => i.testData),
     },
     maxAge: 60,
     timing,

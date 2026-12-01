@@ -223,8 +223,8 @@ export default function decorate(block) {
       const th = el('th', 'is-text');
       th.scope = 'row';
       th.append(el('span', 'instrument-search-name', item.name || item.isin));
-      if (item.synthetic) {
-        const tag = el('span', 'instrument-search-tag', t('synthetic', lang));
+      if (item.testData) {
+        const tag = el('span', 'instrument-search-tag', t('testData', lang));
         th.append(document.createTextNode(' '), tag);
       }
       th.append(el('span', 'data-sub', [item.isin, item.wkn].filter(Boolean).join(' · ')));
@@ -240,7 +240,7 @@ export default function decorate(block) {
     });
     table.append(thead, tbody);
     tableSlot.replaceChildren(scrollTable(table, nextId('instrument-search-results')));
-    note.textContent = items.some((i) => i.synthetic) ? t('syntheticNote', lang) : '';
+    note.textContent = items.some((i) => i.testData) ? t('testDataNote', lang) : '';
   }
 
   function renderPager(total, limit) {

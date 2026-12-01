@@ -8,7 +8,7 @@
  * ISIN check digit, bad date, an ISIN twice) refuses the file with 400 and writes nothing.
  * A known ISIN is updated; facet counts follow new, updated and removed rows (an update that
  * moves a row to another facet value counts it out of the old one and into the new one).
- * Imported rows are marked synthetic: they come from a demo feed.
+ * Imported rows are test data (testData true, D1 column synthetic = 1): they come from a demo feed.
  */
 import { ApiError } from '../api/http.js';
 import { instruments as searchInstruments } from '../api/instruments.js';
@@ -95,7 +95,8 @@ const values = (row) => {
   const r = {
     ...row,
     maturity_year: row.maturity ? Number(row.maturity.slice(0, 4)) : null,
-    synthetic: row.synthetic ?? 1,
+    // the D1 column `synthetic` marks generated test rows; rows say testData (true unless given)
+    synthetic: (row.testData ?? true) ? 1 : 0,
   };
   return COLUMNS.map((c) => (r[c] === undefined ? null : r[c]));
 };
@@ -124,7 +125,7 @@ const ftsDelete = (db, old) => db.prepare(`INSERT INTO instruments_fts (instrume
 
 const OLD = `SELECT id, ${COLUMNS.filter((c) => c !== 'maturity_year').join(', ')} FROM instruments WHERE isin = ?`;
 
-/** Adds one row (`synthetic` 1 unless the row says otherwise), its full-text entry and counts. */
+/** Adds one row (test data unless it says `testData: false`), its full-text entry and counts. */
 export async function insert(db, row) {
   const { id } = await db.prepare(`INSERT INTO instruments (${COLUMNS.join(', ')})
     VALUES (${COLUMNS.map(() => '?').join(', ')}) RETURNING id`).bind(...values(row)).first();

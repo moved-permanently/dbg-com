@@ -5,10 +5,12 @@ Builds the instrument search database of the showcase (/api/instruments/search, 
 Real public reference data:
   - Xetra "All tradable instruments" CSV (shares, ETFs, ETNs, ETCs; cashmarket.deutsche-boerse.com)
   - Eurex products from the free Eurex reference data GraphQL API (futures, options)
-Plus synthetic structured products (knock-outs, warrants, certificates as listed on a certificates
-exchange) up to TOTAL rows, so the search runs at a realistic volume. Synthetic rows are marked
-(synthetic = 1), use the user-assigned ISIN prefix QZ (no real ISIN starts with it) and invented
-issuer names; the search shows them as "synthetic".
+Plus invented structured products as test data (knock-outs, warrants, certificates as listed on a
+certificates exchange) up to TOTAL rows, so the search runs at a realistic volume. Test rows are
+marked in the column `synthetic` (= 1; the column name only means "generated test row", not a
+synthetic product), use the user-assigned ISIN prefix QZ (no real ISIN starts with it) and invented
+issuer names; the API answers them with "testData": true and the search shows them as "Testdaten"
+(German pages) or "test data".
 
 Usage: build.py <xetra.csv> <eurex-products.json> <out-dir> [TOTAL]
 Writes <out-dir>/instruments.sqlite (for local timing) and <out-dir>/sql/part-NNN.sql (D1 import).
@@ -37,7 +39,7 @@ CREATE TABLE IF NOT EXISTS instruments (
   maturity_year INTEGER,
   strike REAL,
   segment TEXT,
-  synthetic INTEGER NOT NULL DEFAULT 0
+  synthetic INTEGER NOT NULL DEFAULT 0  -- 1 = generated test row (testData in the API)
 );
 """
 
@@ -158,7 +160,8 @@ def eurex_rows(path):
         }
 
 
-def synthetic_rows(count, seed=20261209):
+def test_rows(count, seed=20261209):
+    """The invented certificates and warrants (test data), deterministic for one seed."""
     rnd = random.Random(seed)
     names = [u[0] for u in UNDERLYINGS]
     refs = {u[0]: u[1] for u in UNDERLYINGS}
@@ -233,7 +236,7 @@ def main():
     total = int(sys.argv[4]) if len(sys.argv) > 4 else 2_000_000
     os.makedirs(os.path.join(out, 'sql'), exist_ok=True)
     real = list(xetra_rows(xetra)) + list(eurex_rows(eurex))
-    rows = real + list(synthetic_rows(total - len(real)))
+    rows = real + list(test_rows(total - len(real)))
     db_path = os.path.join(out, 'instruments.sqlite')
     if os.path.exists(db_path):
         os.remove(db_path)
@@ -264,7 +267,7 @@ def main():
                     f'SELECT id, name, isin, wkn, symbol FROM instruments WHERE id BETWEEN {p + 1} AND {last};\n')
     with open(os.path.join(out, 'sql', 'part-999-facets.sql'), 'w') as f:
         f.write(FACETS)
-    print(json.dumps({'real': len(real), 'synthetic': len(rows) - len(real), 'total': len(rows)}))
+    print(json.dumps({'real': len(real), 'testData': len(rows) - len(real), 'total': len(rows)}))
 
 
 if __name__ == '__main__':
