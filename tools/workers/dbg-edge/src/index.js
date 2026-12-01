@@ -14,7 +14,7 @@
  * webhook /api/darksite/switch) and when aem.live fails for a page; the cron keeps its copies.
  */
 import { gate, redirect, GATED_PREFIX } from './gate.js';
-import { limitRequest, routeGroup } from './ratelimit.js';
+import { limitRequest, routeGroup, tagged } from './ratelimit.js';
 import api from './api/index.js';
 import { overlay, importApi } from './import/index.js';
 import { originFor, brands } from './origins.js';
@@ -99,15 +99,18 @@ async function handle(request, env, ctx) {
   }
   // abuse protection for the public APIs (ratelimit.js); GraphQL counts its cost in its route
   const apiGroup = routeGroup(url, request.method);
+  let rate = null;
   if (apiGroup && apiGroup !== 'graphql') {
-    const limited = await limitRequest(request, env, apiGroup);
-    if (limited) return limited;
+    rate = await limitRequest(request, env, apiGroup);
+    if (rate.response) return rate.response;
   }
   if (url.pathname.startsWith('/_overlay/')) return overlay(request, env);
   if (url.pathname.startsWith('/_archive/')) return archivePage(request, env);
-  if (url.pathname.startsWith('/api/import/')) return importApi(request, env);
-  if (url.pathname === '/api/darksite' || url.pathname.startsWith('/api/darksite/')) return darksiteApi(request, env);
-  if (url.pathname.startsWith('/api/')) return api(request, env, ctx);
+  if (url.pathname.startsWith('/api/import/')) return tagged(await importApi(request, env), rate);
+  if (url.pathname === '/api/darksite' || url.pathname.startsWith('/api/darksite/')) {
+    return tagged(await darksiteApi(request, env), rate);
+  }
+  if (url.pathname.startsWith('/api/')) return tagged(await api(request, env, ctx), rate);
   const group = brands(env).find((b) => b.brand === 'dbg');
   if (url.pathname.startsWith(GATED_PREFIX) && group && group.host !== url.hostname.toLowerCase()) {
     return redirect(`https://${group.host}${url.pathname}${url.search}`);

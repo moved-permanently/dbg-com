@@ -90,14 +90,18 @@ async function graphql(request, env, ctx, url) {
   };
   const [{ execute, queryCost }, { resolvers }] = await Promise.all([import('./graphql.js'), import('./graphql-schema.js')]);
   // each request counts with its computed cost (order 96): cost 500 uses 100 times cost 5
-  const limited = await limitRequest(request, env, 'graphql', queryCost(input));
-  if (limited) return limited;
+  const rate = await limitRequest(request, env, 'graphql', queryCost(input));
+  if (rate.response) return rate.response;
   const result = await execute(input, { resolvers, call });
   const invalid = !('data' in result);
   const maxAge = request.method === 'GET' && !invalid && !result.errors ? Math.min(60, ...(ages.length ? ages : [60])) : 0;
   return new Response(JSON.stringify(result), {
     status: invalid ? 400 : 200,
-    headers: { ...headers, 'cache-control': maxAge ? `public, max-age=${maxAge}` : 'no-store' },
+    headers: {
+      ...headers,
+      'cache-control': maxAge ? `public, max-age=${maxAge}` : 'no-store',
+      'x-rate-limit': rate.header,
+    },
   });
 }
 

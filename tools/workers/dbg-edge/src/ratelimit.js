@@ -93,19 +93,39 @@ export function tooMany(group) {
   });
 }
 
-/** null when the request may go on, else the 429 answer; `delta` is its weight (>= 1) */
+/**
+ * Counts the request: { response, state, header }. `response` is the 429 answer when over the
+ * limit, else null; `state` counted | over | exempt | no-binding | failed:<error>; `header` the
+ * x-rate-limit value ("graphql; cost=21; counted") for the answer. `delta` is the weight (>= 1).
+ */
 export async function limitRequest(request, env, group, delta = 1) {
+  const weight = Math.max(1, Math.ceil(delta));
+  const result = (state, response = null) => ({ response, state, header: `${group}; cost=${weight}; ${state}` });
   const binding = env[BINDINGS[group]];
-  if (!binding?.limit) return null;
-  if (await exempt(request, env)) return null;
+  if (!binding?.limit) return result('no-binding');
+  if (await exempt(request, env)) return result('exempt');
   try {
-    const { success } = await binding.limit({
-      key: clientKey(request, group), delta: Math.max(1, Math.ceil(delta)),
-    });
-    return success ? null : tooMany(group);
+    const { success } = await binding.limit({ key: clientKey(request, group), delta: weight });
+    if (success) return result('counted');
+    const over = result('over', tooMany(group));
+    over.response.headers.set('x-rate-limit', over.header);
+    return over;
   } catch (e) {
     // eslint-disable-next-line no-console
     console.error('rate limit', e.message);
-    return null;
+    return result(`failed:${e?.name || 'Error'}`);
+  }
+}
+
+/** the answer with its x-rate-limit header (a copy when its headers cannot be changed) */
+export function tagged(response, rate) {
+  if (!rate?.header || !response) return response;
+  try {
+    response.headers.set('x-rate-limit', rate.header);
+    return response;
+  } catch (e) {
+    const copy = new Response(response.body, response);
+    copy.headers.set('x-rate-limit', rate.header);
+    return copy;
   }
 }

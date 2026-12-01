@@ -582,7 +582,10 @@ Over the limit: HTTP 429, `retry-after: 60` (exposed to browsers), `cache-contro
 webhook `/api/darksite/switch`, requests with the import token, and signed-in approvers
 (`APPROVERS`). When the binding is missing (unit tests, local) or fails, the request is answered:
 the limiter never takes the APIs down. The counts are eventually consistent, so a fast burst can
-pass the limit by a few requests before the 429s start. Tests:
+pass the limit by a few requests before the 429s start. Every counted API answer carries
+`x-rate-limit: <group>; cost=<units>; <state>` (`counted`, `over`, `exempt`, `no-binding`,
+`failed:<error>`), e.g. `graphql; cost=21; counted`: what a query costs, and whether the limiter
+works, without a burst. Tests:
 `test/dbg-edge-ratelimit.test.mjs`.
 
 ## Security headers
