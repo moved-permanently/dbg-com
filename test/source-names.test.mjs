@@ -43,3 +43,21 @@ test('the source line uses the German name on German pages', () => {
     'Quelle: Simulierter Indexfeed für die Demo (Vortagesschluss: Eurex) · simulierte Daten für die Demo',
   );
 });
+
+test('formatAsOf: UK style on English pages (day, month, year, 24-hour), German as before', async () => {
+  const { formatAsOf } = await import('../scripts/api.js');
+  const tz = 'Europe/Berlin';
+  assert.equal(formatAsOf('2026-11-30T15:30:00Z', 'en', tz), '30 Nov 2026, 16:30');
+  assert.equal(formatAsOf('2026-11-30T15:30:00Z', 'en-GB', tz), '30 Nov 2026, 16:30');
+  assert.equal(formatAsOf('2026-12-01T02:10:00Z', 'en', tz), '1 Dec 2026, 03:10', '24-hour, no AM/PM');
+  assert.equal(formatAsOf('2026-11-30T15:30:00Z', 'de', tz), '30.11.26, 16:30', 'German pages exactly as before');
+  assert.equal(formatAsOf('not a time', 'en', tz), '');
+});
+
+test('the source line on English pages uses the UK date', async () => {
+  const { sourceLine: line } = await import('../scripts/api.js');
+  const meta = { source: 'Eurex (www.eurex.com)', delayMinutes: 15, asOf: '2026-12-01T02:10:00Z' };
+  assert.match(line(meta, 'en'), /^Source: Eurex \(www\.eurex\.com\) · 15 min delayed · as of \d{1,2} Dec 2026, \d{2}:10$/);
+  assert.doesNotMatch(line(meta, 'en'), /AM|PM|12\/1\/26/);
+  assert.match(line(meta, 'de'), /^Quelle: Eurex \(www\.eurex\.com\) · 15 Min\. verzögert · Stand \d{2}\.12\.26, \d{2}:10$/);
+});
