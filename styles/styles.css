@@ -630,8 +630,10 @@ main:focus {
   outline: none;
 }
 
-/* embedded frames (EQS share price, market widgets) show where keyboard focus is (order 72) */
-.embed iframe:focus-visible {
+/* embedded frames (EQS share price, market widgets) show where keyboard focus is (order 72);
+   Chrome gives a tabbed-into iframe :focus but not :focus-visible, so the ring is tied to
+   keyboard-nav (scripts.js) and a click into the frame shows nothing new */
+.keyboard-nav .embed iframe:focus {
   outline: 2px solid currentcolor;
   outline-offset: 2px;
 }
