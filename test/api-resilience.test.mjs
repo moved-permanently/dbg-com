@@ -41,3 +41,15 @@ test('sourceLine: a stale answer reads "letzter bekannter Stand" / "last known d
   assert.equal(sourceLine({ ...meta, stale: true }, 'en'), `Source: Eurex (www.eurex.com) · 15 min delayed · last known data, as of ${en}`);
   assert.equal(sourceLine({ source: 'x', stale: true }, 'en'), 'Source: x · last known data', 'no time: the words alone');
 });
+
+test('fetchApi: with the block\'s own signal (a newer search) both work: its abort stays an AbortError, the timeout still ends a hang', { timeout: 3000 }, async () => {
+  globalThis.fetch = (url, init = {}) => new Promise((resolve, reject) => {
+    init.signal?.addEventListener('abort', () => reject(init.signal.reason));
+  });
+  const newer = new AbortController();
+  const aborted = fetchApi('/api/instruments/search?q=dax', { signal: newer.signal, timeoutMs: 1000 });
+  newer.abort();
+  await assert.rejects(aborted, (e) => e.name === 'AbortError');
+  const own = new AbortController();
+  await assert.rejects(fetchApi('/api/instruments/search?q=dax', { signal: own.signal, timeoutMs: 40 }), (e) => e.code === 'timeout');
+});
