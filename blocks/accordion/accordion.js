@@ -21,7 +21,8 @@
  */
 
 // lightbox-image: article accordions hold floated figures (added by cluster-article)
-const ADOPTABLE = ['default-content-wrapper', 'table-wrapper', 'lightbox-image-wrapper'];
+// chart (order 101): www's Statistiken and Inklusion items hold their charts (group pages only)
+const ADOPTABLE = ['default-content-wrapper', 'table-wrapper', 'lightbox-image-wrapper', 'chart-wrapper'];
 
 /**
  * the wrappers an item takes into its panel: on Eurex pages only tables and lightbox images —
@@ -29,7 +30,8 @@ const ADOPTABLE = ['default-content-wrapper', 'table-wrapper', 'lightbox-image-w
  * page's own (Management Boards' Supervisory Board heading was hidden in the last panel)
  */
 export const adoptableClasses = (eurex) => (eurex
-  ? ADOPTABLE.filter((c) => c !== 'default-content-wrapper') : [...ADOPTABLE]);
+  ? ADOPTABLE.filter((c) => !['default-content-wrapper', 'chart-wrapper'].includes(c))
+  : [...ADOPTABLE]);
 
 const adoptable = (node, classes) => !!node && classes.some((c) => node.classList.contains(c));
 
