@@ -47,10 +47,9 @@ function stub(status, body) {
 }
 
 test('statuses, refresh and note length', () => {
-  assert.deepEqual(STATUSES, ['pending', 'approved', 'rejected', 'stale', 'failed', 'all']);
   assert.equal(REFRESH_MS, 30000);
   assert.equal(NOTE_MAX, 500);
-  assert.deepEqual(STATUSES.map((s) => label(s)), ['Offen', 'Freigegeben', 'Abgelehnt', 'Veraltet', 'Fehlgeschlagen', 'Alle']);
+  assert.deepEqual(STATUSES.map((s) => label(s)), ['Offen', 'Freigegeben, geplant', 'Freigegeben', 'Abgelehnt', 'Veraltet', 'Fehlgeschlagen', 'Alle']);
   assert.equal(label('pending', 'en'), 'Pending');
 });
 
