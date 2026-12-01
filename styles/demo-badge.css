@@ -50,3 +50,9 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* room below the footer's last line (copyright, legal links), so at the end of the page it scrolls
+   clear of the badge instead of sitting under it; the legal row keeps its brand background */
+footer .footer-legal {
+  padding-bottom: 44px;
+}
