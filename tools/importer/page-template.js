@@ -11,7 +11,8 @@ export default {
     { name: 'breadcrumb', instances: ['div.breadcrumb'] },
     { name: 'sub-navigation', instances: ['div.sub-navi--outer'] },
     // tabs first: a page-tab panel holds headline and profiles the tabs parser builds itself
-    { name: 'tabs', instances: ['[data-module="pe14-tabs"]'] },
+    // tabs in running text (IMS Index: below its paragraphs) go with their text (default, flow)
+    { name: 'tabs', instances: ['[data-module="pe14-tabs"]:not(.detailText [data-module="pe14-tabs"])'] },
     // search lists of their own: the glossary terms, a media library album (Mediathek Audio)
     { name: 'glossary', instances: ['[data-module="m15-search-list"]:has(form[action*="-article/"])'] },
     { name: 'media-album', instances: ['[data-module="pe15-media-lightbox"]:has(.media-lib-album-header)'] },

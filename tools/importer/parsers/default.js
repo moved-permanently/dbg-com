@@ -18,6 +18,7 @@ import { calendarBlock } from './financial-calendar.js';
 import { videoBlock } from './video.js';
 import { embeddedTeaserBlock } from './teaser-grid.js';
 import { contactGridBlock } from './contact-grid.js';
+import tabsParse from './tabs.js';
 import { chartRows, chartVariant } from '../lib/chart.js';
 
 const CLEAN_ATTRS = ['class', 'style', 'id', 'width', 'height', 'align', 'valign', 'border', 'cellpadding', 'cellspacing'];
@@ -88,6 +89,15 @@ export function flow(root, document, { headings = true } = {}) {
         return;
       }
       if (el.matches('[data-module="app02-calendar-app"]')) { out.push(calendarBlock(el, document)); return; }
+      // tabs in running text (IMS Index): the tabs block and its panels in place, the text around them stays
+      if (el.matches('[data-module="pe14-tabs"]')) {
+        const holder = document.createElement('div');
+        const clone = el.cloneNode(true);
+        holder.append(clone);
+        tabsParse(clone, { document });
+        out.push(...holder.childNodes);
+        return;
+      }
       if (el.matches('.teaser-media-container') && el.querySelector('video[src]')) { out.push(videoBlock(el, document)); return; }
       // a titled link list in running text (presentations, reports): block further-information (links)
       if (el.matches('.teaser-links-list-and-icons-container') && el.querySelector(':scope > ul.linkList-Collection__list')) {

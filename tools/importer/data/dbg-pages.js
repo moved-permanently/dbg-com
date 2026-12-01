@@ -1117,6 +1117,188 @@ export default {
    "en": null,
    "enUrl": null,
    "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ims/software-solutions",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ims/software-solutions",
+   "en": "/dbg-en/markets-services/ims/software-solutions",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ims/software-solutions",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ims/esg-daten-und-research",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ims/esg-daten-und-research",
+   "en": "/dbg-en/markets-services/ims/esg-data-and-research",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ims/esg-data-and-research",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ims/index",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ims/index",
+   "en": "/dbg-en/markets-services/ims/index",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ims/index",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-preipo-listing/ps-going-public",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-preipo-listing/ps-going-public",
+   "en": "/dbg-en/markets-services/ps-pre-ipo-listing/ps-going-public",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-pre-ipo-listing/ps-going-public",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-preipo-listing/ps-being-public",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-preipo-listing/ps-being-public",
+   "en": "/dbg-en/markets-services/ps-pre-ipo-listing/ps-beingpublic",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-pre-ipo-listing/ps-beingpublic",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-preipo-listing/ps-marktstruktur",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-preipo-listing/ps-marktstruktur",
+   "en": "/dbg-en/markets-services/ps-pre-ipo-listing/ps-market-structure",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-pre-ipo-listing/ps-market-structure",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-preipo-listing/ps-statistiken-rundschreiben",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-preipo-listing/ps-statistiken-rundschreiben",
+   "en": "/dbg-en/markets-services/ps-pre-ipo-listing/ps-statistics-circulars",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-pre-ipo-listing/ps-statistics-circulars",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-preipo-listing/strategische-veranstaltungsformate",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-preipo-listing/strategische-veranstaltungsformate",
+   "en": "/dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/handel/handelsplaetze",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/handel/handelsplaetze",
+   "en": "/dbg-en/markets-services/trading/trading-venues",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/trading/trading-venues",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/handel/ps-regelwerke",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/handel/ps-regelwerke",
+   "en": "/dbg-en/markets-services/trading/ps-rules-regulations",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/trading/ps-rules-regulations",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/handel/ps-handelsnews",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/handel/ps-handelsnews",
+   "en": "/dbg-en/markets-services/trading/ps-trading-news",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/trading/ps-trading-news",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/handel/ps-handelsstatistiken",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/handel/ps-handelsstatistiken",
+   "en": "/dbg-en/markets-services/trading/ps-trading-statistics",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/trading/ps-trading-statistics",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-marktdaten/ps-marktdaten-echtzeit",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-marktdaten/ps-marktdaten-echtzeit",
+   "en": "/dbg-en/markets-services/ps-market-data/ps-market-data",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-market-data/ps-market-data",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-marktdaten/ps-mds-analytics",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-marktdaten/ps-mds-analytics",
+   "en": "/dbg-en/markets-services/ps-market-data/ps-analytics",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-market-data/ps-analytics",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-marktdaten/ps-hist-marktdaten",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-marktdaten/ps-hist-marktdaten",
+   "en": "/dbg-en/markets-services/ps-market-data/ps-historical-market-data",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-market-data/ps-historical-market-data",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-marktdaten/ps-referenzdaten",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-marktdaten/ps-referenzdaten",
+   "en": "/dbg-en/markets-services/ps-market-data/ps-reference-data",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-market-data/ps-reference-data",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-clearing/ps-clearinghaeuser",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-clearing/ps-clearinghaeuser",
+   "en": "/dbg-en/markets-services/ps-clearing/ps-clearing-houses",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-clearing/ps-clearing-houses",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-clearing/ps-regelwerke",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-clearing/ps-regelwerke",
+   "en": "/dbg-en/markets-services/ps-clearing/ps-rules-regulations",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-clearing/ps-rules-regulations",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-clearing/ps-news-statistiken",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-clearing/ps-news-statistiken",
+   "en": "/dbg-en/markets-services/ps-clearing/ps-news-statistics",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-clearing/ps-news-statistics",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/post-trading/ps-securities-services",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/post-trading/ps-securities-services",
+   "en": "/dbg-en/markets-services/post-trading/ps-securities-services",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/post-trading/ps-securities-services",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/post-trading/ps-sicherheiten-und-liquiditaet-management",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/post-trading/ps-sicherheiten-und-liquiditaet-management",
+   "en": "/dbg-en/markets-services/post-trading/ps-collateral-liquidity-management",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/post-trading/ps-collateral-liquidity-management",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/post-trading/ps-services-fonds",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/post-trading/ps-services-fonds",
+   "en": "/dbg-en/markets-services/post-trading/ps-fund-services",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/post-trading/ps-fund-services",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology",
+   "en": "/dbg-en/markets-services/ps-technology/ps-7-market-technology",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-7-market-technology",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-tools-fuer-den-handel",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-tools-fuer-den-handel",
+   "en": "/dbg-en/markets-services/ps-technology/ps-trading-tools",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-trading-tools",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-api-platform",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-api-platform",
+   "en": "/dbg-en/markets-services/ps-technology/ps-api-platform",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-api-platform",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/service-status",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/service-status",
+   "en": "/dbg-en/markets-services/ps-technology/service-status",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/service-status",
+   "meta": "auto"
   }
  ]
 };
