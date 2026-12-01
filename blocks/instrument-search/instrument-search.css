@@ -249,9 +249,19 @@
   opacity: 0.6;
 }
 
+/* the height of 20 result rows until the first answer (measured: 1796-1840 px below 900 px,
+   1340 px from 900 px), so the footer drawn before the results does not jump (CLS 0.31) */
+.instrument-search .instrument-search-results.is-waiting {
+  min-height: 1750px;
+}
+
 @media (width >= 900px) {
   .instrument-search .instrument-search-layout {
     grid-template-columns: 260px minmax(0, 1fr);
+  }
+
+  .instrument-search .instrument-search-results.is-waiting {
+    min-height: 1300px;
   }
 }
 

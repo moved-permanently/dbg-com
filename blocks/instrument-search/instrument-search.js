@@ -77,6 +77,8 @@ export default function decorate(block) {
   filters.append(filterBody);
   filters.open = window.matchMedia('(width >= 900px)').matches;
   const results = el('div', 'instrument-search-results');
+  // until the first answer the results keep their usual height, so the footer does not jump
+  results.classList.add('is-waiting');
   const status = el('p', 'instrument-search-status');
   status.setAttribute('role', 'status');
   const chips = el('div', 'instrument-search-chips');
@@ -327,7 +329,10 @@ export default function decorate(block) {
         renderError(block, error, lang, false);
       }
     } finally {
-      if (mine === request) results.removeAttribute('aria-busy');
+      if (mine === request) {
+        results.removeAttribute('aria-busy');
+        results.classList.remove('is-waiting');
+      }
     }
     if (focus) block.querySelector(focus)?.focus();
   }
