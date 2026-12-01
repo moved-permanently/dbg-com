@@ -17,3 +17,10 @@ test('newsPath and rssPath of an IR source follow the page language', () => {
   assert.equal(newsPath({ source: 'dbg-voting-rights', limit: 10 }, 'en'), '/api/news?source=dbg-voting-rights&limit=10&lang=en');
   assert.equal(rssPath({ source: 'dbg-regulatory' }, 'de-DE'), '/api/news.rss?source=dbg-regulatory&lang=de');
 });
+
+/* order 105: with the search field, an IR list asks /api/news for all it has (up to 300) */
+test('searchLimit: up to 300 items for the IR lists, 50 for the other sources', async () => {
+  const { searchLimit } = await import('../blocks/news-feed/feed.js');
+  ['dbg-ad-hoc', 'dbg-voting-rights', 'dbg-regulatory'].forEach((s) => assert.equal(searchLimit(s), 300, s));
+  ['dbg-press', 'eurex-circulars', 'eurex-news', 'feeds', 'all'].forEach((s) => assert.equal(searchLimit(s), 50, s));
+});
