@@ -254,7 +254,7 @@ main > .section:has(> .glossary-wrapper) {
   line-height: 24px;
 }
 
-.glossary button.gl-page:hover {
+.glossary button.gl-page:hover:not(:disabled) {
   color: var(--secondary-color);
 }
 

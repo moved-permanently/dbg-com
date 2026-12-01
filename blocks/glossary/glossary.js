@@ -196,13 +196,15 @@ export default function decorate(block) {
     nav.textContent = '';
     nav.hidden = total < 2;
     const ul = el('ul', 'gl-pages');
-    const add = (content, cls, target) => {
+    // control: previous / next stay buttons (disabled at the ends), so their aria-label is allowed
+    const add = (content, cls, target, control = false) => {
       const li = el('li', `gl-page-item ${cls || ''}`.trim());
-      const isButton = target !== undefined;
+      const isButton = target !== undefined || control;
       const c = el(isButton ? 'button' : 'p', 'gl-page');
       if (isButton) {
         c.type = 'button';
-        c.dataset.page = target;
+        if (target !== undefined) c.dataset.page = target;
+        else c.disabled = true;
       }
       if (typeof content === 'string') c.textContent = content;
       else c.append(content);
@@ -210,14 +212,14 @@ export default function decorate(block) {
       ul.append(li);
       return c;
     };
-    const prevBtn = add(icon('arrow-prev'), 'gl-prev', page > 0 ? page - 1 : undefined);
+    const prevBtn = add(icon('arrow-prev'), 'gl-prev', page > 0 ? page - 1 : undefined, true);
     prevBtn.setAttribute('aria-label', 'Zurück');
     pageItems(page, total).forEach((it) => {
       if (it.gap) add('...', 'gl-gap');
       else if (it.p === page) add(String(it.p + 1), 'gl-current').setAttribute('aria-current', 'page');
       else add(String(it.p + 1), it.wide ? 'gl-wide' : '', it.p);
     });
-    const nextBtn = add(icon('arrow-next'), 'gl-next', page < total - 1 ? page + 1 : undefined);
+    const nextBtn = add(icon('arrow-next'), 'gl-next', page < total - 1 ? page + 1 : undefined, true);
     nextBtn.setAttribute('aria-label', 'Weiter');
     nav.append(ul);
   };
