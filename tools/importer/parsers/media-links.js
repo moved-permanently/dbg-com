@@ -5,6 +5,8 @@ export const VIDEOS = {
   2801366: '/media/listing/technology-d7-new-en.mp4',
   // Edge Delivery paths take no underscore: the www file vc-slideshow-video_en.mp4 is -en in DA
   4999986: '/media/landing/vc-slideshow-video-en.mp4',
+  // 50 MB on www: a 720p copy (8 MB) in DA
+  3946816: '/media/landing/dbg-volontariat-janika-schrecke-video-de.mp4',
 };
 
 /* the videos DA has under /media/landing/ (by file name); any other video keeps its www URL */

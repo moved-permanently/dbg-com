@@ -19,6 +19,7 @@ import { fixDeadLink } from './lib/dead-links.js';
 import { decodeEntities } from './lib/text.js';
 import { headingLevels } from './lib/headings.js';
 import { pageMeta } from './lib/pagemeta.js';
+import { listFor } from './lib/lists.js';
 import { resultPages, mergeHits } from './lib/glossary.js';
 import { pageHits } from './parsers/glossary.js';
 
@@ -157,6 +158,9 @@ export default {
     // the explainer and insight articles: their lead and grey boxes are text-highlight and info-box
     main.setAttribute('data-dbg-lang', path.startsWith('/dbg-en') ? 'en' : 'de');
     main.setAttribute('data-dbg-path', path);
+    // the four IR announcement lists wait for their live sources (lib/lists.js): no frozen entries, also
+    // not the year-by-year accordions some of them carry (managers' transactions)
+    if (listFor(path).pending) document.querySelectorAll('.accordion-navigation-container').forEach((n) => n.remove());
     if (/^\/dbg-(de|en)\/media\/news-stories\/(explainers|news-stories-insights)\//.test(path)) main.setAttribute('data-dbg-article', '');
     executeTransformers('beforeTransform', main, payload);
 

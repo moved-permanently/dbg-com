@@ -1005,6 +1005,118 @@ export default {
    "en": "/dbg-en/investor-relations/announcements-and-services/allfunds",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/announcements-and-services/allfunds",
    "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/mitteilungen-und-services/media-releases",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/media-releases",
+   "en": "/dbg-en/investor-relations/announcements-and-services/press-releases",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/announcements-and-services/press-releases",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/mitteilungen-und-services/ad-hoc-meldungen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/ad-hoc-meldungen",
+   "en": "/dbg-en/investor-relations/announcements-and-services/ad-hoc-announcements",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/announcements-and-services/ad-hoc-announcements",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/mitteilungen-und-services/eigengeschaefte-von-fuehrungskraeften",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/eigengeschaefte-von-fuehrungskraeften",
+   "en": "/dbg-en/investor-relations/announcements-and-services/managers-transactions",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/announcements-and-services/managers-transactions",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen",
+   "en": "/dbg-en/investor-relations/announcements-and-services/notifications-of-major-holdings",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/announcements-and-services/notifications-of-major-holdings",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/mitteilungen-und-services/sonstige-regulatorische-meldungen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/sonstige-regulatorische-meldungen",
+   "en": "/dbg-en/investor-relations/announcements-and-services/other-regulatory-announcements",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/announcements-and-services/other-regulatory-announcements",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/media/deutsche-boerse-group-auf-einen-blick/media-was-wir-tun",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/deutsche-boerse-group-auf-einen-blick/media-was-wir-tun",
+   "en": "/dbg-en/media/group-at-a-glance/media-our-story",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/group-at-a-glance/media-our-story",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/media/deutsche-boerse-group-auf-einen-blick/media-unternehmenskennzahlen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/deutsche-boerse-group-auf-einen-blick/media-unternehmenskennzahlen",
+   "en": "/dbg-en/media/group-at-a-glance/media-company-figures",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/group-at-a-glance/media-company-figures",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/media/deutsche-boerse-group-auf-einen-blick/m-statistiken",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/deutsche-boerse-group-auf-einen-blick/m-statistiken",
+   "en": "/dbg-en/media/group-at-a-glance/m-statistics",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/group-at-a-glance/m-statistics",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/media/news-stories/media-releases",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/media-releases",
+   "en": "/dbg-en/media/news-stories/press-releases",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/press-releases",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/media/news-stories/news-stories-insights",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/news-stories-insights",
+   "en": "/dbg-en/media/news-stories/news-stories-insights",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/news-stories-insights",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/media/news-stories/explainers",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/explainers",
+   "en": "/dbg-en/media/news-stories/explainers",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/explainers",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/media/news-stories/presse-sm",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/presse-sm",
+   "en": "/dbg-en/media/news-stories/presse-sm",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/presse-sm",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/media/mediathek/mediathek",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/mediathek/mediathek",
+   "en": "/dbg-en/media/media-library/images",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/media-library/images",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/media/mediathek/videos",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/mediathek/videos",
+   "en": "/dbg-en/media/media-library/video",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/media-library/video",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/media/nachwuchsfoerderung/volontariat",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/nachwuchsfoerderung/volontariat",
+   "en": null,
+   "enUrl": null,
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/media/nachwuchsfoerderung/angebote-fuer-journalist-innen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/nachwuchsfoerderung/angebote-fuer-journalist-innen",
+   "en": null,
+   "enUrl": null,
+   "meta": "auto"
   }
  ]
 };
