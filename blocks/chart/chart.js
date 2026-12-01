@@ -133,6 +133,16 @@ export function legendRows(widths, available, gap) {
   return rows;
 }
 
+/**
+ * the class of a stacked segment's value label, or null: a segment with value 0 has no bar to
+ * label (its value stays in the hidden list); one too thin for its number gets chart-value-small
+ * (a theme can hide those)
+ */
+export function segmentLabel(value, height) {
+  if (!value) return null;
+  return height < 16 ? 'chart-value chart-value-small' : 'chart-value';
+}
+
 function drawStacked(box, series, cats, lang) {
   const fmt = (n) => n.toLocaleString(chartLocale(lang));
   const w = box.clientWidth;
@@ -179,13 +189,14 @@ function drawStacked(box, series, cats, lang) {
         fill: COLORS[j % COLORS.length],
         style: seriesFill(j),
       }));
-      // a segment too thin for its number gets chart-value-small (a theme can hide those)
-      const cls = y(acc) - yTop < 16 ? 'chart-value chart-value-small' : 'chart-value';
-      const t = el('text', {
-        x: bx + bw / 2, y: (yTop + y(acc)) / 2 + 4, 'text-anchor': 'middle', class: cls,
-      });
-      t.textContent = fmt(v);
-      svg.append(t);
+      const cls = segmentLabel(v, y(acc) - yTop);
+      if (cls) {
+        const t = el('text', {
+          x: bx + bw / 2, y: (yTop + y(acc)) / 2 + 4, 'text-anchor': 'middle', class: cls,
+        });
+        t.textContent = fmt(v);
+        svg.append(t);
+      }
       acc += v;
     });
     const t = el('text', {
