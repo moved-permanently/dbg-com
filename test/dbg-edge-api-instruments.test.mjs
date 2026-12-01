@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import worker from '../tools/workers/dbg-edge/src/index.js';
-import { ftsQuery } from '../tools/workers/dbg-edge/src/api/instruments.js';
+import { ftsQuery, timingHeader } from '../tools/workers/dbg-edge/src/api/instruments.js';
 
 // A small database with the schema of tools/instruments/build.py, wrapped like Cloudflare D1.
 function d1(rows) {
@@ -26,7 +26,7 @@ function d1(rows) {
     FROM instruments GROUP BY type, issuer, underlying, currency, venue, maturity`);
   const statement = (sql, args = []) => ({
     bind: (...a) => statement(sql, a),
-    all: async () => ({ results: db.prepare(sql).all(...args).map((r) => ({ ...r })) }),
+    all: async () => ({ results: db.prepare(sql).all(...args).map((r) => ({ ...r })), meta: { duration: 1.5 } }),
     first: async () => { const r = db.prepare(sql).get(...args); return r ? { ...r } : null; },
   });
   return { prepare: (sql) => statement(sql), batch: async (list) => Promise.all(list.map((s) => s.all())), sql: db };
@@ -173,4 +173,28 @@ test('an overloaded database answers 503 with retry advice instead of 500', asyn
   assert.equal(body.error, 'busy');
   assert.equal(res.headers.get('retry-after'), '2');
   assert.equal(res.headers.get('cache-control'), 'no-store');
+});
+
+test('timingHeader: Server-Timing parts with durations rounded to 0.1 ms and descriptions', () => {
+  assert.equal(
+    timingHeader([{ name: 'count', dur: 812.449 }, { name: 'count-db', dur: 640 }, { name: 'cache', desc: 'miss' }]),
+    'count;dur=812.4, count-db;dur=640, cache;desc="miss"',
+  );
+  assert.equal(timingHeader([{ name: 'items-db', dur: undefined }]), 'items-db');
+  assert.equal(timingHeader([]), '');
+});
+
+test('a search answers with Server-Timing: the database time of each statement and the round trips', async () => {
+  const words = await search('?q=turbo');
+  const parts = Object.fromEntries(words.res.headers.get('server-timing').split(', ').map((p) => {
+    const [name, ...rest] = p.split(';');
+    return [name, rest.join(';')];
+  }));
+  ['count', 'count-db', 'batch', 'items-db', 'stats-db', 'total'].forEach((name) => assert.ok(name in parts, name));
+  assert.equal(parts['items-db'], 'dur=1.5', 'D1 meta.duration of the statement');
+  assert.match(parts.total, /^dur=\d+(\.\d)?$/);
+  const isin = await search('?q=DE0007164600');
+  const codes = isin.res.headers.get('server-timing');
+  assert.ok(!/\bcount\b/.test(codes), 'an ISIN search has no hit count round trip');
+  assert.match(codes, /items-db;dur=1\.5/);
 });
