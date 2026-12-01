@@ -49,8 +49,10 @@ function footerTeaser(document) {
     strongLink(document, '/ex-en/find/newsletter-subscription', '[Button text]'))]]);
 }
 
-function metadata(document, title, description) {
-  return WebImporter.Blocks.getMetadataBlock(document, { Title: title, Description: description, Theme: 'eurex' });
+function metadata(document, title, description, extra = {}) {
+  return WebImporter.Blocks.getMetadataBlock(document, {
+    Title: title, Description: description, Theme: 'eurex', ...extra,
+  });
 }
 
 const DOCS = {
@@ -122,7 +124,9 @@ const DOCS = {
       p(document, 'The press contact below is maintained once, on the Deutsche Börse Group site, and appears here in the Eurex look.'),
       block(document, 'Fragment', [[link(document, 'https://deutsche-boerse.goeslive.today/fragments/shared/press-contact-en',
         'https://deutsche-boerse.goeslive.today/fragments/shared/press-contact-en')]]),
-      metadata(document, 'Shared content | Eurex', 'Demo: a press contact maintained once on the Deutsche Börse Group site, shown on a Eurex page.'),
+      // noindex, as the group's demo documents (/dbg-en/demo/*: Robots | noindex)
+      metadata(document, 'Shared content | Eurex', 'Demo: a press contact maintained once on the Deutsche Börse Group site, shown on a Eurex page.',
+        { Robots: 'noindex' }),
     ],
   }),
 };
