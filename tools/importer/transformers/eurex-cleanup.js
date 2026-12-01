@@ -359,6 +359,9 @@ const IMAGE_OVERRIDES = {
   5105274: `${DA_MEDIA}/eurex-insights.png`,
   5105426: `${DA_MEDIA}/eurex-see-all-speakers-link.jpg`,
   5441250: `${DA_MEDIA}/eurex-enlight-video.jpg`,
+  // order 66: the last two images of older documents still loaded from www (Equity, Trading hours)
+  3777722: `${DA_MEDIA}/eurex-equity-options-raindrop.jpg`,
+  4244984: `${DA_MEDIA}/eurex-w49-trading-phases-and-hours.png`,
 };
 
 /** the source id of a www.eurex.com image: /resource/blob/<id>/… and cropped /resource/image/<id>/… */
