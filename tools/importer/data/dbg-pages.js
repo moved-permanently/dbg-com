@@ -802,6 +802,104 @@ export default {
    "meta": {
     "Template": "static"
    }
+  },
+  {
+   "de": "/dbg-de/ueber-uns/kontakt/lieferantenportal",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/kontakt/Lieferantenportal",
+   "en": "/dbg-en/about-us/contact/supplier-portal",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/contact/Supplier-Portal",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/deutsche-boerse-group/vorstand",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/deutsche-boerse-group/vorstand",
+   "en": "/dbg-en/about-us/deutsche-boerse-group/executive-board",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/deutsche-boerse-group/executive-board",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/deutsche-boerse-group/organisation",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/deutsche-boerse-group/organisation",
+   "en": "/dbg-en/about-us/deutsche-boerse-group/organisation",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/deutsche-boerse-group/organisation",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/deutsche-boerse-group/lokationen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/deutsche-boerse-group/lokationen",
+   "en": "/dbg-en/about-us/deutsche-boerse-group/locations",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/deutsche-boerse-group/locations",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/deutsche-boerse-group/gruppen-websites",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/deutsche-boerse-group/gruppen-websites",
+   "en": "/dbg-en/about-us/deutsche-boerse-group/group-websites",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/deutsche-boerse-group/group-websites",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/nachhaltigkeit/nachhaltigkeitsstrategie",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/nachhaltigkeit/nachhaltigkeitsstrategie",
+   "en": "/dbg-en/about-us/sustainability/sustainability-strategy",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/sustainability/sustainability-strategy",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/nachhaltigkeit/esg-governance-2024",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/nachhaltigkeit/esg-governance-2024",
+   "en": "/dbg-en/about-us/sustainability/sustainability-governance",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/sustainability/sustainability-governance",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/nachhaltigkeit/reports-statements-policies-guidelines",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/nachhaltigkeit/reports-statements-policies-guidelines",
+   "en": "/dbg-en/about-us/sustainability/reports-statements-policies-guidelines",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/sustainability/reports-statements-policies-guidelines",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/nachhaltigkeit/inklusion-chancengleichheit",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/nachhaltigkeit/inklusion-chancengleichheit",
+   "en": "/dbg-en/about-us/sustainability/inclusion-equal-opportunities",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/sustainability/inclusion-equal-opportunities",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/nachhaltigkeit/nachhaltigkeit-kontakt",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/nachhaltigkeit/nachhaltigkeit-kontakt",
+   "en": "/dbg-en/about-us/sustainability/sustainability-contact",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/sustainability/sustainability-contact",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/engagement/bildung",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/engagement/bildung",
+   "en": "/dbg-en/about-us/engagement/education",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/engagement/education",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/engagement/besucherzentrum",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/engagement/besucherzentrum",
+   "en": "/dbg-en/about-us/engagement/visitorscenter",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/engagement/visitorscenter",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/engagement/kultur",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/engagement/kultur",
+   "en": "/dbg-en/about-us/engagement/culture",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/engagement/culture",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/engagement/sozialer-zusammenhalt",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/engagement/sozialer-zusammenhalt",
+   "en": "/dbg-en/about-us/engagement/social-cohesion",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/engagement/social-cohesion",
+   "meta": "auto"
   }
  ]
 };

@@ -28,10 +28,12 @@ async function download(url, file) {
   writeFileSync(file, Buffer.from(await resp.arrayBuffer()));
 }
 
-// the English pages, then the chrome documents (nav, footer, sidebar contacts: folder chrome, where
+// the English pages (and the German pages imported with them), then the chrome documents (nav, footer, sidebar contacts: folder chrome, where
 // the German files carry no blob id, so a file of the same name there is reused)
 const DOCS = [
-  ...PAGES.pages.map((p) => ({ path: p.en, folder: mediaFolder(p.en) })),
+  ...PAGES.pages.filter((p) => p.en).map((p) => ({ path: p.en, folder: mediaFolder(p.en) })),
+  // new pages (order 53) are imported in both languages: their German page too
+  ...PAGES.pages.filter((p) => p.meta === 'auto' && p.de).map((p) => ({ path: p.de, folder: mediaFolder(p.de) })),
   ...['/dbg-en/nav', '/dbg-en/footer', '/fragments/sidebar-contact-ir-en', '/fragments/sidebar-contact-media-en']
     .map((path) => ({ path, folder: 'chrome' })),
 ];

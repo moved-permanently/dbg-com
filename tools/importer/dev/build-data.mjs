@@ -18,7 +18,8 @@ const walk = (d) => readdirSync(d).flatMap((n) => {
   return statSync(p).isDirectory() ? walk(p) : [p];
 });
 const dePaths = walk('content/dbg-de').concat('content/dbg-de.plain.html')
-  .filter((f) => f.endsWith('.plain.html')).map((f) => f.slice('content'.length, -'.plain.html'.length)).sort();
+  .filter((f) => f.endsWith('.plain.html')).map((f) => f.slice('content'.length, -'.plain.html'.length))
+  .sort();
 
 const SKIP = /^(Title|Description|Image)$/;
 const metaOf = (path) => {
@@ -38,6 +39,19 @@ const pages = rows.map((r) => {
     de, deUrl: `${WWW}${r.de}`, en: sanitizePath(new URL(r.switchEn).pathname), enUrl: r.switchEn, meta: metaOf(de),
   };
 });
+
+// new pages (counterparts-new-*.json: { de, en } www paths, either may be missing): both languages
+// are imported; their metadata comes from lib/pagemeta.js at import time (meta: 'auto')
+const fresh = readdirSync('migration-work/importer-dev').filter((f) => /^counterparts-new-.*\.json$/.test(f)).sort()
+  .flatMap((f) => JSON.parse(readFileSync(`migration-work/importer-dev/${f}`, 'utf8')));
+fresh.forEach((r) => {
+  const de = r.de ? sanitizePath(r.de) : null;
+  if (de && !dePaths.includes(de)) dePaths.push(de);
+  pages.push({
+    de, deUrl: r.de ? `${WWW}${r.de}` : null, en: r.en ? sanitizePath(r.en) : null, enUrl: r.en ? `${WWW}${r.en}` : null, meta: 'auto',
+  });
+});
+dePaths.sort();
 
 const media = {};
 walk('content/media-da/media').forEach((f) => {

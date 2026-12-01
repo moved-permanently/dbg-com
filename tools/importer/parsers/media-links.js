@@ -8,5 +8,5 @@ export const VIDEOS = {
 /* the videos DA has under /media/landing/ (by file name); any other video keeps its www URL */
 export const DA_VIDEOS = [
   'stage-abstract2.mp4', 'stage-people1.mp4', 'stage-video.mp4', 'stage-video-25-jahre-ipo.mp4',
-  'the-story-behind-the-pages-video-en.mp4', 'stage-industry2.mp4',
+  'the-story-behind-the-pages-video-en.mp4', 'stage-industry2.mp4', 'vc-slideshow-video_en.mp4',
 ];

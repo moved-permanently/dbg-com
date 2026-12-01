@@ -18,6 +18,7 @@ import { sanitizePath, localPath, WWW } from './lib/paths.js';
 import { fixDeadLink } from './lib/dead-links.js';
 import { decodeEntities } from './lib/text.js';
 import { headingLevels } from './lib/headings.js';
+import { pageMeta } from './lib/pagemeta.js';
 import { resultPages, mergeHits } from './lib/glossary.js';
 import { pageHits } from './parsers/glossary.js';
 
@@ -46,7 +47,7 @@ function findBlocksOnPage(document) {
 
 function importedSet(path) {
   if (path.startsWith('/dbg-de')) return new Set(DE_PATHS);
-  return new Set(PAGES.pages.map((p) => p.en));
+  return new Set(PAGES.pages.map((p) => p.en).filter(Boolean));
 }
 
 function localizeLinks(root, set, url) {
@@ -73,7 +74,7 @@ function localizeLinks(root, set, url) {
   });
 }
 
-function metadataBlock(document, path) {
+function metadataBlock(document, path, features) {
   const meta = {};
   const og = document.querySelector('meta[property="og:title"]')?.getAttribute('content');
   const title = og || document.querySelector('title')?.textContent || '';
@@ -82,7 +83,9 @@ function metadataBlock(document, path) {
   const desc = document.querySelector('meta[name="description"]')?.getAttribute('content');
   if (desc) meta.Description = decodeEntities(desc.trim());
   const page = PAGES.pages.find((p) => p.en === path || p.de === path);
-  Object.assign(meta, page?.meta || {});
+  // a new page has no German twin to copy its rows from: lib/pagemeta.js
+  if (page?.meta === 'auto') Object.assign(meta, pageMeta(path, features));
+  else Object.assign(meta, page?.meta || {});
   return WebImporter.Blocks.getMetadataBlock(document, meta);
 }
 
@@ -146,6 +149,11 @@ export default {
     const source = params?.originalURL || url;
     const path = sanitizePath(new URL(source).pathname);
     const main = document.body;
+    // what the www page starts with, before the parsers replace it (metadata of new pages)
+    const features = {
+      stage: Boolean(document.querySelector('section.dbg-headline-content-section div.stage-module, [data-module="m01-stage"]')),
+      landing: Boolean(document.querySelector('.row-one-slot .magazine-item')) && !document.querySelector('.eurex-document-teaser-container .detailText'),
+    };
     // the explainer and insight articles: their lead and grey boxes are text-highlight and info-box
     main.setAttribute('data-dbg-lang', path.startsWith('/dbg-en') ? 'en' : 'de');
     if (/^\/dbg-(de|en)\/media\/news-stories\/(explainers|news-stories-insights)\//.test(path)) main.setAttribute('data-dbg-article', '');
@@ -196,7 +204,7 @@ export default {
       h.replaceWith(n);
     });
     result.append(document.createElement('hr'));
-    result.append(metadataBlock(document, path));
+    result.append(metadataBlock(document, path, features));
     executeTransformers('afterTransform', result, payload);
     return [{ element: result, path }];
   },
