@@ -17,9 +17,10 @@ import { addLinkContext } from '../../scripts/link-context.js';
  */
 function markPerson(body) {
   let afterName = false;
+  let titleBlock = false; // the name and its department lines so far
   [...body.children].forEach((el) => {
-    if (/^H[2-4]$/.test(el.tagName)) { afterName = true; return; }
-    if (el.tagName !== 'P') { afterName = false; return; }
+    if (/^H[2-4]$/.test(el.tagName)) { afterName = true; titleBlock = true; return; }
+    if (el.tagName !== 'P') { afterName = false; titleBlock = false; return; }
     const a = el.querySelector('a[href]');
     const txt = el.textContent.trim();
     let kind = '';
@@ -28,6 +29,9 @@ function markPerson(body) {
     else if (!a && /^\+?[\d\s()/-]{6,}$/.test(txt)) kind = 'phone';
     if (kind) el.classList.add('person-icon', `person-${kind}`);
     else if (afterName && !a) el.classList.add('person-dept');
+    // the first line after the name block gets the 20 px gap (CSS person-first-line)
+    if (titleBlock && !el.classList.contains('person-dept')) el.classList.add('person-first-line');
+    titleBlock = titleBlock && el.classList.contains('person-dept');
     afterName = afterName && !kind && !a;
   });
 }

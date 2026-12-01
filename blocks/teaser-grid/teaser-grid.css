@@ -93,7 +93,7 @@
 /* the address box (contact without a person: Hotlines "Kontakt / Internet-Hotline", AGM "Kontakt"):
    its label as the source's .teaser-content-title.normal-contact, bold 24/36 at every width; the
    lines below stay 17/24 */
-.teaser-grid.contact:not(.person) :where(.teaser-grid-body > p:first-child) {
+.teaser-grid.contact:not(.person) :where(.teaser-grid-body > p:first-child, .teaser-grid-body > .prosemirror-editor:first-child p) {
   margin: 0;
   color: var(--font-color);
   font-family: var(--ff-bold);
@@ -209,7 +209,9 @@
   margin: 2px 0 0;
 }
 
-.teaser-grid.contact.person .teaser-grid-body :is(h2, h3, p.person-dept) + p:not(.person-dept) {
+/* the first line after name and department (marked by the block JS: no sibling adjacency, which
+   the DA editor's wrappers would break) */
+.teaser-grid.contact.person .teaser-grid-body p.person-first-line {
   margin-top: 20px;
 }
 
@@ -306,43 +308,61 @@
   align-items: stretch;
 }
 
-.teaser-grid.dated .teaser-grid-body > :is(h2, h3) {
+/* in the DA editor every p / heading sits in its own .prosemirror-editor box: the boxes are then
+   the grid items (placement and row ground on the box), spacing and type stay on the element */
+.teaser-grid.dated .teaser-grid-body > :is(h2, h3),
+.teaser-grid.dated .teaser-grid-body > .prosemirror-editor:has(h2, h3) {
   grid-column: 1 / -1;
+}
+
+.teaser-grid.dated .teaser-grid-body > :is(h2, h3),
+.teaser-grid.dated .teaser-grid-body > .prosemirror-editor :is(h2, h3) {
   margin: 23.24px 0 63.24px;
   font-size: 28px;
   line-height: 32px;
 }
 
-.teaser-grid.dated .teaser-grid-body > p {
+.teaser-grid.dated .teaser-grid-body > p,
+.teaser-grid.dated .teaser-grid-body > .prosemirror-editor p {
   margin: 0;
   padding: 20px 13.6px;
 }
 
 .teaser-grid.dated .teaser-grid-body > p:nth-child(4n + 2),
-.teaser-grid.dated .teaser-grid-body > p:nth-child(4n + 3) {
+.teaser-grid.dated .teaser-grid-body > p:nth-child(4n + 3),
+.teaser-grid.dated .teaser-grid-body > .prosemirror-editor:nth-child(4n + 2),
+.teaser-grid.dated .teaser-grid-body > .prosemirror-editor:nth-child(4n + 3) {
   background-color: #f5f5f5;
 }
 
-.teaser-grid.dated .teaser-grid-body > p:last-child:nth-child(even) {
+.teaser-grid.dated .teaser-grid-body > p:last-child:nth-child(even),
+.teaser-grid.dated .teaser-grid-body > .prosemirror-editor:last-child:nth-child(even) {
   grid-column: 1 / -1;
-  margin: 76px 0 16px;
-  padding: 0;
   background-color: transparent;
 }
 
+.teaser-grid.dated .teaser-grid-body > p:last-child:nth-child(even),
+.teaser-grid.dated .teaser-grid-body > .prosemirror-editor:last-child:nth-child(even) p {
+  margin: 76px 0 16px;
+  padding: 0;
+}
+
 @media (width >= 769px) {
-  .teaser-grid.dated .teaser-grid-body > :is(h2, h3) {
+  .teaser-grid.dated .teaser-grid-body > :is(h2, h3),
+  .teaser-grid.dated .teaser-grid-body > .prosemirror-editor :is(h2, h3) {
     margin: 24.9px 0 64.9px;
     font-size: 30px;
     line-height: 40px;
   }
 
-  .teaser-grid.dated .teaser-grid-body > p {
+  .teaser-grid.dated .teaser-grid-body > p,
+  .teaser-grid.dated .teaser-grid-body > .prosemirror-editor p {
     font-size: 17px;
     line-height: 24px;
   }
 
-  .teaser-grid.dated .teaser-grid-body > p:last-child:nth-child(even) {
+  .teaser-grid.dated .teaser-grid-body > p:last-child:nth-child(even),
+  .teaser-grid.dated .teaser-grid-body > .prosemirror-editor:last-child:nth-child(even) p {
     margin: 77px 0 17px;
   }
 }
@@ -381,7 +401,8 @@
     display: flow-root;
   }
 
-  body.static .teaser-grid.special.inline .teaser-grid-body > p:first-child:has(> picture:only-child) {
+  body.static .teaser-grid.special.inline .teaser-grid-body > p:first-child:has(> picture:only-child),
+  body.static .teaser-grid.special.inline .teaser-grid-body > .prosemirror-editor:first-child:has(p > picture:only-child) {
     float: left;
     margin: 0 20px 20px 0;
   }
@@ -410,12 +431,20 @@ main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:la
   gap: 12px;
 }
 
-main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child > h2 {
+/* in the DA editor the heading and the link sit in .prosemirror-editor boxes, which are then the
+   flex items: the box holding the link stays at its size, the margins stay on the elements */
+main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child > h2,
+main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child > .prosemirror-editor h2 {
   margin: 0;
 }
 
-main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child > p {
+main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child > p,
+main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child > .prosemirror-editor:has(p) {
   flex: none;
+}
+
+main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child > p,
+main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child > .prosemirror-editor p {
   margin: 8px 0;
 }
 
@@ -472,11 +501,13 @@ main > .section:has(.teaser-grid.media) {
     padding-top: 125px;
   }
 
-  main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child > h2 {
+  main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child > h2,
+  main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child > .prosemirror-editor h2 {
     margin: 24.9px 0;
   }
 
-  main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child > p {
+  main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child > p,
+  main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:last-child > .prosemirror-editor p {
     margin: 0;
   }
 
