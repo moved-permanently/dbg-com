@@ -193,8 +193,9 @@ field, a wrong ISIN check digit, a bad date or an ISIN twice answers 400 `bad-fe
 row (`row 3: …`) and writes nothing. A known ISIN is updated. Rows are marked `synthetic`.
 Answer: `{ "ok", "feed": "instruments", "count", "inserted", "updated", "isins": [...], "url"
 (the product search for the first ISIN), "title", "steps": [parse, store, verify], "totalMs" }`;
-`verify` finds every ISIN through `/api/instruments/search`. Facet counts grow for new rows only;
-the next rebuild of the database recounts.
+`verify` finds every ISIN through `/api/instruments/search`. Facet counts follow new, updated and
+removed rows: an update that moves a row to another facet value counts it out of the old value and
+into the new one.
 
 ### `GET /api/import/indexed?path={path}`
 Whether the query index lists the last published import of `path` yet, so the site search finds it
@@ -267,6 +268,14 @@ Same auth as the imports. `since`: `30m`, `24h`, `7d` (at most 7 days); `path`: 
 `action`: `preview`, `delete preview`, `publish`, `unpublish`, `index`, `unindex`, `code`,
 `purge` or `config`; `limit` up to 1000. Answers `{ "since", "items": [ { "at", "site", "brand",
 "action", "path", "user", "status", "ms" } ] }`, both brands merged, newest first.
+
+The Worker's own previews and publishes of dbg-com (site key; the log shows `helix@adobe.com`,
+env `AUDIT_KEY_USERS` to change that) carry where they came from, matched in D1 by path and time:
+`"via": "four-eyes"` with `requestedBy` and `approvedBy` (an approved request decided within 2 min
+of the entry), `"via": "schedule"` with `scheduledAt` (a schedule row done within 2 min), or
+`"via": "import"` with `feed`, `plan` (plan runs) and `startedBy` (an import run from 30 s before
+its start to 2 min after its end). `user` stays as logged; `user=` also finds `requestedBy`,
+`approvedBy` and `startedBy`. One D1 batch per request, bounded by `since`.
 
 ### Four-eyes publishing: `/api/import/approvals`
 Same auth as the imports. An editor asks for a previewed group page (`/dbg-de/...`, `/dbg-en/...`)
