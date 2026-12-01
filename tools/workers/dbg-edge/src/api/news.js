@@ -1,5 +1,6 @@
 /**
- * Latest news from public list pages: Eurex circulars and Deutsche Börse press releases (EN/DE).
+ * Latest news from public list pages: Eurex circulars, Eurex news and Deutsche Börse press
+ * releases (EN/DE). Optional `tag`: only items with that tag (case-insensitive), before the limit.
  * The pages are server-rendered; the Worker reads them and caches for 10 minutes. Source `feeds`:
  * the pages published by the feed import (IMPORTS), so a fresh import shows within seconds.
  */
@@ -9,16 +10,20 @@ import { decode, isoDate, textOf } from './text.js';
 
 const LISTS = {
   'eurex-circulars': () => 'https://www.eurex.com/ex-en/find/circulars',
+  'eurex-news': () => 'https://www.eurex.com/ex-en/find/news-center/news',
   'dbg-press': (lang) => (lang === 'de'
     ? 'https://www.deutsche-boerse.com/dbg-de/media/news-stories/media-releases'
     : 'https://www.deutsche-boerse.com/dbg-en/media/news-stories/press-releases'),
 };
 
+/** what source=all reads: the lists it always read (the Eurex news came later and stay out) */
+const ALL = ['eurex-circulars', 'dbg-press'];
+
 const absolute = (href, base) => new URL(decode(href), base).href;
 
 /** The items of one list page. */
 export function parseNews(source, html) {
-  if (source === 'eurex-circulars') {
+  if (source === 'eurex-circulars' || source === 'eurex-news') {
     const re = /<a class="teasable-search-result-link[^"]*"\s+href="([^"]+)"[\s\S]*?<p class="search-result-date">([\s\S]*?)<\/p>[\s\S]*?<h2 class="search-result-tagline">([\s\S]*?)<\/h2>[\s\S]*?<h1 class="search-result-description[^"]*">([\s\S]*?)<\/h1>/g;
     return [...html.matchAll(re)].map(([, href, date, tagline, title]) => ({
       source,
@@ -61,13 +66,18 @@ async function feeds(env, limit) {
   }));
 }
 
-/** GET /api/news?source=eurex-circulars|dbg-press|feeds|all&limit=10&lang=en|de */
+/**
+ * GET /api/news?source=eurex-circulars|eurex-news|dbg-press|feeds|all&limit=10&lang=en|de, and an
+ * optional &tag=
+ */
 export async function news(url, env = {}) {
   const source = url.searchParams.get('source') || 'all';
   const lang = url.searchParams.get('lang') === 'de' ? 'de' : 'en';
   const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 10, 1), 50);
-  const known = [...Object.keys(LISTS), ...(env.IMPORTS ? ['feeds'] : [])];
-  const sources = source === 'all' ? known : [source];
+  const tag = (url.searchParams.get('tag') || '').trim().toLowerCase();
+  const feedsOn = env.IMPORTS ? ['feeds'] : [];
+  const known = [...Object.keys(LISTS), ...feedsOn];
+  const sources = source === 'all' ? [...ALL, ...feedsOn] : [source];
   if (!sources.every((s) => known.includes(s))) {
     throw new ApiError(400, 'unknown-source', `source must be one of ${known.join(', ')}, all`);
   }
@@ -76,9 +86,11 @@ export async function news(url, env = {}) {
     : parseNews(s, await upstream(LISTS[s](lang), 600, { accept: 'text/html' })));
   const lists = await Promise.all(sources.map(read));
   const key = (i) => `${i.date}|${i.time || ''}`;
-  const items = lists.flat().sort((a, b) => key(b).localeCompare(key(a))).slice(0, limit);
+  const items = lists.flat()
+    .filter((i) => !tag || (i.tags || []).some((t) => t.toLowerCase() === tag))
+    .sort((a, b) => key(b).localeCompare(key(a))).slice(0, limit);
   const names = {
-    'eurex-circulars': 'Eurex circulars', 'dbg-press': 'Deutsche Börse press releases', feeds: 'Demo feed imports',
+    'eurex-circulars': 'Eurex circulars', 'eurex-news': 'Eurex news', 'dbg-press': 'Deutsche Börse press releases', feeds: 'Demo feed imports',
   };
   return {
     sources,
@@ -101,7 +113,7 @@ const xml = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ENTITIES[c])
 const CHANNEL = {
   de: {
     names: {
-      'eurex-circulars': 'Eurex-Rundschreiben', 'dbg-press': 'Pressemitteilungen der Deutsche Börse', feeds: 'Importe aus dem Demo-Feed',
+      'eurex-circulars': 'Eurex-Rundschreiben', 'eurex-news': 'Eurex-News', 'dbg-press': 'Pressemitteilungen der Deutsche Börse', feeds: 'Importe aus dem Demo-Feed',
     },
     description: 'Meldungen des Showcase der Deutsche Börse Group (Demo, kein offizieller Kanal)',
     language: 'de-DE',
@@ -109,7 +121,7 @@ const CHANNEL = {
   },
   en: {
     names: {
-      'eurex-circulars': 'Eurex circulars', 'dbg-press': 'Deutsche Börse press releases', feeds: 'Demo feed imports',
+      'eurex-circulars': 'Eurex circulars', 'eurex-news': 'Eurex news', 'dbg-press': 'Deutsche Börse press releases', feeds: 'Demo feed imports',
     },
     description: 'News of the Deutsche Börse Group showcase (demo, not an official channel)',
     language: 'en',

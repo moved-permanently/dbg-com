@@ -9,18 +9,20 @@ import {
 /*
  * news-feed — the latest items of public news lists (/api/news, docs/api/README.md): date,
  * title with link, tags, and the source line. Authored rows (key | value), both optional:
- *   source | dbg-press, eurex-circulars, feeds (pages of the feed import) or all (default all)
+ *   source | dbg-press, eurex-circulars, eurex-news, feeds (pages of the feed import) or all
+ *            (default all: press releases, circulars and the feed import)
  *   limit  | 5 (1-50)
+ *   tag    | only items with this tag, e.g. Focus (optional)
  * Refreshes every 10 minutes (feeds: every 20 s) while the tab is visible; on an error the last
  * items stay.
  */
 
 const LABELS = {
   de: {
-    empty: 'Zurzeit keine Meldungen.', 'dbg-press': 'Pressemitteilung', 'eurex-circulars': 'Eurex-Rundschreiben', feeds: 'Feed-Import',
+    empty: 'Zurzeit keine Meldungen.', 'dbg-press': 'Pressemitteilung', 'eurex-circulars': 'Eurex-Rundschreiben', 'eurex-news': 'Eurex-News', feeds: 'Feed-Import',
   },
   en: {
-    empty: 'No news right now.', 'dbg-press': 'Press release', 'eurex-circulars': 'Eurex circular', feeds: 'Feed import',
+    empty: 'No news right now.', 'dbg-press': 'Press release', 'eurex-circulars': 'Eurex circular', 'eurex-news': 'Eurex news', feeds: 'Feed import',
   },
 };
 

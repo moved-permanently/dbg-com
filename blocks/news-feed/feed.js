@@ -3,7 +3,7 @@
  * Unit tests: test/news-feed.test.mjs.
  */
 
-export const SOURCES = ['dbg-press', 'eurex-circulars', 'feeds', 'all'];
+export const SOURCES = ['dbg-press', 'eurex-circulars', 'eurex-news', 'feeds', 'all'];
 export const REFRESH_MS = 10 * 60 * 1000;
 /** feeds: pages the feed import published; the Worker caches them 15 s */
 export const FEEDS_REFRESH_MS = 20 * 1000;
@@ -11,27 +11,35 @@ export const FEEDS_REFRESH_MS = 20 * 1000;
 /** how often a source refreshes while the tab is visible */
 export const refreshMs = (source) => (source === 'feeds' ? FEEDS_REFRESH_MS : REFRESH_MS);
 
-/** { source, limit } from the block's key | value rows; source "all", limit 5 by default */
+/**
+ * { source, limit[, tag] } from the block's key | value rows; source "all", limit 5 by default;
+ * tag (optional): only items with that tag, e.g. Focus
+ */
 export function feedConfig(rows = {}) {
   const source = String(rows.source || '').trim().toLowerCase();
   const limit = parseInt(rows.limit, 10);
+  const tag = String(rows.tag || '').trim();
   return {
     source: SOURCES.includes(source) ? source : 'all',
     limit: Number.isNaN(limit) ? 5 : Math.min(Math.max(limit, 1), 50),
+    ...(tag ? { tag } : {}),
   };
 }
 
 /** the /api/news path for a config in the page language (de or en) */
-export function newsPath({ source, limit }, lang = 'de') {
+export function newsPath({ source, limit, tag }, lang = 'de') {
   const params = new URLSearchParams({ source, limit: String(limit), lang: String(lang).startsWith('de') ? 'de' : 'en' });
+  if (tag) params.set('tag', tag);
   return `/api/news?${params}`;
 }
 
 const isGerman = (lang) => String(lang || '').toLowerCase().startsWith('de');
 
 /** the RSS feed of a config in the page language (de or en) */
-export function rssPath({ source }, lang = 'de') {
-  return `/api/news.rss?${new URLSearchParams({ source, lang: isGerman(lang) ? 'de' : 'en' })}`;
+export function rssPath({ source, tag }, lang = 'de') {
+  const params = new URLSearchParams({ source, lang: isGerman(lang) ? 'de' : 'en' });
+  if (tag) params.set('tag', tag);
+  return `/api/news.rss?${params}`;
 }
 
 /** the name of the feed link in the page language */

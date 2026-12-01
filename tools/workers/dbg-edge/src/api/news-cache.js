@@ -13,7 +13,7 @@
 const LISTS = { freshMs: 5 * 60000, staleMs: 30 * 60000 };
 const FEEDS = { freshMs: 15000, staleMs: 0 };
 
-/** the normalized query: source, limit and language with their defaults */
+/** the normalized query: source, limit and language with their defaults, and the tag if set */
 export function newsCacheKey(url) {
   const p = url.searchParams;
   const key = new URLSearchParams({
@@ -21,6 +21,10 @@ export function newsCacheKey(url) {
     limit: String(Math.min(Math.max(Number(p.get('limit')) || 10, 1), 50)),
     lang: p.get('lang') === 'de' ? 'de' : 'en',
   });
+  // the optional tag filter (eurex-news tag=Focus): in the key only when set, so the keys of
+  // the lists without a tag stay as they were
+  const tag = (p.get('tag') || '').trim().toLowerCase();
+  if (tag) key.set('tag', tag);
   return key.toString();
 }
 

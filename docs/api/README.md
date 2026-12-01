@@ -137,19 +137,22 @@ Example: `test/fixtures/api/search-index-dbg-live.json`
 
 ## News
 
-### `GET /api/news?source=eurex-circulars|dbg-press|feeds|all&limit=10&lang=de|en`
-Latest items from public lists (Eurex circulars, Deutsche Börse press releases; `lang` picks the
-German or English press list). Refresh every 10 min. `feeds`: the pages the feed import published
+### `GET /api/news?source=eurex-circulars|eurex-news|dbg-press|feeds|all&limit=10&lang=de|en[&tag=]`
+Latest items from public lists (Eurex circulars, Eurex news from
+www.eurex.com/ex-en/find/news-center/news, Deutsche Börse press releases; `lang` picks the German
+or English press list). `all` is circulars, press releases and the feed imports (not the Eurex
+news). `tag` (optional, case-insensitive): only items with that tag, applied before the limit;
+`source=eurex-news&tag=Focus` is the News tab of the Eurex home page. Refresh every 10 min. `feeds`: the pages the feed import published
 (below), with a `time`, cached 15 s, so a fresh import shows within seconds; answers with them say
 `"mock": true`. There is no saved answer; the parser's tests read the upstream lists in
-`test/fixtures/` (`eurex-circulars.html`, `dbg-press-de.html`, `dbg-press-en.html`).
+`test/fixtures/` (`eurex-circulars.html`, `eurex-news.html`, `dbg-press-de.html`, `dbg-press-en.html`).
 
 The answers are kept per Cloudflare location (`x-news-cache: fresh`, `stale` or `miss`): the public
-lists (`eurex-circulars`, `dbg-press`) are fresh for 5 min, then served stale for at most 30 min more
+lists (`eurex-circulars`, `eurex-news`, `dbg-press`) are fresh for 5 min, then served stale for at most 30 min more
 while one fresh answer is fetched in the background, so a page never waits for a slow upstream and
 the news is never more than 35 min old; answers with the feed imports (`feeds`, `all`) are kept
 15 s and never served stale. Only 200 answers are kept; `meta.asOf` stays the time the data was
-read. The key is source, limit and language. Code: `tools/workers/dbg-edge/src/api/news-cache.js`.
+read. The key is source, limit and language, and the tag when one is set. Code: `tools/workers/dbg-edge/src/api/news-cache.js`.
 
 ```json
 { "items": [ { "source": "eurex-circulars", "date": "2026-11-30", "title": "082/2026: Money Market Derivatives: …",
