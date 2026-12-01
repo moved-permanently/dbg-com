@@ -197,6 +197,10 @@ export default function transform(hookName, element, payload) {
       h.replaceWith(n);
     });
     element.querySelectorAll('img[src]').forEach((img) => img.setAttribute('src', imageSrc(img.getAttribute('src'))));
+    // links without text or image (download icons repeated next to a named link) have no name
+    element.querySelectorAll('a').forEach((a) => {
+      if (!txt(a) && !a.querySelector('img, picture')) a.remove();
+    });
     // empty paragraphs left by the rich text editor
     element.querySelectorAll('p').forEach((p) => { if (!txt(p) && !p.querySelector('img, picture')) p.remove(); });
   }
