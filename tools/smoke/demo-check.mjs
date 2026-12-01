@@ -22,12 +22,14 @@
  * order 49 the English demo pages, the English nav's product search, the language map pairs and
  * the UK date style of English source lines; since order 56 that the headers and footers link the
  * showcase, not www, for every page the showcase has (FAIL), counting the www pages it does not
- * have yet (WARN, they are being brought over in batches).
+ * have yet (WARN, they are being brought over in batches); since order 60 (with the token only)
+ * that the instrument import refuses a faulty file whole, which writes nothing.
  */
 import {
   quoteFreshness, rssCheck, forcedVariant, noindex, summarize, formatLine, securityProblems,
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
   newsFeedUrl, viaCount, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
+  REFUSED_CSV, refusedWhole,
 } from './checks.mjs';
 
 const args = process.argv.slice(2);
@@ -411,6 +413,20 @@ const list = (paths, n = 5) => `${paths.slice(0, n).join(', ')}${paths.length > 
     if (missing.length) return warn(`${later} (being brought over): ${list(missing, 3)}`);
     return ok('no links to www pages');
   }));
+
+/* ---------- since order 60: the instrument import refuses a faulty file (no writes) ---------- */
+
+add('Instrument import: a faulty file is refused whole (nothing written)', async () => {
+  if (!IMPORT_TOKEN) return ok('skipped: needs DEMO_CHECK_IMPORT_TOKEN');
+  const res = await get(`${G}/api/import/instruments`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${IMPORT_TOKEN}`, 'content-type': 'text/csv' },
+    body: REFUSED_CSV,
+  });
+  const body = await res.json().catch(() => null);
+  if (!refusedWhole(res.status, body)) return fail(`${res.status} ${body?.error || ''} ${body?.message || ''}`.trim());
+  return ok(`400 ${body.message}`);
+});
 
 /* ---------- run ---------- */
 

@@ -34,7 +34,8 @@ This page only covers getting the site ready and what to do when something is of
    - market data: `/dbg-de/marktdaten` and the Eurex
      [DAX futures](https://eurex.goeslive.today/ex-en/markets/idx/dax/dax-futures-139902) page.
 
-   Do not run `tools/instruments/load-search.mjs` or `bench-search.mjs` on demo day.
+   Do not run `tools/instruments/load-search.mjs`, `bench-search.mjs` or
+   `tools/load/instrument-updates.mjs` (it updates 1,000 test-data rows) on demo day.
 
 ## Sign in beforehand
 
@@ -85,6 +86,8 @@ klappt") are in the demo script; use those during the demo.
   over yet.
 - **Eurex band and charts**: a Eurex re-import changed the home or DAX page → republish it; the
   demo does not depend on it.
+- **Instrument import refusal** (with the token): FAIL means the import did not refuse a file with
+  an impossible ISIN → do not import instrument files in the demo; tell Ben.
 - **Change log** (with the token): no schedule entry in the last 7 days → the line looks back 7
   days only; run the schedule step once in a rehearsal.
 

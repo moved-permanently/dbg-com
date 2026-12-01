@@ -229,9 +229,35 @@ field, a wrong ISIN check digit, a bad date or an ISIN twice answers 400 `bad-fe
 row (`row 3: …`) and writes nothing. A known ISIN is updated. Imported rows are test data (`"testData": true` in the search).
 Answer: `{ "ok", "feed": "instruments", "count", "inserted", "updated", "isins": [...], "url"
 (the product search for the first ISIN), "title", "steps": [parse, store, verify], "totalMs" }`;
-`verify` finds every ISIN through `/api/instruments/search`. Facet counts follow new, updated and
-removed rows: an update that moves a row to another facet value counts it out of the old value and
-into the new one.
+`verify` checks every ISIN of the file in the full-text index with its new values (`found`) and
+the first, middle and last ISIN through `/api/instruments/search` (`searched`). Facet counts
+follow new, updated and removed rows: an update that moves a row to another facet value counts it
+out of the old value and into the new one.
+
+Update volume (order 60; the tender names about 1,000 Eurex updates a day, processed within
+seconds). A file is written in a few D1 batches, not row by row: Cloudflare allows 1,000 D1
+queries per Worker invocation, a `batch()` counting once, and 100 bound parameters per statement
+(developers.cloudflare.com/d1/platform/limits). Before the fix (e8f0e0d, 1 Dec 2026) a 500-row
+update file made 1,500 queries (a lookup, a write batch and a verify search per row), beyond the
+limit; now it makes 9 (one batch reads the known rows in ISIN lists of 100, the writes go in
+batches of at most 500 statements with the facet counts summed over the file, one batch checks
+the full-text index, three product searches), a 50-row file 6. Counted in-process on the same
+code (`test/dbg-edge-import-bulk.test.mjs`); a file with a wrong check digit makes none and is
+refused whole, and the files after it go through.
+
+Live measurement: `DEMO_CHECK_IMPORT_TOKEN=… node tools/load/instrument-updates.mjs` (the token
+from the environment only, never printed; `--dry-run` reads and builds the files but sends
+nothing). It updates 1,000 existing test-data rows only (ISINs `QZ…`, `"testData": true`, read
+from the public search; never a real row): a new strike for every row (+0.25 % per round) and
+for every tenth a maturity three months later, first as 2 files of 500, then as 20 files of 50
+in a row with a faulty file (one wrong check digit) after file 10. Per file it prints accepted
+(the API's answer), written (its parse and store steps) and searchable (until the public product
+search returns the new strike of the file's last row), then median, max and wall time, whether
+the faulty file was refused with its rows untouched and the files after it went through, the
+import monitor's runs (`by`: `import token`; it lists the latest 20) and the change log. The
+change log shows no entries for these imports: it lists preview and publish events, and an
+instrument import publishes no page. Nothing is restored: the rows stay test data with their new
+values. Live figures: not measured yet (the run needs the import token).
 
 ### `GET /api/import/indexed?path={path}`
 Whether the query index lists the last published import of `path` yet, so the site search finds it
@@ -393,7 +419,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 62 checks against the two brand hosts. The
+the time it took, what it saw), then a summary: 63 checks against the two brand hosts. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
@@ -437,6 +463,9 @@ lines, and a `FAIL` fails the job.
   has (in the group or Eurex query index) is a FAIL ("nav links www although the showcase has the
   page"); links to www pages the showcase does not have yet are only counted (WARN), while they
   are brought over in batches. Each page counts once per document.
+- Since order 60, with the import token only: the instrument import refuses a file whose one row
+  has an ISIN that can never be valid (400 `bad-feed`, row 2); a refused file writes nothing and
+  records no run, so the check costs no writes. Without the token the line says "skipped".
 
 Other hosts: `--group https://… --eurex https://…`. Helpers and their tests:
 `tools/smoke/checks.mjs`, `test/smoke-checks.test.mjs`, `test/smoke-www-links.test.mjs`.

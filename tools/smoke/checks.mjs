@@ -400,3 +400,12 @@ export function wwwLinks(html, groupPaths, eurexPaths) {
   });
   return { onShowcase, missing };
 }
+
+/* ---------- order 60: the instrument import refuses a faulty file, without a write ---------- */
+
+/** one row whose ISIN can never be valid (dashes): the import refuses it before any D1 query */
+export const REFUSED_CSV = 'isin,name,type,venue\nQZ-CHECK-000,Readiness check (never stored),Knock-out,Frankfurt\n';
+
+/** the answer refuses the whole file for its row 2 (400 bad-feed) */
+export const refusedWhole = (status, body) => status === 400 && body?.error === 'bad-feed'
+  && /^row 2: /.test(body?.message || '');
