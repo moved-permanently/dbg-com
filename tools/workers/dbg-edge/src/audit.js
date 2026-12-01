@@ -10,7 +10,7 @@
  * log (helix@adobe.com). For dbg-com they are matched with what asked for them in D1 IMPORTS
  * (withSources): an approved four-eyes request (requestedBy, approvedBy), a done row of the
  * schedule sheet, an import run or a plan run (feed, plan, startedBy). `user` stays as logged; the
- * user filter also finds requestedBy, approvedBy and startedBy.
+ * user filter (part of an address, any case) also finds requestedBy, approvedBy and startedBy.
  */
 import { ApiError } from './api/http.js';
 
@@ -130,7 +130,12 @@ async function readSources(env, sinceIso) {
   }
 }
 
-const userMatches = (i, user) => [i.user, i.requestedBy, i.approvedBy, i.startedBy].includes(user);
+/** the user filter: part of the logged user, requester, approver or starter, in any case */
+const userMatches = (i, user) => {
+  const want = user.trim().toLowerCase();
+  return [i.user, i.requestedBy, i.approvedBy, i.startedBy]
+    .some((who) => typeof who === 'string' && who.toLowerCase().includes(want));
+};
 
 /** One site's log from `url` on, following its next pages (at most MAX_PAGES). */
 async function siteLog(entry, url, env, page = 0) {

@@ -81,6 +81,7 @@ export async function news(url, env = {}) {
     'eurex-circulars': 'Eurex circulars', 'dbg-press': 'Deutsche Börse press releases', feeds: 'Demo feed imports',
   };
   return {
+    sources,
     body: { items },
     meta: {
       source: sources.map((s) => names[s]).join(', '),
@@ -97,10 +98,44 @@ const ENTITIES = {
 };
 const xml = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ENTITIES[c]);
 
+const CHANNEL = {
+  de: {
+    names: {
+      'eurex-circulars': 'Eurex-Rundschreiben', 'dbg-press': 'Pressemitteilungen der Deutsche Börse', feeds: 'Importe aus dem Demo-Feed',
+    },
+    description: 'Meldungen des Showcase der Deutsche Börse Group (Demo, kein offizieller Kanal)',
+    language: 'de-DE',
+    path: '/dbg-de/media',
+  },
+  en: {
+    names: {
+      'eurex-circulars': 'Eurex circulars', 'dbg-press': 'Deutsche Börse press releases', feeds: 'Demo feed imports',
+    },
+    description: 'News of the Deutsche Börse Group showcase (demo, not an official channel)',
+    language: 'en',
+    path: '/dbg-en/media',
+  },
+};
+
+/** The RSS channel of `sources` in `lang` (de | en): { title, description, language, path }. */
+export function rssChannel(sources, lang) {
+  const c = lang === 'de' ? CHANNEL.de : CHANNEL.en;
+  return {
+    title: sources.map((s) => c.names[s] || s).join(', '),
+    description: c.description,
+    language: c.language,
+    path: c.path,
+  };
+}
+
 /** GET /api/news.rss: the same items as RSS 2.0 (same parameters as /api/news). */
 export async function newsRss(url, env = {}) {
-  const { body, meta, maxAge } = await news(url, env);
-  const home = `https://${url.hostname}/dbg-de/media`;
+  const {
+    body, meta, maxAge, sources,
+  } = await news(url, env);
+  const lang = url.searchParams.get('lang') === 'de' ? 'de' : 'en';
+  const channel = rssChannel(sources, lang);
+  const home = `https://${url.hostname}${channel.path}`;
   const items = body.items.map((i) => {
     const date = new Date(i.time || berlinToIso(`${i.date}T00:00:00`)).toUTCString();
     const tags = (i.tags || []).map((t) => `<category>${xml(t)}</category>`).join('');
@@ -108,8 +143,8 @@ export async function newsRss(url, env = {}) {
       + `<guid isPermaLink="true">${xml(i.url)}</guid><pubDate>${date}</pubDate>${tags}</item>`;
   });
   const rss = '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>'
-    + `<title>${xml(meta.source)}</title><link>${home}</link>`
-    + '<description>News of the Deutsche Börse Group showcase (demo, not an official channel)</description>'
+    + `<title>${xml(channel.title)}</title><link>${home}</link>`
+    + `<description>${xml(channel.description)}</description><language>${channel.language}</language>`
     + `<lastBuildDate>${new Date(meta.asOf).toUTCString()}</lastBuildDate>${items.join('')}</channel></rss>\n`;
   return new Response(rss, {
     headers: {
