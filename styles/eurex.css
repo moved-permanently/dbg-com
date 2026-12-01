@@ -1460,6 +1460,33 @@ body.eurex main .table .table-cell {
   line-height: 24px;
 }
 
+/* wide tables scroll sideways in their own box, as www's .tableWrapper does, instead of
+   squeezing every column: below 1024 px each column keeps at least 140 px (three or more
+   columns scroll on phones, as on www; two-column tables still fit; on desktops the columns fit
+   the text column as before), the page itself never scrolls sideways. The
+   box shows www's thin grey scrollbar; while it scrolls, scripts/eurex-tables.js makes it a
+   named region in the tab order (arrow keys scroll it), with a navy focus ring */
+body.eurex main .table-wrapper {
+  max-width: 100%;
+  scrollbar-color: #999 #f1f1f3;
+  scrollbar-width: thin;
+}
+
+@media (width < 1024px) {
+  body.eurex main .table-wrapper > .table {
+    min-width: calc(var(--table-cols, 2) * 140px);
+  }
+}
+
+body.eurex main .table-wrapper.table-scrolls {
+  padding-bottom: 4px;
+}
+
+body.eurex main .table-wrapper.table-scrolls:focus-visible {
+  outline: 2px solid var(--eurex-navy);
+  outline-offset: 2px;
+}
+
 /* header rows carry their own bold (th -> strong in the import); a first data row (holiday
    regulations) stays regular */
 body.eurex main .table .table-row:first-child .table-cell :is(strong, b) {

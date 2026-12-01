@@ -305,6 +305,10 @@ async function loadLazy(doc) {
 
   const main = doc.querySelector('main');
   await loadSections(main);
+  // Eurex pages: wide tables scroll sideways in their own box, reachable by keyboard
+  if (document.body.classList.contains('eurex')) {
+    import('./eurex-tables.js').then(({ default: decorateWideTables }) => decorateWideTables(main)).catch(() => {});
+  }
 
   const { hash } = window.location;
   const element = hash ? doc.getElementById(hash.substring(1)) : false;
