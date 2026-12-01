@@ -61,10 +61,11 @@ test('cutNews: an answer cut to a smaller limit says more; total stays', () => {
 test('GraphQL news: up to 300 for the three IR sources, 50 for the others; the cost follows the limit', () => {
   assert.deepEqual(limitErrors('{ news(source: DBG_VOTING_RIGHTS, limit: 300) { items { title } } }'), []);
   assert.deepEqual(limitErrors('{ news(source: DBG_AD_HOC, limit: 120) { items { title } } }'), []);
-  assert.match(limitErrors('{ news(source: DBG_PRESS, limit: 60) { items { title } } }').join(), /the limit is 50 for DBG_PRESS \(300 for DBG_AD_HOC, DBG_VOTING_RIGHTS, DBG_REGULATORY\) \(found 60\)/);
+  // since order 114 the press lists page too (test/dbg-edge-press-paging.test.mjs): FEEDS stays at 50
+  assert.match(limitErrors('{ news(source: FEEDS, limit: 60) { items { title } } }').join(), /the limit is 50 for FEEDS \(300 for DBG_PRESS, DBG_AD_HOC, DBG_VOTING_RIGHTS, DBG_REGULATORY, EUREX_CIRCULARS, EUREX_NEWS\) \(found 60\)/);
   assert.match(limitErrors('{ news(limit: 60) { items { title } } }').join(), /the limit is 50 for ALL/, 'the default source ALL');
   assert.match(limitErrors('{ news(source: DBG_REGULATORY, limit: 301) { items { title } } }').join(), /the limit is 300 \(found 301\)/);
-  assert.match(limitErrors('query ($s: NewsSource, $n: Int) { news(source: $s, limit: $n) { items { title } } }', { s: 'EUREX_NEWS', n: 80 }).join(), /50 for EUREX_NEWS/, 'variables too');
+  assert.match(limitErrors('query ($s: NewsSource, $n: Int) { news(source: $s, limit: $n) { items { title } } }', { s: 'FEEDS', n: 80 }).join(), /50 for FEEDS/, 'variables too');
   assert.equal(queryCost({ query: '{ news(source: DBG_VOTING_RIGHTS, limit: 300) { items { title } } }' }), 301);
 });
 

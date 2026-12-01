@@ -19,13 +19,13 @@ const NOW = Date.parse('2026-12-01T12:00:00Z');
 /** n hits, one every `stepDays` days back from `from` */
 const days = (n, fromDaysAgo = 0, stepDays = 7) => Array.from({ length: n }, (_, i) => new Date(NOW - (fromDaysAgo + i * stepDays) * 86400000));
 
-test('the bounds: 50 a page, at most 300 items, 3 years, 6 pages; limit up to 300 for the IR lists only', () => {
+test('the bounds: 50 a page, at most 300 items, 3 years, 6 pages; limit up to 300 for the IR lists (and since order 114 the press lists)', () => {
   assert.deepEqual({ ...IR_PAGING, budgetMs: undefined }, {
     perPage: 50, maxItems: 300, years: 3, maxPages: 6, budgetMs: undefined,
   });
   assert.ok(IR_PAGING.budgetMs > 0);
   ['dbg-ad-hoc', 'dbg-voting-rights', 'dbg-regulatory'].forEach((s) => assert.equal(maxLimit(s), 300, s));
-  ['eurex-circulars', 'eurex-news', 'dbg-press', 'feeds', 'all'].forEach((s) => assert.equal(maxLimit(s), 50, s));
+  ['feeds', 'all'].forEach((s) => assert.equal(maxLimit(s), 50, s));
 });
 
 test('irSearchAction and irPageUrl: the list\'s search action, a page of 50', () => {
