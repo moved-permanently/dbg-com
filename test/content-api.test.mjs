@@ -116,3 +116,16 @@ test('labels in German and English', () => {
   assert.equal(label('pick', 'en-GB'), 'Choose a page');
   assert.equal(label('missing-key', 'de'), 'missing-key');
 });
+
+test('picker options on English pages: the English pages only; German pages keep their list as it is', () => {
+  const items = [
+    { brand: 'dbg', path: '/dbg-de/media', title: 'Media', lang: 'de', type: 'page' },
+    { brand: 'dbg', path: '/dbg-en/media', title: 'Media', lang: 'en', type: 'page' },
+    { brand: 'dbg', path: '/dbg-en/investor-relations', title: 'Investor Relations', lang: 'en', type: 'page' },
+    { brand: 'dbg', path: '/dbg-de/feeds/eqs/x', title: 'Mainufer', lang: 'de', type: 'news' },
+  ];
+  assert.deepEqual(pageOptions(items, 'dbg', 'en').flatMap((g) => g.options.map((o) => o.value)), ['/dbg-en/investor-relations', '/dbg-en/media']);
+  assert.deepEqual(pageOptions(items, 'dbg', 'de').flatMap((g) => g.options.map((o) => o.value)).sort(),
+    ['/dbg-de/feeds/eqs/x', '/dbg-de/media', '/dbg-en/investor-relations', '/dbg-en/media'], 'unchanged on German pages');
+  assert.equal(pageOptions([{ brand: 'dbg', path: '/x', title: 'X' }], 'dbg', 'en').length, 1, 'items without a language stay');
+});
