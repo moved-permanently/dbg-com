@@ -833,6 +833,34 @@ body.eurex main .section.aside-first .tabs .tabs-panels {
   }
 }
 
+/* the "All news" / "All circulars" link under each news list: a large text link with a green
+   arrow, as on the source (not a framed button) */
+body.eurex main .section.aside-first .tabs-panels .button-wrapper a.button:any-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--eurex-navy);
+  font-family: var(--ff-replica);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 30px;
+}
+
+body.eurex main .section.aside-first .tabs-panels .button-wrapper a.button::after {
+  content: "→";
+  display: inline;
+  color: var(--eurex-green-text);
+  font-size: 24px;
+}
+
+body.eurex main .section.aside-first .tabs-panels .button-wrapper a.button:hover {
+  background: transparent;
+  color: var(--eurex-green-text);
+}
+
 /* ---------- teaser-grid: Eurex cards (grey default, navy highlight) ---------- */
 body.eurex main .teaser-grid .teaser-grid-card {
   border: 0;
@@ -1040,6 +1068,65 @@ body.eurex main .chart.column-line {
 body.eurex main .chart.column-line .chart-label {
   fill: var(--eurex-ink);
   font-family: var(--ff-noto);
+}
+
+/* section style chart-pair: two source charts next to each other from desktop width (heading
+   over each chart), stacked on phones; wide-second gives the second chart two thirds (STOXX) */
+@media (width >= 1101px) {
+  body.eurex main .section.chart-pair {
+    display: grid;
+    grid-template-rows: auto auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-flow: column;
+    column-gap: 40px;
+    align-items: start;
+    width: var(--inner-width);
+    max-width: 100%;
+    margin-inline: auto;
+  }
+
+  body.eurex main .section.chart-pair.wide-second {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  body.eurex main .section.chart-pair > div {
+    width: auto;
+    max-width: none;
+    margin: 0;
+  }
+
+  body.eurex main .section.chart-pair .chart {
+    max-width: none;
+  }
+}
+
+/* chart (stacked): the Eurex palette as the source draws it (data-js-colors; its third entry
+   "#00454D " has a trailing space, so amCharts draws that series black) */
+body.eurex main .chart.stacked {
+  --chart-color-1: #201751;
+  --chart-color-2: #00ce7d;
+  --chart-color-3: #000;
+  --chart-color-4: #3c7dbe;
+  --chart-color-5: #66348e;
+  --chart-color-6: #ffaaa1;
+  --chart-color-7: #a0dcc8;
+  --chart-color-8: #000;
+}
+
+body.eurex main .chart.stacked .chart-label {
+  fill: var(--eurex-ink);
+  font-family: var(--ff-noto);
+  font-size: 12px;
+}
+
+body.eurex main .chart.stacked .chart-value {
+  font-family: var(--ff-noto);
+  font-size: 12px;
+}
+
+/* as on the source: no number on a segment too thin to hold it */
+body.eurex main .chart.stacked .chart-value-small {
+  display: none;
 }
 
 /* ---------- accordion ---------- */
