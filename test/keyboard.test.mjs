@@ -39,3 +39,20 @@ test('label: the skip link in the page language', () => {
   assert.equal(label('skipToContent', 'de'), 'Zum Inhalt springen');
   assert.equal(label('skipToContent', 'en'), 'Skip to content');
 });
+
+// order 76: the burger menu at phone width by keyboard
+import { outsideOf, openerOf } from '../blocks/header/menu-keys.js';
+
+test('outsideOf: the body children to make inert while the burger menu is open: all but the header host', () => {
+  const header = { id: 'header' };
+  const kids = [{ id: 'skip' }, header, { id: 'main' }, { id: 'footer' }, { id: 'badge' }];
+  assert.deepEqual(outsideOf(kids, header).map((k) => k.id), ['skip', 'main', 'footer', 'badge']);
+  assert.deepEqual(outsideOf([header], header), []);
+});
+
+test('openerOf: the drill-down item that opened a panel, so "back" can return focus to it', () => {
+  const sub = { id: 'sub' };
+  const items = [{ label: 'A', bnTarget: { id: 'x' } }, { label: 'B', bnTarget: sub }, { label: 'C' }];
+  assert.equal(openerOf(items, sub).label, 'B');
+  assert.equal(openerOf(items, { id: 'other' }), null);
+});
