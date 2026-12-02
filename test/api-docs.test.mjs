@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import worker from '../tools/workers/dbg-edge/src/index.js';
 import {
-  docsHash, rewriteLinks, docPage, EXAMPLE_FILES,
+  docsHash, rewriteLinks, docPage, EXAMPLE_FILES, NODE_EXAMPLE_FILES, nodeExampleRepoPath,
 } from '../tools/workers/dbg-edge/scripts/docs-source.mjs';
 import { PUBLIC_ROUTES } from '../tools/workers/dbg-edge/src/api/index.js';
 import { OPENAPI } from '../tools/workers/dbg-edge/src/api/openapi.js';
@@ -16,6 +16,8 @@ const SOURCES = () => ({
   api: read('examples/types/api.d.ts'),
   graphql: read('examples/types/graphql.d.ts'),
   example: Object.fromEntries(EXAMPLE_FILES.map((f) => [f, read(f.startsWith('.github/') ? f : `examples/nextjs-headless/${f}`)])),
+  // since order 136 the plain Node.js example's too
+  node: Object.fromEntries(NODE_EXAMPLE_FILES.map((f) => [f, read(nodeExampleRepoPath(f))])),
 });
 const ORIGINS = 'deutsche-boerse.goeslive.today=main--dbg-com--moved-permanently.aem.live,eurex.goeslive.today=main--dbg-eurex--moved-permanently.aem.live';
 const get = (path, headers = {}, method = 'GET') => worker.fetch(new Request(`https://deutsche-boerse.goeslive.today${path}`, { method, headers }), { ORIGINS }, { waitUntil: () => {} });

@@ -1,0 +1,69 @@
+{
+  "path": "/api/news?source=dbg-press&lang=de&limit=5",
+  "recorded": "2026-12-02T06:34:22.550Z",
+  "status": 200,
+  "etag": "W/\"TcEkDOYux5toF10Pj1fr14\"",
+  "body": {
+    "items": [
+      {
+        "source": "dbg-press",
+        "date": "2026-11-30",
+        "title": "BKG Property Group neu im Börsensegment Scale der Frankfurter Wertpapierbörse",
+        "url": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/media-releases/BKG-Property-Group-neu-im-B-rsensegment-Scale-der-Frankfurter-Wertpapierb-rse-5665014",
+        "tags": [
+          "Deutsche Börse"
+        ],
+        "showcaseUrl": null
+      },
+      {
+        "source": "dbg-press",
+        "date": "2026-11-27",
+        "title": "Deutsche Börse Group erhält Freigabe der Europäischen Kommission für Allfunds-Akquisition ohne Auflagen oder Bedingungen",
+        "url": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/media-releases/Deutsche-B-rse-Group-erh-lt-Freigabe-der-Europ-ischen-Kommission-f-r-Allfunds-Akquisition-ohne-Auflagen-oder-Bedingungen-5789318",
+        "tags": [
+          "Deutsche Börse Group"
+        ],
+        "showcaseUrl": "https://deutsche-boerse.goeslive.today/dbg-de/media/news-stories/media-releases/deutsche-b-rse-group-erh-lt-freigabe-der-europ-ischen-kommission-f-r-allfunds-akquisition-ohne-auflagen-oder-bedingungen-5789318"
+      },
+      {
+        "source": "dbg-press",
+        "date": "2026-11-19",
+        "title": "LuxCSD Brings Real-Time Straight-Through Processing to Primary Market Issuance",
+        "url": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/media-releases/261119-5767034",
+        "tags": [
+          "Clearstream"
+        ],
+        "showcaseUrl": null
+      },
+      {
+        "source": "dbg-press",
+        "date": "2026-11-18",
+        "title": "Maximilian Weissenrieder wird Leiter des Kassamarkts der Deutsche Börse Group",
+        "url": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/media-releases/Maximilian-Weissenrieder-wird-Leiter-des-Kassamarkts-der-Deutsche-B-rse-Group-5763508",
+        "tags": [
+          "Deutsche Börse Group"
+        ],
+        "showcaseUrl": "https://deutsche-boerse.goeslive.today/dbg-de/media/news-stories/media-releases/maximilian-weissenrieder-wird-leiter-des-kassamarkts-der-deutsche-b-rse-group-5763508"
+      },
+      {
+        "source": "dbg-press",
+        "date": "2026-11-11",
+        "title": "FNZ Bank Selects Clearstream to Consolidate Fund Dealing and Post-Trade Activities",
+        "url": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/media-releases/261111-5742988",
+        "tags": [
+          "Clearstream"
+        ],
+        "showcaseUrl": null
+      }
+    ],
+    "total": 3571,
+    "more": true,
+    "meta": {
+      "source": "Deutsche Börse press releases",
+      "asOf": "2026-12-02T06:34:22.457Z",
+      "delayMinutes": null,
+      "mock": false,
+      "tookMs": 13
+    }
+  }
+}

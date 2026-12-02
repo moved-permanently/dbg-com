@@ -1,0 +1,69 @@
+{
+  "path": "/api/news?source=dbg-press&lang=en&limit=5",
+  "recorded": "2026-12-02T06:34:21.322Z",
+  "status": 200,
+  "etag": "W/\"pMKPdEB0-z6CVFX42ZdGp6\"",
+  "body": {
+    "items": [
+      {
+        "source": "dbg-press",
+        "date": "2026-11-30",
+        "title": "BKG Property Group Joins the Scale Segment of the Frankfurt Stock Exchange",
+        "url": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/press-releases/BKG-Property-Group-Joins-the-Scale-Segment-of-the-Frankfurt-Stock-Exchange-5664976",
+        "tags": [
+          "Deutsche Börse"
+        ],
+        "showcaseUrl": null
+      },
+      {
+        "source": "dbg-press",
+        "date": "2026-11-27",
+        "title": "Deutsche Börse Group Receives Unconditional Clearance of Allfunds Acquisition from European Commission",
+        "url": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/press-releases/Deutsche-B-rse-Group-Receives-Unconditional-Clearance-of-Allfunds-Acquisition-from-European-Commission--5789320",
+        "tags": [
+          "Deutsche Börse Group"
+        ],
+        "showcaseUrl": "https://deutsche-boerse.goeslive.today/dbg-en/media/news-stories/press-releases/deutsche-b-rse-group-receives-unconditional-clearance-of-allfunds-acquisition-from-european-commission-5789320"
+      },
+      {
+        "source": "dbg-press",
+        "date": "2026-11-19",
+        "title": "LuxCSD Brings Real-Time Straight-Through Processing to Primary Market Issuance",
+        "url": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/press-releases/261119-5767044",
+        "tags": [
+          "Clearstream"
+        ],
+        "showcaseUrl": null
+      },
+      {
+        "source": "dbg-press",
+        "date": "2026-11-18",
+        "title": "Maximilian Weissenrieder to Become Head of Cash Market at Deutsche Börse Group",
+        "url": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/press-releases/Maximilian-Weissenrieder-to-Become-Head-of-Cash-Market-at-Deutsche-B-rse-Group-5740718",
+        "tags": [
+          "Deutsche Börse Group"
+        ],
+        "showcaseUrl": "https://deutsche-boerse.goeslive.today/dbg-en/media/news-stories/press-releases/maximilian-weissenrieder-to-become-head-of-cash-market-at-deutsche-b-rse-group-5740718"
+      },
+      {
+        "source": "dbg-press",
+        "date": "2026-11-11",
+        "title": "FNZ Bank Selects Clearstream to Consolidate Fund Dealing and Post-Trade Activities",
+        "url": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/press-releases/261111-5742986",
+        "tags": [
+          "Clearstream"
+        ],
+        "showcaseUrl": null
+      }
+    ],
+    "total": 3527,
+    "more": true,
+    "meta": {
+      "source": "Deutsche Börse press releases",
+      "asOf": "2026-12-02T06:33:23.995Z",
+      "delayMinutes": null,
+      "mock": false,
+      "tookMs": 712
+    }
+  }
+}

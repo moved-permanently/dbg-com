@@ -1,0 +1,69 @@
+{
+  "path": "/api/news?source=dbg-voting-rights&lang=en&limit=5",
+  "recorded": "2026-12-02T06:34:23.731Z",
+  "status": 200,
+  "etag": "W/\"vTz2EG8JcGiEGsg_Q2kzcw\"",
+  "body": {
+    "items": [
+      {
+        "source": "dbg-voting-rights",
+        "date": "2026-11-17",
+        "title": "Massachusetts Financial Services Company, Boston, Massachusetts, Vereinigte Staaten von Amerika",
+        "url": "https://www.deutsche-boerse.com/dbg-en/investor-relations/announcements-and-services/notifications-of-major-holdings/Massachusetts-Financial-Services-Company-Boston-Massachusetts-Vereinigte-Staaten-von-Amerika-5761366",
+        "tags": [],
+        "topic": "Regulatory announcement",
+        "teaser": "Deutsche Börse AG Deutsche Börse AG: Veröffentlichung gemäß § 40 Abs. 1 WpHG mit dem Ziel der europaweiten Verbreitung 17.11.2026 / 14:59 CET/CEST Veröffentlichung einer Stimmrechtsmitteilung übermittelt",
+        "showcaseUrl": null
+      },
+      {
+        "source": "dbg-voting-rights",
+        "date": "2026-10-15",
+        "title": "BlackRock, Inc., Wilmington, Delaware, United States of America (USA)",
+        "url": "https://www.deutsche-boerse.com/dbg-en/investor-relations/announcements-and-services/notifications-of-major-holdings/BlackRock-Inc.-Wilmington-Delaware-United-States-of-America-USA--5634286",
+        "tags": [],
+        "topic": "Regulatory announcement",
+        "teaser": "Deutsche Börse AG Deutsche Börse AG: Release according to Article 40, Section 1 of the WpHG [the German Securities Trading Act] with the objective of Europe-wide distribution 15.10.2026 / 11:57 CET/CEST Dissemination of a Voting Rights Announcement transmitted by EQS News - a service",
+        "showcaseUrl": null
+      },
+      {
+        "source": "dbg-voting-rights",
+        "date": "2026-10-13",
+        "title": "Amundi S.A., Paris, Frankreich",
+        "url": "https://www.deutsche-boerse.com/dbg-en/investor-relations/announcements-and-services/notifications-of-major-holdings/Amundi-S.A.-Paris-Frankreich-5625442",
+        "tags": [],
+        "topic": "Regulatory announcement",
+        "teaser": "Deutsche Börse AG Deutsche Börse AG: Korrektur einer Veröffentlichung vom 29.09.2026 gemäß § 40 Abs. 1 WpHG mit dem Ziel der europaweiten Verbreitung 13.10.2026 / 11:47 CET/CEST Veröffentlichung einer Stimmrechtsmitteilung übermittelt durch EQS News - ein Service der",
+        "showcaseUrl": null
+      },
+      {
+        "source": "dbg-voting-rights",
+        "date": "2026-10-13",
+        "title": "Amundi S.A., Paris, Frankreich",
+        "url": "https://www.deutsche-boerse.com/dbg-en/investor-relations/announcements-and-services/notifications-of-major-holdings/Amundi-S.A.-Paris-Frankreich-5625444",
+        "tags": [],
+        "topic": "Regulatory announcement",
+        "teaser": "Deutsche Börse AG Deutsche Börse AG: Veröffentlichung gemäß § 40 Abs. 1 WpHG mit dem Ziel der europaweiten Verbreitung 13.10.2026 / 11:46 CET/CEST Veröffentlichung einer Stimmrechtsmitteilung übermittelt",
+        "showcaseUrl": null
+      },
+      {
+        "source": "dbg-voting-rights",
+        "date": "2026-10-13",
+        "title": "Amundi S.A., Paris, Frankreich",
+        "url": "https://www.deutsche-boerse.com/dbg-en/investor-relations/announcements-and-services/notifications-of-major-holdings/Amundi-S.A.-Paris-Frankreich-5625446",
+        "tags": [],
+        "topic": "Regulatory announcement",
+        "teaser": "Deutsche Börse AG Deutsche Börse AG: Veröffentlichung gemäß § 40 Abs. 1 WpHG mit dem Ziel der europaweiten Verbreitung 13.10.2026 / 11:46 CET/CEST Veröffentlichung einer Stimmrechtsmitteilung übermittelt",
+        "showcaseUrl": null
+      }
+    ],
+    "total": 285,
+    "more": true,
+    "meta": {
+      "source": "Deutsche Börse notifications of major holdings",
+      "asOf": "2026-12-02T06:33:23.453Z",
+      "delayMinutes": null,
+      "mock": false,
+      "tookMs": 42
+    }
+  }
+}

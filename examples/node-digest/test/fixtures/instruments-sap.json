@@ -1,0 +1,146 @@
+{
+  "path": "/api/instruments/search?q=SAP&limit=5",
+  "recorded": "2026-12-02T06:34:25.080Z",
+  "status": 200,
+  "etag": "W/\"v5X_UojyxQYASpyfb6KAwW\"",
+  "body": {
+    "total": 15866,
+    "estimated": true,
+    "offset": 0,
+    "limit": 5,
+    "items": [
+      {
+        "isin": "DE0007164600",
+        "wkn": "716460",
+        "symbol": "SAP",
+        "name": "SAP SE O.N.",
+        "type": "Share",
+        "issuer": null,
+        "underlying": null,
+        "currency": "EUR",
+        "venue": "Xetra",
+        "maturity": null,
+        "strike": null,
+        "segment": "DAX",
+        "testData": false
+      },
+      {
+        "isin": "DE0007164600",
+        "wkn": null,
+        "symbol": "SAP",
+        "name": "Option on SAP SE",
+        "type": "Option",
+        "issuer": "Eurex",
+        "underlying": "SAP SE",
+        "currency": "EUR",
+        "venue": "Eurex",
+        "maturity": null,
+        "strike": null,
+        "segment": "Single Stock Options",
+        "testData": false
+      },
+      {
+        "isin": "DE000A2X1351",
+        "wkn": null,
+        "symbol": "TSAP",
+        "name": "TRF ON SAP SE",
+        "type": "Future",
+        "issuer": "Eurex",
+        "underlying": "SAP SE",
+        "currency": "EUR",
+        "venue": "Eurex",
+        "maturity": null,
+        "strike": null,
+        "segment": "Equity Total Return Futures",
+        "testData": false
+      },
+      {
+        "isin": "DE000A3DKXS9",
+        "wkn": null,
+        "symbol": "SAPQ",
+        "name": "Future on PHY SAP SE",
+        "type": "Future",
+        "issuer": "Eurex",
+        "underlying": "SAP SE",
+        "currency": "EUR",
+        "venue": "Eurex",
+        "maturity": null,
+        "strike": null,
+        "segment": "Single Stock Futures",
+        "testData": false
+      },
+      {
+        "isin": "DE000A1HUFS0",
+        "wkn": null,
+        "symbol": "SAPE",
+        "name": "OPT E ON SAP SE",
+        "type": "Option",
+        "issuer": "Eurex",
+        "underlying": "SAP SE",
+        "currency": "EUR",
+        "venue": "Eurex",
+        "maturity": null,
+        "strike": null,
+        "segment": "Single Stock Options",
+        "testData": false
+      }
+    ],
+    "facets": {
+      "type": {
+        "Knock-out": 7005,
+        "Optionsschein": 3978,
+        "Discount-Zertifikat": 1343,
+        "Faktor-Zertifikat": 1280,
+        "Bonus-Zertifikat": 1120,
+        "Aktienanleihe": 664,
+        "Express-Zertifikat": 320,
+        "Index-Zertifikat": 148,
+        "Future": 5,
+        "Option": 2,
+        "Share": 1
+      },
+      "issuer": {
+        "Mainufer Bank": 2539,
+        "Taunus Capital": 2227,
+        "Westhafen Invest": 1803,
+        "Roemerberg Securities": 1783,
+        "Ostend Finance": 1531,
+        "Sachsenhausen Markets": 1343,
+        "Nordend Bank": 1224,
+        "Bockenheim Capital": 920,
+        "Bornheim Invest": 760,
+        "Gallus Securities": 720,
+        "Niederrad Bank": 508,
+        "Hoechst Markets": 500,
+        "Eurex": 7
+      },
+      "underlying": {
+        "SAP": 15858,
+        "SAP SE": 5,
+        "SAP SE DIVIDENDS": 2
+      },
+      "currency": {
+        "EUR": 15866
+      },
+      "venue": {
+        "Frankfurt": 15858,
+        "Eurex": 7,
+        "Xetra": 1
+      },
+      "maturityYear": {
+        "2026": 1216,
+        "2027": 3567,
+        "2028": 2223,
+        "2029": 1296,
+        "2030": 1200
+      }
+    },
+    "meta": {
+      "source": "Xetra tradable instruments and Eurex products (public reference data) plus invented certificates and warrants (test data)",
+      "asOf": "2026-11-30T17:51:00Z",
+      "delayMinutes": null,
+      "mock": false,
+      "tookMs": 156
+    }
+  }
+}
