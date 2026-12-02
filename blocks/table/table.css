@@ -143,6 +143,13 @@ body:not(.eurex) main > .section > .table-wrapper:has(> .table:not(.spaced)):has
   }
 }
 
+/* links in cells keep a 24 px target (WCAG 2.5.8, order 143: More Logins' stacked links were 22 px
+   on phones, 23 px from 769 px): 1 px above and below, which an inline box adds without moving
+   any line, so the look stays the same; group only */
+:where(body:not(.eurex)) .table .table-cell a:any-link {
+  padding-block: 1px;
+}
+
 /* links in cells: the source's text-link style in data tables (table.dataTable a: #000099,
    underlined), so a link is not told apart by position alone (WCAG 1.4.1); buttons keep theirs */
 .table .table-cell a:any-link:not(.button) {
