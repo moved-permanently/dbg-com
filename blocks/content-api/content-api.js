@@ -74,9 +74,12 @@ function renderHtml(html, base) {
   return fragment;
 }
 
-function renderBox(item, base, lang) {
+function renderBox(item, base, lang, nth = 1) {
   const box = el('section', 'content-api-box');
-  box.setAttribute('aria-label', label('blockBox', lang, { name: item.label }));
+  // a second box of the same block is numbered: each region needs its own name (order 133, axe
+  // landmark-unique: two news-list boxes on the content-as-API page)
+  const name = nth > 1 ? `${item.label} (${nth})` : item.label;
+  box.setAttribute('aria-label', label('blockBox', lang, { name }));
   const head = el('p', 'content-api-box-name');
   head.append(
     el('code', '', item.label),
@@ -103,12 +106,15 @@ function renderPage(vm, lang) {
   if (href) link.href = href;
   bar.append(el('span', 'content-api-bar-title', vm.title || vm.path), link);
   const body = el('div', 'content-api-page');
+  const seen = {};
   vm.sections.forEach((section) => {
     const wrap = el('div', 'content-api-section');
     wrap.append(el('p', 'content-api-section-label', `${label('section', lang)} ${section.number}`));
     section.items.forEach((item) => {
-      if (item.kind === 'block') wrap.append(renderBox(item, base, lang));
-      else {
+      if (item.kind === 'block') {
+        seen[item.label] = (seen[item.label] || 0) + 1;
+        wrap.append(renderBox(item, base, lang, seen[item.label]));
+      } else {
         const text = el('div', 'content-api-text');
         text.append(renderHtml(item.html, base));
         wrap.append(text);
@@ -126,6 +132,8 @@ function renderJson(target, answer, lang) {
     details.open = part.open;
     const code = el('code', '', part.json);
     const pre = el('pre');
+    // a long answer scrolls inside its box: reachable by keyboard (axe scrollable-region-focusable)
+    pre.tabIndex = 0;
     pre.append(code);
     details.append(el('summary', '', part.label), pre);
     target.append(details);
@@ -181,6 +189,7 @@ export default function decorate(block) {
   const codeHead = el('h2', '', label('code', lang));
   const codeEl = el('code');
   const codePre = el('pre');
+  codePre.tabIndex = 0;
   codePre.append(codeEl);
   const copy = el('button', 'content-api-tool', label('copy', lang));
   copy.type = 'button';
