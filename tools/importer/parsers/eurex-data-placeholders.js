@@ -22,6 +22,7 @@
 import {
   block, dataBlock, frag, importWords, link, p, txt,
 } from './eurex-utils.js';
+import chartParser from './eurex-chart.js';
 
 /**
  * The result pages to fetch after the first, as www's pageNum (from 0: page 2 is 1): every page up
@@ -72,9 +73,24 @@ function moreOnWww(document, element, params, shown) {
 }
 
 /** the list's intro text and its "complete list" download (Market makers: csv), before the entries */
-function listIntro(document, element) {
-  const out = [...element.querySelectorAll('.on-site-search-detail-text p')]
-    .filter((x) => txt(x)).map((x) => p(document, txt(x)));
+function listIntro(document, element, params = {}) {
+  // charts in the intro (Equity Index Dividend Options: traded contracts and open interest, order
+  // 156) become chart blocks where they stand, as everywhere else; they were left out
+  element.querySelectorAll('.on-site-search-detail-text .dbx-chart').forEach((c) => {
+    const holder = document.createElement('div');
+    holder.setAttribute('data-intro-chart', '');
+    c.replaceWith(holder);
+    holder.append(c);
+    chartParser(c, { document, params });
+  });
+  const out = [];
+  element.querySelectorAll('.on-site-search-detail-text').forEach((d) => {
+    d.querySelectorAll('p, div[data-intro-chart]').forEach((x) => {
+      if (x.matches('div[data-intro-chart]')) { out.push(...x.childNodes); return; }
+      if (x.closest('div[data-intro-chart]')) return;
+      if (txt(x)) out.push(p(document, txt(x)));
+    });
+  });
   element.querySelectorAll('.on-site-search-download-all-container').forEach((c) => {
     const a = c.querySelector('a.on-site-search-download-all[href]');
     const label = txt(c.querySelector('p'));
@@ -272,7 +288,7 @@ export function circulars(element, { document, params }) {
       return c;
     };
     params.searchResults = true;
-    element.replaceWith(frag(document, [...listIntro(document, element),
+    element.replaceWith(frag(document, [...listIntro(document, element, params),
       block(document, 'Teaser-grid (cols-1, contact, results)', shownEntries.map((e) => [cell(e)])),
       ...moreOnWww(document, element, params, shownEntries.length)]));
     return;
@@ -316,7 +332,7 @@ export function circulars(element, { document, params }) {
     .flatMap((d) => [...d.querySelectorAll('.search-result-download-content .search-result-description')])
     .slice(0, MAX_ENTRIES) : [];
   if (titles.length) {
-    const out = listIntro(document, element);
+    const out = listIntro(document, element, params);
     const rows = [];
     titles.forEach((t) => {
       const title = txt(t);
@@ -351,12 +367,12 @@ export function circulars(element, { document, params }) {
   const shape = fallbackList({ kind, entries: entries.length });
   if (shape === 'empty') {
     // www lists nothing here (Anleihen: 0 Ergebnisse): no feed of other content in its place
-    element.replaceWith(frag(document, listIntro(document, element)));
+    element.replaceWith(frag(document, listIntro(document, element, params)));
     return;
   }
   params.searchResults = true;
   if (shape === 'cards') {
-    element.replaceWith(frag(document, [...listIntro(document, element),
+    element.replaceWith(frag(document, [...listIntro(document, element, params),
       block(document, 'Teaser-grid (cols-1, results)', entries.map((e) => [resultCard(document, e)])),
       ...moreOnWww(document, element, params, entries.length)]));
     return;
