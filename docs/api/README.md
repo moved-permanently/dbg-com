@@ -334,7 +334,16 @@ Example: `test/fixtures/api/search-index-dbg-live.json`
 ### `GET /api/news?source=eurex-circulars|eurex-news|dbg-press|dbg-ad-hoc|dbg-voting-rights|dbg-regulatory|feeds|all&limit=10&lang=de|en[&tag=]`
 Latest items from public lists (Eurex circulars, Eurex news from
 www.eurex.com/ex-en/find/news-center/news, Deutsche Börse press releases; `lang` picks the German
-or English press list). Since order 59 also the EQS-fed IR lists of www.deutsche-boerse.com, in
+or English press list).
+
+**German Eurex circulars (since order 147).** Since order 147 `lang=de` also picks the German Eurex
+circulars, www.eurex.com/ex-de/ressourcen/rundschreiben. They have German titles, the same numbers
+as the English ones (083/2026 …), German dates ("01. Dez. 2026") and German detail pages. That is
+what German Eurex pages show, and `source=all&lang=de` includes them too. The caching and limits
+are the same as for English.
+
+The Eurex news stay the English list in both languages. www's German news list
+(`/ex-de/ressourcen/news`) shows English titles as well, and a different selection. Since order 59 also the EQS-fed IR lists of www.deutsche-boerse.com, in
 the press releases' markup, `lang` again picking the German or English page:
 
 | source | German page (`/dbg-de/investor-relations/mitteilungen-und-services/…`) | English page (`/dbg-en/investor-relations/announcements-and-services/…`) |

@@ -39,7 +39,25 @@ const MONTHS = {
   jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
 };
 
-/** "Nov 30, 2026" or "30.11.2026" -> "2026-11-30" (null when neither). */
+// German month names as www.eurex.com writes them ("01. Dez. 2026", "1. März 2026"), by their
+// first three letters (order 147)
+const DE_MONTHS = {
+  jan: 1,
+  feb: 2,
+  mär: 3,
+  mae: 3,
+  apr: 4,
+  mai: 5,
+  jun: 6,
+  jul: 7,
+  aug: 8,
+  sep: 9,
+  okt: 10,
+  nov: 11,
+  dez: 12,
+};
+
+/** "Nov 30, 2026", "30.11.2026" or "30. Nov. 2026" -> "2026-11-30" (null when none of them). */
 export function isoDate(value) {
   const s = String(value).trim();
   const pad = (n) => String(n).padStart(2, '0');
@@ -47,5 +65,8 @@ export function isoDate(value) {
   if (m && MONTHS[m[1].toLowerCase()]) return `${m[3]}-${pad(MONTHS[m[1].toLowerCase()])}-${pad(m[2])}`;
   m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(s);
   if (m) return `${m[3]}-${pad(m[2])}-${pad(m[1])}`;
+  m = /^(\d{1,2})\.\s*([A-Za-zÄäÖöÜü]{3})[A-Za-zäöü]*\.?\s+(\d{4})$/.exec(s);
+  const month = m && DE_MONTHS[m[2].toLowerCase()];
+  if (month) return `${m[3]}-${pad(month)}-${pad(m[1])}`;
   return null;
 }

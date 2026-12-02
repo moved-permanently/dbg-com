@@ -185,7 +185,7 @@ export const OPENAPI = {
           query('limit', {
             type: 'integer', minimum: 1, maximum: 300, default: 10,
           }, 5, 'at most 50 for all and feeds; up to 300 for the lists read across www\'s pages: the IR lists (dbg-ad-hoc, dbg-voting-rights, dbg-regulatory, the last 3 years) and the press lists (dbg-press, eurex-circulars, eurex-news, the last 12 months, read beyond www\'s first page only when more than 10 are asked)'),
-          query('lang', { type: 'string', enum: ['de', 'en'], default: 'en' }, 'en'),
+          query('lang', { type: 'string', enum: ['de', 'en'], default: 'en' }, 'en', 'the page language: the German or English press and IR lists and, since order 147, Eurex circulars (www\'s German circulars have German titles); the Eurex news are English in both'),
           query('tag', str, 'Focus', 'only items with this tag (case-insensitive)'),
         ],
         responses: {

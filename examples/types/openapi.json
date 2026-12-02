@@ -428,7 +428,8 @@
               ],
               "default": "en"
             },
-            "example": "en"
+            "example": "en",
+            "description": "the page language: the German or English press and IR lists and, since order 147, Eurex circulars (www's German circulars have German titles); the Eurex news are English in both"
           },
           {
             "name": "tag",

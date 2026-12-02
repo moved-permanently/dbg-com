@@ -31,7 +31,11 @@ const irPath = (source, lang) => {
 };
 
 const LISTS = {
-  'eurex-circulars': () => 'https://www.eurex.com/ex-en/find/circulars',
+  // order 147: www's German circulars list has German titles; its German news list English ones,
+  // so the news stay the English list
+  'eurex-circulars': (lang) => (lang === 'de'
+    ? 'https://www.eurex.com/ex-de/ressourcen/rundschreiben'
+    : 'https://www.eurex.com/ex-en/find/circulars'),
   'eurex-news': () => 'https://www.eurex.com/ex-en/find/news-center/news',
   'dbg-press': (lang) => (lang === 'de'
     ? 'https://www.deutsche-boerse.com/dbg-de/media/news-stories/media-releases'
@@ -62,7 +66,7 @@ export function parseNews(source, html) {
     const re = /<a class="teasable-search-result-link[^"]*"\s+href="([^"]+)"[\s\S]*?<p class="search-result-date">([\s\S]*?)<\/p>[\s\S]*?<h2 class="search-result-tagline">([\s\S]*?)<\/h2>[\s\S]*?<h1 class="search-result-description[^"]*">([\s\S]*?)<\/h1>/g;
     return [...html.matchAll(re)].map(([, href, date, tagline, title]) => ({
       source,
-      date: isoDate(textOf(date).replace(/^Release date:\s*/i, '')),
+      date: isoDate(textOf(date).replace(/^(Release date|Erscheinungsdatum):\s*/i, '')),
       title: textOf(title),
       url: absolute(href, 'https://www.eurex.com/'),
       tags: textOf(tagline).split('|').map((t) => t.trim()).filter((t) => t && !['Circulars', 'Eurex'].includes(t)),
