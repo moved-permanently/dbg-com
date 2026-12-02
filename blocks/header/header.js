@@ -482,15 +482,21 @@ function wire(root, items) {
  * loads and decorates the header
  * @param {Element} block The header block element
  */
-/** DE/EN links to the page's counterpart (DA sheet /language-map), else the other homepage */
+/**
+ * DE/EN links to the page's counterpart (DA sheet /language-map of the site), else the other
+ * homepage; the group and, since order 137, Eurex (/ex-de, /ex-en)
+ */
 async function setLanguageLinks(items) {
-  // Eurex and the status pages keep their authored links: no request for a map they do not use
+  // the status pages keep their authored links: no request for a map they do not use
   if (!needsLanguageMap(window.location.pathname)) return;
   let rows = [];
   try {
     const resp = await fetch('/language-map.json');
     if (resp.ok) rows = (await resp.json()).data || [];
   } catch (e) { /* no map: homepages */ }
+  // Eurex until its first German pages and their pairs are out: the authored links stay (the DE
+  // link to www.eurex.com/ex-de, not to an /ex-de that is not there yet)
+  if (/^\/ex-/i.test(window.location.pathname) && !rows.length) return;
   const targets = languageTargets(rows, window.location.pathname);
   if (!targets) return;
   items.forEach((li) => {

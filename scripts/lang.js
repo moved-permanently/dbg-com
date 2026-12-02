@@ -23,8 +23,9 @@ export default pageLanguage;
 
 /**
  * The path of a chrome fragment (kind "nav" or "footer") for a page: a `nav`/`footer`
- * metadata value wins, then the English group site (/dbg-en/...) has its own (/dbg-en/nav),
- * every other page the root one (/nav). Unit tests: test/lang-switch.test.mjs.
+ * metadata value wins, then the English group site (/dbg-en/...) and German Eurex
+ * (/ex-de/...) have their own (/dbg-en/nav, /ex-de/nav), every other page the root one
+ * (/nav). Unit tests: test/lang-switch.test.mjs.
  */
 export function chromePath(kind, { meta = '', path = '/' } = {}) {
   if (meta) {
@@ -34,5 +35,8 @@ export function chromePath(kind, { meta = '', path = '/' } = {}) {
       return meta;
     }
   }
-  return /^\/dbg-en(\/|$)/.test(path || '') ? `/dbg-en/${kind}` : `/${kind}`;
+  if (/^\/dbg-en(\/|$)/.test(path || '')) return `/dbg-en/${kind}`;
+  // German Eurex (order 137) has its own; English Eurex keeps the root one (/nav, /footer)
+  if (/^\/ex-de(\/|$)/.test(path || '')) return `/ex-de/${kind}`;
+  return `/${kind}`;
 }
