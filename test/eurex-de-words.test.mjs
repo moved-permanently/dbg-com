@@ -23,6 +23,11 @@ test('importWords: the importer\'s own labels per language', () => {
   assert.equal(importWords('fr').quotes, 'Quotes', 'unknown: English');
 });
 
+test('importWords: the footer\'s heading over the Deutsche Börse Group logo (www\'s German one is empty)', () => {
+  assert.equal(importWords('en').memberOf, 'A member of');
+  assert.equal(importWords('de').memberOf, 'Ein Unternehmen der');
+});
+
 test('snapshotLine: the note under a static price snapshot, in the page language', () => {
   const d = new Date('2026-12-01T19:39:00Z');
   assert.equal(snapshotLine('en', d), 'Snapshot of www.eurex.com prices, 01 Dec 2026, 20:39 CET (not updated).');
