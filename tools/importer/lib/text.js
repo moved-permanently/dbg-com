@@ -39,4 +39,13 @@ export function decodeEntities(value) {
   });
 }
 
+/**
+ * a www meta value (order 131): decoded once, whitespace collapsed, null when nothing is left; an
+ * empty Description row would stop Edge Delivery's description from the first paragraph
+ */
+export function metaText(value) {
+  const t = decodeEntities(value).replace(/[\s\u00a0]+/g, ' ').trim();
+  return t || null;
+}
+
 export default decodeEntities;

@@ -17,4 +17,14 @@ export function headingLevels(levels) {
   });
 }
 
+/**
+ * the levels with an h1 (order 131): when none of them is 1, the first heading becomes it (www
+ * titles some pages with an h2: Presse Social Media, Interim Reports; order 73 gave them an h1)
+ */
+export function titleFirst(levels) {
+  const list = [...(levels || [])];
+  if (list.length && !list.includes(1)) list[0] = 1;
+  return list;
+}
+
 export default headingLevels;

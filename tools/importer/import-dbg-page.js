@@ -16,8 +16,8 @@ import PAGES from './data/dbg-pages.js';
 import DE_PATHS from './data/dbg-de-paths.js';
 import { sanitizePath, localPath, WWW } from './lib/paths.js';
 import { fixDeadLink } from './lib/dead-links.js';
-import { decodeEntities } from './lib/text.js';
-import { headingLevels } from './lib/headings.js';
+import { decodeEntities, metaText } from './lib/text.js';
+import { headingLevels, titleFirst } from './lib/headings.js';
 import { breakAfterAccordion, nextKind } from './lib/accordion-end.js';
 import { GROUP_END } from './parsers/accordion.js';
 import { pageMeta } from './lib/pagemeta.js';
@@ -84,8 +84,9 @@ function metadataBlock(document, path, features, { content, url } = {}) {
   const title = og || document.querySelector('title')?.textContent || '';
   // www sends some values encoded twice (Markets &amp;amp; Services)
   if (title.trim()) meta.Title = decodeEntities(title.trim());
-  const desc = document.querySelector('meta[name="description"]')?.getAttribute('content');
-  if (desc) meta.Description = decodeEntities(desc.trim());
+  // none when www sends only whitespace: the page then takes its first paragraph (order 131)
+  const desc = metaText(document.querySelector('meta[name="description"]')?.getAttribute('content'));
+  if (desc) meta.Description = desc;
   // the share image, named so Edge Delivery does not pick a linked www photo (order 103)
   const image = shareImage({
     og: document.querySelector('meta[property="og:image"]')?.getAttribute('content'),
@@ -228,7 +229,7 @@ export default {
     });
     // no skipped heading level (Lighthouse heading-order): an h3 right after the h1 becomes an h2
     const heads = [...result.querySelectorAll('h1, h2, h3, h4, h5, h6')];
-    headingLevels(heads.map((h) => Number(h.tagName[1]))).forEach((level, i) => {
+    headingLevels(titleFirst(heads.map((h) => Number(h.tagName[1])))).forEach((level, i) => {
       const h = heads[i];
       if (Number(h.tagName[1]) === level) return;
       const n = document.createElement(`h${level}`);
