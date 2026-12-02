@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - 'tools/workers/dbg-edge/**'
+      # files outside its folder that the Worker bundles (order 153; test/deploy-paths.test.mjs)
+      - 'blocks/site-search/search.js'
+      - 'blocks/header/lang-switch.js'
       - 'test/dbg-edge*.test.mjs'
       - '.github/workflows/deploy-dbg-edge.yaml'
   workflow_dispatch:
