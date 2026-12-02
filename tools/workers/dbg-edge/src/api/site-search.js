@@ -17,7 +17,9 @@ import {
 import { ApiError } from './errors.js';
 import { isOwnKey } from './own-key.js';
 import searchIndex from './search-index.js';
-import { bodyHits, pageBodies } from '../page-text.js';
+import {
+  bodyHits, pageBodies, corpusFor, corpusHits,
+} from '../page-text.js';
 import { outbound } from '../outbound.js';
 import { brands as brandsOf } from '../origins.js';
 
@@ -105,7 +107,7 @@ function hit(entry, snip = null) {
 }
 
 /** GET /api/search?q=&brand=dbg|eurex|both&lang=de|en&limit=&offset=[&type=&date=&sort=] */
-export async function siteSearch(url, env) {
+export async function siteSearch(url, env, ctx = null) {
   const query = searchQuery(url);
   const [index, rows] = await Promise.all([
     searchIndex(new URL('/api/search-index.json', url), env),
@@ -116,7 +118,11 @@ export async function siteSearch(url, env) {
   const entries = query.lang ? languageView(prepared, query.lang, twinMap(rows)) : prepared;
   // order 154: the words in the pages' text (the Worker's full-text table), one D1 batch
   const { words, forms } = queryForms(entries, query.q, query.lang);
-  const body = await bodyHits(env, words, forms);
+  // the isolate's copy of the texts when it has one (no D1 round trip), else the FTS5 table
+  const corpus = await corpusFor(env, ctx);
+  const body = corpus
+    ? { hits: corpusHits(corpus, words, forms), pages: corpus.pages }
+    : await bodyHits(env, words, forms);
   const result = search(entries, {
     forms,
     bodyHits: body.hits,
@@ -129,7 +135,10 @@ export async function siteSearch(url, env) {
     lang: query.lang,
   });
   const shown = result.items.slice(query.offset, query.offset + query.limit);
-  const texts = await pageBodies(env, shown.filter((x) => x.body).map((x) => x.entry.item.path));
+  const bodyPaths = shown.filter((x) => x.body).map((x) => x.entry.item.path);
+  const texts = corpus
+    ? Object.fromEntries(bodyPaths.map((p) => [p, corpus.byPath.get(p)?.body || '']))
+    : await pageBodies(env, bodyPaths);
   return {
     body: {
       q: query.q,

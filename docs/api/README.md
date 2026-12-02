@@ -352,8 +352,14 @@ page in both query indexes in D1 `IMPORTS` and searches it with FTS5, as the ins
   about 1 ms of CPU per page (measured on 12 pages: mean 1.0 ms, at most 2.9 ms). The about 694
   pages take about 35 runs, so about 35 minutes for the first fill. A page that answers 404 is kept
   as an empty row until the index says it changed.
-- **In the search:** per query word one FTS5 query (all in one D1 batch with the count). Each
-  spelling and German stem is a word prefix (`"dividend"*`), a compound by its last part. A word
+- **In the search:** each Worker isolate keeps all texts in memory, about 1.5 MB. It reads them from
+  the Cloudflare location's cached copy, or else from `page_text` in the background, and reads
+  them again after 5 minutes while the old copy answers. So a search makes no D1 round trip. A
+  first version without that copy made one per search: 233-407 ms in the Worker. Until an
+  isolate has its copy, the FTS5 table answers instead, with one query per word in one D1 batch.
+  Both find the same pages (`corpusHits` against FTS5 in the tests): each spelling and German stem
+  as a word prefix (`"dividend"*`), a compound by its last part. A text change reaches the search
+  within the 5 minutes of the copy plus the cron's minute. A word
   found only in the page text scores 1 (`BODY_SCORE`), below every title and description match
   (1.5 or more). Every word must still match in some field. The text is matched as words and word
   prefixes only, not inside a word, so "Börse" in the text does not find "Wertpapierbörse".
