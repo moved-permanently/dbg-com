@@ -182,7 +182,9 @@ body:not(.eurex) main > .section > .table-wrapper:has(> .table:not(.spaced)):has
 
 /* group tables size their columns by content, as www's (order 131: Unternehmenskennzahlen's first
    table 1056 px tall with equal columns vs 576 on www); a w-<n>-… variant still sets its widths, and
-   wide tables keep their equal columns (www's fixed pixel widths) */
-body:not(.eurex) .table:not(.wide) .table-cell {
+   wide tables keep their equal columns (www's fixed pixel widths) unless marked auto: the voting
+   rights notice's tables have no widths on www, its X column is as narrow as its mark (order 146) */
+body:not(.eurex) .table:not(.wide) .table-cell,
+body:not(.eurex) .table.wide.auto .table-cell {
   width: auto;
 }
