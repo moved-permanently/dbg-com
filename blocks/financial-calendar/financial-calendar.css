@@ -419,9 +419,15 @@ main > .section:has(> .financial-calendar-wrapper) {
     margin: 10px 0 0;
   }
 
+  /* the list and calendar switches: 24 px targets (WCAG 2.5.8; they were 17 x 17 px, 10 px
+     apart) with the 17 px icon where it was: the negative margin takes back the extra size */
   .financial-calendar .fc-tool {
-    width: 17px;
-    height: 17px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 24px;
+    height: 24px;
+    margin: -3.5px;
     font-size: 17px;
   }
 
