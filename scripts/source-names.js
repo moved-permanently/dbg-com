@@ -18,6 +18,9 @@ const DE = {
   'Deutsche Börse notifications of major holdings': 'Stimmrechtsmitteilungen der Deutsche Börse',
   'Deutsche Börse other regulatory announcements': 'Sonstige regulatorische Meldungen der Deutsche Börse',
   'Demo feed imports': 'Importe aus dem Demo-Feed',
+  // order 145: www's Service Status (/api/service-status)
+  'Service Status of www.deutsche-boerse.com (automatically generated messages; times CE(S)T)':
+    'Service-Status von www.deutsche-boerse.com (automatisch generierte Meldungen; Uhrzeiten ME(S)Z)',
 };
 
 /** the source text in the page language: German names on German pages, the API text otherwise */
