@@ -34,6 +34,9 @@ function buildBrandList(list) {
     a.append(label);
     if (pic) a.prepend(pic.closest('picture') || pic);
     a.setAttribute('aria-label', text(label));
+    // named by aria-label: the logo's alt (the same name) would be read twice (order 133, axe
+    // image-redundant-alt), so the picture is decorative
+    a.querySelectorAll('img').forEach((img) => img.setAttribute('alt', ''));
     [...li.childNodes].forEach((n) => {
       if (n.nodeType === Node.TEXT_NODE && !n.textContent.trim()) n.remove();
     });

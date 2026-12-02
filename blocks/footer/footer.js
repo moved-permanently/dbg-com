@@ -107,6 +107,9 @@ function buildBrands(section) {
         label.append(...a.childNodes);
         a.append(label);
         if (pic) a.prepend(pic);
+        // the link is named by aria-label: the logo's alt (the same name) would be read twice
+        // (axe image-redundant-alt on every page), so the picture is decorative here
+        a.querySelectorAll('img').forEach((img) => img.setAttribute('alt', ''));
         mosaic.append(el('li', {}, a));
       });
     } else {
@@ -209,6 +212,8 @@ async function buildSidebar(section) {
     const tpic = tool.picture;
     const timg = tpic?.tagName === 'IMG' ? tpic : tpic?.querySelector('img');
     if (timg) timg.loading = 'eager';
+    // the button's visible title names it; the icon's alt repeated it (axe image-redundant-alt)
+    if (timg) timg.setAttribute('alt', '');
     const btn = el(
       'button',
       { type: 'button', class: 'sidebar-element-buttons', 'aria-expanded': 'false' },
