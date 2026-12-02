@@ -1061,7 +1061,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 95 checks against the two brand hosts and the headless example. The
+the time it took, what it saw), then a summary: 96 checks against the two brand hosts and the headless example. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
@@ -1077,6 +1077,8 @@ lines, and a `FAIL` fails the job.
   last quote of the session counts; older quotes are `WARN`), the DAX snapshot, news from every
   source, RSS as valid RSS 2.0, the archive of `/dbg-de/demo/geplante-veroeffentlichung`, content
   as JSON, and the query index of each site (at least 150 group and 25 Eurex pages).
+- Since order 129, the Eurex product sheet: `/data/eurex-products` on dbg-eurex gives at least 4
+  valid products (the Worker's own row check), and `/api/market/eurex/futures/FBEU` answers with rows.
 - Since order 125, the public copies: `/api/docs` (HTML with an ETag that answers 304),
   `/api/docs.md`, `/api/types/api.d.ts` and `graphql.d.ts`, and `/api/examples/nextjs` with one of
   its files.
