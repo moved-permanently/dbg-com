@@ -98,11 +98,17 @@ body.eurex {
 }
 
 /* ---------- type ---------- */
+
+/* a word wider than its line breaks instead of running out of its box (order 150, phones): German
+   compounds in large headings (Volatilitätsderivate in the stage at 390 was clipped and made the
+   stage scroll sideways; Monatsstatistiken in a two-card row), with a hyphen in German (below,
+   words of 14 letters or more only); lines whose words fit keep their breaks */
 body.eurex main :is(h1, h2, h3, h4) {
   color: var(--eurex-navy);
   font-family: var(--ff-replica);
   font-weight: 400;
   text-transform: none;
+  overflow-wrap: break-word;
 }
 
 body.eurex main h1 {
@@ -2214,4 +2220,10 @@ body.eurex main .section.link-lists .default-content-wrapper li a:any-link {
 
 body.eurex main .section.link-lists .default-content-wrapper li a:any-link:is(:hover, :focus-visible) {
   text-decoration: underline;
+}
+
+/* German compounds in headings (order 150): see the type rules at the top */
+body.eurex main :is(h1, h2, h3, h4):lang(de) {
+  hyphens: auto;
+  hyphenate-limit-chars: 14 6 6;
 }
