@@ -20,19 +20,39 @@ This page only covers getting the site ready and what to do when something is of
    one command; never put it into a chat, a ticket, a document or a commit. Exit code 0 means no
    FAIL; read the WARN lines, they do not block. Details: [Demo readiness check](api/README.md#demo-readiness-check).
 2. **Read the latest GitHub run**: the repository's Actions tab, workflow "Demo readiness check".
-   It runs at 00:17, 06:17, 12:17 and 18:17 UTC and 90 s after every successful "Deploy dbg-edge";
-   the job summary lists FAIL and WARN lines first. "Run workflow" starts one by hand.
-3. **Warm the caches from the room you present in**, 10 to 15 minutes before the start, in the
+   It runs 90 s after every successful "Deploy dbg-edge" (reliably) and is scheduled for 00:17,
+   06:17, 12:17 and 18:17 UTC (best effort: GitHub fires these irregularly here, see "Reliable
+   after a deploy" below). The job summary lists FAIL and WARN lines first. "Run workflow" starts
+   one by hand: do that the evening before and the morning of rather than waiting for a schedule.
+3. **Check which code is live**: https://deutsche-boerse.goeslive.today/api/version names the
+   commit the Worker runs, its deploy run and time; every `/api` answer carries the same in the
+   `x-showcase-version` header. It is the commit of the last successful "Deploy dbg-edge" run,
+   which starts for every commit that changes the Worker or a file it bundles
+   (`tools/workers/dbg-edge/`, `blocks/site-search/search.js`, `blocks/header/lang-switch.js`,
+   its tests or its workflow) and by hand; a newer commit on main that touches only blocks, styles or
+   content does not redeploy it, and the site still has that change (blocks are served from the
+   repository directly). See "If a check fails" for an older commit than expected.
+4. **Warm the caches from the room you present in**, 10 to 15 minutes before the start, in the
    browser you will present with. The caches are per Cloudflare location, so warming from home
    does not help in Frankfurt. Open each address once, at least 2 seconds apart, never in a burst:
    - product search: `/dbg-de/produktsuche?q=DE0005810055`, `?q=581005`, `?q=dax`, and the
      English `/dbg-en/product-search?q=dax` (answers are cached 60 s; the one-minute cron keeps
      the frequent words warm in the database anyway);
-   - news: `/dbg-de/media`, `/dbg-en/media` and `https://eurex.goeslive.today/ex-en/find/circulars`
+   - news: `/dbg-de/media`, `/dbg-en/media`, `https://eurex.goeslive.today/ex-en/find/circulars`
+     and the German circulars `https://eurex.goeslive.today/ex-de/ressourcen/rundschreiben`
      (fresh for 5 minutes, then served while refreshed for up to 30 more): open them again about
      5 minutes before you start;
-   - market data: `/dbg-de/marktdaten` and the Eurex
-     [DAX futures](https://eurex.goeslive.today/ex-en/markets/idx/dax/dax-futures-139902) page.
+   - market data: `/dbg-de/marktdaten` (FDAX, FESX) and the Eurex DAX futures page in
+     [English](https://eurex.goeslive.today/ex-en/markets/idx/dax/dax-futures-139902) and
+     [German](https://eurex.goeslive.today/ex-de/maerkte/idx/dax/dax-futures-141170) (FDAX); if
+     you show the bond futures, also
+     [Euro-Bund](https://eurex.goeslive.today/ex-en/markets/int/long-term-interest-rates/fix/government-bonds/euro-bund-futures-137298)
+     (FGBL) and
+     [Euro-EU Bond](https://eurex.goeslive.today/ex-en/markets/int/long-term-interest-rates/fix/government-bonds/euro-eu-bond-futures-4663136)
+     (FBEU, the fourth product, a row of the Eurex product sheet `/data/eurex-products`).
+   - The Service Status (`/dbg-de/maerkte-services/ps-technologie/service-status`, English
+     `/dbg-en/markets-services/ps-technology/service-status`) needs no warming: it is read from
+     www every 60 s and keeps no last good answer.
 
    Do not run `tools/instruments/load-search.mjs`, `bench-search.mjs` or
    `tools/load/instrument-updates.mjs` (it updates 1,000 test-data rows) on demo day.
@@ -74,11 +94,13 @@ on 1 Dec 2026 with every `/api` answer forced to 502, and with no answer at all)
 
 | Source (where in the demo) | Covered by | Then |
 |---|---|---|
-| Eurex futures quotes FDAX, FESX, FGBL (`/dbg-de/marktdaten`, Eurex DAX futures page) | Cloudflare keeps the order book 60 s and the statistics 10 min; after that the last good answer for 24 h | the last quotes with "letzter bekannter Stand 09.12.26, 09:58" / "last known data, as of 9 Dec 2026, 09:58" in the source line |
+| Eurex futures quotes, every product of the Eurex product sheet (today FDAX, FESX, FGBL, FBEU: `/dbg-de/marktdaten`, the Eurex DAX futures pages in English and German, the Euro-Bund and Euro-EU Bond futures pages) | Cloudflare keeps the order book 60 s and the statistics 10 min; after that the last good answer for 24 h. The sheet itself: while it cannot be read, the last list read stays | the last quotes with "letzter bekannter Stand" / "last known data, as of" and the time of that answer in the source line (for example "letzter bekannter Stand 02.12.26, 14:29" / "last known data, as of 2 Dec 2026, 14:29") |
 | DAX simulation: snapshot, constituents, intraday chart (`/dbg-de/marktdaten`) | needs Eurex's previous close (10 min); then the last good answer for 24 h | as above, the last values with their time |
-| News lists: press releases, IR lists, Eurex circulars, Eurex news (`/dbg-de/media`, IR pages, Eurex home and Find) | the news cache: fresh 5 min, then stale up to 30 min more; after that the last good answer for 24 h | the last list, its source line saying "letzter bekannter Stand" / "last known data" |
+| News lists: press releases, IR lists, Eurex circulars (English and, on `/ex-de` pages, German), Eurex news (`/dbg-de/media`, IR pages, Eurex home and Find, `/ex-de/ressourcen/rundschreiben`) | the news cache: fresh 5 min, then stale up to 30 min more; after that the last good answer for 24 h | the last list, its source line saying "letzter bekannter Stand" / "last known data" |
 | RSS feeds (the RSS link under each list) | the last good feed for 24 h | the last feed (valid RSS) |
 | Instrument search (`/dbg-de/produktsuche`) | no upstream: its own database; word searches 60 s | if the database is busy: the note, the search form stays usable |
+| Service Status (the IT pages' widget, German and English) | www's three fragments, cached 60 s; no last good answer | a tab whose fragment does not answer says "Zurzeit nicht verfügbar." / "Not available right now."; when none answers, the block's note. A page that already shows the status keeps it when a refresh fails |
+| Site search and publish feed (`/api/search`, `/api/changes`) | no www: the query indexes and the admin logs of aem.live; `/api/changes` answers from the cron's copy in D1 (at most 180 s old), else reads the logs itself | search: the pages indexed; changes: slower (the log read), same entries |
 
 Without a good answer from before (the first request of that page in that Cloudflare location),
 the block shows only the note "Die Daten sind gerade nicht verfügbar." / "The data is not
@@ -140,6 +162,29 @@ klappt") are in the demo script; use those during the demo.
   asked more than 24 h ago, e.g. rehearsal leftovers like request 1 for
   `/dbg-de/demo/geplante-veroeffentlichung` (30 Nov). A person on the approvers list rejects them
   on `/migration-status/freigaben` before the demo (rejecting publishes nothing).
+- **Version** (since order 145): FAIL "did not go out" means `/api/version` names another commit
+  than the deploy that started the check → the "Deploy dbg-edge" run failed (its tests stop a red
+  commit, and the previous Worker keeps serving) or another deploy was still queued; open the
+  latest "Deploy dbg-edge" run. WARN "a newer deploy is live" is fine. **If `/api/version` shows an
+  older commit than main** at any other time: compare it with the commit of the latest
+  "Deploy dbg-edge" run in Actions (step 3 above); if that run is newer than what `/api/version`
+  names, it is red or still running. The audience sees the previous Worker, which
+  works; do not push a fix during the demo.
+- **Service Status** (since order 144): FAIL means www.deutsche-boerse.com's Service Status
+  fragments did not answer or changed their markup → during the demo, show www's own Service
+  Status page instead; afterwards tell Ben (the parser is `src/api/service-status.js`).
+- **Eurex German** (two lines, since order 149): "the language map has rows" FAILs when the Eurex
+  language map is empty or the first German page lost its `lang` de or its English alternate;
+  "the /ex-de pages in the query index" when fewer than 50 German pages are indexed or a map pair
+  is missing from the sitemap → a re-import or an unpublish changed them; show the English Eurex
+  pages (`/ex-en`), and tell Ben.
+- **Eurex products**: FAIL means the sheet `/data/eurex-products` on dbg-eurex gives fewer than 4
+  valid products or FBEU answers no rows → someone changed or unpublished the sheet: republish it
+  (the Worker reads it again within 5 minutes; until then the last list read stays).
+- **Changes, second request** (since order 144): FAIL "from a copy … s old: over the limit of 180 s"
+  means the cron no longer refreshes the D1 copy → `/api/changes` still answers, from the admin
+  logs (slower); check the latest "Deploy dbg-edge" run and the Worker's cron. A WARN "from another
+  Cloudflare location" is fine.
 - **GraphQL**: FAIL means a small query got no data or a mutation was not refused as read-only →
   do not show the GraphQL demo pages; tell Ben.
 - **Approvals** (with the token, since order 92): WARN "Anfrage ohne nachweisbaren Antragsteller"
@@ -291,8 +336,9 @@ next cron run; WARN when a copy is older than 30 minutes: the cron is not runnin
 ## During the demo: do not
 
 - **Push to main.** Code goes live at once on both hosts (no build, no release step). A push that
-  touches `tools/workers/dbg-edge` also redeploys the Worker ("Deploy dbg-edge", about a minute),
-  which empties its caches. Announce a push freeze for agents and people from the evening before.
+  touches `tools/workers/dbg-edge` or a file the Worker bundles (`blocks/site-search/search.js`,
+  `blocks/header/lang-switch.js`) also redeploys the Worker ("Deploy dbg-edge", about a minute),
+  which empties its caches and changes `/api/version`. Announce a push freeze for agents and people from the evening before.
 - Run load tests or benchmarks against the hosts, or many searches in a burst.
 - Click "Run now" on an import plan unless someone asks: it really reconciles the Xetra list.
 - Publish, unpublish or edit `/nav`, `/dbg-en/nav`, `/language-map` or `/schedule` beyond what the
