@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The accessibility gate (order 102): axe-core (pinned) on 12 pages on aem.live, in headless
+ * The accessibility gate (order 102): axe-core (pinned) on 16 pages on aem.live, in headless
  * Chrome via puppeteer-core (pinned), our document and each frame separately; fails on any
  * serious or critical violation of ours. Only the named third-party frames are excused
  * (axe-report.mjs). Writes the job summary ($GITHUB_STEP_SUMMARY, else stdout) and exits 1 on a

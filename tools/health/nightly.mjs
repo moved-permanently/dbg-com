@@ -3,7 +3,9 @@
  * The nightly content health check (order 102): every page of both sites' query indexes on
  * aem.live, one request at a time and at least 250 ms apart (page routes, then the distinct
  * internal links of the main areas). Per page: 200, exactly one h1, no about:error, no images or
- * media from www, the language against the folder; every internal link resolves. Writes the job
+ * media from www, the language against the folder; every internal link resolves. The summary
+ * counts the pages per language folder (/dbg-de, /dbg-en, /ex-de, /ex-en; since order 151), and
+ * a whole run (no --limit) with an empty folder is broken. Writes the job
  * summary ($GITHUB_STEP_SUMMARY, else stdout) and the full report (--report, default
  * health-report.json); exits 1 only when something is broken.
  *
@@ -99,8 +101,11 @@ const report = {
   pages: todo,
   links: [...links.values()],
 };
-const summary = summarize(report);
-writeFileSync(REPORT, JSON.stringify({ ...report, counts: summary.counts, broken: summary.broken }, null, 2));
+// a whole run must reach every language folder, German Eurex included (order 151)
+const summary = summarize(report, { requireFolders: LIMIT === Infinity });
+writeFileSync(REPORT, JSON.stringify({
+  ...report, counts: summary.counts, folders: summary.folders, broken: summary.broken,
+}, null, 2));
 const text = `## Content health (aem.live, both sites)\n\n${report.pages.length} pages and ${report.links.length} distinct internal links in ${report.minutes} min, ${requests} requests at least ${SPACING} ms apart.\n\n${summary.markdown}\n\n${summary.broken ? '**Something is broken: see the tables above and the report artifact.**' : 'Nothing is broken.'}\n`;
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
 console.log(text);

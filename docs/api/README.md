@@ -640,7 +640,9 @@ www.deutsche-boerse.com shows it in its live widget
 ### `GET /api/status`
 Since order 104: how the showcase works right now. Every 5 minutes the Worker's existing cron
 (every fifth minute of it) probes its own upstreams, each with a 5 s timeout: both sites' aem.live
-origins (HEAD), the six news sources' list pages (they must still parse), the Eurex quotes of
+origins (HEAD on `/dbg-de`, `/ex-en` and, since order 151, the German Eurex home `/ex-de`), the
+six news sources' list pages and www's German Eurex circulars list (since order 151; they must
+still parse), the Eurex quotes of
 FDAX (the same code as `/api/market/eurex/futures`), a tiny query on the instrument database, the
 GraphQL engine (`{ __typename }` in-process) and the dark-site copies (the oldest at most 60 min
 old). Per check the answer has `up` (now; `null` before the first run), `uptime24h` (%),
@@ -660,11 +662,12 @@ closes it. A short outage is reported once more after it ends, while it is still
 hour. No secrets, and no Cloudflare or admin calls: one public GET a run. Code:
 `tools/alerts/status-watch.mjs` and `status-watch-core.mjs` (tests `test/status-watch.test.mjs`).
 
-Cost: 13 subrequests per run (2 origins, 6 news pages, 2 for the quotes, 1 database query, 1
-dark-site query, 1 D1 batch that creates the table if missing, writes the 12 rows and prunes rows
-older than 24 hours), 288 runs a day, so 3,744 subrequests a day. D1 `IMPORTS`, table
-`status_checks` (`check_id`, `at`, `ok`, `ms`, `reason`, index on `check_id, at`): 3,456 rows
-kept, 3,456 written and 3,456 pruned a day, one write batch per run. Code:
+Cost: 15 subrequests per run, 13 before order 151 (3 origins, 7 news pages, 2 for the quotes, 1
+database query, 1 dark-site query, 1 D1 batch that creates the table if missing, writes the 14
+rows and prunes rows older than 24 hours; 12 of them are fetches, 3 are D1 calls), 288 runs a day,
+so 4,320 subrequests a day. D1 `IMPORTS`, table `status_checks` (`check_id`, `at`, `ok`, `ms`,
+`reason`, index on `check_id, at`): 4,032 rows kept, 4,032 written and 4,032 pruned a day, one
+write batch per run. Code:
 `tools/workers/dbg-edge/src/status.js`; tests `test/dbg-edge-status.test.mjs`.
 
 ## Publish event feed

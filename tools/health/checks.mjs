@@ -98,9 +98,27 @@ export function pageProblems({
 const brokenLink = (l) => l.error || l.status >= 400;
 const MAX_ROWS = 100;
 
-/** the job summary: { broken, counts (failing pages per check, broken links), markdown } */
-export function summarize({ pages, links }) {
+/** the language folders of both brands; a whole run must reach each of them (order 151) */
+export const FOLDERS = ['/dbg-de', '/dbg-en', '/ex-de', '/ex-en'];
+
+/** pages per language folder: { '/dbg-de': n, …, other: n } */
+export function folderCounts(pages) {
+  const counts = Object.fromEntries([...FOLDERS, 'other'].map((f) => [f, 0]));
+  pages.forEach((p) => {
+    const folder = FOLDERS.find((f) => p.path === f || p.path.startsWith(`${f}/`));
+    counts[folder || 'other'] += 1;
+  });
+  return counts;
+}
+
+/**
+ * the job summary: { broken, counts (failing pages per check, broken links), folders, markdown };
+ * requireFolders (a whole run, not --limit): a language folder without pages is broken too
+ */
+export function summarize({ pages, links }, { requireFolders = false } = {}) {
   const counts = Object.fromEntries(CHECKS.map((c) => [c, 0]));
+  const folders = folderCounts(pages);
+  const empty = requireFolders ? FOLDERS.filter((f) => !folders[f]) : [];
   pages.forEach((p) => [...new Set(p.problems.map((x) => x.check))].forEach((c) => { counts[c] += 1; }));
   const broken = links.filter(brokenLink);
   counts.links = broken.length;
@@ -111,9 +129,11 @@ export function summarize({ pages, links }) {
     '| Check | Failing |',
     '|---|---|',
     `| Pages checked | ${pages.length} |`,
+    ...FOLDERS.map((f) => `| Pages in ${f} | ${folders[f]} |`),
     `| Links checked | ${links.length} |`,
     ...CHECKS.map((c) => `| ${c} | ${counts[c]} |`),
   ];
+  if (empty.length) lines.push('', ...empty.map((f) => `**No pages in ${f}**: its query index answered none.`));
   if (failing.length) {
     lines.push('', '### Failing pages', '', '| Page | Problems |', '|---|---|',
       ...failing.slice(0, MAX_ROWS).map((p) => `| [${p.path}](${p.url}) | ${p.problems.map((x) => `${x.check}: ${x.detail}`).join('; ')} |`),
@@ -125,5 +145,10 @@ export function summarize({ pages, links }) {
       ...more(broken.length));
   }
   lines.push('', `Redirected (not counted as broken): ${redirected.length}`);
-  return { broken: failing.length > 0 || broken.length > 0, counts, markdown: lines.join('\n') };
+  return {
+    broken: failing.length > 0 || broken.length > 0 || empty.length > 0,
+    counts,
+    folders,
+    markdown: lines.join('\n'),
+  };
 }

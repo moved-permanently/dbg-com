@@ -11,7 +11,7 @@ export const LIGHTHOUSE_VERSION = '13.6.0';
 const GROUP = 'https://main--dbg-com--moved-permanently.aem.live';
 const EUREX = 'https://main--dbg-eurex--moved-permanently.aem.live';
 
-/** 4 group and 4 Eurex pages on aem.live (published), mobile */
+/** 4 group, 4 English and (order 151) 4 German Eurex pages on aem.live (published), mobile */
 export const PAGES = [
   { site: 'dbg-com', name: 'Group home (DE)', url: `${GROUP}/dbg-de` },
   { site: 'dbg-com', name: 'Investor Relations', url: `${GROUP}/dbg-de/investor-relations` },
@@ -21,6 +21,10 @@ export const PAGES = [
   { site: 'dbg-eurex', name: 'DAX Futures (live prices)', url: `${EUREX}/ex-en/markets/idx/dax/dax-futures-139902` },
   { site: 'dbg-eurex', name: 'Eurex news', url: `${EUREX}/ex-en/find/news-center/news` },
   { site: 'dbg-eurex', name: 'About Eurex', url: `${EUREX}/ex-en/find/about-us` },
+  { site: 'dbg-eurex', name: 'Eurex home (DE)', url: `${EUREX}/ex-de` },
+  { site: 'dbg-eurex', name: 'DAX-Futures (DE, live prices)', url: `${EUREX}/ex-de/maerkte/idx/dax/dax-futures-141170` },
+  { site: 'dbg-eurex', name: 'Rundschreiben (DE)', url: `${EUREX}/ex-de/ressourcen/rundschreiben` },
+  { site: 'dbg-eurex', name: 'Börsenmitglieder (DE, list)', url: `${EUREX}/ex-de/handel/teilnehmerlisten/boersenmitglieder` },
 ];
 
 /** the job fails only under these (0..100); SEO is shown but not judged (the showcase is noindex) */

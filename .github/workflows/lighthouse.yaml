@@ -1,7 +1,8 @@
 name: Lighthouse
 # Lighthouse in CI (order 99) and, since order 102, the accessibility gate (job "axe": axe-core on
-# 12 pages, serious and critical violations of our markup fail; tools/a11y/).
-# Lighthouse: 4 group and 4 Eurex pages on aem.live, mobile, median of 3 runs,
+# 16 pages, serious and critical violations of our markup fail; tools/a11y/).
+# Lighthouse: 4 group, 4 English and 4 German Eurex pages (German since order 151) on aem.live,
+# mobile, median of 3 runs,
 # pinned Lighthouse (tools/lighthouse/scores.mjs). Fails only under performance 85,
 # accessibility 95 or best practices 90; the one named exception (the EQS unload listener on
 # Investor Relations) is in scores.mjs. Runs after a successful Build on main, and by hand.
@@ -24,7 +25,8 @@ jobs:
   lighthouse:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # 12 pages, 3 runs each, one after the other (about 1 min a run)
+    timeout-minutes: 60
     steps:
     - uses: actions/checkout@v7
       with:

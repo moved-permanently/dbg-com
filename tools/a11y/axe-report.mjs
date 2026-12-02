@@ -12,7 +12,7 @@ export const PUPPETEER_VERSION = '25.19.0';
 const GROUP = 'https://main--dbg-com--moved-permanently.aem.live';
 const EUREX = 'https://main--dbg-eurex--moved-permanently.aem.live';
 
-/** the 8 Lighthouse pages and four more */
+/** the 12 Lighthouse pages (with the 4 German Eurex pages since order 151) and four more */
 export const PAGES = [
   ...LIGHTHOUSE_PAGES,
   { site: 'dbg-com', name: 'IR list (ad-hoc announcements)', url: `${GROUP}/dbg-de/investor-relations/mitteilungen-und-services/ad-hoc-meldungen` },

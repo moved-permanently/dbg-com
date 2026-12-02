@@ -2,13 +2,15 @@
  * How do we know it works (order 104): every 5 minutes the existing cron probes the Worker's own
  * upstreams with short timeouts, and GET /api/status shows the last 24 hours per check.
  *
- * Checks (12; subrequests per run in brackets): both sites' aem.live origins by HEAD (2), the six
- * news sources' list pages, which must still parse (6), the Eurex quotes of FDAX through the same
- * code as /api/market/eurex/futures (2), a tiny query on the instrument database (1), the GraphQL
- * engine with { __typename } in-process (0), the dark-site copies' age in IMPORTS (1); then one
- * batch that creates the table if missing, writes the 12 rows and prunes rows older than 24 h
- * (1). 13 subrequests per run, 288 runs, 3,744 subrequests a day; 3,456 rows kept, written
- * and pruned a day (12 rows a run, one write batch).
+ * Checks (14; subrequests per run in brackets): the aem.live origins by HEAD, the group's /dbg-de
+ * and Eurex's /ex-en and, since order 151, /ex-de (3), the six news sources' list pages and www's
+ * German circulars list (order 151), which must still parse (7), the Eurex quotes of FDAX through
+ * the same code as /api/market/eurex/futures (2), a tiny query on the instrument database (1),
+ * the GraphQL engine with { __typename } in-process (0), the dark-site copies' age in IMPORTS (1);
+ * then one batch that creates the table if missing, writes the 14 rows and prunes rows older than
+ * 24 h (1). 15 subrequests per run (12 fetches and 3 D1 calls; 13 before order 151), 288 runs,
+ * 4,320 subrequests a day; 4,032 rows kept, written and pruned a day (14 rows a run, one write
+ * batch).
  *
  * Stored in D1 IMPORTS, table status_checks (check_id, at, ok, ms, reason), index on
  * (check_id, at). Nothing internal is answered: no URLs, hostnames, tokens or people; reasons are
@@ -28,7 +30,7 @@ const TIMEOUT_MS = 5000;
 const DARK_MAX_AGE_MIN = 60;
 
 const NEWS = [
-  ['eurex-circulars', 'Eurex circulars'], ['eurex-news', 'Eurex news'], ['dbg-press', 'Deutsche Börse press releases'],
+  ['eurex-circulars', 'Eurex circulars'], ['eurex-circulars', 'Eurex circulars (German)', 'de'], ['eurex-news', 'Eurex news'], ['dbg-press', 'Deutsche Börse press releases'],
   ['dbg-ad-hoc', 'Ad-hoc announcements'], ['dbg-voting-rights', 'Notifications of major holdings'], ['dbg-regulatory', 'Other regulatory announcements'],
 ];
 
@@ -36,7 +38,10 @@ const NEWS = [
 export const CHECKS = [
   { id: 'pages-dbg', name: 'Deutsche Börse Group pages', page: { site: 'dbg-com', path: '/dbg-de' } },
   { id: 'pages-eurex', name: 'Eurex pages', page: { site: 'dbg-eurex', path: '/ex-en' } },
-  ...NEWS.map(([source, name]) => ({ id: `news-${source}`, name: `News: ${name}`, news: source })),
+  { id: 'pages-eurex-de', name: 'Eurex pages (German)', page: { site: 'dbg-eurex', path: '/ex-de' } },
+  ...NEWS.map(([source, name, lang]) => ({
+    id: `news-${source}${lang ? `-${lang}` : ''}`, name: `News: ${name}`, news: source, ...(lang && { lang }),
+  })),
   { id: 'quotes-eurex', name: 'Eurex futures quotes' },
   { id: 'database', name: 'Instrument database' },
   { id: 'graphql', name: 'GraphQL engine' },
@@ -68,7 +73,7 @@ async function probe(check, env, signal) {
     return res.status === 200 ? { ok: true } : failed(cleanReason({ status: res.status }));
   }
   if (check.news) {
-    const res = await outbound(newsSourceUrl(check.news), { headers: { accept: 'text/html' }, signal, ...NO_CACHE });
+    const res = await outbound(newsSourceUrl(check.news, check.lang), { headers: { accept: 'text/html' }, signal, ...NO_CACHE });
     if (!res.ok) return failed(cleanReason({ status: res.status }));
     const items = parseNews(check.news, await res.text());
     return items.length ? { ok: true } : failed('the list page has no items we can read');
