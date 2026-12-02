@@ -256,6 +256,49 @@ export const OPENAPI = {
         },
       },
     },
+    '/api/search': {
+      get: {
+        operationId: 'search',
+        'x-example': 'q=dax&lang=de&limit=5',
+        tags: ['search'],
+        summary: 'Full-text search over the pages of both brands, ranked as the site search (order 128)',
+        description: 'The site search block\'s own ranking (blocks/site-search/search.js): every word must match, as a whole word, a word prefix or (from three letters) inside a word, title before description before path; accents fold, ae/oe/ue match ä/ö/ü. With `lang`, pages in that language come first and a page whose twin is in it is left out. Reads the same query indexes as /api/search-index.json (no request to www). Short, empty, odd or long `q` and unknown values answer 400.',
+        parameters: [
+          query('q', { type: 'string', minLength: 2, maxLength: 100 }, 'dax', 'the words to search for: at least 2 letters or digits, at most 100 characters and 8 words', true),
+          query('brand', { type: 'string', enum: ['dbg', 'eurex', 'both'], default: 'both' }, 'both', 'one brand, or both'),
+          query('lang', { type: 'string', enum: ['de', 'en'] }, 'de', 'the page language (as the site search on a German or English page)'),
+          query('limit', {
+            type: 'integer', minimum: 1, maximum: 50, default: 10,
+          }, 5),
+          query('offset', {
+            type: 'integer', minimum: 0, maximum: 500, default: 0,
+          }, 0),
+          query('type', { type: 'array', items: { type: 'string', enum: ['page', 'news', 'press release', 'circular'] } }, ['page'], 'only these kinds (as the block\'s type filter)'),
+          query('date', { type: 'string', enum: ['7d', '30d', '1y'] }, '30d', 'only pages changed in this period'),
+          query('sort', { type: 'string', enum: ['relevance', 'date'], default: 'relevance' }, 'relevance'),
+        ],
+        responses: {
+          200: json(ref('SearchResult'), {
+            q: 'dax',
+            total: 11,
+            offset: 0,
+            limit: 1,
+            items: [{
+              path: '/ex-en/markets/idx/dax', url: 'https://eurex.goeslive.today/ex-en/markets/idx/dax', title: 'DAX® Derivatives', description: null, brand: 'eurex', lang: 'en', image: null, type: 'page', date: '2026-11-30T21:00:00.000Z', other: false,
+            }],
+            facets: {
+              brand: { dbg: 6, eurex: 5 },
+              type: {
+                page: 11, news: 0, 'press release': 0, circular: 0,
+              },
+            },
+            index: { asOf: '2026-12-02T03:30:00.000Z', pages: 538 },
+            meta: META_EXAMPLE('Query indexes of the brand sites, ranked as the site search'),
+          }),
+          ...COMMON,
+        },
+      },
+    },
     '/api/search-index.json': {
       get: {
         operationId: 'getSearchIndex',
@@ -619,6 +662,30 @@ export const OPENAPI = {
         facets: mapOf(mapOf(int)),
         meta: ref('Meta'),
       }, ['total', 'offset', 'limit', 'items', 'meta']),
+      SearchHit: object({
+        path: str,
+        url: { type: 'string', description: 'the page on its brand host' },
+        title: strOrNull,
+        description: strOrNull,
+        brand: { type: 'string', enum: ['dbg', 'eurex'] },
+        lang: strOrNull,
+        image: { type: ['string', 'null'], description: 'the page\'s image, absolute, when the index has one' },
+        type: { type: 'string', enum: ['page', 'news', 'press release', 'circular'] },
+        date: { type: ['string', 'null'], description: 'last modified, ISO 8601' },
+        other: { type: 'boolean', description: 'a page in the other language without a twin in the asked one (ranked after)' },
+      }),
+      SearchResult: object({
+        q: str,
+        total: int,
+        offset: int,
+        limit: int,
+        items: arrayOf(ref('SearchHit')),
+        facets: object({ brand: mapOf(int), type: mapOf(int) }),
+        index: object({
+          asOf: { type: ['string', 'null'], description: 'when the index was read' }, pages: int, missing: arrayOf(str),
+        }, ['asOf', 'pages']),
+        meta: ref('Meta'),
+      }),
       SearchIndex: object({
         items: arrayOf(object({
           path: str, title: strOrNull, description: strOrNull, image: strOrNull, lastModified: numOrNull, lang: strOrNull, type: strOrNull, brand: str, url: str,

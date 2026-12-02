@@ -126,6 +126,23 @@ export const resolvers = {
       content: lazyContent(ctx, path, brand, c.body),
     };
   },
+  async search(args, ctx) {
+    const p = new URLSearchParams({
+      q: args.q, limit: String(args.limit), offset: String(args.offset),
+    });
+    if (args.brand) p.set('brand', args.brand.toLowerCase());
+    if (args.lang) p.set('lang', args.lang.toLowerCase());
+    const r = await routed(ctx, `/api/search?${p}`);
+    const { index } = r.body;
+    return {
+      total: r.body.total,
+      items: (r.body.items || []).map((i) => ({
+        ...i, brand: upper(i.brand), lang: langOf(i.lang),
+      })),
+      index: index ? { asOf: index.asOf ?? null, pages: index.pages ?? 0 } : null,
+      meta: metaOf(r.meta),
+    };
+  },
   async news(args, ctx) {
     const p = new URLSearchParams({
       source: sourceOfEnum(args.source),

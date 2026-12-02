@@ -8,6 +8,7 @@ import {
 import { futures } from './eurex.js';
 import { news, newsRss, BACKGROUND_BUDGET_MS } from './news.js';
 import searchIndex from './search-index.js';
+import { siteSearch } from './site-search.js';
 import { content } from './content.js';
 import { snapshot, intraday, constituents } from './index-sim.js';
 import { instruments, timingHeader } from './instruments.js';
@@ -36,6 +37,8 @@ const ROUTES = [
   [/^\/api\/market\/index\/([A-Z0-9]{12})\/constituents$/, (m, url) => constituents(m[1], url), '/api/market/index/{isin}/constituents'],
   [/^\/api\/news$/, (m, url, env) => news(url, env), '/api/news'],
   [/^\/api\/search-index\.json$/, (m, url, env) => searchIndex(url, env), '/api/search-index.json'],
+  // order 128: the site search as an API (the block's own ranking)
+  [/^\/api\/search$/, (m, url, env) => siteSearch(url, env), '/api/search'],
   [/^\/api\/content\/(.+)$/, (m, url, env) => content(m, url, env), '/api/content/{path}'],
   [/^\/api\/instruments\/search$/, (m, url, env) => instruments(url, env), '/api/instruments/search'],
   [/^\/api\/archive$/, (m, url, env) => archiveApi(url, env), '/api/archive'],

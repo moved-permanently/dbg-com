@@ -800,6 +800,202 @@
         }
       }
     },
+    "/api/search": {
+      "get": {
+        "operationId": "search",
+        "x-example": "q=dax&lang=de&limit=5",
+        "tags": [
+          "search"
+        ],
+        "summary": "Full-text search over the pages of both brands, ranked as the site search (order 128)",
+        "description": "The site search block's own ranking (blocks/site-search/search.js): every word must match, as a whole word, a word prefix or (from three letters) inside a word, title before description before path; accents fold, ae/oe/ue match ä/ö/ü. With `lang`, pages in that language come first and a page whose twin is in it is left out. Reads the same query indexes as /api/search-index.json (no request to www). Short, empty, odd or long `q` and unknown values answer 400.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100
+            },
+            "example": "dax",
+            "description": "the words to search for: at least 2 letters or digits, at most 100 characters and 8 words"
+          },
+          {
+            "name": "brand",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dbg",
+                "eurex",
+                "both"
+              ],
+              "default": "both"
+            },
+            "example": "both",
+            "description": "one brand, or both"
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "de",
+                "en"
+              ]
+            },
+            "example": "de",
+            "description": "the page language (as the site search on a German or English page)"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            },
+            "example": 5
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 500,
+              "default": 0
+            },
+            "example": 0
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "page",
+                  "news",
+                  "press release",
+                  "circular"
+                ]
+              }
+            },
+            "example": [
+              "page"
+            ],
+            "description": "only these kinds (as the block's type filter)"
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "7d",
+                "30d",
+                "1y"
+              ]
+            },
+            "example": "30d",
+            "description": "only pages changed in this period"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "relevance",
+                "date"
+              ],
+              "default": "relevance"
+            },
+            "example": "relevance"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResult"
+                },
+                "example": {
+                  "q": "dax",
+                  "total": 11,
+                  "offset": 0,
+                  "limit": 1,
+                  "items": [
+                    {
+                      "path": "/ex-en/markets/idx/dax",
+                      "url": "https://eurex.goeslive.today/ex-en/markets/idx/dax",
+                      "title": "DAX® Derivatives",
+                      "description": null,
+                      "brand": "eurex",
+                      "lang": "en",
+                      "image": null,
+                      "type": "page",
+                      "date": "2026-11-30T21:00:00.000Z",
+                      "other": false
+                    }
+                  ],
+                  "facets": {
+                    "brand": {
+                      "dbg": 6,
+                      "eurex": 5
+                    },
+                    "type": {
+                      "page": 11,
+                      "news": 0,
+                      "press release": 0,
+                      "circular": 0
+                    }
+                  },
+                  "index": {
+                    "asOf": "2026-12-02T03:30:00.000Z",
+                    "pages": 538
+                  },
+                  "meta": {
+                    "source": "Query indexes of the brand sites, ranked as the site search",
+                    "asOf": "2026-11-30T16:30:00.000Z",
+                    "delayMinutes": null,
+                    "mock": false,
+                    "tookMs": 42
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          }
+        }
+      }
+    },
     "/api/search-index.json": {
       "get": {
         "operationId": "getSearchIndex",
@@ -2336,6 +2532,168 @@
           "offset",
           "limit",
           "items",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "SearchHit": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "the page on its brand host"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "brand": {
+            "type": "string",
+            "enum": [
+              "dbg",
+              "eurex"
+            ]
+          },
+          "lang": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "the page's image, absolute, when the index has one"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "page",
+              "news",
+              "press release",
+              "circular"
+            ]
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "last modified, ISO 8601"
+          },
+          "other": {
+            "type": "boolean",
+            "description": "a page in the other language without a twin in the asked one (ranked after)"
+          }
+        },
+        "required": [
+          "path",
+          "url",
+          "title",
+          "description",
+          "brand",
+          "lang",
+          "image",
+          "type",
+          "date",
+          "other"
+        ],
+        "additionalProperties": false
+      },
+      "SearchResult": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            }
+          },
+          "facets": {
+            "type": "object",
+            "properties": {
+              "brand": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                }
+              },
+              "type": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                }
+              }
+            },
+            "required": [
+              "brand",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          "index": {
+            "type": "object",
+            "properties": {
+              "asOf": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "when the index was read"
+              },
+              "pages": {
+                "type": "integer"
+              },
+              "missing": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "asOf",
+              "pages"
+            ],
+            "additionalProperties": false
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "q",
+          "total",
+          "offset",
+          "limit",
+          "items",
+          "facets",
+          "index",
           "meta"
         ],
         "additionalProperties": false

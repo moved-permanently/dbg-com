@@ -14,6 +14,17 @@ type Query {
     limit: Int = 20 @max(value: 100)
     offset: Int = 0 @max(value: 10000)
   ): PageList
+  """Full-text search over the pages of both brands, ranked as the site search (as /api/search; order 128)."""
+  search(
+    """the words to search for: 2 to 100 characters, at most 8 words"""
+    q: String!
+    """one brand; both when not given"""
+    brand: Brand
+    """the page language: pages in it first, a twin in the other language left out"""
+    lang: Lang
+    limit: Int = 10 @max(value: 50)
+    offset: Int = 0 @max(value: 500)
+  ): SearchResult
   """One page by its path (also a published page the query index does not list). Its content costs 10 more."""
   page(path: String!): Page
   """The latest items of a news source (as /api/news)."""
@@ -183,6 +194,40 @@ type Image {
   alt: String!
   width: Int
   height: Int
+}
+
+type SearchResult {
+  """how many pages match"""
+  total: Int!
+  items: [SearchHit!]!
+  """the query indexes the answer was ranked from"""
+  index: SearchIndexInfo
+  meta: Meta
+}
+
+type SearchHit {
+  path: String!
+  """the page on its brand host"""
+  url: String!
+  title: String
+  description: String
+  brand: Brand!
+  lang: Lang
+  """the page's image (absolute), when the index has one"""
+  image: String
+  """page, news, press release or circular"""
+  type: String
+  """last modified, ISO 8601"""
+  date: String
+  """a page in the other language that has no twin in the asked one (ranked after)"""
+  other: Boolean!
+}
+
+type SearchIndexInfo {
+  """when the index was read"""
+  asOf: String
+  """how many pages it has"""
+  pages: Int!
 }
 
 type NewsList {

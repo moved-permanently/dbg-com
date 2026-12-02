@@ -41,7 +41,7 @@ export function routeGroup(url, method = 'GET') {
   if (method === 'OPTIONS' || !path.startsWith('/api/')) return null;
   if (path === '/api/darksite/switch' || path.startsWith('/api/darksite/switch/')) return null;
   if (path === '/api/graphql') return 'graphql';
-  if (path === '/api/instruments/search') return 'search';
+  if (path === '/api/instruments/search' || path === '/api/search') return 'search';
   if (path === '/api/news' || path === '/api/news.rss') return 'news';
   if (path.startsWith('/api/content/') || path === '/api/search-index.json') return 'content';
   return 'other';

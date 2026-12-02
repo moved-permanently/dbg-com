@@ -26,6 +26,11 @@ function canonical(text, type) {
       if (!body || typeof body !== 'object' || Array.isArray(body)) return text;
       // the default window of /api/changes (24 hours ago) moves every second; its items count
       const { since, ...rest } = body;
+      // /api/search names when it read the index (order 128); the ranking does not change with it
+      if (rest.index && typeof rest.index === 'object') {
+        const { asOf, ...index } = rest.index;
+        rest.index = index;
+      }
       if (rest.meta && typeof rest.meta === 'object') {
         const { asOf, tookMs, ...meta } = rest.meta;
         return JSON.stringify({ ...rest, meta });
