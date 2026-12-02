@@ -9,3 +9,15 @@ test('headingLevels: no heading more than one level below the one before it (Lig
   assert.deepEqual(headingLevels([2, 3]), [2, 3], 'the first heading keeps its level');
   assert.deepEqual(headingLevels([]), []);
 });
+
+// order 131: some www pages have no h1, their title is an h2 (Presse Social Media, Interim
+// Reports: row-slot-title); order 73 gave the documents an h1, the import keeps it so
+test('titleFirst: without an h1 the first heading becomes it', async () => {
+  const { titleFirst } = await import('../tools/importer/lib/headings.js');
+  assert.deepEqual(titleFirst([2, 2]), [1, 2]);
+  assert.deepEqual(titleFirst([2, 3, 2]), [1, 3, 2]);
+  assert.deepEqual(titleFirst([1, 2, 2]), [1, 2, 2]);
+  assert.deepEqual(titleFirst([2, 1, 2]), [2, 1, 2]);
+  assert.deepEqual(titleFirst([]), []);
+  assert.deepEqual(titleFirst(undefined), []);
+});
