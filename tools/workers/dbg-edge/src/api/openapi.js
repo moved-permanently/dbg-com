@@ -155,7 +155,8 @@ export const OPENAPI = {
         operationId: 'getFutures',
         tags: ['market'],
         summary: 'Eurex futures of a product, one row per expiry (15 min delayed)',
-        parameters: [pathParam('product', str, 'FDAX', 'Eurex product code, e.g. FDAX, FGBL, FESX')],
+        description: 'The products are the rows of the DA sheet /data/eurex-products on dbg-eurex (code, www product id, name, underlying, currency, decimals, order book fragment and page under /ex-en/), read at most every 5 minutes; while the sheet cannot be read, FDAX, FESX and FGBL answer. A code the list does not hold answers 404 `unknown-product`, naming the known codes.',
+        parameters: [pathParam('product', str, 'FDAX', 'Eurex product code, a row of the products sheet (e.g. FDAX, FESX, FGBL, FBEU); case does not matter')],
         responses: {
           200: json(ref('Futures'), {
             product: 'FDAX',
@@ -168,6 +169,7 @@ export const OPENAPI = {
             }],
             meta: META_EXAMPLE('Eurex (www.eurex.com)', { delayMinutes: 15 }),
           }),
+          404: { $ref: '#/components/responses/NotFound' },
           ...COMMON,
         },
       },

@@ -4,36 +4,11 @@
  * statistics API (settlement per expiry).
  */
 import { ApiError, upstream } from './http.js';
+import { productList } from './eurex-products.js';
 
 const BASE = 'https://www.eurex.com';
 
-export const PRODUCTS = {
-  FDAX: {
-    id: '34642',
-    name: 'DAX Futures',
-    underlying: 'DAX',
-    currency: 'EUR',
-    fragment: '/ex-en/markets/idx/dax/34642',
-    page: '/ex-en/markets/idx/dax/DAX-Futures-139902',
-  },
-  FESX: {
-    id: '34652',
-    name: 'EURO STOXX 50 Index Futures',
-    underlying: 'EURO STOXX 50',
-    currency: 'EUR',
-    fragment: '/ex-en/markets/idx/stx/euro-stoxx-50-derivatives/products/34652',
-    page: '/ex-en/markets/idx/stx/euro-stoxx-50-derivatives/products/EURO-STOXX-50-Index-Futures-160088',
-  },
-  FGBL: {
-    id: '34656',
-    name: 'Euro-Bund Futures',
-    underlying: 'Euro-Bund',
-    currency: 'EUR',
-    decimals: 2,
-    fragment: '/ex-en/markets/int/long-term-interest-rates/fix/government-bonds/34656',
-    page: '/ex-en/markets/int/long-term-interest-rates/fix/government-bonds/Euro-Bund-Futures-137298',
-  },
-};
+export { PRODUCTS } from './eurex-products.js';
 
 const MONTHS = {
   Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12',
@@ -79,11 +54,16 @@ export function parseOrderBook(html) {
   return { time: updated ? berlinToIso(updated[1]) : null, rows };
 }
 
-/** GET /api/market/eurex/futures/{product} */
-export async function futures(code) {
-  const product = PRODUCTS[String(code).toUpperCase()];
+/**
+ * GET /api/market/eurex/futures/{product}: the product's own two www requests (its order book
+ * fragment, its statistics), never one for another product
+ */
+export async function futures(code, env) {
+  const products = await productList(env);
+  const upper = String(code).toUpperCase();
+  const product = Object.hasOwn(products, upper) ? products[upper] : null;
   if (!product) {
-    const known = Object.keys(PRODUCTS).join(', ');
+    const known = Object.keys(products).join(', ');
     throw new ApiError(404, 'unknown-product', `unknown product ${code}; known: ${known}`);
   }
   const [html, stats] = await Promise.all([

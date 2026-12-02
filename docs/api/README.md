@@ -147,7 +147,31 @@ Example: `test/fixtures/api/index-DE0008469008-intraday.json`
 ```
 
 ### `GET /api/market/eurex/futures/{product}`
-Eurex futures quotes per expiry, 15 minutes delayed. `{product}`: `FDAX`, `FESX`, `FGBL` (Euro-Bund, prices with two decimals). Poll every 60 s.
+Eurex futures quotes per expiry, 15 minutes delayed. `{product}`: a product code of the products
+sheet (case does not matter), e.g. `FDAX`, `FESX`, `FGBL` (Euro-Bund, prices with two decimals). Poll every 60 s.
+
+The products are a DA sheet on dbg-eurex, `/data/eurex-products` (published as
+`/data/eurex-products.json`; Worker env `EUREX_PRODUCTS_SHEET`), one row per product:
+
+| column | content |
+|---|---|
+| `code` | the Eurex product code, 3 to 6 letters and digits (`FBEU`) |
+| `id` | the www product id, digits (the `data-product` of the product page) |
+| `name`, `underlying` | plain text, up to 120 characters (`underlying` defaults to `name`) |
+| `currency` | three letters, default `EUR` |
+| `decimals` | 0 to 4, default 1: how prices and `change` are rounded |
+| `fragment` | the www path of the order book fragment, under `/ex-en/` (the product page's `…/{id}!fullOrderBook` without `!fullOrderBook`) |
+| `page` | the www path of the product page, under `/ex-en/` (the answer's `url`) |
+
+Adding a product is a row (publish the sheet; the Worker reads it at most every 5 minutes), no
+code. The sheet is checked like any outside input: a row with a bad value is left out, the first
+row of a code wins, at most 200 rows count, and `fragment` and `page` must be plain paths under
+`/ex-en/` (no `..`, encoding, query or other host); every request still goes through the Worker's
+outbound allowlist to `www.eurex.com`. While the sheet cannot be read, the last list read stays;
+when it was never read (or holds no valid row), the three products in `src/api/eurex.js` (FDAX,
+FESX, FGBL) answer. A code the list does not hold answers 404 `unknown-product`, naming the known
+codes, without a request to www. Each answer of a product costs its own two www requests (order
+book, cached 60 s; statistics, cached 10 minutes), never one for another product.
 Example: `test/fixtures/api/eurex-futures-FDAX.json`
 
 ```json

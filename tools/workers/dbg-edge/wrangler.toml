@@ -21,6 +21,11 @@ APPROVERS = "benp@adobe.com,tausendp@adobe.com"
 # ORIGIN_TIMEOUT_MS: after this long without an answer from aem.live, a page gets the dark-site copy.
 DARKSITE_SHEET = "https://main--dbg-com--moved-permanently.aem.live/darksite.json"
 ORIGIN_TIMEOUT_MS = "8000"
+# Eurex futures products (src/api/eurex-products.js, order 126): the published DA sheet of dbg-eurex
+# with one row per product (code, id, name, underlying, currency, decimals, fragment, page), read at
+# most every 5 minutes; a product is added by a row, no code. Until the sheet is live, or when it
+# cannot be read, the three products in src/api/eurex.js answer.
+EUREX_PRODUCTS_SHEET = "https://main--dbg-eurex--moved-permanently.aem.live/data/eurex-products.json"
 
 # Instrument search (/api/instruments/search): 2,000,000 rows, built by tools/instruments/build.py
 # (real Xetra and Eurex reference data plus invented structured products as test data). EU jurisdiction.

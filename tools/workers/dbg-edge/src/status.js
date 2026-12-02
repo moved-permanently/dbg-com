@@ -72,7 +72,7 @@ async function probe(check, env, signal) {
     return items.length ? { ok: true } : failed('the list page has no items we can read');
   }
   if (check.id === 'quotes-eurex') {
-    const { body } = await futures('FDAX');
+    const { body } = await futures('FDAX', env);
     return body.expiries?.length ? { ok: true } : failed('no expiries in the quotes');
   }
   if (check.id === 'database') {
