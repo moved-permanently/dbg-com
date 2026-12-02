@@ -306,7 +306,7 @@ export function isLinkListPanel(parts) {
  * Options pages (option-prices) have none.
  */
 export function hasOrderBook(html) {
-  return /\/ex-en\/[^"'\s<>]+!fullOrderBook/.test(String(html || ''));
+  return /\/ex-(en|de)\/[^"'\s<>]+!fullOrderBook/.test(String(html || ''));
 }
 
 /* ---------- the importer's own words in the page language (order 137: German Eurex) ---------- */

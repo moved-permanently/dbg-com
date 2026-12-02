@@ -155,15 +155,28 @@ export function productSearch(element, { document }) {
   element.replaceWith(dataBlock(document, 'Instrument-search', [['scope', 'eurex']]));
 }
 
+/**
+ * the page the search app runs on, by its www path, English and German (order 137): the site
+ * search (/ex-en/search/…, /ex-de/suche), the news list, the circulars list; else ''
+ */
+export function listKind(path) {
+  const p = String(path || '');
+  if (/^\/ex-en\/search\/|^\/ex-de\/suche(\/|$)/.test(p)) return 'search';
+  if (/\/find\/news-center\/news\/?$|^\/ex-de\/ressourcen\/news\/?$/.test(p)) return 'news';
+  if (/\/find\/circulars|^\/ex-de\/ressourcen\/rundschreiben/.test(p)) return 'circulars';
+  return '';
+}
+
 export function circulars(element, { document, params }) {
-  // the same search app runs the source's site search (/ex-en/search/...): there it becomes
-  // the site-search block, limited to Eurex pages by default
-  if (/\/ex-en\/search\//.test(new URL(params.originalURL || 'https://x/').pathname)) {
+  const path = new URL(params.originalURL || 'https://x/').pathname;
+  const kind = listKind(path);
+  // the same search app runs the source's site search: there it becomes the site-search block,
+  // limited to Eurex pages by default
+  if (kind === 'search') {
     element.replaceWith(dataBlock(document, 'Site-search', [['brand', 'eurex']]));
     return;
   }
-  const path = new URL(params.originalURL || 'https://x/').pathname;
-  if (/\/find\/news-center\/news\/?$/.test(path)) {
+  if (kind === 'news') {
     params.searchResults = true;
     element.replaceWith(dataBlock(document, 'News-feed', [['source', 'eurex-news'], ['limit', '10']]));
     return;
@@ -220,7 +233,7 @@ export function circulars(element, { document, params }) {
   // per entry its title; the browser splits the source's link-in-link, so the entry link, the
   // date and the download are looked up around the title
   const isList = element.querySelector('.search-result-download-content .search-result-description')
-    && !/\/find\/circulars/.test(path);
+    && kind !== 'circulars';
   const titles = isList ? [element, ...otherResultPages(element)]
     .flatMap((d) => [...d.querySelectorAll('.search-result-download-content .search-result-description')]) : [];
   if (titles.length) {
