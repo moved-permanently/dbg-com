@@ -114,6 +114,7 @@
     "/api/market/index/{isin}/intraday": {
       "get": {
         "operationId": "getIndexIntraday",
+        "x-example": "resolution=5",
         "tags": [
           "market"
         ],
@@ -197,6 +198,7 @@
     "/api/market/index/{isin}/constituents": {
       "get": {
         "operationId": "getIndexConstituents",
+        "x-example": "sort=turnover&order=desc",
         "tags": [
           "market"
         ],
@@ -367,6 +369,7 @@
     "/api/news": {
       "get": {
         "operationId": "getNews",
+        "x-example": "source=dbg-press&lang=en&limit=5",
         "tags": [
           "news"
         ],
@@ -479,6 +482,7 @@
     "/api/news.rss": {
       "get": {
         "operationId": "getNewsRss",
+        "x-example": "source=dbg-press&lang=en",
         "tags": [
           "news"
         ],
@@ -548,6 +552,7 @@
     "/api/instruments/search": {
       "get": {
         "operationId": "searchInstruments",
+        "x-example": "q=turbo+dax&limit=5",
         "tags": [
           "search"
         ],
@@ -790,6 +795,7 @@
     "/api/search-index.json": {
       "get": {
         "operationId": "getSearchIndex",
+        "x-example": "brand=dbg",
         "tags": [
           "search"
         ],
@@ -1054,6 +1060,7 @@
     "/api/changes": {
       "get": {
         "operationId": "getChanges",
+        "x-example": "brand=dbg",
         "tags": [
           "content"
         ],
@@ -1151,6 +1158,7 @@
     "/api/changes.atom": {
       "get": {
         "operationId": "getChangesAtom",
+        "x-example": "brand=dbg&lang=de",
         "tags": [
           "content"
         ],

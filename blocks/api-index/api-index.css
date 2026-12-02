@@ -1,0 +1,126 @@
+/* api-index (order 122): the API overview; colours from the site's custom properties */
+.api-index {
+  --api-accent: var(--primary-color, #009);
+  --api-line: var(--grey-mid, #bdbdbd);
+  --api-row-alt: var(--grey-light, #f5f5f5);
+  --api-head-bg: var(--blue-light-1, #f3f9ff);
+  --api-focus: var(--secondary-color, #09f);
+}
+
+.api-index .api-index-intro {
+  margin: 0 0 24px;
+}
+
+.api-index .api-index-group {
+  margin: 0 0 32px;
+}
+
+.api-index .api-index-group h3 {
+  margin: 0 0 4px;
+  text-transform: capitalize;
+}
+
+.api-index .api-index-group-description {
+  margin: 0 0 12px;
+}
+
+.api-index .api-index-endpoints {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--api-line);
+}
+
+.api-index .api-index-endpoint {
+  border-bottom: 1px solid var(--api-line);
+}
+
+.api-index summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  min-height: 24px;
+  padding: 10px 4px;
+  cursor: pointer;
+}
+
+.api-index .api-index-method {
+  display: inline-block;
+  min-width: 48px;
+  padding: 1px 6px;
+  border: 1px solid var(--api-accent);
+  font: 600 12px/1.6 ui-monospace, monospace;
+  text-align: center;
+  color: var(--api-accent);
+}
+
+.api-index .api-index-method-post {
+  background: var(--api-accent);
+  color: #fff;
+}
+
+.api-index .api-index-path {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.api-index .api-index-summary {
+  flex: 1 1 260px;
+}
+
+.api-index details > :not(summary) {
+  margin: 0 4px 12px;
+}
+
+.api-index .api-index-description,
+.api-index td {
+  overflow-wrap: anywhere;
+}
+
+.api-index .api-index-scroll {
+  overflow-x: auto;
+}
+
+.api-index table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.api-index caption {
+  padding-bottom: 6px;
+  text-align: left;
+  font-size: 13px;
+}
+
+.api-index th,
+.api-index td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--api-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.api-index thead th {
+  background: var(--api-head-bg);
+}
+
+.api-index tbody tr:nth-child(even) {
+  background: var(--api-row-alt);
+}
+
+.api-index .api-index-try a {
+  display: inline-block;
+  min-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+/* keyboard focus, last so it wins over the rules above */
+.api-index summary:focus-visible,
+.api-index .api-index-scroll:focus-visible,
+.api-index a:focus-visible {
+  outline: 2px solid var(--api-focus);
+  outline-offset: 2px;
+}

@@ -110,6 +110,7 @@ export const OPENAPI = {
     '/api/market/index/{isin}/intraday': {
       get: {
         operationId: 'getIndexIntraday',
+        'x-example': 'resolution=5',
         tags: ['market'],
         summary: 'Intraday points of an index',
         parameters: [ISIN, query('resolution', { type: 'integer', enum: [1, 5, 15] }, 5, 'minutes between points')],
@@ -128,6 +129,7 @@ export const OPENAPI = {
     '/api/market/index/{isin}/constituents': {
       get: {
         operationId: 'getIndexConstituents',
+        'x-example': 'sort=turnover&order=desc',
         tags: ['market'],
         summary: 'Constituents of an index',
         parameters: [
@@ -172,6 +174,7 @@ export const OPENAPI = {
     '/api/news': {
       get: {
         operationId: 'getNews',
+        'x-example': 'source=dbg-press&lang=en&limit=5',
         tags: ['news'],
         summary: 'The latest items of a news source',
         parameters: [
@@ -196,6 +199,7 @@ export const OPENAPI = {
     '/api/news.rss': {
       get: {
         operationId: 'getNewsRss',
+        'x-example': 'source=dbg-press&lang=en',
         tags: ['news'],
         summary: 'The same news as an RSS 2.0 feed',
         parameters: [
@@ -211,6 +215,7 @@ export const OPENAPI = {
     '/api/instruments/search': {
       get: {
         operationId: 'searchInstruments',
+        'x-example': 'q=turbo+dax&limit=5',
         tags: ['search'],
         summary: 'Instrument search; with an ISIN or WKN as q, the detail of one instrument',
         description: 'Words match name, ISIN, WKN and symbol by prefix. An ISIN or WKN as `q` finds that instrument (the detail lookup; there is no separate detail route). Rows with `testData: true` are invented for the demo (ISINs starting QZ).',
@@ -251,6 +256,7 @@ export const OPENAPI = {
     '/api/search-index.json': {
       get: {
         operationId: 'getSearchIndex',
+        'x-example': 'brand=dbg',
         tags: ['search'],
         summary: 'All published pages of both brands, from their query indexes',
         parameters: [query('brand', { type: 'string', enum: ['dbg', 'eurex'] }, 'dbg', 'only the pages of one brand')],
@@ -328,6 +334,7 @@ export const OPENAPI = {
     '/api/changes': {
       get: {
         operationId: 'getChanges',
+        'x-example': 'brand=dbg',
         tags: ['content'],
         summary: 'Publish event feed: pages published or unpublished, newest first',
         description: 'From the admin logs of both brand sites. One entry per publish or unpublish of a page; previews, sheets, media and non-public paths stay out, and nothing personal from the log is ever included. Poll with since= the newest `at` you have seen. At most 200 entries; `truncated` is true when there were more, or when since was more than 7 days back (then it starts 7 days back). Cached 60 s.',
@@ -353,6 +360,7 @@ export const OPENAPI = {
     '/api/changes.atom': {
       get: {
         operationId: 'getChangesAtom',
+        'x-example': 'brand=dbg&lang=de',
         tags: ['content'],
         summary: 'The same publish event feed as Atom 1.0',
         parameters: [

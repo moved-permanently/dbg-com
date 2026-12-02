@@ -12,6 +12,7 @@ const LABELS = {
     get: 'Als GET-Adresse öffnen',
     loading: 'Abfrage läuft …',
     took: 'Antwort in {ms} ms (HTTP {status})',
+    cost: ', Kosten {cost}',
     failed: 'Keine Antwort: {message}',
     more: '… {n} weitere Zeilen',
     example: 'Beispiel {n}',
@@ -23,6 +24,7 @@ const LABELS = {
     get: 'Open as a GET address',
     loading: 'Running the query …',
     took: 'Answer in {ms} ms (HTTP {status})',
+    cost: ', cost {cost}',
     failed: 'No answer: {message}',
     more: '… {n} more lines',
     example: 'Example {n}',
@@ -74,8 +76,18 @@ export function formatAnswer(body, maxLines = 40) {
   return { text: lines.slice(0, maxLines).join('\n'), more: lines.length - maxLines };
 }
 
-/** 'Antwort in 124 ms (HTTP 200)' / 'Answer in 124 ms (HTTP 200)' */
-export function timingLine(ms, status, lang) {
+/** the cost a GraphQL answer counted (x-rate-limit: "graphql; cost=11; counted"), or null */
+export const rateCost = (header) => {
+  const m = /cost=(\d+)/.exec(header || '');
+  return m ? Number(m[1]) : null;
+};
+
+/**
+ * 'Answer in 124 ms (HTTP 200), cost 11' / 'Antwort in 124 ms (HTTP 200), Kosten 11'; the cost
+ * (order 122) only when the answer names it
+ */
+export function timingLine(ms, status, lang, cost = null) {
   const nf = new Intl.NumberFormat(isGerman(lang) ? 'de-DE' : 'en-GB');
-  return label('took', lang, { ms: nf.format(Math.round(ms)), status });
+  const took = label('took', lang, { ms: nf.format(Math.round(ms)), status });
+  return cost === null || cost === undefined ? took : `${took}${label('cost', lang, { cost })}`;
 }

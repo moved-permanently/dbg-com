@@ -33,7 +33,7 @@ test('exampleHref: every GET gets a working address: path parameters from their 
   assert.equal(byPath['/api/market/index/{isin}'], '/api/market/index/DE0008469008');
   assert.equal(byPath['/api/content/{path}'], '/api/content/dbg-de/investor-relations', 'a path parameter with slashes stays readable');
   assert.equal(byPath['/api/news'], '/api/news?source=dbg-press&lang=en&limit=5');
-  assert.equal(byPath['/api/graphql'], `/api/graphql?query=${encodeURIComponent('{ pages(limit: 1) { total } }').replace(/%20/g, '+')}`, 'the required query only (no operationName that the query lacks)');
+  assert.equal(byPath['/api/graphql'], `/api/graphql?${new URLSearchParams({ query: '{ pages(limit: 1) { total } }' })}`, 'the required query only (no operationName that the query lacks)');
   assert.equal(byPath['/api/archive'], '/api/archive?path=%2Fdbg-de%2Fdemo%2Fgeplante-veroeffentlichung');
   assert.equal(exampleHref('/api/x/{id}', [{ name: 'id', in: 'path', example: 'a b' }], null), '/api/x/a%20b');
   assert.equal(exampleHref('/api/x', [{ name: 'q', in: 'query', required: true, example: ['a', 'b'] }], null), '/api/x?q=a&q=b');

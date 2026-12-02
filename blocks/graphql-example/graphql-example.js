@@ -8,7 +8,7 @@ import { loadCSS } from '../../scripts/aem.js';
 import { apiUrl, API_TIMEOUT_MS } from '../../scripts/api.js';
 import { el, pageLang, nextId } from '../../scripts/market.js';
 import {
-  graphqlRequest, getPath, cleanQuery, formatAnswer, timingLine, label,
+  graphqlRequest, getPath, cleanQuery, formatAnswer, timingLine, label, rateCost,
 } from './graphql-core.js';
 
 /** the query text of a cell: a code block, else its paragraphs line by line */
@@ -50,7 +50,8 @@ async function run(example, view, lang) {
     const ms = performance.now() - started;
     const { text, more } = formatAnswer(body);
     view.answer.textContent = more ? `${text}\n${label('more', lang, { n: more })}` : text;
-    view.timing.textContent = timingLine(ms, resp.status, lang);
+    // the cost the rate limit counted (order 122; readable on other origins via CORS expose)
+    view.timing.textContent = timingLine(ms, resp.status, lang, rateCost(resp.headers.get('x-rate-limit')));
     view.item.classList.toggle('has-errors', !resp.ok || Boolean(body.errors));
   } catch (error) {
     view.answer.textContent = '';
