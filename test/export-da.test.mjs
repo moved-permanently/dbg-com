@@ -142,9 +142,9 @@ test('metadataWww: www images or media in a DA document\'s metadata block', () =
   assert.deepEqual(metadataWww(doc([['Image', '<img src="https://deutsche-boerse.com/c.jpg">']])), [{ key: 'Image', value: 'https://deutsche-boerse.com/c.jpg' }], 'also without www');
 });
 
-test('restore.mjs refuses to run without --dry-run', async () => {
+test('restore.mjs refuses a real run without --prefix (order 129: a restore writes only under a prefix)', async () => {
   const run = promisify(execFile);
   const err = await run('node', ['tools/export/restore.mjs', '/nonexistent-folder', 'org/site']).then(() => null, (e) => e);
   assert.equal(err.code, 2);
-  assert.match(err.stderr, /only --dry-run/);
+  assert.match(err.stderr, /--prefix/);
 });
