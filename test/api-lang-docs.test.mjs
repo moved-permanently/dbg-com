@@ -1,11 +1,10 @@
-/* order 151: every route with a lang parameter names it, with its values and what it does, in the OpenAPI description (the DA page /dbg-en/demo/api lists it from there) and in the API README */
+/* order 151: every route with a lang parameter names it, with its values and what it does, in the OpenAPI description (the DA page /dbg-en/demo/api lists it from there; the page itself is content, not in the repository) and in the API README */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { OPENAPI } from '../tools/workers/dbg-edge/src/api/openapi.js';
 
 const README = readFileSync(new URL('../docs/api/README.md', import.meta.url), 'utf8');
-const PAGE = readFileSync(new URL('../content/dbg-en/demo/api.plain.html', import.meta.url), 'utf8');
 const LANG_ROUTES = ['/api/news', '/api/news.rss', '/api/search', '/api/changes', '/api/changes.atom', '/api/service-status'];
 
 const param = (p) => (p.$ref ? OPENAPI.components.parameters[p.$ref.split('/').pop()] : p);
@@ -44,9 +43,4 @@ test('README: a language table names every route with lang, and content and the 
   assert.match(section, /400/);
   assert.doesNotMatch(README, /Eurex pages from both/, 'the search section follows the Eurex rule of order 138');
   assert.match(README, /`\/dbg-de\/…` and `\/ex-de\/…` de/);
-});
-
-test('the DA page /dbg-en/demo/api names the routes with lang above the generated list', () => {
-  ['/api/news', '/api/search', '/api/service-status', '/api/changes', '/api/content/'].forEach((r) => assert.ok(PAGE.includes(r), r));
-  assert.match(PAGE, /lang=de/);
 });

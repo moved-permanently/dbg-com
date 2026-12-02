@@ -34,6 +34,26 @@ whole per Cloudflare location: instrument searches (60 s, see Search) and the ne
 while refreshed, see News).
 Blocks that refresh poll at the interval given per endpoint, and only while the tab is visible.
 
+## Language (`lang`) per route
+
+Since order 151 in one place. Where a route has `lang`, it takes `de` or `en` only; any other
+value (`DE`, `de-DE`, `fr`) is `400 bad-request` "lang must be de or en". GraphQL takes the enum
+`Lang` (`DE`, `EN`) for the same fields.
+
+| Route | `lang` | Without it |
+|---|---|---|
+| `GET /api/news` | the German or English list of each source: press releases, the three IR lists. `eurex-circulars` with `de`: www's German circulars list, with German titles and links to the German pages (since order 147). `eurex-news`: English with both values (www's German news list has English titles) | `en` |
+| `GET /api/news.rss` | as `/api/news` for the items, and the channel's language, source names and link | `en` |
+| `GET /api/search` | the language view of the site search: pages in that language first, a page whose twin is in it left out. Eurex (order 138): a German `/ex-de` page never appears with `en`; an English Eurex page appears with `de` unless its German twin is indexed | no language view, pages of both languages |
+| `GET /api/service-status` | www's German or English Service Status (tab names, legend, messages) | `en` |
+| `GET /api/changes`, `GET /api/changes.atom` | only pages of that language folder | both languages |
+| `GET /api/content/{path}` | no `lang` parameter: the path's folder decides, and the answer has `lang` (`/dbg-de` and `/ex-de` de, `/dbg-en` and `/ex-en` en) and `alternates` (the twin in the other language) | – |
+| `GET /api/search-index.json` | no `lang` parameter; every row has `lang` from its folder | – |
+| GraphQL | `news(lang:)` (`EN` without it), `pages(lang:)`, `search(lang:)`; `page(path:)` has `lang` and `alternates` as `/api/content` | as the routes |
+
+The other routes (market data, instruments, status, version, SBOM, docs, archive, dark site) have
+no language: their answers are the same on German and English pages.
+
 ## Conditional requests (ETag, 304)
 
 Since order 122 every 200 JSON, Atom and RSS answer of a GET or HEAD has a weak `ETag`, and a
@@ -291,13 +311,15 @@ search block's own code (`blocks/site-search/search.js`, imported by the Worker,
 the API cannot rank differently): every word must match, as a whole word, a word prefix or (from
 three letters) inside a word; title before description before path; accents fold, `ae`/`oe`/`ue`
 match ä/ö/ü. With `lang` the block's language view applies: pages in that language first, a page
-whose twin (the group site's `/language-map.json`) is in it left out, Eurex pages from both.
+whose twin (the brand's `/language-map.json`) is in it left out; for Eurex, since order 138, a
+German page never in an English search and an English page in a German one unless its German twin
+is indexed (see "Language alternates").
 
 | Parameter | |
 |---|---|
 | `q` (required) | the words: 2 to 100 characters with at least 2 letters or digits, at most 8 words, no control or invisible characters |
 | `brand` | `dbg`, `eurex` or `both` (the default) |
-| `lang` | `de` or `en` (the page language of the site search) |
+| `lang` | `de` or `en` (the page language of the site search); without it no language view; another value 400 |
 | `limit`, `offset` | 1 to 50 (10) and 0 to 500 |
 | `type`, `date`, `sort` | the block's filters: `page`, `news`, `press release`, `circular` (repeatable); `7d`, `30d`, `1y`; `relevance` or `date` |
 
@@ -340,7 +362,8 @@ or English press list).
 circulars, www.eurex.com/ex-de/ressourcen/rundschreiben. They have German titles, the same numbers
 as the English ones (083/2026 …), German dates ("01. Dez. 2026") and German detail pages. That is
 what German Eurex pages show, and `source=all&lang=de` includes them too. The caching and limits
-are the same as for English.
+are the same as for English. Without `lang` the lists are English; since order 151 a `lang` other
+than `de` or `en` is 400 (until then it was answered in English).
 
 The Eurex news stay the English list in both languages. www's German news list
 (`/ex-de/ressourcen/news`) shows English titles as well, and a different selection. Since order 59 also the EQS-fed IR lists of www.deutsche-boerse.com, in
@@ -456,7 +479,7 @@ of waiting for the upstream (before: 0.65-1.55 s for each new limit, measured 1 
   "meta": { ... } }
 ```
 
-### `GET /api/news.rss`
+### `GET /api/news.rss[?source=…&lang=de|en&limit=…&tag=…]`
 The same items and parameters as `/api/news`, as RSS 2.0 for feed readers (`application/rss+xml`,
 the same upstream and browser cache times; not the news cache above). Items without a time get
 midnight Frankfurt time as `pubDate`. The channel follows `lang`: with `lang=de` German source names
@@ -474,8 +497,9 @@ links the feed of its page language (a visible link and a `<link rel="alternate"
 The published page at `{path}` as JSON: metadata, then sections with default content and blocks
 (block name, variants, rows and cells as HTML). Lets a separate frontend read the same content the
 site renders. `lang` is the page's own (`<html lang>`, which the showcase's pages do not set) or,
-since order 108, its language folder: `/dbg-de/…` de, `/dbg-en/…` and `/ex-en/…` en; `null` only
-for paths without one (`/`, `/library/…`). Example:
+since order 108, its language folder: `/dbg-de/…` and `/ex-de/…` de (Eurex since order 138),
+`/dbg-en/…` and `/ex-en/…` en; `null` only for paths without one (`/`, `/library/…`). There is no
+`lang` parameter: the path decides. Example:
 `test/fixtures/api/content-dbg-de-investor-relations-live.json`
 
 **Index pages (since order 135).** A trailing slash names the folder's index page: a DA document

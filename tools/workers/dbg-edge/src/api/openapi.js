@@ -185,7 +185,7 @@ export const OPENAPI = {
           query('limit', {
             type: 'integer', minimum: 1, maximum: 300, default: 10,
           }, 5, 'at most 50 for all and feeds; up to 300 for the lists read across www\'s pages: the IR lists (dbg-ad-hoc, dbg-voting-rights, dbg-regulatory, the last 3 years) and the press lists (dbg-press, eurex-circulars, eurex-news, the last 12 months, read beyond www\'s first page only when more than 10 are asked)'),
-          query('lang', { type: 'string', enum: ['de', 'en'], default: 'en' }, 'en', 'the page language: the German or English press and IR lists and, since order 147, Eurex circulars (www\'s German circulars have German titles); the Eurex news are English in both'),
+          query('lang', { type: 'string', enum: ['de', 'en'], default: 'en' }, 'en', '`de` or `en`, en without it; another value is 400. The page language: the German or English press and IR lists and, since order 147, Eurex circulars (`eurex-circulars` with `de` is www\'s German list, with German titles); the Eurex news (`eurex-news`) are English in both'),
           query('tag', str, 'Focus', 'only items with this tag (case-insensitive)'),
         ],
         responses: {
@@ -207,7 +207,7 @@ export const OPENAPI = {
         summary: 'The same news as an RSS 2.0 feed',
         parameters: [
           query('source', { type: 'string', enum: NEWS_SOURCES, default: 'all' }, 'dbg-press'),
-          query('lang', { type: 'string', enum: ['de', 'en'], default: 'en' }, 'en'),
+          query('lang', { type: 'string', enum: ['de', 'en'], default: 'en' }, 'en', '`de` or `en`, en without it; another value is 400. As for /api/news (the items), and the channel\'s language, source names and link'),
         ],
         responses: {
           200: { description: 'RSS 2.0', content: { 'application/rss+xml': { schema: str } } },
@@ -266,7 +266,7 @@ export const OPENAPI = {
         parameters: [
           query('q', { type: 'string', minLength: 2, maxLength: 100 }, 'dax', 'the words to search for: at least 2 letters or digits, at most 100 characters and 8 words', true),
           query('brand', { type: 'string', enum: ['dbg', 'eurex', 'both'], default: 'both' }, 'both', 'one brand, or both'),
-          query('lang', { type: 'string', enum: ['de', 'en'] }, 'de', 'the page language (as the site search on a German or English page)'),
+          query('lang', { type: 'string', enum: ['de', 'en'] }, 'de', '`de` or `en`; without it no language view (pages of both languages); another value is 400. The page language, as the site search on a German or English page: pages in that language first, a page whose twin is in it left out. Eurex (since order 138): a German /ex-de page never appears with `en`; an English Eurex page appears with `de` unless its German twin is indexed'),
           query('limit', {
             type: 'integer', minimum: 1, maximum: 50, default: 10,
           }, 5),
@@ -322,7 +322,7 @@ export const OPENAPI = {
         operationId: 'getContent',
         tags: ['content'],
         summary: 'A published page as JSON: metadata, sections, default content and blocks',
-        description: 'The page path without its leading slash; it contains slashes (`dbg-de/investor-relations`), which may also be sent encoded as %2F. Since order 116 the most used blocks also carry `structured` (schema Structured): items (cards, teaser, teaser-grid, stage, columns, lightbox-image, further-information), links (breadcrumb, sub-navigation), accordion, tabs, table, news-feed or video, next to their unchanged rows; other blocks have none. Since order 134 `alternates` names the page and its twin in the other language from its brand\'s language map (lang, path, url absolute on the brand host), as the hreflang links in the page\'s head; empty for a page without a twin. Since order 138 also on the Eurex host: German pages under /ex-de are lang de and pair with /ex-en pages through the Eurex language map (none yet). Since order 135 a trailing slash names the folder\'s index page (`dbg-de/maerkte-services/ims/`, a DA document named index), without one the page next to it (`dbg-de/maerkte-services/ims`); a trailing slash where the folder has no index page is 404.',
+        description: 'The page path without its leading slash; it contains slashes (`dbg-de/investor-relations`), which may also be sent encoded as %2F. Since order 116 the most used blocks also carry `structured` (schema Structured): items (cards, teaser, teaser-grid, stage, columns, lightbox-image, further-information), links (breadcrumb, sub-navigation), accordion, tabs, table, news-feed or video, next to their unchanged rows; other blocks have none. Since order 134 `alternates` names the page and its twin in the other language from its brand\'s language map (lang, path, url absolute on the brand host), as the hreflang links in the page\'s head; empty for a page without a twin. Since order 138 also on the Eurex host: German pages under /ex-de are lang de and pair with /ex-en pages through the Eurex language map. There is no `lang` parameter: the path\'s language folder decides (/dbg-de and /ex-de de, /dbg-en and /ex-en en; `lang` null for paths without one). Since order 135 a trailing slash names the folder\'s index page (`dbg-de/maerkte-services/ims/`, a DA document named index), without one the page next to it (`dbg-de/maerkte-services/ims`); a trailing slash where the folder has no index page is 404.',
         parameters: [pathParam('path', str, 'dbg-de/investor-relations', 'page path without the leading slash')],
         responses: {
           200: json(ref('Content'), {
@@ -391,7 +391,7 @@ export const OPENAPI = {
         parameters: [
           query('since', { type: 'string', format: 'date-time' }, '2026-12-01T10:00:00Z', 'only changes after this time (default: the last 24 hours, at most 7 days back)'),
           query('brand', { type: 'string', enum: ['dbg', 'eurex'] }, 'dbg'),
-          query('lang', { type: 'string', enum: ['de', 'en'] }, 'de'),
+          query('lang', { type: 'string', enum: ['de', 'en'] }, 'de', '`de` or `en`: only pages of that language folder (/dbg-de and /ex-de de, /dbg-en and /ex-en en); without it both; another value is 400'),
         ],
         responses: {
           200: json(ref('Changes'), {
@@ -416,7 +416,7 @@ export const OPENAPI = {
         parameters: [
           query('since', { type: 'string', format: 'date-time' }, '2026-12-01T10:00:00Z'),
           query('brand', { type: 'string', enum: ['dbg', 'eurex'] }, 'dbg'),
-          query('lang', { type: 'string', enum: ['de', 'en'] }, 'de'),
+          query('lang', { type: 'string', enum: ['de', 'en'] }, 'de', '`de` or `en`: only pages of that language folder (/dbg-de and /ex-de de, /dbg-en and /ex-en en); without it both; another value is 400'),
         ],
         responses: {
           200: { description: 'Atom 1.0', content: { 'application/atom+xml': { schema: str } } },
@@ -451,7 +451,7 @@ export const OPENAPI = {
         tags: ['status'],
         summary: 'www\'s Service Status: report distribution, systems and interfaces (order 144)',
         description: 'The three tabs of the Service Status on www.deutsche-boerse.com (Information Technology), read from the public fragments www\'s own widget loads, cached 60 s: Reports (pending reports, then each report\'s status per system), Systems (end-of-day and availability times, each system\'s state and last message) and Interfaces (test gateways and heartbeats). Each status is available (green), pending (red) or stand-by (grey). A fragment that does not answer leaves its tab empty with `error` and sets `meta.partial`; none answering is 502.',
-        parameters: [query('lang', { type: 'string', enum: ['de', 'en'] }, 'en', 'the page language (www\'s German or English page)')],
+        parameters: [query('lang', { type: 'string', enum: ['de', 'en'], default: 'en' }, 'en', '`de` or `en`, en without it; another value is 400. The page language: www\'s German or English Service Status (tab names, legend, messages)')],
         responses: {
           ...NOT_MODIFIED,
           200: json(ref('ServiceStatus'), {
@@ -857,7 +857,7 @@ export const OPENAPI = {
         lang: { type: 'string', enum: ['de', 'en'] },
         path: str,
         url: { type: 'string', description: 'absolute on the group host' },
-      }, ['lang', 'path', 'url'], { description: 'An hreflang alternate of a page (order 134): one language of a pair of twins from its brand\'s language map, the group\'s (/dbg-de, /dbg-en) or since order 138 Eurex\'s (/ex-de, /ex-en; none yet). A page without a twin has none.' }),
+      }, ['lang', 'path', 'url'], { description: 'An hreflang alternate of a page (order 134): one language of a pair of twins from its brand\'s language map, the group\'s (/dbg-de, /dbg-en) or since order 138 Eurex\'s (/ex-de, /ex-en). A page without a twin has none.' }),
       Image: object({
         src: { type: 'string', description: 'absolute, on the brand host' }, alt: str, width: { type: ['integer', 'null'] }, height: { type: ['integer', 'null'] },
       }),

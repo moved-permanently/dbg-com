@@ -429,7 +429,7 @@
               "default": "en"
             },
             "example": "en",
-            "description": "the page language: the German or English press and IR lists and, since order 147, Eurex circulars (www's German circulars have German titles); the Eurex news are English in both"
+            "description": "`de` or `en`, en without it; another value is 400. The page language: the German or English press and IR lists and, since order 147, Eurex circulars (`eurex-circulars` with `de` is www's German list, with German titles); the Eurex news (`eurex-news`) are English in both"
           },
           {
             "name": "tag",
@@ -529,7 +529,8 @@
               ],
               "default": "en"
             },
-            "example": "en"
+            "example": "en",
+            "description": "`de` or `en`, en without it; another value is 400. As for /api/news (the items), and the channel's language, source names and link"
           }
         ],
         "responses": {
@@ -851,7 +852,7 @@
               ]
             },
             "example": "de",
-            "description": "the page language (as the site search on a German or English page)"
+            "description": "`de` or `en`; without it no language view (pages of both languages); another value is 400. The page language, as the site search on a German or English page: pages in that language first, a page whose twin is in it left out. Eurex (since order 138): a German /ex-de page never appears with `en`; an English Eurex page appears with `de` unless its German twin is indexed"
           },
           {
             "name": "limit",
@@ -1076,7 +1077,7 @@
           "content"
         ],
         "summary": "A published page as JSON: metadata, sections, default content and blocks",
-        "description": "The page path without its leading slash; it contains slashes (`dbg-de/investor-relations`), which may also be sent encoded as %2F. Since order 116 the most used blocks also carry `structured` (schema Structured): items (cards, teaser, teaser-grid, stage, columns, lightbox-image, further-information), links (breadcrumb, sub-navigation), accordion, tabs, table, news-feed or video, next to their unchanged rows; other blocks have none. Since order 134 `alternates` names the page and its twin in the other language from its brand's language map (lang, path, url absolute on the brand host), as the hreflang links in the page's head; empty for a page without a twin. Since order 138 also on the Eurex host: German pages under /ex-de are lang de and pair with /ex-en pages through the Eurex language map (none yet). Since order 135 a trailing slash names the folder's index page (`dbg-de/maerkte-services/ims/`, a DA document named index), without one the page next to it (`dbg-de/maerkte-services/ims`); a trailing slash where the folder has no index page is 404.",
+        "description": "The page path without its leading slash; it contains slashes (`dbg-de/investor-relations`), which may also be sent encoded as %2F. Since order 116 the most used blocks also carry `structured` (schema Structured): items (cards, teaser, teaser-grid, stage, columns, lightbox-image, further-information), links (breadcrumb, sub-navigation), accordion, tabs, table, news-feed or video, next to their unchanged rows; other blocks have none. Since order 134 `alternates` names the page and its twin in the other language from its brand's language map (lang, path, url absolute on the brand host), as the hreflang links in the page's head; empty for a page without a twin. Since order 138 also on the Eurex host: German pages under /ex-de are lang de and pair with /ex-en pages through the Eurex language map. There is no `lang` parameter: the path's language folder decides (/dbg-de and /ex-de de, /dbg-en and /ex-en en; `lang` null for paths without one). Since order 135 a trailing slash names the folder's index page (`dbg-de/maerkte-services/ims/`, a DA document named index), without one the page next to it (`dbg-de/maerkte-services/ims`); a trailing slash where the folder has no index page is 404.",
         "parameters": [
           {
             "name": "path",
@@ -1319,7 +1320,8 @@
                 "en"
               ]
             },
-            "example": "de"
+            "example": "de",
+            "description": "`de` or `en`: only pages of that language folder (/dbg-de and /ex-de de, /dbg-en and /ex-en en); without it both; another value is 400"
           }
         ],
         "responses": {
@@ -1415,7 +1417,8 @@
                 "en"
               ]
             },
-            "example": "de"
+            "example": "de",
+            "description": "`de` or `en`: only pages of that language folder (/dbg-de and /ex-de de, /dbg-en and /ex-en en); without it both; another value is 400"
           }
         ],
         "responses": {
@@ -1501,10 +1504,11 @@
               "enum": [
                 "de",
                 "en"
-              ]
+              ],
+              "default": "en"
             },
             "example": "en",
-            "description": "the page language (www's German or English page)"
+            "description": "`de` or `en`, en without it; another value is 400. The page language: www's German or English Service Status (tab names, legend, messages)"
           }
         ],
         "responses": {
@@ -3290,7 +3294,7 @@
           "url"
         ],
         "additionalProperties": false,
-        "description": "An hreflang alternate of a page (order 134): one language of a pair of twins from its brand's language map, the group's (/dbg-de, /dbg-en) or since order 138 Eurex's (/ex-de, /ex-en; none yet). A page without a twin has none."
+        "description": "An hreflang alternate of a page (order 134): one language of a pair of twins from its brand's language map, the group's (/dbg-de, /dbg-en) or since order 138 Eurex's (/ex-de, /ex-en). A page without a twin has none."
       },
       "Image": {
         "type": "object",
