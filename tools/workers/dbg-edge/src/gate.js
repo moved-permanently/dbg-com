@@ -1,3 +1,4 @@
+import { outbound } from './outbound.js';
 /**
  * Sign-in gate for the showcase's meta pages (/migration-status and its subpages), ported from
  * the Lufthansa showcase's gate (moved-permanently/lh-backends, src/modules/gate). A visitor signs
@@ -77,7 +78,7 @@ async function hmacKey(secret) {
 /** The email of the IMS profile (some id tokens carry none); null when IMS does not say. */
 async function profileEmail(cfg, accessToken) {
   try {
-    const resp = await fetch(`${cfg.ims}/ims/profile/v1`, { headers: { authorization: `Bearer ${accessToken}` } });
+    const resp = await outbound(`${cfg.ims}/ims/profile/v1`, { headers: { authorization: `Bearer ${accessToken}` } });
     return resp.ok ? ((await resp.json()).email || null) : null;
   } catch (e) {
     return null;
@@ -206,7 +207,7 @@ async function callback(request, cfg) {
   if (!code) {
     return page(403, 'Not signed in', `<h1>Not signed in</h1><p>The Adobe sign-in did not complete. ${again}.</p>`, { 'set-cookie': clearState });
   }
-  const tokenRes = await fetch(`${cfg.ims}/ims/token/v3`, {
+  const tokenRes = await outbound(`${cfg.ims}/ims/token/v3`, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -219,7 +220,7 @@ async function callback(request, cfg) {
     return page(502, 'Sign-in failed', `<h1>Sign-in failed</h1><p>Adobe did not accept the sign-in. ${again}.</p>`, { 'set-cookie': clearState });
   }
   const token = await tokenRes.json();
-  const orgsRes = await fetch(`${cfg.ims}/ims/organizations/v5`, { headers: { authorization: `Bearer ${token.access_token}` } });
+  const orgsRes = await outbound(`${cfg.ims}/ims/organizations/v5`, { headers: { authorization: `Bearer ${token.access_token}` } });
   const orgs = orgsRes.ok ? await orgsRes.json() : [];
   const memberships = (Array.isArray(orgs) ? orgs : []).map((o) => ({
     id: `${o.orgRef?.ident}@${o.orgRef?.authSrc}`, name: o.orgName,

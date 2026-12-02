@@ -222,7 +222,9 @@ export function limitErrors(query, variables = {}, limits = LIMITS) {
 
 /** a GraphQL error as JSON: a field's error also names its route's error code */
 function formatError(e) {
-  const out = { message: e.message };
+  // an unexpected failure in a resolver (no route error code): no runtime message (order 118)
+  const unexpected = e.path && e.originalError && !e.originalError.code;
+  const out = { message: unexpected ? 'internal error' : e.message };
   if (e.locations) out.locations = e.locations;
   if (e.path) {
     out.path = e.path;

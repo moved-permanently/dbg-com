@@ -5,6 +5,7 @@
  */
 import { isDarksitePath } from '../darksite.js';
 import { brands } from '../origins.js';
+import { outbound } from '../outbound.js';
 
 export default async function searchIndex(url, env) {
   const wanted = url.searchParams.get('brand');
@@ -12,7 +13,7 @@ export default async function searchIndex(url, env) {
   const missing = [];
   const lists = await Promise.all(sites.map(async ({ brand, host, origin }) => {
     try {
-      const resp = await fetch(`https://${origin}/query-index.json?limit=10000`, {
+      const resp = await outbound(`https://${origin}/query-index.json?limit=10000`, {
         cf: { cacheTtlByStatus: { '200-299': 30, '300-599': 0 }, cacheEverything: true },
       });
       if (!resp.ok) throw new Error(String(resp.status));

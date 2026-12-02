@@ -33,6 +33,7 @@ import { archiveNow } from './archive.js';
 import { ApiError } from './api/http.js';
 import { berlinToIso } from './api/eurex.js';
 import { NO_REQUESTER, nameRequesters } from './requesters.js';
+import { outbound } from './outbound.js';
 
 const STATUS = 'https://admin.hlx.page/status/moved-permanently/dbg-com/main';
 const LIVE = 'https://admin.hlx.page/live/moved-permanently/dbg-com/main';
@@ -127,7 +128,7 @@ const item = (r) => ({
 
 /** When the page was last previewed (ISO), or null when it has no preview. */
 export async function previewModified(env, path) {
-  const resp = await fetch(`${STATUS}${path}`, { headers: { authorization: `token ${env.ADMIN_API_KEY}` } });
+  const resp = await outbound(`${STATUS}${path}`, { headers: { authorization: `token ${env.ADMIN_API_KEY}` } });
   if (!resp.ok) {
     if (resp.status === 404) return null;
     throw new ApiError(502, 'admin', `the admin service answered ${resp.status}`);
@@ -304,7 +305,7 @@ async function decide(request, env, by) {
   if (row.publish_at && Date.parse(row.publish_at) > Date.now()) {
     return { status: 200, body: { item: await settle(env, row.id, { ...fields, status: 'scheduled' }) } };
   }
-  const resp = await fetch(`${LIVE}${row.path}`, {
+  const resp = await outbound(`${LIVE}${row.path}`, {
     method: 'POST',
     headers: { authorization: `token ${env.ADMIN_API_KEY}` },
   });
@@ -336,7 +337,7 @@ export async function runScheduledApprovals(env, now = new Date()) {
       done.push({ id: row.id, status: 'stale' });
       return;
     }
-    const resp = await fetch(`${LIVE}${row.path}`, {
+    const resp = await outbound(`${LIVE}${row.path}`, {
       method: 'POST',
       headers: { authorization: `token ${env.ADMIN_API_KEY}` },
     });

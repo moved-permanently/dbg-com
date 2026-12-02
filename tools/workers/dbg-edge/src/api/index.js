@@ -23,6 +23,7 @@ import { atomFeed, changes } from '../changes.js';
 import { statusApi } from '../status.js';
 import { limitRequest } from '../ratelimit.js';
 import { brands } from '../origins.js';
+import { stableInternalPath } from '../paths.js';
 
 // D1 refuses work when too many requests queue up; that is temporary, not an internal error
 const BUSY = /overloaded|too many requests/i;
@@ -85,6 +86,13 @@ async function answer(route, url, env, started, ctx) {
  * in-process, so their caching and limits apply; a GET answer is cached as long as the shortest of
  * the routes it used, a POST answer not at all. Invalid queries answer 400.
  */
+/** the largest GraphQL body and variables (order 118); the query itself: LIMITS.length */
+const MAX_BODY = 65536;
+const MAX_VARIABLES = 8000;
+/** the longest path and query of an API request (GraphQL GET: its query may be 8,000 characters) */
+const MAX_URL = 2048;
+const MAX_GRAPHQL_URL = 32768;
+
 async function graphql(request, env, ctx, url) {
   const headers = { 'content-type': 'application/json; charset=utf-8', 'x-robots-tag': 'noindex, nofollow', ...CORS };
   if (url.pathname === '/api/graphql/schema') {
@@ -92,8 +100,18 @@ async function graphql(request, env, ctx, url) {
   }
   let input;
   if (request.method === 'POST') {
-    input = await request.json().catch(() => null);
-    if (!input) return json({ errors: [{ message: 'The body must be JSON: { "query": "…" }' }] }, { status: 400 });
+    // bounded before parsing (order 118): a body of 64 KB, no batches
+    const text = await request.text().catch(() => '');
+    if (new TextEncoder().encode(text).length > MAX_BODY) {
+      return json({ errors: [{ message: `The request body is larger than ${MAX_BODY} bytes` }] }, { status: 413 });
+    }
+    try {
+      input = JSON.parse(text);
+    } catch (e) {
+      input = null;
+    }
+    if (Array.isArray(input)) return json({ errors: [{ message: 'Batching is not supported: send one query per request' }] }, { status: 400 });
+    if (!input || typeof input !== 'object') return json({ errors: [{ message: 'The body must be JSON: { "query": "…" }' }] }, { status: 400 });
   } else if (request.method === 'GET') {
     const p = url.searchParams;
     let variables = {};
@@ -104,9 +122,14 @@ async function graphql(request, env, ctx, url) {
     }
     input = { query: p.get('query'), variables, operationName: p.get('operationName') || null };
   } else return json(errorBody('method-not-allowed', 'only GET or POST'), { status: 405 });
+  if (JSON.stringify(input.variables ?? {}).length > MAX_VARIABLES) {
+    return json({ errors: [{ message: `The variables are longer than ${MAX_VARIABLES} characters` }] }, { status: 400 });
+  }
   const ages = [];
   // { brand } runs the route as on that brand's host (a page's content comes from its own site)
   const call = async (path, { brand } = {}) => {
+    // a path the URL parser would change (an encoded dot segment) reaches no route (order 118)
+    if (!stableInternalPath(path)) return { status: 400, body: errorBody('bad-path', 'not a route path'), meta: {} };
     const host = brand && brands(env).find((b) => b.brand === brand)?.host;
     // eslint-disable-next-line no-use-before-define
     const resp = await api(new Request(new URL(path, host ? `https://${host}` : url.origin)), env, ctx);
@@ -136,6 +159,10 @@ export default async function api(request, env, ctx) {
   const started = Date.now();
   const url = new URL(request.url);
   const isGraphql = url.pathname === '/api/graphql' || url.pathname === '/api/graphql/schema';
+  // very long values are refused before any work (order 118)
+  if (`${url.pathname}${url.search}`.length > (isGraphql ? MAX_GRAPHQL_URL : MAX_URL)) {
+    return json(errorBody('too-long', `the address is longer than ${isGraphql ? MAX_GRAPHQL_URL : MAX_URL} characters`), { status: 414 });
+  }
   if (request.method === 'OPTIONS') {
     // the GraphQL endpoint takes POST from other origins (aem.page previews) as well
     const methods = isGraphql ? { 'access-control-allow-methods': 'GET, POST, OPTIONS' } : {};

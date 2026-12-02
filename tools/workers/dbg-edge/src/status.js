@@ -18,6 +18,7 @@ import { ApiError } from './api/http.js';
 import { newsSourceUrl, parseNews } from './api/news.js';
 import { futures } from './api/eurex.js';
 import { darkState } from './darksite.js';
+import { outbound } from './outbound.js';
 
 export const EVERY_MINUTES = 5;
 const DAY = 24 * 3600 * 1000;
@@ -61,11 +62,11 @@ const failed = (reason) => ({ ok: false, reason });
 async function probe(check, env, signal) {
   if (check.page) {
     const host = `main--${check.page.site}--moved-permanently.aem.live`;
-    const res = await fetch(`https://${host}${check.page.path}`, { method: 'HEAD', signal, ...NO_CACHE });
+    const res = await outbound(`https://${host}${check.page.path}`, { method: 'HEAD', signal, ...NO_CACHE });
     return res.status === 200 ? { ok: true } : failed(cleanReason({ status: res.status }));
   }
   if (check.news) {
-    const res = await fetch(newsSourceUrl(check.news), { headers: { accept: 'text/html' }, signal, ...NO_CACHE });
+    const res = await outbound(newsSourceUrl(check.news), { headers: { accept: 'text/html' }, signal, ...NO_CACHE });
     if (!res.ok) return failed(cleanReason({ status: res.status }));
     const items = parseNews(check.news, await res.text());
     return items.length ? { ok: true } : failed('the list page has no items we can read');

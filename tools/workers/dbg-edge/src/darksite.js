@@ -1,3 +1,5 @@
+import { outbound } from './outbound.js';
+import { bearerOk, sameSecret } from './secrets.js';
 /**
  * Dark site (order 83): a stripped-down crisis page that replaces a brand's public pages during an
  * incident. Unit tests: test/dbg-edge-darksite.test.mjs; runbook: docs/demo-day.md.
@@ -183,7 +185,7 @@ async function tables(env) {
 
 async function readSheet(env) {
   try {
-    const resp = await fetch(env.DARKSITE_SHEET, {
+    const resp = await outbound(env.DARKSITE_SHEET, {
       headers: { 'cache-control': 'no-cache' },
       cf: { cacheTtlByStatus: { '200-299': 0, '300-599': 0 }, cacheEverything: true },
       signal: AbortSignal.timeout(4000),
@@ -286,7 +288,7 @@ export async function refreshDarksites(env, now = new Date(clock(env))) {
       // eslint-disable-next-line no-restricted-syntax
       for (const tier of ['live']) {
         // eslint-disable-next-line no-await-in-loop
-        const resp = await fetch(`https://main--${b.site}--moved-permanently.aem.${tier}${path}.plain.html`, { signal: AbortSignal.timeout(8000) }).catch(() => null);
+        const resp = await outbound(`https://main--${b.site}--moved-permanently.aem.${tier}${path}.plain.html`, { signal: AbortSignal.timeout(8000) }).catch(() => null);
         if (resp?.ok) {
           // eslint-disable-next-line no-await-in-loop
           body = cleanDarkHtml(await resp.text());
@@ -296,7 +298,7 @@ export async function refreshDarksites(env, now = new Date(clock(env))) {
       }
       if (!body) return;
       if (logo === null) {
-        const resp = await fetch(`https://main--${b.site}--moved-permanently.aem.live${b.logo}`, { signal: AbortSignal.timeout(8000) }).catch(() => null);
+        const resp = await outbound(`https://main--${b.site}--moved-permanently.aem.live${b.logo}`, { signal: AbortSignal.timeout(8000) }).catch(() => null);
         logo = resp?.ok ? await resp.text() : (old?.logo || '');
       }
       const title = (/<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(body)?.[1] || '').replace(/<[^>]+>/g, '').trim();
@@ -310,11 +312,11 @@ export async function refreshDarksites(env, now = new Date(clock(env))) {
   return done;
 }
 
-const tokenOk = (request, env) => {
+// constant time (order 118): the Bearer token or a Cloudflare notification's secret
+const tokenOk = async (request, env) => {
   const want = env.DARKSITE_TOKEN || env.IMPORT_TOKEN;
   if (!want) return false;
-  const auth = request.headers.get('authorization') || '';
-  return auth === `Bearer ${want}` || request.headers.get('cf-webhook-auth') === want;
+  return (await bearerOk(request, want)) || sameSecret(request.headers.get('cf-webhook-auth') || '', want);
 };
 
 const reply = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -345,7 +347,7 @@ export async function darksiteApi(request, env) {
   }
   if (url.pathname === '/api/darksite/switch') {
     if (request.method !== 'POST') return reply({ error: 'method-not-allowed', message: 'only POST' }, 405);
-    if (!tokenOk(request, env)) return reply({ error: 'unauthorized', message: 'send the token as Bearer or cf-webhook-auth' }, 401);
+    if (!(await tokenOk(request, env))) return reply({ error: 'unauthorized', message: 'send the token as Bearer or cf-webhook-auth' }, 401);
     const which = String(url.searchParams.get('brand') || '').toLowerCase();
     const list = which === 'all' ? Object.keys(BRANDS) : [brandKey(which)].filter(Boolean);
     if (!list.length) return reply({ error: 'bad-brand', message: 'brand must be dbg, eurex or all' }, 400);

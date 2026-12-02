@@ -1,11 +1,7 @@
+import { outbound } from '../outbound.js';
+import { ApiError } from './errors.js';
 /** JSON answers of the /api routes: CORS for previews, a meta object, errors as JSON. */
-export class ApiError extends Error {
-  constructor(status, code, message) {
-    super(message || code);
-    this.status = status;
-    this.code = code;
-  }
-}
+export { ApiError } from './errors.js';
 
 export const CORS = {
   'access-control-allow-origin': '*',
@@ -54,7 +50,7 @@ export async function upstream(url, ttl, {
     : `upstream not reachable: ${host}`);
   let resp;
   try {
-    resp = await fetch(url, {
+    resp = await outbound(url, {
       headers: {
         accept,
         'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',

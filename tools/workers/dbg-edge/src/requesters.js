@@ -9,6 +9,7 @@
  * Unit tests: test/dbg-edge-schedule-requesters.test.mjs.
  */
 import { KEY_USERS } from './audit.js';
+import { outbound } from './outbound.js';
 
 const LOG = 'https://admin.hlx.page/log/moved-permanently/dbg-com/main';
 /** the sheet's path for the status API, and as the log may write it */
@@ -51,7 +52,7 @@ async function logAround(env, modified) {
   const from = new Date(t - BEFORE - 60000).toISOString();
   const to = new Date(t + AFTER + 60000).toISOString();
   const read = async (url, page) => {
-    const resp = await fetch(url, { headers: { authorization: `token ${env.LOG_KEY_COM}` } });
+    const resp = await outbound(url, { headers: { authorization: `token ${env.LOG_KEY_COM}` } });
     if (!resp.ok) throw new Error(`the dbg-com log answered ${resp.status}`);
     const body = await resp.json();
     const next = body.links?.next;

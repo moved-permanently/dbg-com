@@ -27,6 +27,8 @@ import { scheduleList } from '../schedule.js';
 import { planList, runPlanNow } from '../plans.js';
 import { auditApi } from '../audit.js';
 import { approvalsApi } from '../approvals.js';
+import { outbound } from '../outbound.js';
+import { bearerOk } from '../secrets.js';
 
 export const SCHEMA = `CREATE TABLE IF NOT EXISTS docs (path TEXT PRIMARY KEY, feed TEXT NOT NULL, title TEXT,
   html TEXT NOT NULL, created TEXT NOT NULL);
@@ -73,7 +75,8 @@ const text = (body, status) => new Response(body, { status, headers: { 'cache-co
 export async function overlay(request, env) {
   const path = new URL(request.url).pathname.slice('/_overlay'.length).replace(/\.html$/, '');
   if (!path.startsWith(FEED_PREFIX) || !env.IMPORTS) return text('Not Found', 404);
-  if (!env.OVERLAY_TOKEN || request.headers.get('authorization') !== `Bearer ${env.OVERLAY_TOKEN}`) {
+  // constant time (order 118)
+  if (!env.OVERLAY_TOKEN || !(await bearerOk(request, env.OVERLAY_TOKEN))) {
     return text('Unauthorized', 401);
   }
   const row = await env.IMPORTS.prepare('SELECT html FROM docs WHERE path = ?').bind(path).first();
@@ -85,7 +88,7 @@ export async function overlay(request, env) {
 
 /** Who calls: the import token, or the user of a valid sign-in session; null otherwise. */
 async function caller(request, env) {
-  if (env.IMPORT_TOKEN && request.headers.get('authorization') === `Bearer ${env.IMPORT_TOKEN}`) {
+  if (env.IMPORT_TOKEN && await bearerOk(request, env.IMPORT_TOKEN)) {
     return 'import token';
   }
   const cookie = (request.headers.get('cookie') || '').split(';').map((c) => c.trim())
@@ -95,7 +98,7 @@ async function caller(request, env) {
   return session ? (session.user || session.sub || 'signed in') : null;
 }
 
-const admin = (env, op, path) => fetch(`${ADMIN}/${op}/${SITE}${path}`, {
+const admin = (env, op, path) => outbound(`${ADMIN}/${op}/${SITE}${path}`, {
   method: 'POST',
   headers: {
     authorization: `token ${env.ADMIN_API_KEY}`,
@@ -107,7 +110,7 @@ const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 /** The published page answers on aem.live (a few tries: the CDN purge takes a moment). */
 async function verify(path, title, delay, tries = 6) {
-  const res = await fetch(`${LIVE}${path}`, { headers: { 'cache-control': 'no-cache' } });
+  const res = await outbound(`${LIVE}${path}`, { headers: { 'cache-control': 'no-cache' } });
   if (res.ok || tries <= 1) return res.status;
   await sleep(delay);
   return verify(path, title, delay, tries - 1);
@@ -202,7 +205,7 @@ async function indexed(url, env) {
   if (!last) return reply(errorBody('not-found', `no published import at ${path}`), 404);
   let ms = last.indexed_ms;
   if (ms === null || ms === undefined) {
-    const resp = await fetch(`${LIVE}/query-index.json?limit=10000`, {
+    const resp = await outbound(`${LIVE}/query-index.json?limit=10000`, {
       headers: { 'cache-control': 'no-cache' },
       cf: { cacheTtlByStatus: { '200-299': 0, '300-599': 0 }, cacheEverything: true },
     });

@@ -15,6 +15,7 @@
  * user filter (part of an address, any case) also finds requestedBy, approvedBy and startedBy.
  */
 import { ApiError } from './api/http.js';
+import { outbound } from './outbound.js';
 
 const LOG = 'https://admin.hlx.page/log/moved-permanently';
 const SITES = [
@@ -146,7 +147,7 @@ const userMatches = (i, user) => {
 
 /** One site's log from `url` on, following its next pages (at most MAX_PAGES). */
 async function siteLog(entry, url, env, page = 0) {
-  const resp = await fetch(url, { headers: { authorization: `token ${env[entry.key]}` } });
+  const resp = await outbound(url, { headers: { authorization: `token ${env[entry.key]}` } });
   if (!resp.ok) throw new ApiError(502, 'upstream', `the ${entry.site} log answered ${resp.status}`);
   const body = await resp.json();
   const items = auditEntries(body.entries, entry.site);

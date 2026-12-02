@@ -14,6 +14,7 @@
  */
 import { verifySession } from './gate.js';
 import { CORS, errorBody } from './api/http.js';
+import { bearerOk } from './secrets.js';
 
 /**
  * Units per client and minute, per Cloudflare location. Generous for people: a conference
@@ -69,7 +70,7 @@ const approverList = (env) => String(env.APPROVERS || '').split(',').map((s) => 
 
 /** never limited: the import token, or a signed-in approver (anyone signed in without APPROVERS) */
 export async function exempt(request, env) {
-  if (env.IMPORT_TOKEN && request.headers.get('authorization') === `Bearer ${env.IMPORT_TOKEN}`) return true;
+  if (env.IMPORT_TOKEN && await bearerOk(request, env.IMPORT_TOKEN)) return true;
   const cookie = (request.headers.get('cookie') || '').split(';').map((c) => c.trim())
     .find((c) => c.startsWith('dbg_gate='));
   if (!cookie || !env.GATE_COOKIE_KEY) return false;

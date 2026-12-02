@@ -20,6 +20,7 @@ import { ApiError } from './api/http.js';
 import { instruments as searchInstruments } from './api/instruments.js';
 import { writeAll, indexed } from './import/instruments.js';
 import { searchChanged } from './api/search-cache.js';
+import { outbound } from './outbound.js';
 
 export const PLANS_SHEET = 'https://main--dbg-com--moved-permanently.aem.page/import-plans.json';
 const CASH = 'https://www.cashmarket.deutsche-boerse.com';
@@ -124,7 +125,7 @@ const lineKey = (r) => `${r.isin} ${r.symbol || ''}`;
 const same = (a, b) => COMPARE.every((c) => (a[c] || null) === (b[c] || null));
 
 async function source(url) {
-  const resp = await fetch(url, { headers: { accept: 'text/html,text/csv,*/*' } });
+  const resp = await outbound(url, { headers: { accept: 'text/html,text/csv,*/*' } });
   if (!resp.ok) throw new ApiError(502, 'source', `${url} answered ${resp.status}`);
   return resp.text();
 }
@@ -241,7 +242,7 @@ export async function runPlan(env, plan, by = 'import plan', now = new Date()) {
 }
 
 async function readSheet() {
-  const resp = await fetch(PLANS_SHEET, {
+  const resp = await outbound(PLANS_SHEET, {
     headers: { 'cache-control': 'no-cache' },
     cf: { cacheTtlByStatus: { '200-299': 0, '300-599': 0 }, cacheEverything: true },
   });

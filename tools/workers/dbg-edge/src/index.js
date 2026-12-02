@@ -27,6 +27,7 @@ import { secured, httpsRedirect } from './security.js';
 import {
   darkFor, darkOnFailure, darksiteApi, darksiteTarget, refreshDarksites,
 } from './darksite.js';
+import { outbound } from './outbound.js';
 
 export { originFor };
 
@@ -63,7 +64,7 @@ async function proxy(request, origin, env = {}) {
   const page = Boolean(env.DARKSITE_SHEET) && darksiteTarget(url.pathname, request.method);
   let upstream;
   try {
-    upstream = await fetch(req, {
+    upstream = await outbound(req, {
       method: req.method,
       redirect: 'manual',
       ...(page ? { signal: AbortSignal.timeout(Number(env.ORIGIN_TIMEOUT_MS) || 8000) } : {}),
@@ -139,6 +140,22 @@ function scheduled(event, env, ctx) {
     .then(() => (shouldProbe(now) ? logged('status', runStatusProbes(env, now)) : null)));
 }
 
+/**
+ * An exception nothing else caught (order 118): logged with the path only, answered without any
+ * detail, as JSON on /api/* (the shape of every API error) and as text elsewhere; never stored.
+ */
+function internalError(url, e) {
+  // eslint-disable-next-line no-console
+  console.error('worker', url.pathname, e?.name, e?.message);
+  const headers = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' };
+  if (url.pathname.startsWith('/api/')) {
+    return new Response(JSON.stringify({ error: 'internal', message: 'internal error' }), {
+      status: 500, headers: { ...headers, 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' },
+    });
+  }
+  return new Response('Internal error', { status: 500, headers: { ...headers, 'content-type': 'text/plain; charset=utf-8' } });
+}
+
 /** Every answer: plain HTTP to HTTPS on the same host, then the security headers (security.js). */
 async function fetchSecured(request, env, ctx) {
   const url = new URL(request.url);
@@ -148,7 +165,13 @@ async function fetchSecured(request, env, ctx) {
     const headers = { location: https, 'x-robots-tag': 'noindex, nofollow' };
     return secured(new Response(null, { status: 301, headers }), origin);
   }
-  return secured(await handle(request, env, ctx), origin);
+  let resp;
+  try {
+    resp = await handle(request, env, ctx);
+  } catch (e) {
+    resp = internalError(url, e);
+  }
+  return secured(resp, origin);
 }
 
 export default { fetch: fetchSecured, scheduled };

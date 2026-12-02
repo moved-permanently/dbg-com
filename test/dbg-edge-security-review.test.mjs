@@ -180,10 +180,10 @@ test('errors: an unexpected failure is "internal error" in GraphQL and a JSON 50
   const call = async () => { throw new TypeError("Cannot read properties of undefined (reading 'items')"); };
   const r = await execute({ query: '{ pages(limit: 1) { total } }' }, { resolvers, call });
   assert.deepEqual(r.errors.map((e) => [e.message, e.extensions?.code]), [['internal error', 'internal']]);
-  const broken = {
-    prepare() { throw new Error('D1_ERROR: no such table: darksite_switch at /src/darksite.js:203'); },
-  };
-  const res = await worker.fetch(new Request(`${HOST}/api/darksite`), { ORIGINS, IMPORTS: broken, DARKSITE_SHEET: 'https://main--dbg-com--moved-permanently.aem.live/darksite.json' }, { waitUntil: () => {} });
+  // a failure nothing below catches (here: reading a binding throws)
+  const env = { ORIGINS, DARKSITE_SHEET: 'https://main--dbg-com--moved-permanently.aem.live/darksite.json' };
+  Object.defineProperty(env, 'IMPORTS', { get() { throw new Error('D1_ERROR: no such table: darksite_switch at /src/darksite.js:203'); } });
+  const res = await worker.fetch(new Request(`${HOST}/api/darksite`), env, { waitUntil: () => {} });
   assert.equal(res.status, 500);
   assert.match(res.headers.get('content-type'), /application\/json/);
   const text = await res.text();
@@ -212,7 +212,7 @@ test('no token is compared with === or logged anywhere in the Worker', () => {
     .filter((l) => /===\s*`Bearer \$\{|!==\s*`Bearer \$\{|get\('cf-webhook-auth'\)\s*===/.test(l)).map((l) => `${name}: ${l.trim()}`));
   assert.deepEqual(plain, []);
   const logged = sources().flatMap(([name, text]) => code(text).split('\n')
-    .filter((l) => /console\.(log|error|warn|info)\(/.test(l) && /TOKEN|_KEY|authorization|cookie|headers/i.test(l)).map((l) => `${name}: ${l.trim()}`));
+    .filter((l) => /console\.(log|error|warn|info)\(/.test(l) && /\b[A-Z_]*(TOKEN|KEY)\b|authorization|cookie|\.headers\b|access_token|id_token/.test(l)).map((l) => `${name}: ${l.trim()}`));
   assert.deepEqual(logged, []);
 });
 

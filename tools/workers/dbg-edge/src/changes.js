@@ -13,6 +13,7 @@
  * Unit tests: test/dbg-edge-changes.test.mjs.
  */
 import { ApiError } from './api/http.js';
+import { outbound } from './outbound.js';
 
 const LOG = 'https://admin.hlx.page/log/moved-permanently';
 export const SITES = {
@@ -158,7 +159,7 @@ async function siteChanges(env, site, fromMs, toMs, ctx) {
   // the Cache API ends the entry after its max-age; the read time makes that explicit
   if (kept && Date.now() - kept.readAt < CACHE_S * 1000) return kept;
   const read = async (url, page) => {
-    const resp = await fetch(url, { headers: { authorization: `token ${env[SITES[site].key]}` } });
+    const resp = await outbound(url, { headers: { authorization: `token ${env[SITES[site].key]}` } });
     if (!resp.ok) throw new ApiError(502, 'upstream', `the ${site} log answered ${resp.status}`);
     const body = await resp.json();
     // only the feed's own fields are kept from here on: nothing personal reaches the cache

@@ -18,6 +18,7 @@
  */
 import { ApiError } from './api/http.js';
 import { GATED_PREFIX } from './gate.js';
+import { outbound } from './outbound.js';
 
 const LIVE = 'https://main--dbg-com--moved-permanently.aem.live';
 const STATUS = 'https://admin.hlx.page/status/moved-permanently/dbg-com/main';
@@ -62,7 +63,7 @@ export function distinctVersions(rows) {
 async function publishedAt(path, env) {
   if (!env.ADMIN_API_KEY) return null;
   try {
-    const resp = await fetch(`${STATUS}${path}`, { headers: { authorization: `token ${env.ADMIN_API_KEY}` } });
+    const resp = await outbound(`${STATUS}${path}`, { headers: { authorization: `token ${env.ADMIN_API_KEY}` } });
     if (!resp.ok) return null;
     const time = Date.parse((await resp.json())?.live?.lastModified);
     return Number.isNaN(time) ? null : Math.floor(time / 1000);
@@ -73,7 +74,7 @@ async function publishedAt(path, env) {
 
 /** Last-modified time (seconds) of the live page, or null. */
 async function liveModified(path) {
-  const resp = await fetch(`${LIVE}${path}`, { method: 'HEAD', headers: { 'cache-control': 'no-cache' } });
+  const resp = await outbound(`${LIVE}${path}`, { method: 'HEAD', headers: { 'cache-control': 'no-cache' } });
   if (!resp.ok) return null;
   const time = Date.parse(resp.headers.get('last-modified'));
   return Number.isNaN(time) ? null : Math.floor(time / 1000);
@@ -92,7 +93,7 @@ function probeTurn(paths, env, now) {
  * as the last copy's; then the last copy just takes the newer last-modified. true when copied.
  */
 async function copy(env, row) {
-  const page = await fetch(`${LIVE}${row.path}`, { headers: { 'cache-control': 'no-cache' } });
+  const page = await outbound(`${LIVE}${row.path}`, { headers: { 'cache-control': 'no-cache' } });
   if (!page.ok) return false;
   const html = await page.text();
   const sha = await sha256(html);
@@ -134,7 +135,7 @@ export async function archiveNow(env, path) {
 /** One cron run: copy the pages that changed since their last copy. */
 export async function captureArchive(env, now = new Date()) {
   if (!env.IMPORTS) return [];
-  const resp = await fetch(`${LIVE}/query-index.json?limit=10000`, {
+  const resp = await outbound(`${LIVE}/query-index.json?limit=10000`, {
     headers: { 'cache-control': 'no-cache' },
     cf: { cacheTtlByStatus: { '200-299': 0, '300-599': 0 }, cacheEverything: true },
   });

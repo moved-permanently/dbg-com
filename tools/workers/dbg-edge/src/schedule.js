@@ -17,6 +17,8 @@ import {
   requesterMissing, runScheduledApprovals,
 } from './approvals.js';
 import { SHEET_STATUS_PATH, nameRequesters } from './requesters.js';
+import { outbound } from './outbound.js';
+import { safePagePath } from './paths.js';
 
 export const SCHEDULE_SHEET = 'https://main--dbg-com--moved-permanently.aem.page/schedule.json';
 
@@ -39,7 +41,8 @@ export function scheduleRows(sheet) {
       const path = row.path || '';
       const at = when(row.publishat);
       let error = null;
-      if (!path.startsWith('/') || path.includes('..')) error = 'the path must start with /';
+      // one normalised page path (order 118): an encoded traversal (%2e%2e) is no page either
+      if (!path.startsWith('/') || safePagePath(path) !== path) error = 'the path must start with / and be a page path';
       else if (!at) error = 'the time must be YYYY-MM-DD HH:MM (Frankfurt time)';
       return {
         path, at, error, ...(row.requestedby ? { requestedBy: row.requestedby } : {}),
@@ -48,7 +51,7 @@ export function scheduleRows(sheet) {
 }
 
 async function readSheet() {
-  const resp = await fetch(SCHEDULE_SHEET, {
+  const resp = await outbound(SCHEDULE_SHEET, {
     headers: { 'cache-control': 'no-cache' },
     cf: { cacheTtlByStatus: { '200-299': 0, '300-599': 0 }, cacheEverything: true },
   });
