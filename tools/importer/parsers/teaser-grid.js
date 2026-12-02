@@ -8,6 +8,7 @@
  */
 import { text, image } from './utils.js';
 import { flow, pictureOf } from './default.js';
+import { isTextBox } from '../lib/teaser-box.js';
 
 const CARD = ':scope > .teaser-content';
 
@@ -72,9 +73,11 @@ export default function parse(element, { document }) {
   const wraps = [element];
   let next = element.nextElementSibling;
   while (next && next.querySelector(CARD)) { wraps.push(next); next = next.nextElementSibling; }
-  // a lone card without an image is rich text in a box: default content (its title as <h2>, tables)
-  const only = wraps.length === 1 && element.querySelector('.teaser-content');
-  if (only && !only.querySelector('img')) {
+  // a lone card without a picture of its own is rich text in a box: default content (its title as
+  // <h2>, tables); a picture inside the rich text is the text's (lib/teaser-box.js, order 131)
+  const only = element.querySelector('.teaser-content');
+  const ownImages = only ? [...only.querySelectorAll('img')].filter((i) => !i.closest('.teaser-innerContent')).length : 0;
+  if (only && isTextBox({ cards: wraps.length, ownImages })) {
     const title = text(only.querySelector('.teaser-title'));
     const h = document.createElement('h2');
     h.textContent = title;

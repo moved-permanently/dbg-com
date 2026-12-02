@@ -7,6 +7,7 @@
  * (the blog search list of Insights) is "cards (listing, more)"; its items' tag lists (Podcast,
  * Corporate, …) go in a paragraph before the title, variant tags.
  */
+import { titleTag } from '../lib/card-title.js';
 import { text, image, link } from './utils.js';
 import { tagLine } from '../lib/cardtags.js';
 
@@ -20,7 +21,8 @@ export default function parse(element, { document, url }) {
       const sub = text(item.querySelector('.magazine-item-var3-subheadline'));
       if (sub) { const p = document.createElement('p'); p.textContent = sub; body.append(p); }
       const head = text(item.querySelector('.magazine-item-var3-headline'));
-      const p = document.createElement('p');
+      // without a link the headline is the tile's title (lib/card-title.js, order 131)
+      const p = document.createElement(titleTag(!!a));
       if (a) p.append(link(a, document, head)); else p.textContent = head;
       body.append(p);
       const detail = text(item.querySelector('.magazine-item-var3-detailtext'));
@@ -34,7 +36,7 @@ export default function parse(element, { document, url }) {
     if (tags) { const g = document.createElement('p'); g.textContent = tags; body.append(g); }
     const title = text(item.querySelector('.magazine-item-title'));
     // a tile without a link (Careers key figures) keeps its title as a heading, not a paragraph
-    const p = document.createElement(a ? 'p' : 'h3');
+    const p = document.createElement(titleTag(!!a));
     if (a) p.append(link(a, document, title)); else p.textContent = title;
     body.append(p);
     const t = text(item.querySelector('.magazine-item-text'));
