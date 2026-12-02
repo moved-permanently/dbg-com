@@ -1,0 +1,58 @@
+
+<div>
+  <h1 id="the-showcases-api">The showcase's API</h1>
+  <p>Everything the showcase pages show is also available to other systems: market data, news, search, page content as JSON and a read-only GraphQL endpoint. The list below is read from the API's own description (OpenAPI 3.1) when this page loads, so it is always current. Every GET has a working example address.</p>
+  <h2 id="descriptions-types-and-examples">Descriptions, types and examples</h2>
+  <ul>
+    <li><a href="https://deutsche-boerse.goeslive.today/api/openapi.json">OpenAPI description</a> (/api/openapi.json, OpenAPI 3.1)</li>
+    <li><a href="https://deutsche-boerse.goeslive.today/api/graphql/schema">GraphQL schema</a> (/api/graphql/schema, SDL)</li>
+    <li><a href="https://deutsche-boerse.goeslive.today/api/docs">API documentation</a> (a read-only copy of docs/api/README.md; also <a href="https://deutsche-boerse.goeslive.today/api/docs.md">as Markdown</a>)</li>
+    <li>TypeScript types: <a href="https://deutsche-boerse.goeslive.today/api/types/api.d.ts">api.d.ts</a> for the REST API (from the OpenAPI description) and <a href="https://deutsche-boerse.goeslive.today/api/types/graphql.d.ts">graphql.d.ts</a> for GraphQL (from the schema)</li>
+    <li><a href="https://dbg-nextjs.goeslive.today/">Headless example</a>: a Next.js site built from this API only (<a href="https://github.com/moved-permanently/dbg-com/tree/main/examples/nextjs-headless">source on GitHub</a>; repository access needed)</li>
+  </ul>
+  <h2 id="endpoints">Endpoints</h2>
+  <div class="api-index">
+    <div>
+      <div></div>
+    </div>
+  </div>
+  <h2 id="graphql">GraphQL</h2>
+  <p>One read-only endpoint over the same data. Each query below runs against /api/graphql when the page loads; the line under the answer shows how long it took and what it cost against the rate limit (each root field 1 plus its limit, a page's content 10 more; 1,200 units a minute per address).</p>
+  <div class="graphql-example">
+    <div>
+      <div>A page with its structured blocks</div>
+      <div>
+        <pre><code>{
+  page(path: "/dbg-en/about-us/deutsche-boerse-group") {
+    title
+    content { items { name form entries { title link { href } } } }
+  }
+}
+</code></pre>
+      </div>
+    </div>
+    <div>
+      <div>The newest press releases, with total and showcase links</div>
+      <div>
+        <pre><code>{
+  news(source: DBG_PRESS, lang: EN, limit: 3) {
+    total more
+    items { date title url showcaseUrl }
+  }
+}
+</code></pre>
+      </div>
+    </div>
+    <div>
+      <div>One instrument by ISIN</div>
+      <div>
+        <pre><code>{
+  instrument(isin: "DE0005810055") { name type venue currency segment }
+}
+</code></pre>
+      </div>
+    </div>
+  </div>
+  <p>Answers are JSON with a meta object (source, time of reading). JSON, Atom and RSS answers carry an ETag; a request with If-None-Match gets 304 when nothing changed.</p>
+</div>
+<div></div>

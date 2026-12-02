@@ -3,13 +3,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import worker from '../tools/workers/dbg-edge/src/index.js';
-import { docsHash, rewriteLinks, docPage } from '../tools/workers/dbg-edge/scripts/docs-source.mjs';
+import {
+  docsHash, rewriteLinks, docPage, EXAMPLE_FILES,
+} from '../tools/workers/dbg-edge/scripts/docs-source.mjs';
 import { PUBLIC_ROUTES } from '../tools/workers/dbg-edge/src/api/index.js';
 import { OPENAPI } from '../tools/workers/dbg-edge/src/api/openapi.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+// since order 125 the bundle holds the headless example's source too
 const SOURCES = () => ({
-  readme: read('docs/api/README.md'), api: read('examples/types/api.d.ts'), graphql: read('examples/types/graphql.d.ts'),
+  readme: read('docs/api/README.md'),
+  api: read('examples/types/api.d.ts'),
+  graphql: read('examples/types/graphql.d.ts'),
+  example: Object.fromEntries(EXAMPLE_FILES.map((f) => [f, read(f.startsWith('.github/') ? f : `examples/nextjs-headless/${f}`)])),
 });
 const ORIGINS = 'deutsche-boerse.goeslive.today=main--dbg-com--moved-permanently.aem.live,eurex.goeslive.today=main--dbg-eurex--moved-permanently.aem.live';
 const get = (path, headers = {}, method = 'GET') => worker.fetch(new Request(`https://deutsche-boerse.goeslive.today${path}`, { method, headers }), { ORIGINS }, { waitUntil: () => {} });
