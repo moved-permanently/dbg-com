@@ -25,6 +25,7 @@ import { allBold, needsStrong } from '../lib/subhead.js';
 import { componentKind, tableSpaced } from '../lib/table-spacing.js';
 import { blankLine, endsWithBreak } from '../lib/cell-lines.js';
 import { rowPicture } from '../lib/row-picture.js';
+import { subheadlineStyle } from '../lib/subheadline.js';
 
 const CLEAN_ATTRS = ['class', 'style', 'id', 'width', 'height', 'align', 'valign', 'border', 'cellpadding', 'cellspacing'];
 function clean(node) {
@@ -302,6 +303,9 @@ export default function parse(element, { document }) {
       out.push(...article(next, document));
       next.replaceChildren();
     }
+    // only a subheadline (no title): its section draws it as www does (lib/subheadline.js, order 146)
+    const style = subheadlineStyle({ title: h1, sub });
+    if (style) out.push(WebImporter.Blocks.createBlock(document, { name: 'Section Metadata', cells: { style } }));
   } else {
     out.push(...article(element, document));
   }
