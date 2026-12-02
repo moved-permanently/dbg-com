@@ -118,7 +118,7 @@ test('runPlans over 320 test plans: 25 run in one minute, each read and counted 
   assert.equal(list.runner.length, 1);
   assert.deepEqual(Object.keys(list.runner[0]).sort(), ['at', 'due', 'longestDueMs', 'ms', 'ran', 'subrequests', 'waiting']);
   assert.deepEqual([list.runner[0].ran, list.runner[0].due, list.runner[0].waiting], [25, 320, 295]);
-  assert.equal(list.runner[0].subrequests, fetches + d1Calls - 1, 'fetches and D1 calls of the run, without the list read');
+  assert.equal(list.runner[0].subrequests, fetches + d1Calls, 'the run\'s fetches and D1 calls, its own figures write included');
   const second = await runPlans(env, new Date(T0 + MIN));
   assert.equal(second.length, 25);
   assert.equal(new Set([...done, ...second].map((r) => r.plan)).size, 50, 'no plan twice');
