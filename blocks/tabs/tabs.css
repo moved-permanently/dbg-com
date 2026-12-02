@@ -271,3 +271,19 @@ body:not(.eurex) main .tabs.panels .tabs-panels .section .default-content-wrappe
   color: var(--primary-color);
 }
 /* stylelint-enable no-descending-specificity */
+
+/* vertical tab panels under the page headline (Unternehmensgeschichte / Company History, order
+   143): on www the headline, the tabs and the next heading share one section, so the tabs sit
+   20 px under the subheadline (its own bottom padding) and the next heading 30 px under the tabs'
+   margin; here the sections' 25 px paddings came on top (1280: 50 px more above, 45 below) */
+:where(body:not(.eurex)) main > .section.tabs-container:has(> .tabs-wrapper > .tabs.panels.vertical) {
+  padding-block: 0;
+}
+
+:where(body:not(.eurex)) main > .section.tabs-container:has(> .tabs-wrapper > .tabs.panels.vertical) + .section {
+  padding-top: 0;
+}
+
+:where(body:not(.eurex)) main > .section:has(+ .section.tabs-container > .tabs-wrapper > .tabs.panels.vertical) {
+  padding-bottom: 0;
+}
