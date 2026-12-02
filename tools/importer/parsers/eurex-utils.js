@@ -203,6 +203,14 @@ export function tableBlock(document, table, variant = '') {
   return block(document, variants ? `Table (${variants})` : 'Table', rows);
 }
 
+/**
+ * The section style of a row of in-page tabs beside a link list: side-by-side, plus aside-left
+ * when the list comes first on www (German home: Produkte left of Preise; styles/eurex.css)
+ */
+export function sideBySideStyle(asideFirst = false) {
+  return asideFirst ? 'side-by-side, aside-left' : 'side-by-side';
+}
+
 /** aside.dbx-linklist -> further-information block (heading + list of links) */
 export function linkList(document, el) {
   const cell = document.createElement('div');
