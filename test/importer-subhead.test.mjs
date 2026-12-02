@@ -23,3 +23,14 @@ test('needsStrong: a p--heading-3 paragraph that is not bold yet', () => {
   assert.equal(needsStrong({}), false);
   assert.equal(needsStrong(undefined), false);
 });
+
+// a paragraph that is only a link stays a plain link: Edge Delivery turns a paragraph whose only
+// content is a bold link into a button (DAX explainer: "DAX Equity Index Methodology Guide")
+test('needsStrong: not for a p--heading-3 that is only a link', () => {
+  assert.equal(needsStrong({
+    className: 'p--heading-3', text: 'DAX Equity Index Methodology Guide', boldTexts: [], linkOnly: true,
+  }), false);
+  assert.equal(needsStrong({
+    className: 'p--heading-3', text: 'Announcements at stoxx.com', boldTexts: [], linkOnly: false,
+  }), true);
+});
