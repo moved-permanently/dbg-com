@@ -5,7 +5,8 @@
  *
  * - Position fixed, no pointer events, the page's body font; it stays in that corner and never
  *   moves (styles/demo-badge.css).
- * - The label is aria-hidden; the same words are a visually hidden paragraph before <main>.
+ * - The label is aria-hidden; the same words are a visually hidden paragraph at the end of the
+ *   page header (inside its banner landmark, read before <main>).
  */
 import { ofBrand } from './brand.js';
 
@@ -58,8 +59,12 @@ export default async function showDemoBadge({ brand, from = null }) {
   const sr = document.createElement('p');
   sr.className = 'demo-badge-sr';
   sr.textContent = `Demo: ${words}.`;
+  // inside the page header's banner landmark, so it is read before the main content and no text
+  // sits outside a landmark (axe: region); without a header, before <main> as before
+  const header = document.querySelector('body > header');
   const main = document.querySelector('main');
-  if (main) main.before(sr);
+  if (header) header.append(sr);
+  else if (main) main.before(sr);
   else document.body.prepend(sr);
   document.body.append(badge);
   shrinkFrom(badge, from);
