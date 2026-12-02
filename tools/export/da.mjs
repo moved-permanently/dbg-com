@@ -1,8 +1,9 @@
 /**
  * Content export from Document Authoring (order 103), read only: every document (HTML as DA
  * stores it), sheet (JSON) and media file of a site, under its DA path, plus manifest.json (path,
- * type, size, lastModified, sha256). The CLIs are tools/export/export.mjs and restore.mjs (dry
- * run only); the guide is docs/export.md. Unit tests: test/export-da.test.mjs (a fake DA).
+ * type, size, lastModified, sha256). The CLIs are tools/export/export.mjs and restore.mjs (a dry
+ * run, and since order 129 a real restore into a prefix under /drafts/); the guide is
+ * docs/export.md. Unit tests: test/export-da.test.mjs, test/export-restore.test.mjs (a fake DA).
  */
 import {
   appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync,
@@ -23,7 +24,9 @@ function requester({
 }) {
   let last = 0;
   const auth = token ? { authorization: `Bearer ${token}` } : {};
-  return async function request(url, headers = {}) {
+  // `make` (since order 129): the method and body of a write, made anew for every attempt (a
+  // multipart body can be sent only once)
+  return async function request(url, headers = {}, make = null) {
     for (let attempt = 0; ; attempt += 1) {
       const wait = last + spacingMs - Date.now();
       last = Math.max(Date.now(), last + spacingMs);
@@ -33,7 +36,7 @@ function requester({
       let error = null;
       try {
         // eslint-disable-next-line no-await-in-loop
-        res = await fetchFn(url, { headers: { ...auth, ...headers } });
+        res = await fetchFn(url, { ...(make ? make() : {}), headers: { ...auth, ...headers } });
       } catch (e) {
         error = e;
       }
@@ -162,10 +165,37 @@ export async function exportSite({
   };
 }
 
+/**
+ * the target prefix of a restore (order 129): under /drafts/ (never previewed or published by the
+ * site, not listed by the query index), plain segments only; a TypeError otherwise
+ */
+export function restorePrefix(value) {
+  const p = String(value ?? '').replace(/\/+$/, '');
+  const segments = p.split('/').slice(1);
+  if (!p.startsWith('/drafts/') || segments.length < 2
+    || segments.some((seg) => !/^[a-z0-9][a-z0-9._-]*$/i.test(seg) || seg === '.' || seg === '..')) {
+    throw new TypeError(`the prefix must be a folder under /drafts/ with plain names (found ${JSON.stringify(value)})`);
+  }
+  return p;
+}
+
+/** a file's path under the prefix; a TypeError for a path that would leave it */
+export function restoreTarget(prefix, path) {
+  const p = String(path ?? '');
+  if (!p.startsWith('/') || p.includes('//') || p.split('/').some((seg) => seg === '..' || seg === '.')) {
+    throw new TypeError(`not a restorable path, it would end outside ${prefix}: ${JSON.stringify(path)}`);
+  }
+  const target = `${prefix}${p}`;
+  if (!target.startsWith(`${prefix}/`)) throw new TypeError(`outside ${prefix}: ${path}`);
+  return target;
+}
+
 /** what a restore would upload where; and the exported files that no longer match the manifest */
-export function restorePlan(manifest, { org = manifest.org, site = manifest.site, read }) {
+export function restorePlan(manifest, {
+  org = manifest.org, site = manifest.site, read, prefix = null,
+}) {
   const uploads = manifest.files.map((f) => ({
-    method: 'POST', url: `${DA}/source/${org}/${site}${f.path}`, path: f.path, size: f.size, type: f.type,
+    method: 'POST', url: `${DA}/source/${org}/${site}${prefix ? restoreTarget(prefix, f.path) : f.path}`, path: f.path, size: f.size, type: f.type,
   }));
   const mismatches = manifest.files.filter((f) => {
     try {
@@ -196,4 +226,97 @@ export function metadataWww(html) {
     }
   }
   return hits;
+}
+
+const MIME = {
+  html: 'text/html', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', pdf: 'application/pdf', mp4: 'video/mp4',
+};
+const ORDER = { media: 0, sheet: 1, document: 2 };
+
+/**
+ * A real restore into a prefix (order 129): every file of the export's manifest, media first,
+ * then sheets, then documents, POSTed to the DA source API as multipart `data` at
+ * <prefix><path> (restoreTarget refuses anything that would end outside the prefix), then read
+ * back and compared with the manifest's sha256. The export's polite limits (at most
+ * `concurrency` at a time, starts `spacingMs` apart, retries after 429 or 5xx). Resumes: a file
+ * verified under the same prefix (.restore-state.jsonl) is not written again. Refuses an export
+ * whose files no longer match its manifest, before writing anything. DA only: nothing is
+ * previewed or published.
+ */
+export async function restoreSite({
+  folder, org, site, prefix: wanted, fetchFn = fetch, token = null, log = console.log, spacingMs = 100, retries = 4, retryBaseMs = 1000, concurrency = 3,
+}) {
+  const started = Date.now();
+  const prefix = restorePrefix(wanted);
+  const manifest = JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8'));
+  const read = (p) => readFileSync(join(folder, p));
+  const { mismatches } = restorePlan(manifest, { org, site, read });
+  if (mismatches.length) {
+    throw new Error(`${mismatches.length} ${mismatches.length === 1 ? 'file no longer matches' : 'files no longer match'} the manifest: ${mismatches.slice(0, 10).join(', ')}`);
+  }
+  let requests = 0;
+  const counted = (url, init) => { requests += 1; return fetchFn(url, init); };
+  const request = requester({
+    fetchFn: counted, token, spacingMs, retries, retryBaseMs,
+  });
+  const statePath = join(folder, '.restore-state.jsonl');
+  const done = new Map();
+  if (existsSync(statePath)) {
+    readFileSync(statePath, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
+      .filter((e) => e.prefix === prefix).forEach((e) => done.set(e.path, e.sha256));
+  }
+  const files = [...manifest.files].sort((a, b) => ORDER[a.type] - ORDER[b.type] || a.path.localeCompare(b.path));
+  const targets = files.map((f) => restoreTarget(prefix, f.path));
+  let uploaded = 0;
+  let verified = 0;
+  let skipped = 0;
+  const failed = [];
+  const one = async (file, target) => {
+    if (done.get(file.path) === file.sha256) {
+      skipped += 1;
+      return;
+    }
+    const buf = read(file.path);
+    const name = file.path.split('/').pop();
+    const type = MIME[name.split('.').pop().toLowerCase()] || 'application/octet-stream';
+    const url = `${DA}/source/${org}/${site}${target}`;
+    const res = await request(url, {}, () => {
+      const body = new FormData();
+      body.append('data', new Blob([buf], { type }), name);
+      return { method: 'POST', body };
+    });
+    if (!res.ok) {
+      failed.push({ path: file.path, reason: `upload answered ${res.status}` });
+      return;
+    }
+    uploaded += 1;
+    const back = await request(url);
+    const got = back.ok ? sha256(Buffer.from(await back.arrayBuffer())) : null;
+    if (got !== file.sha256) {
+      failed.push({ path: file.path, reason: back.ok ? 'read back with another sha256' : `read back answered ${back.status}` });
+      return;
+    }
+    verified += 1;
+    appendFileSync(statePath, `${JSON.stringify({ prefix, path: file.path, sha256: file.sha256 })}\n`);
+    if ((verified + skipped) % 50 === 0) log(`${verified} written and verified, ${skipped} already there`);
+  };
+  // in order (media, sheets, documents): each type finishes before the next starts
+  for (const kind of ['media', 'sheet', 'document']) {
+    const queue = files.map((f, i) => [f, targets[i]]).filter(([f]) => f.type === kind);
+    // eslint-disable-next-line no-await-in-loop
+    await Promise.all(Array.from({ length: Math.max(1, concurrency) }, async () => {
+      while (queue.length) {
+        const [file, target] = queue.shift();
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await one(file, target);
+        } catch (e) {
+          failed.push({ path: file.path, reason: e.message });
+        }
+      }
+    }));
+  }
+  return {
+    prefix, counts: manifest.counts, files: files.length, uploaded, verified, skipped, failed, requests, seconds: Math.round((Date.now() - started) / 100) / 10,
+  };
 }

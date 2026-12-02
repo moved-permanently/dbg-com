@@ -126,7 +126,7 @@ test('restoreSite refuses an export whose files no longer match the manifest, be
   const da = fakeDa();
   await assert.rejects(restoreSite({
     folder: dir, org: 'org', site: 'site', prefix: PREFIX, fetchFn: da.fetchFn, log: () => {},
-  }), /1 files? no longer match the manifest: \/index\.html/);
+  }), /1 files? no longer match(es)? the manifest: \/index\.html/);
   assert.equal(da.calls.length, 0);
   assert.ok(!readFileSync(join(dir, 'manifest.json'), 'utf8').includes('restore'), 'the manifest is left as it is');
 });
