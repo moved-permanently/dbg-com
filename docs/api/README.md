@@ -490,8 +490,9 @@ time 2.6 s apart; `/api/news` and our live page before → after):
 
 Requests to www per refresh of one list and language, with 50 a page after the list page: ad-hoc
 2, voting rights 7, other regulatory 5, at most once every 5 minutes per Cloudflare location (the
-news cache). A refresh while a visitor waits has 6 s and may end `partial`, which is then fresh
-for 1 minute only. A refresh in the background has 20 s and completes it. When the paging
+news cache). A refresh while a visitor waits has 6 s and may end `partial` (live: German voting
+rights 150 or 250 of 285 after 7.5-7.9 s). A partial answer on a miss starts the background read
+with its 20 s at once, so the next visitor gets the whole list. When the paging
 ends early (a failed page, the time budget) the answer has what was read and `meta.partial: true`;
 the news cache keeps such an answer fresh for 1 minute instead of 5, so the next refresh completes
 it. Since order 121 a refresh in the background (after a stale answer was sent) reads the

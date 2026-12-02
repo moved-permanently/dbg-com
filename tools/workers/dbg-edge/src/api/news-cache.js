@@ -190,5 +190,14 @@ export async function cachedNews(url, env, compute, ctx = null) {
       return answer(saved, 'stale', url);
     }
   }
-  return answer(await store(), 'miss', url);
+  const saved = await store();
+  // order 158: a list read only in part while the visitor waited (6 s) is completed in the
+  // background at once (20 s budget), so the next visitor gets it whole
+  if (saved.status === 200 && /"partial":true/.test(saved.text) && !refreshing.has(id)) {
+    refreshing.add(id);
+    const refresh = store({ background: true, previous: saved.text })
+      .catch(() => {}).finally(() => refreshing.delete(id));
+    if (ctx?.waitUntil) ctx.waitUntil(refresh);
+  }
+  return answer(saved, 'miss', url);
 }
