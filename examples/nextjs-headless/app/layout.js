@@ -33,6 +33,7 @@ export default function RootLayout({ children }) {
           <a href="/press/de/">Presse (DE)</a>
           <a href="/instrument/DE0005810055/">Instrument</a>
           <a href="/page-json/">Page content</a>
+          <a href="/search/">Search</a>
         </header>
         <main>{children}</main>
         <footer className="note">

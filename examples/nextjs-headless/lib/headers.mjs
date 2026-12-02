@@ -39,7 +39,8 @@ export function contentSecurityPolicy(hashes) {
     // the layout's <style> and the 404 page's style attributes (hashes do not cover attributes)
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' ${IMAGE_HOSTS.join(' ')} data:`,
-    `connect-src 'self' ${BEACON_REPORTS}`,
+    // the search page asks /api/search from the browser (order 128)
+    `connect-src 'self' ${IMAGE_HOSTS[0]} ${BEACON_REPORTS}`,
     "font-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",

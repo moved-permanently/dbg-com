@@ -247,3 +247,42 @@ export function instrumentView(body) {
     facts: FACTS.filter(([, key]) => i[key] !== null && i[key] !== undefined && i[key] !== '').map(([label, key]) => [label, String(i[key])]),
   };
 }
+
+/** the public API the browser asks (the search page, order 128) */
+export const PUBLIC_API = 'https://deutsche-boerse.goeslive.today';
+const BRAND_NAMES = { dbg: 'Deutsche Börse Group', eurex: 'Eurex' };
+
+/**
+ * the /api/search address for what the visitor typed, or null when there is nothing to ask
+ * (fewer than 2 letters or digits: the API would answer 400)
+ */
+export function searchUrl({
+  q = '', lang = 'en', brand = '', offset = 0, limit = 20,
+} = {}) {
+  const query = String(q).trim().replace(/\s+/g, ' ');
+  if ((query.match(/[\p{L}\p{N}]/gu) || []).length < 2 || query.length > 100) return null;
+  const p = new URLSearchParams({ q: query, lang: lang === 'de' ? 'de' : 'en', limit: String(limit) });
+  if (brand === 'dbg' || brand === 'eurex') p.set('brand', brand);
+  if (offset) p.set('offset', String(offset));
+  return `${PUBLIC_API}/api/search?${p}`;
+}
+
+/** an /api/search answer as rows: { total, asOf, pages, items: [{ key, href, title, description, brand, type, date, other }] } */
+export function searchView(body) {
+  if (!body || body.error) throw new Error(body?.message || 'no answer');
+  return {
+    total: body.total ?? 0,
+    asOf: body.index?.asOf ?? null,
+    pages: body.index?.pages ?? 0,
+    items: (body.items || []).map((i) => ({
+      key: i.path,
+      href: safeHref(i.url),
+      title: i.title || i.path,
+      description: i.description || '',
+      brand: BRAND_NAMES[i.brand] || i.brand,
+      type: i.type,
+      date: i.date ? i.date.slice(0, 10) : null,
+      other: Boolean(i.other),
+    })),
+  };
+}

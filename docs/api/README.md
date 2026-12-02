@@ -232,6 +232,41 @@ marks the test rows is still called `synthetic`; the answer never uses that word
 financial instruments "synthetic" names a product type.) The URL of a search page carries the
 filters (`?q=…&type=…`) so a filtered view can be shared. Example: `test/fixtures/api/instruments-search.json`
 
+### `GET /api/search?q=…[&brand=dbg|eurex|both&lang=de|en&limit=10&offset=0&type=…&date=…&sort=…]`
+Since order 128: full-text search over the published pages of both brands, ranked by the site
+search block's own code (`blocks/site-search/search.js`, imported by the Worker, so the site and
+the API cannot rank differently): every word must match, as a whole word, a word prefix or (from
+three letters) inside a word; title before description before path; accents fold, `ae`/`oe`/`ue`
+match ä/ö/ü. With `lang` the block's language view applies: pages in that language first, a page
+whose twin (the group site's `/language-map.json`) is in it left out, Eurex pages from both.
+
+| Parameter | |
+|---|---|
+| `q` (required) | the words: 2 to 100 characters with at least 2 letters or digits, at most 8 words, no control or invisible characters |
+| `brand` | `dbg`, `eurex` or `both` (the default) |
+| `lang` | `de` or `en` (the page language of the site search) |
+| `limit`, `offset` | 1 to 50 (10) and 0 to 500 |
+| `type`, `date`, `sort` | the block's filters: `page`, `news`, `press release`, `circular` (repeatable); `7d`, `30d`, `1y`; `relevance` or `date` |
+
+Answer: `{ q, total, offset, limit, items, facets, index, meta }`; each item `path`, `url` (on the
+brand host), `title`, `description`, `brand`, `lang`, `image` (absolute), `type`, `date` (ISO),
+`other` (a page in the other language without a twin, ranked after); `facets` the brand and type
+counts as the block shows them; `index` the time the query indexes were read and their page count.
+Anything else answers 400 `{ "error": "bad-request", "message": "…" }`. It reads the same query
+indexes as `/api/search-index.json` through the Worker's fetch cache (30 s) and the language map (5
+min); no request to www. Rate-limit group `search` (600 a minute); ETag and 304 (the index time is
+left out of the hash). GraphQL: `search(q, brand, lang, limit, offset)` with the same items, cost 1
+plus the limit. Tests: `test/api-search.test.mjs` (the same results as the block for 20 queries of
+both brands, German and English; the set in `test/fixtures/search-queries.mjs`).
+
+The site search block uses it since order 128 for every query of 2 letters or more. Measured on
+a phone profile (Slow 4G: 150 ms, 1.6 Mbit/s; CPU 4x slower; cache off; median of 3), landing on the
+search page with a query: German 1,642 ms to the first result instead of 2,184 ms, English 1,721
+instead of 2,182; 1.2 / 0.8 KB instead of 42 KB (the 38 KB index and the 3.9 KB language map). While
+typing, each pause asks the API (about 170 ms on that profile, 1-2 KB) where the index answered in
+3-6 ms; typing "hauptversammlung" letter by letter is 15 requests and 20 KB, still half of the
+index. The index still answers browsing without a query, a single letter, and an API failure.
+
 ### `GET /api/search-index.json?brand=dbg|eurex`
 All published pages of both brands for full-text search, merged from each site's `query-index.json`:
 
@@ -1020,7 +1055,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 94 checks against the two brand hosts and the headless example. The
+the time it took, what it saw), then a summary: 95 checks against the two brand hosts and the headless example. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the

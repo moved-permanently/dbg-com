@@ -465,6 +465,19 @@ add('News: a press list beyond its first page (50 items), total, more, showcaseU
   return ok(`${body.items.length} of ${fmtNum(body.total)}, more: true, ${body.items.filter((i) => i.showcaseUrl).length} with a showcase copy`);
 });
 
+/* ---------- since order 128: the search API ---------- */
+
+add('Search: /api/search answers the site search\'s ranking (dax, German), 400 for one letter', async () => {
+  const { res, body } = await getJson(`${G}/api/search?q=dax&lang=de&limit=5`);
+  if (res.status !== 200) return fail(`HTTP ${res.status}`);
+  if (!(body.total > 0) || !body.items?.length || !body.index?.pages) return fail(`total ${body.total}, ${body.items?.length} items, index ${JSON.stringify(body.index)}`);
+  if (!res.headers.get('etag')) return fail('no ETag');
+  await sleep(GAP);
+  const short = await getJson(`${G}/api/search?q=a`);
+  if (short.res.status !== 400 || short.body?.error !== 'bad-request') return fail(`q=a answered ${short.res.status}`);
+  return ok(`${body.total} results, first ${body.items[0].path}, index of ${body.index.pages} pages; q=a 400`);
+});
+
 /* ---------- since order 125: the public copies of the documentation, the types and the example ---------- */
 
 const copy = async (path, want) => {
