@@ -5,6 +5,10 @@
  * a named region in the tab order, so keyboard users can scroll it with the arrow keys and
  * screen readers announce it; a table that fits gets neither. Re-checked when the box changes
  * size (rotation, a panel or accordion opening).
+ * Header cells (order 130, WCAG 1.3.1): a data table (two rows or more) whose first row is bold
+ * (www's th, imported as bold) or coloured (head-navy, head-green) gets that row's cells as
+ * column headers (role columnheader), so a screen reader names the column of every value; the
+ * table block keeps every cell editable, only the role changes.
  */
 
 const MAX_NAME = 64;
@@ -72,7 +76,33 @@ function update(wrapper) {
   }
 }
 
+/** whether a table's first row is its header: coloured, or every non-empty cell bold */
+export function isHeaderRow(cells, { tone = false } = {}) {
+  const filled = cells.filter((c) => String(c.text || '').trim());
+  if (!filled.length) return false;
+  return tone || filled.every((c) => c.bold);
+}
+
+/** the whole text of a cell is bold (strong or b around all of it) */
+function boldCell(cell) {
+  const text = cell.textContent.replace(/\s+/g, '');
+  const bold = [...cell.querySelectorAll('strong, b')].map((b) => b.textContent).join('').replace(/\s+/g, '');
+  return !!text && bold === text;
+}
+
+/** the header row's cells as column headers, where the first row is a header */
+function markHeaders(table) {
+  const rows = [...table.children].filter((r) => r.getAttribute('role') === 'row');
+  if (rows.length < 2) return;
+  const cells = [...rows[0].children];
+  const tone = table.matches('.head-navy, .head-green');
+  const parts = cells.map((c) => ({ text: c.textContent, bold: boldCell(c) }));
+  if (!isHeaderRow(parts, { tone })) return;
+  cells.forEach((c) => c.setAttribute('role', 'columnheader'));
+}
+
 export default function decorateWideTables(main) {
+  main.querySelectorAll('.table.block[role="table"]').forEach(markHeaders);
   const wrappers = [...main.querySelectorAll('.table-wrapper')].filter((w) => w.querySelector(':scope > .table'));
   if (!wrappers.length) return;
   // the box (rotation, a panel opening) and the table (fonts arriving) can each change size
