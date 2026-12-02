@@ -24,6 +24,7 @@ const FIXTURE = [
   page('/ex-de/handel/terminmarkt', 'Der Terminmarkt', 'Handel an der Terminbörse', 'eurex'),
   page('/ex-de/maerkte/idx/dax/dax-futures-141170', 'DAX-Futures', 'Kontraktwert und Kontrakte', 'eurex'),
   page('/ex-de/ressourcen/rundschreiben', 'Rundschreiben', 'Alle Rundschreiben der Eurex', 'eurex'),
+  page('/ex-de/handel/kontrakte', 'Kontrakte an der Terminbörse', 'Alle Kontrakte', 'eurex'),
   page('/ex-de/maerkte/aktienoptionen', 'Aktienoptionen', 'Optionen auf Aktien', 'eurex'),
   page('/ex-de/maerkte/option-auf-dax', 'Option auf den DAX', '', 'eurex'),
   page('/dbg-en/investor-relations/annual-general-meeting-2026', 'Annual General Meeting', 'All information on the meeting', 'dbg', 'en'),
@@ -73,17 +74,20 @@ test('lang=de: the plural and inflected forms find each other (Hauptversammlung/
   assert.deepEqual(titles('Rundschreiben')[0], 'Rundschreiben');
 });
 
-test('lang=de: compounds both ways: Kapitalmarkttag finds Kapitalmarkt pages, Kapitalmarkt finds the Kapitalmarkttag; Terminkontrakt finds Terminmarkt and Kontrakte', () => {
+test('lang=de: compounds both ways: Kapitalmarkttag finds Kapitalmarkt pages, Kapitalmarkt finds the Kapitalmarkttag; Terminkontrakt finds the Kontrakte, the pages with both parts first', () => {
   assert.deepEqual(titles('Kapitalmarkttag'), ['Kapitalmarkttag 2025'], 'a page has the word: that page, no split');
   const v2 = prepare(FIXTURE.filter((p) => !/kapitalmarkttag/.test(p.path)));
   const tag = search(v2, { q: 'Kapitalmarkttag', lang: 'de' }, NOW).items.map((x) => x.entry.item.title);
   assert.ok(tag.includes('Kapitalmarktunion'), 'no page has the word (as live): the Kapitalmarkt pages');
   assert.equal(tag[0], 'Die Eventfläche – Ihre Bühne am Kapitalmarkt', 'the whole word Kapitalmarkt in a title first');
   assert.ok(paths('Kapitalmarkt').includes('/dbg-de/investor-relations/kapitalmarkttag-2025'));
+  // the last part names the thing (a Terminkontrakt is a Kontrakt): it must match, the first adds
   const termin = paths('Terminkontrakt');
-  assert.ok(termin.includes('/ex-de/handel/terminmarkt'));
+  assert.equal(termin[0], '/ex-de/handel/kontrakte', 'both parts first');
   assert.ok(termin.includes('/ex-de/maerkte/idx/dax/dax-futures-141170'));
-  assert.ok(!termin.includes('/dbg-de/investor-relations/hauptversammlung-2026'));
+  assert.ok(termin.includes('/ex-de/maerkte/zins/staatsanleihen'));
+  assert.ok(!termin.includes('/dbg-de/investor-relations/finanzkalender'), 'Termine (dates) alone: no');
+  assert.ok(!termin.includes('/ex-de/handel/terminmarkt'), 'Termin alone: no');
 });
 
 test('lang=de ranking: an exact title match first, then inflected and compound matches', () => {
@@ -97,11 +101,11 @@ test('lang=de ranking: an exact title match first, then inflected and compound m
 
 test('English is unchanged: lang=en and no lang give what they gave before (no stems, no compounds)', () => {
   ['bonds', 'bond', 'options', 'meeting', 'meetings', 'annual general meeting'].forEach((q) => {
-    assert.deepEqual(paths(q, 'en'), paths(q, undefined), q);
+    assert.deepEqual(paths(q, 'en'), paths(q, ''), q);
   });
   assert.deepEqual(paths('meetings', 'en'), [], 'no English plural folding');
   assert.deepEqual(paths('bonds', 'en'), ['/dbg-en/investor-relations/bonds']);
-  assert.deepEqual(paths('Hauptversammlungen', 'en'), [], 'German forms only for a German search');
+  assert.deepEqual(paths('Hauptversammlungen', 'en'), ['/dbg-de/investor-relations/hauptversammlung-2026/hv-archiv'], 'German forms only for a German search: in English only the page with the word itself');
 });
 
 test('markWords: the words to mark in a result (the spellings and, for German, the stems)', () => {
