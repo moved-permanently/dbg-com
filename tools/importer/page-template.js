@@ -22,6 +22,7 @@ export default {
     // contact tiles in running text go with the text (default flow): Hotlines
     { name: 'contact-grid', instances: ['.grid-item:has(> .contact-block.normal-contact):not(.detailText .grid-item)'] },
     { name: 'financial-calendar', instances: ['[data-module="app02-calendar-app"]'] },
+    { name: 'image-map', instances: ['.dynamic-image-map:has(img[data-areas])'] },
     { name: 'default', instances: ['.dbg-headline-container', '.eurex-document-teaser-container:not(:has(.teaser-lightbox))'] },
     { name: 'lightbox-image', instances: ['.eurex-document-teaser-container:has(.teaser-lightbox)'] },
     // teaser boxes in running text go with it (flow); this takes the rows of their own

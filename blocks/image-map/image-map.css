@@ -1,0 +1,37 @@
+/* image-map (order 143): the picture at the column's width, its areas as links on top */
+.image-map .image-map-figure {
+  position: relative;
+}
+
+.image-map .image-map-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.image-map .image-map-area {
+  position: absolute;
+  display: block;
+  border-radius: 4px;
+}
+
+.image-map .image-map-area.image-map-round {
+  border-radius: 50%;
+}
+
+.image-map .image-map-area:hover,
+.image-map .image-map-area:focus-visible {
+  outline: 3px solid var(--link-color, #009);
+  outline-offset: 2px;
+  background-color: rgb(255 255 255 / 15%);
+}
+
+/* the link text names the target for assistive technology; the picture shows it */
+.image-map .image-map-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

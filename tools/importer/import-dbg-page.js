@@ -111,6 +111,10 @@ export default {
   // onLoad (awaited by run-bulk-import) re-reads it from the page's own HTML when the script is gone
   // the charts (dbx-chart) load their values from a chartbox URL: kept on the element as JSON
   onLoad: async ({ document }) => {
+    // an image map's areas are in the picture's own pixels: keep its natural size (order 143)
+    document.querySelectorAll('.dynamic-image-map img[data-areas]').forEach((img) => {
+      if (img.naturalWidth) img.setAttribute('data-dbg-natural', `${img.naturalWidth} x ${img.naturalHeight}`);
+    });
     // the glossary shows 20 terms per page: every result page of its search list, as JSON
     const list = document.querySelector('[data-module="m15-search-list"]:has(form[action*="-article/"])');
     const action = list?.querySelector('form[action*="-article/"]')?.getAttribute('action');

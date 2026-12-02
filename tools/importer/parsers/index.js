@@ -27,6 +27,7 @@ import embeddedTeaser from './embedded-teaser.js';
 import glossary from './glossary.js';
 import mediaAlbum from './media-album.js';
 import searchList from './search-list.js';
+import imageMap from './image-map.js';
 
 export default {
   breadcrumb,
@@ -34,6 +35,7 @@ export default {
   glossary,
   'media-album': mediaAlbum,
   'search-list': searchList,
+  'image-map': imageMap,
   'sub-navigation': subNavigation,
   stage,
   'lightbox-image': lightboxImage,

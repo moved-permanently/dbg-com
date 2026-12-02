@@ -13,10 +13,16 @@ test('slugLabel: a readable name from the target address', () => {
 
 test('mapRows: one row per area with a target, alt or the address as the link text', () => {
   const rows = mapRows([
-    { alt: 'hover', description: 'circle', coords: '591,232,92', targetUrl: '/dbg-en/about-us/deutsche-boerse-group/trading-clearing' },
-    { alt: 'Data', description: 'circle', coords: '851, 500, 90', targetUrl: '/dbg-en/about-us/deutsche-boerse-group/data' },
+    {
+      alt: 'hover', description: 'circle', coords: '591,232,92', targetUrl: '/dbg-en/about-us/deutsche-boerse-group/trading-clearing',
+    },
+    {
+      alt: 'Data', description: 'circle', coords: '851, 500, 90', targetUrl: '/dbg-en/about-us/deutsche-boerse-group/data',
+    },
     { alt: 'none', description: 'circle', coords: '1,2,3' },
-    { alt: 'bad', description: 'poly', coords: '1,2,3,4,5,6', targetUrl: '/x' },
+    {
+      alt: 'bad', description: 'poly', coords: '1,2,3,4,5,6', targetUrl: '/x',
+    },
   ]);
   assert.deepEqual(rows, [
     { href: '/dbg-en/about-us/deutsche-boerse-group/trading-clearing', label: 'Trading clearing', area: 'circle 591,232,92' },
