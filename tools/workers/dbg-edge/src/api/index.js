@@ -229,9 +229,11 @@ async function graphql(request, env, ctx, url) {
   // each request counts with its computed cost (order 96): cost 500 uses 100 times cost 5
   const rate = await limitRequest(request, env, 'graphql', queryCost(input));
   if (rate.response) return rate.response;
-  // a page's alternates from the language map in the isolate (order 134), on the group host
-  const group = brands(env).find((b) => b.brand === 'dbg');
-  const alternates = async (path) => (group ? pageAlternates(env, ctx, group.host, path) : []);
+  // a page's alternates from its brand's language map in the isolate (orders 134, 138), on its host
+  const alternates = async (path, brand = 'dbg') => {
+    const site = brands(env).find((b) => b.brand === brand);
+    return site ? pageAlternates(env, ctx, site.host, path) : [];
+  };
   const result = await execute(input, { resolvers, call, alternates });
   const invalid = !('data' in result);
   const maxAge = request.method === 'GET' && !invalid && !result.errors ? Math.min(60, ...(ages.length ? ages : [60])) : 0;

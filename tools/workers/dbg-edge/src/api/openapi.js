@@ -322,7 +322,7 @@ export const OPENAPI = {
         operationId: 'getContent',
         tags: ['content'],
         summary: 'A published page as JSON: metadata, sections, default content and blocks',
-        description: 'The page path without its leading slash; it contains slashes (`dbg-de/investor-relations`), which may also be sent encoded as %2F. Since order 116 the most used blocks also carry `structured` (schema Structured): items (cards, teaser, teaser-grid, stage, columns, lightbox-image, further-information), links (breadcrumb, sub-navigation), accordion, tabs, table, news-feed or video, next to their unchanged rows; other blocks have none. Since order 134 `alternates` names the page and its twin in the other language from the language map (lang, path, url absolute on the group host), as the hreflang links in the page\'s head; empty for a page without a twin and on Eurex. Since order 135 a trailing slash names the folder\'s index page (`dbg-de/maerkte-services/ims/`, a DA document named index), without one the page next to it (`dbg-de/maerkte-services/ims`); a trailing slash where the folder has no index page is 404.',
+        description: 'The page path without its leading slash; it contains slashes (`dbg-de/investor-relations`), which may also be sent encoded as %2F. Since order 116 the most used blocks also carry `structured` (schema Structured): items (cards, teaser, teaser-grid, stage, columns, lightbox-image, further-information), links (breadcrumb, sub-navigation), accordion, tabs, table, news-feed or video, next to their unchanged rows; other blocks have none. Since order 134 `alternates` names the page and its twin in the other language from its brand\'s language map (lang, path, url absolute on the brand host), as the hreflang links in the page\'s head; empty for a page without a twin. Since order 138 also on the Eurex host: German pages under /ex-de are lang de and pair with /ex-en pages through the Eurex language map (none yet). Since order 135 a trailing slash names the folder\'s index page (`dbg-de/maerkte-services/ims/`, a DA document named index), without one the page next to it (`dbg-de/maerkte-services/ims`); a trailing slash where the folder has no index page is 404.',
         parameters: [pathParam('path', str, 'dbg-de/investor-relations', 'page path without the leading slash')],
         responses: {
           200: json(ref('Content'), {
@@ -800,7 +800,7 @@ export const OPENAPI = {
         lang: { type: 'string', enum: ['de', 'en'] },
         path: str,
         url: { type: 'string', description: 'absolute on the group host' },
-      }, ['lang', 'path', 'url'], { description: 'An hreflang alternate of a group page (order 134): one language of a pair of twins from the language map. A page without a twin, and every Eurex page, has none.' }),
+      }, ['lang', 'path', 'url'], { description: 'An hreflang alternate of a page (order 134): one language of a pair of twins from its brand\'s language map, the group\'s (/dbg-de, /dbg-en) or since order 138 Eurex\'s (/ex-de, /ex-en; none yet). A page without a twin has none.' }),
       Image: object({
         src: { type: 'string', description: 'absolute, on the brand host' }, alt: str, width: { type: ['integer', 'null'] }, height: { type: ['integer', 'null'] },
       }),

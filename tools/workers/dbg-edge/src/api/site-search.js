@@ -2,9 +2,10 @@
  * GET /api/search (order 128): full-text search over the published pages of both brands, ranked
  * by the site search block's own code (blocks/site-search/search.js, imported here: the site and
  * the API cannot drift apart). Reads the same query indexes the block reads (search-index.js,
- * through the Worker's fetch cache, 30 s) and the language map of the group site (the German and
- * English twins of a page, 5 minutes); no request to www. Answers one page of results with the
- * total, the facet counts and the time of the index used. Tests: test/api-search.test.mjs.
+ * through the Worker's fetch cache, 30 s) and the language maps of both sites (the German and
+ * English twins of a page, 5 minutes; Eurex's since order 138); no request to www. Answers one
+ * page of results with the total, the facet counts and the time of the index used. Tests:
+ * test/api-search.test.mjs.
  */
 // the site search block's own core (no DOM): one ranking for the site and the API (order 128)
 /* eslint-disable import/no-relative-packages -- a relative path the bundler resolves (wrangler) */
@@ -54,18 +55,22 @@ export function searchQuery(url) {
   };
 }
 
-/** the language map of the group site (twins); none when it does not answer */
+/**
+ * the language maps of both brands (twins: the group's, and since order 138 Eurex's for /ex-de);
+ * their paths never overlap, so one list; a map that does not answer adds none
+ */
 async function languageRows(env) {
-  const group = brandsOf(env).find((b) => b.brand === 'dbg');
-  if (!group) return [];
-  try {
-    const resp = await outbound(`https://${group.origin}/language-map.json`, {
-      cf: { cacheTtlByStatus: { '200-299': 300, '300-599': 0 }, cacheEverything: true },
-    });
-    return resp.ok ? (await resp.json()).data || [] : [];
-  } catch {
-    return [];
-  }
+  const lists = await Promise.all(brandsOf(env).map(async (site) => {
+    try {
+      const resp = await outbound(`https://${site.origin}/language-map.json`, {
+        cf: { cacheTtlByStatus: { '200-299': 300, '300-599': 0 }, cacheEverything: true },
+      });
+      return resp.ok ? (await resp.json()).data || [] : [];
+    } catch {
+      return [];
+    }
+  }));
+  return lists.flat();
 }
 
 const absolute = (path, pageUrl) => {

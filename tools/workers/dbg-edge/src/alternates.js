@@ -1,22 +1,24 @@
 /**
- * hreflang alternates of the group pages (order 134), from the language map (the DA sheet
- * /language-map of dbg-com, columns de and en) and the language switch's own lookup
- * (languagePair in blocks/header/lang-switch.js: the switch and the alternates name the same
- * twin). Written by the Worker, so crawlers and headless clients see them without scripts:
+ * hreflang alternates of the group pages (order 134) and, since order 138, of the Eurex pages
+ * (/ex-de next to /ex-en), each brand from its own language map (the DA sheet /language-map of
+ * dbg-com or dbg-eurex, columns de and en) and the language switch's own lookup (languagePair in
+ * blocks/header/lang-switch.js for the group; folderPair, the same lookup for the /ex- folders).
+ * Written by the Worker, so crawlers and headless clients see them without scripts:
  *
- * - into the head of a group page with a twin on the brand host: de, en and x-default (the German
- *   page, where / leads), absolute on the brand host; the canonical stays as it is;
+ * - into the head of a page with a twin on its brand host: de, en and x-default (the group: the
+ *   German page, where / leads; Eurex: the English page, its home is /ex-en), absolute on the
+ *   brand host; the canonical stays as it is;
  * - into /sitemap.xml of the brand host as xhtml:link, for a pair only when both twins are in it;
  * - as `alternates` of /api/content and GraphQL Page (api/content.js, api/graphql-schema.js).
  *
- * The map is read from the group origin through the Cloudflare cache (5 minutes, as the search
+ * Each map is read from its brand's origin through the Cloudflare cache (5 minutes, as the search
  * reads it) and kept in the isolate 5 minutes. A page waits for it at most LANGUAGE_MAP_BUDGET_MS
  * (300 ms); a read that takes longer finishes in the background for the next page, and a failed
- * read leaves the page as it is. Eurex is English only: never any alternates there.
- * Tests: test/dbg-edge-alternates.test.mjs.
+ * read leaves the page as it is. While a map has no rows (Eurex until its German pages land),
+ * nothing changes. Tests: test/dbg-edge-alternates.test.mjs, test/dbg-edge-eurex-de.test.mjs.
  */
 /* eslint-disable import/no-relative-packages -- a relative path the bundler resolves (wrangler) */
-import { languagePair } from '../../../../blocks/header/lang-switch.js';
+import { languagePair, normalizePath, indexPath } from '../../../../blocks/header/lang-switch.js';
 /* eslint-enable import/no-relative-packages */
 import { outbound } from './outbound.js';
 import { brands } from './origins.js';
@@ -27,23 +29,57 @@ const BUDGET_MS = 300;
 /** how much of a page is read looking for </head> (the head of a page is about 3 KB) */
 const HEAD_LIMIT = 65536;
 
-let memo = null; // { rows, at, ok }
-let pending = null;
+/**
+ * the brands with language folders (order 138: Eurex too, /ex-de next to /ex-en): their folder
+ * prefix and x-default, the page a visitor without a matching language gets (where / leads)
+ */
+const SITES = {
+  dbg: { prefix: 'dbg', xDefault: 'de' },
+  eurex: { prefix: 'ex', xDefault: 'en' },
+};
+const folderOf = (prefix) => new RegExp(`^/${prefix}-(de|en)(/|$)`, 'i');
 
-/** for the tests: forget the isolate's copy */
-export function resetLanguageMap() {
-  memo = null;
-  pending = null;
+/**
+ * { de, en }: a page and its twin from a brand's language map, or null without a twin or outside
+ * its folders (/<prefix>-de, /<prefix>-en). The language switch's own lookup, for any brand; for
+ * the group it is languagePair itself (tested to agree over the live map).
+ */
+export function folderPair(rows, pagePath, prefix) {
+  const path = normalizePath(pagePath);
+  const lang = (folderOf(prefix).exec(path) || [])[1]?.toLowerCase() || null;
+  if (!lang) return null;
+  const other = lang === 'de' ? 'en' : 'de';
+  const list = (rows || []).filter((r) => r && r[lang]);
+  const index = indexPath(pagePath);
+  const indexRow = index && list.find((r) => indexPath(r[lang]) === index);
+  if (indexRow) {
+    const to = indexRow[other];
+    return to ? { [lang]: index, [other]: indexPath(to) || normalizePath(to) } : null;
+  }
+  const row = list.find((r) => !indexPath(r[lang]) && normalizePath(r[lang]) === path);
+  return row && row[other] ? { [lang]: path, [other]: normalizePath(row[other]) } : null;
 }
 
-const groupOf = (env) => brands(env).find((b) => b.brand === 'dbg') || null;
+/** the pair of a path on a brand: the group through the switch's languagePair (order 134) */
+const pairOf = (brand, rows, path) => (brand === 'dbg' ? languagePair(rows, path) : folderPair(rows, path, SITES[brand].prefix));
+
+const memos = new Map(); // brand -> { rows, at, ok }
+const pendings = new Map(); // brand -> the read under way
+
+/** for the tests: forget the isolate's copies */
+export function resetLanguageMap() {
+  memos.clear();
+  pendings.clear();
+}
+
+const siteOf = (env, brand) => brands(env).find((b) => b.brand === brand) || null;
 
 /** the map's rows, or null when it does not answer (as JSON with data) */
-async function readRows(env) {
-  const group = groupOf(env);
-  if (!group) return null;
+async function readRows(env, brand) {
+  const site = siteOf(env, brand);
+  if (!site) return null;
   try {
-    const resp = await outbound(`https://${group.origin}/language-map.json`, {
+    const resp = await outbound(`https://${site.origin}/language-map.json`, {
       cf: { cacheTtlByStatus: { '200-299': 300, '300-599': 0 }, cacheEverything: true },
     });
     if (!resp.ok) return null;
@@ -55,23 +91,26 @@ async function readRows(env) {
 }
 
 /**
- * the language map's rows: the isolate's copy (5 minutes; a failed read is tried again after 30 s),
- * else one read shared by every request of the isolate; [] when it failed. `budgetMs` bounds the
- * wait: when the read takes longer, null now, and ctx.waitUntil keeps the read going for the next.
+ * a brand's language map rows: the isolate's copy (5 minutes; a failed read is tried again after
+ * 30 s), else one read shared by every request of the isolate; [] when it failed. `budgetMs`
+ * bounds the wait: when the read takes longer, null now, and ctx.waitUntil keeps the read going.
  */
-export async function languageRows(env, ctx, budgetMs = null) {
+export async function languageRows(env, ctx, budgetMs = null, brand = 'dbg') {
   const now = Date.now();
+  const memo = memos.get(brand);
   if (memo && now - memo.at < (memo.ok ? KEEP_MS : RETRY_MS)) return memo.rows;
-  if (!pending) {
-    pending = readRows(env).then((rows) => {
+  if (!pendings.has(brand)) {
+    pendings.set(brand, readRows(env, brand).then((rows) => {
       // a failed read keeps an older good copy (another 5 minutes), else [] for 30 s
-      const kept = memo?.ok ? memo.rows : [];
-      memo = { rows: rows || kept, at: Date.now(), ok: Boolean(rows) || Boolean(memo?.ok) };
-      pending = null;
-      return memo.rows;
-    });
+      const old = memos.get(brand);
+      const kept = old?.ok ? old.rows : [];
+      const next = { rows: rows || kept, at: Date.now(), ok: Boolean(rows) || Boolean(old?.ok) };
+      memos.set(brand, next);
+      pendings.delete(brand);
+      return next.rows;
+    }));
   }
-  const read = pending;
+  const read = pendings.get(brand);
   // an older copy answers at once while a new one is read
   if (memo?.ok) {
     ctx?.waitUntil?.(read);
@@ -101,11 +140,14 @@ export function alternatesOf(pair, host) {
 
 const escapeAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-/** the <link rel="alternate"> lines: de, en and x-default (the German page) */
-export function headLinks(alternates) {
+/**
+ * the <link rel="alternate"> lines: de, en and x-default (the group: the German page; Eurex: the
+ * English page)
+ */
+export function headLinks(alternates, xDefault = 'de') {
   if (!alternates?.length) return '';
-  const de = alternates.find((a) => a.lang === 'de');
-  return [...alternates, ...(de ? [{ lang: 'x-default', url: de.url }] : [])]
+  const fallback = alternates.find((a) => a.lang === xDefault);
+  return [...alternates, ...(fallback ? [{ lang: 'x-default', url: fallback.url }] : [])]
     .map((a) => `<link rel="alternate" hreflang="${a.lang}" href="${escapeAttr(a.url)}">\n`).join('');
 }
 
@@ -151,7 +193,7 @@ export function injectIntoHead(body, markup) {
  * the map, only when the twin's <loc> is in the same sitemap (both published and indexed). A <url>
  * with xhtml:link already stays as it is; the xhtml namespace is declared when missing.
  */
-export function sitemapAlternates(xml, rows, host) {
+export function sitemapAlternates(xml, rows, host, brand = 'dbg') {
   const text = String(xml);
   if (!/<urlset\b/.test(text)) return text;
   const origin = `https://${host}`;
@@ -165,11 +207,11 @@ export function sitemapAlternates(xml, rows, host) {
   let out = text.replace(/<url>[\s\S]*?<\/url>/g, (block) => {
     const loc = locOf(block);
     if (!loc || !loc.startsWith(`${origin}/`) || block.includes('<xhtml:link')) return block;
-    const pair = languagePair(rows, loc.slice(origin.length));
+    const pair = pairOf(brand, rows, loc.slice(origin.length));
     if (!pair || !paths.has(pair.de) || !paths.has(pair.en)) return block;
     const alts = alternatesOf(pair, host);
     const indent = /\n(\s*)<loc>/.exec(block)?.[1] ?? '    ';
-    const lines = [...alts, { lang: 'x-default', url: alts[0].url }]
+    const lines = [...alts, { lang: 'x-default', url: alts.find((a) => a.lang === SITES[brand].xDefault).url }]
       .map((a) => `\n${indent}<xhtml:link rel="alternate" hreflang="${a.lang}" href="${escapeAttr(a.url)}"/>`).join('');
     return block.replace(/<\/loc>/, `</loc>${lines}`);
   });
@@ -179,18 +221,21 @@ export function sitemapAlternates(xml, rows, host) {
   return out;
 }
 
-/** the group site's host, when `hostname` is it */
-const groupHost = (env, hostname) => {
-  const group = groupOf(env);
-  return group && group.host === String(hostname).toLowerCase() ? group.host : null;
+/** the brand of a host with language folders: { brand, host, prefix, xDefault } or null */
+const brandHost = (env, hostname) => {
+  const site = brands(env).find((b) => b.host === String(hostname).toLowerCase() && SITES[b.brand]);
+  return site ? { brand: site.brand, host: site.host, ...SITES[site.brand] } : null;
 };
 
-/** the alternates of a page path on a host: [] on Eurex, without a twin or when the map fails */
+/**
+ * the alternates of a page path on a host: [] without a twin, outside the brand's folders or when
+ * the map fails
+ */
 export async function pageAlternates(env, ctx, hostname, path, budgetMs = 2000) {
-  const host = groupHost(env, hostname);
-  if (!host || !/^\/dbg-(de|en)(\/|$)/i.test(path)) return [];
-  const rows = await languageRows(env, ctx, budgetMs);
-  return alternatesOf(rows && languagePair(rows, path), host);
+  const site = brandHost(env, hostname);
+  if (!site || !folderOf(site.prefix).test(path)) return [];
+  const rows = await languageRows(env, ctx, budgetMs, site.brand);
+  return alternatesOf(rows && pairOf(site.brand, rows, path), site.host);
 }
 
 /**
@@ -200,21 +245,22 @@ export async function pageAlternates(env, ctx, hostname, path, budgetMs = 2000) 
  */
 export async function withAlternates(request, resp, env, ctx, rowsPromise) {
   const url = new URL(request.url);
-  const host = groupHost(env, url.hostname);
-  if (!host || request.method !== 'GET' || resp.status !== 200 || !resp.body) return resp;
+  const site = brandHost(env, url.hostname);
+  if (!site || request.method !== 'GET' || resp.status !== 200 || !resp.body) return resp;
   const type = resp.headers.get('content-type') || '';
   const sitemap = url.pathname === '/sitemap.xml' && /xml/i.test(type);
-  const pageReq = /^text\/html/i.test(type) && /^\/dbg-(de|en)(\/|$)/i.test(url.pathname);
+  const pageReq = /^text\/html/i.test(type) && folderOf(site.prefix).test(url.pathname);
   if (!sitemap && !pageReq) return resp;
-  const rows = await (rowsPromise || languageRows(env, ctx, budgetOf(env)));
+  const rows = await (rowsPromise || languageRows(env, ctx, budgetOf(env), site.brand));
   if (!rows?.length) return resp;
   if (sitemap) {
     const xml = await resp.text();
-    const out = new Response(sitemapAlternates(xml, rows, host), resp);
+    const out = new Response(sitemapAlternates(xml, rows, site.host, site.brand), resp);
     out.headers.delete('content-length');
     return out;
   }
-  const markup = headLinks(alternatesOf(languagePair(rows, url.pathname), host));
+  const pair = pairOf(site.brand, rows, url.pathname);
+  const markup = headLinks(alternatesOf(pair, site.host), site.xDefault);
   if (!markup) return resp;
   const out = new Response(injectIntoHead(resp.body, markup), resp);
   out.headers.delete('content-length');
@@ -223,10 +269,11 @@ export async function withAlternates(request, resp, env, ctx, rowsPromise) {
   return out;
 }
 
-/** start the map read for a request that may need it (a group page or the brand host's sitemap) */
+/** start the map read for a request that may need it (a page in its brand's folders, a sitemap) */
 export function alternatesFor(request, env, ctx) {
   const url = new URL(request.url);
-  if (request.method !== 'GET' || !groupHost(env, url.hostname)) return null;
-  if (url.pathname !== '/sitemap.xml' && !/^\/dbg-(de|en)(\/[^.]*)?$/i.test(url.pathname)) return null;
-  return languageRows(env, ctx, url.pathname === '/sitemap.xml' ? 2000 : budgetOf(env));
+  const site = brandHost(env, url.hostname);
+  if (request.method !== 'GET' || !site) return null;
+  if (url.pathname !== '/sitemap.xml' && !(folderOf(site.prefix).test(url.pathname) && !/\.[a-z0-9]+$/i.test(url.pathname))) return null;
+  return languageRows(env, ctx, url.pathname === '/sitemap.xml' ? 2000 : budgetOf(env), site.brand);
 }

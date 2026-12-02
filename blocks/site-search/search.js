@@ -79,17 +79,20 @@ export function twinMap(rows) {
 
 /**
  * The entries a page in `lang` searches: group pages in the page language; a page in the other
- * language only when it has no twin in the index (then marked `other`, ranked after); Eurex
- * pages as they are (findable from both languages, labelled with their brand).
+ * language only when it has no twin in the index (then marked `other`, ranked after). Eurex
+ * (English first; German pages under /ex-de since order 138): its pages in the page language; a
+ * German one never in an English search; an English one in a German search unless its German
+ * twin is in the index (not marked, as before /ex-de existed).
  */
 export function languageView(entries, lang, twins = new Map()) {
   const want = String(lang || '').slice(0, 2).toLowerCase();
   const present = new Set(entries.map((e) => e.item.path));
   return entries.flatMap((entry) => {
     const l = entryLang(entry.item);
-    if (entry.brand === 'eurex' || !l || !want || l === want) return [{ ...entry, other: false }];
+    if (!l || !want || l === want) return [{ ...entry, other: false }];
     const twin = twins.get(entry.item.path);
     if (twin && present.has(twin)) return [];
+    if (entry.brand === 'eurex') return l === 'de' ? [] : [{ ...entry, other: false }];
     return [{ ...entry, other: true }];
   });
 }

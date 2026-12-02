@@ -679,7 +679,7 @@ export function sbomProblems(text) {
  * order 134: the hreflang alternates of a group page with a twin, in its head (as the Worker
  * writes them): de and en to the pair, x-default to the German page. The problems, empty when fine.
  */
-export function alternatesProblems(html, pair, host) {
+export function alternatesProblems(html, pair, host, { xDefault = 'de' } = {}) {
   const head = String(html).split(/<\/head>/i)[0];
   const found = {};
   [...head.matchAll(/<link\b[^>]*\brel="alternate"[^>]*>/gi)].forEach(([tag]) => {
@@ -687,10 +687,20 @@ export function alternatesProblems(html, pair, host) {
     const href = /\bhref="([^"]+)"/i.exec(tag)?.[1];
     if (lang && href && !found[lang]) found[lang] = href.replace(/&amp;/g, '&');
   });
-  const want = { de: pair.de, en: pair.en, 'x-default': pair.de };
+  // x-default: the group's German page; Eurex's English page (order 138)
+  const want = { de: pair.de, en: pair.en, 'x-default': pair[xDefault] };
   return Object.entries(want).flatMap(([lang, path]) => {
     const url = `https://${host}${path}`;
     if (!found[lang]) return [`no hreflang="${lang}"`];
     return found[lang] === url ? [] : [`hreflang="${lang}" is ${found[lang]}, want ${url}`];
   });
+}
+
+/**
+ * order 138: the first pair of German and English Eurex pages in the Eurex language map
+ * ({ data: [{ de, en }] }), or null while there is none (then the readiness line skips)
+ */
+export function eurexPair(map) {
+  const row = (map?.data || []).find((r) => /^\/ex-de(\/|$)/.test(r?.de || '') && /^\/ex-en(\/|$)/.test(r?.en || ''));
+  return row ? { de: row.de, en: row.en } : null;
 }

@@ -1,4 +1,4 @@
-# Demo day, 9 December 2026: the technical side
+# Demo day, first week of January 2027: the technical side
 
 For the person running the demo. The storyline, the clicks and a fallback for every step are in
 the German demo script: [/migration-status/demo-script](https://deutsche-boerse.goeslive.today/migration-status/demo-script)

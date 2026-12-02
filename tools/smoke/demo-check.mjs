@@ -34,7 +34,7 @@ import {
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
   newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, openapiProblems, changesProblems, statusProblems, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
-  nextjsProblems, pageContentProblems, changesCacheVerdict, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems,
+  nextjsProblems, pageContentProblems, changesCacheVerdict, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems, eurexPair,
   eurexProductsProblems,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
@@ -548,6 +548,28 @@ add('Alternates: /dbg-de/ueber-uns and /dbg-en/about-us carry hreflang de, en an
     await sleep(GAP);
   }
   return problems.length ? fail(problems.join('; ')) : ok('both pages: de, en and x-default to the pair');
+});
+
+// order 138: German Eurex pages (/ex-de) pair with /ex-en through the Eurex language map; until
+// the first pair is in the map (ema-adobe's import), the line skips
+add('Alternates (Eurex): the first /ex-de pair of the Eurex language map carries hreflang de, en and x-default (English) on both pages', async () => {
+  const mapRes = await get(`${E}/language-map.json`);
+  if (mapRes.status !== 200) return fail(`/language-map.json answered ${mapRes.status}`);
+  const pair = eurexPair(await mapRes.json().catch(() => null));
+  if (!pair) return ok('skipped: no /ex-de pair in the Eurex language map yet');
+  const host = new URL(E).host;
+  const problems = [];
+  for (const path of [pair.de, pair.en]) {
+    // eslint-disable-next-line no-await-in-loop
+    await sleep(GAP);
+    // eslint-disable-next-line no-await-in-loop
+    const res = await get(`${E}${path}`);
+    // eslint-disable-next-line no-await-in-loop
+    const html = await res.text();
+    if (res.status !== 200) problems.push(`${path}: HTTP ${res.status}`);
+    else problems.push(...alternatesProblems(html, pair, host, { xDefault: 'en' }).map((p) => `${path}: ${p}`));
+  }
+  return problems.length ? fail(problems.join('; ')) : ok(`${pair.de} and ${pair.en}: de, en and x-default (English) to the pair`);
 });
 
 add('SBOM: /api/sbom lists the three files, nextjs-headless.json is CycloneDX with components, both with an ETag', async () => {

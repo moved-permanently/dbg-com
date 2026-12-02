@@ -41,8 +41,9 @@ async function routed(ctx, path, options) {
  * the Worker's map in the isolate: no route and no cost)
  */
 const alternatesField = (path, brand) => async (args, context) => {
-  if (String(brand || '').toLowerCase() === 'eurex' || !context?.alternates) return [];
-  const list = await context.alternates(path);
+  if (!context?.alternates) return [];
+  // each brand's pairs from its own map, on its own host (Eurex since order 138)
+  const list = await context.alternates(path, String(brand || 'dbg').toLowerCase());
   return list.map((a) => ({ ...a, lang: upper(a.lang) }));
 };
 

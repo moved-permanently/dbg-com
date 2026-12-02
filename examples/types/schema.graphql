@@ -75,7 +75,7 @@ type Page {
   date: String
   """the page's content, as /api/content answers it (only on page(path:), 10 more cost)"""
   content: PageContent
-  """the page and its twin in the other language, from the language map (none without a twin, none on Eurex), as /api/content's alternates"""
+  """the page and its twin in the other language, from the group's or the Eurex language map (none without a twin), as /api/content's alternates"""
   alternates: [Alternate!]!
 }
 

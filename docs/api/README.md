@@ -526,20 +526,35 @@ three places:
     `page(path:)` keep the trailing slash too, so they answer the page the path names, with its own
     alternates; see [Content as JSON](#content-as-json-headless).
   - Nothing is added to a page without a twin, a page with hreflang links of its own, a 404, a HEAD
-    request, JSON or code. Eurex is English only and never gets alternates.
+    request, JSON or code. Eurex: see below.
 - **In the sitemap.** On the brand host, `/sitemap.xml` gets `xhtml:link` for de, en and x-default
   on both twins of a pair. A pair is only included when both of its pages are in that sitemap, so
   an alternate never points to a page that isn't published and indexed. Edge Delivery's own
   sitemap settings can only add alternates by a path rule (`/dbg-en/{path}`), and the German and
   English paths differ (`/dbg-de/ueber-uns`, `/dbg-en/about-us`). That is why the Worker adds them
-  from the map. The Eurex sitemap is left as it is.
+  from the map.
 - **In the API.** `GET /api/content/{path}` has `alternates: [{ lang, path, url }]` (de, then en;
-  empty without a twin and on Eurex). GraphQL `Page` has `alternates { lang path url }` (lang as
+  empty without a twin). GraphQL `Page` has `alternates { lang path url }` (lang as
   `DE`/`EN`), on `page(path:)` and in lists. It costs nothing extra, because the map is not a
   route call.
 
-**Reading the map.** The map is read from the group origin through the Cloudflare cache for 5
-minutes, the same way the search reads it, and the isolate keeps it for 5 minutes. When a copy
+**Eurex (since order 138).** Eurex gets German pages under `/ex-de` (as www.eurex.com/ex-de), next
+to `/ex-en`. The Worker and the API were ready for them before the first one landed:
+- **lang:** `/ex-de` pages are `lang` de in `/api/content`, GraphQL and the search index, from the
+  language folder as for `/dbg-de`.
+- **Pairs:** pairs come from the Eurex language map (the DA sheet `/language-map` of dbg-eurex),
+  with the same lookup as the group's (`folderPair`).
+- **Where they appear:** in the head on eurex.goeslive.today, in the Eurex `/sitemap.xml` (a pair
+  only when both pages are in it), in `/api/content` and in GraphQL `Page.alternates`, on the
+  Eurex host. x-default is the English page, because Eurex's home is `/ex-en`.
+- **Search:** `/api/search?lang=de` shows German Eurex pages and English ones whose German twin is
+  not in the index. `lang=en` never shows German Eurex pages, and an English page drops out of a
+  German search when its German twin is in the index.
+- **On 2 Dec 2026:** the Eurex map answers 200 with no rows, so nothing changes until the first
+  pair is in it.
+
+**Reading the map.** Each brand's map is read from its own origin through the Cloudflare cache for
+5 minutes, the same way the search reads both, and the isolate keeps each for 5 minutes. When a copy
 expires, it answers at once while a new one is read. A failed read leaves every answer as it would
 be without alternates and is tried again after 30 s.
 
@@ -547,7 +562,8 @@ be without alternates and is tried again after 30 s.
 the start of the request: the map is read while the origin answers. A read that takes longer goes
 on in the background for the next page. The sitemap and the API wait up to 2 s.
 
-Code: `tools/workers/dbg-edge/src/alternates.js`. Tests: `test/dbg-edge-alternates.test.mjs`.
+Code: `tools/workers/dbg-edge/src/alternates.js`. Tests: `test/dbg-edge-alternates.test.mjs`,
+`test/dbg-edge-eurex-de.test.mjs`.
 
 ## Status
 
@@ -1161,7 +1177,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 98 checks against the two brand hosts and the headless example. The
+the time it took, what it saw), then a summary: 99 checks against the two brand hosts and the headless example. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
@@ -1177,6 +1193,9 @@ lines, and a `FAIL` fails the job.
   last quote of the session counts; older quotes are `WARN`), the DAX snapshot, news from every
   source, RSS as valid RSS 2.0, the archive of `/dbg-de/demo/geplante-veroeffentlichung`, content
   as JSON, and the query index of each site (at least 150 group and 25 Eurex pages).
+- Since order 138, the Eurex alternates: the first `/ex-de` pair of the Eurex language map carries
+  `hreflang` de, en and x-default (the English page) on both pages; skipped (`OK`, "skipped: no
+  /ex-de pair …") while the map has none.
 - Since order 134, the language alternates: `/dbg-de/ueber-uns` and `/dbg-en/about-us` both carry
   `hreflang` de, en and x-default to the pair in the served head.
 - Since order 132, the SBOMs: `/api/sbom` lists the three files (with an ETag), and
