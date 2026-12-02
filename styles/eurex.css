@@ -975,6 +975,78 @@ body.eurex main :is(.teaser-grid.highlight-1 > .teaser-grid-card:nth-child(1),
   color: #fff;
 }
 
+/* a picture card in a row (www's .dbx-card--background: QIS, Dividend derivatives, Interest Rate
+   Derivatives): the copy in white on the picture, as on www, on a navy veil so the text reads on
+   any picture (www relies on dark pictures); the importer names it by its place, bg-2 = the
+   second card */
+body.eurex main :is(.teaser-grid.bg-1 > .teaser-grid-card:nth-child(1),
+  .teaser-grid.bg-2 > .teaser-grid-card:nth-child(2),
+  .teaser-grid.bg-3 > .teaser-grid-card:nth-child(3),
+  .teaser-grid.bg-4 > .teaser-grid-card:nth-child(4),
+  .teaser-grid.bg-5 > .teaser-grid-card:nth-child(5),
+  .teaser-grid.bg-6 > .teaser-grid-card:nth-child(6)) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 336px;
+  overflow: hidden;
+  background: var(--eurex-navy);
+}
+
+body.eurex main :is(.teaser-grid.bg-1 > .teaser-grid-card:nth-child(1),
+  .teaser-grid.bg-2 > .teaser-grid-card:nth-child(2),
+  .teaser-grid.bg-3 > .teaser-grid-card:nth-child(3),
+  .teaser-grid.bg-4 > .teaser-grid-card:nth-child(4),
+  .teaser-grid.bg-5 > .teaser-grid-card:nth-child(5),
+  .teaser-grid.bg-6 > .teaser-grid-card:nth-child(6)) > .teaser-grid-media {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+
+body.eurex main :is(.teaser-grid.bg-1 > .teaser-grid-card:nth-child(1),
+  .teaser-grid.bg-2 > .teaser-grid-card:nth-child(2),
+  .teaser-grid.bg-3 > .teaser-grid-card:nth-child(3),
+  .teaser-grid.bg-4 > .teaser-grid-card:nth-child(4),
+  .teaser-grid.bg-5 > .teaser-grid-card:nth-child(5),
+  .teaser-grid.bg-6 > .teaser-grid-card:nth-child(6)) > .teaser-grid-media :is(p, picture, img) {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: cover;
+}
+
+body.eurex main :is(.teaser-grid.bg-1 > .teaser-grid-card:nth-child(1),
+  .teaser-grid.bg-2 > .teaser-grid-card:nth-child(2),
+  .teaser-grid.bg-3 > .teaser-grid-card:nth-child(3),
+  .teaser-grid.bg-4 > .teaser-grid-card:nth-child(4),
+  .teaser-grid.bg-5 > .teaser-grid-card:nth-child(5),
+  .teaser-grid.bg-6 > .teaser-grid-card:nth-child(6)) > .teaser-grid-body {
+  position: relative;
+  flex: 1 1 auto;
+  padding: 32px 32px 40px;
+  background: linear-gradient(180deg, rgb(28 24 84 / 78%) 0%, rgb(28 24 84 / 55%) 100%);
+}
+
+body.eurex main :is(.teaser-grid.bg-1 > .teaser-grid-card:nth-child(1),
+  .teaser-grid.bg-2 > .teaser-grid-card:nth-child(2),
+  .teaser-grid.bg-3 > .teaser-grid-card:nth-child(3),
+  .teaser-grid.bg-4 > .teaser-grid-card:nth-child(4),
+  .teaser-grid.bg-5 > .teaser-grid-card:nth-child(5),
+  .teaser-grid.bg-6 > .teaser-grid-card:nth-child(6)) .teaser-grid-body :is(h2, h3, p, li, a:any-link) {
+  color: #fff;
+}
+
+body.eurex main :is(.teaser-grid.bg-1 > .teaser-grid-card:nth-child(1),
+  .teaser-grid.bg-2 > .teaser-grid-card:nth-child(2),
+  .teaser-grid.bg-3 > .teaser-grid-card:nth-child(3),
+  .teaser-grid.bg-4 > .teaser-grid-card:nth-child(4),
+  .teaser-grid.bg-5 > .teaser-grid-card:nth-child(5),
+  .teaser-grid.bg-6 > .teaser-grid-card:nth-child(6)) a.button:any-link {
+  border-color: #fff;
+  color: #fff;
+}
+
 body.eurex main .teaser-grid .teaser-grid-body ul {
   padding: 0;
   list-style: none;

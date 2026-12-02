@@ -44,6 +44,14 @@ export function shapeVariants(flags) {
   return flags.flatMap((shaped, i) => (shaped ? [`shape-${i + 1}`] : []));
 }
 
+/**
+ * The picture cards of a row (www's .dbx-card--background: the copy in white on the picture) by
+ * their place: `bg-2` = the second card; styles/eurex.css lays the copy over the picture
+ */
+export function backgroundVariants(kinds) {
+  return kinds.flatMap((k, i) => (k === 'background' ? [`bg-${i + 1}`] : []));
+}
+
 const kindOf = (it) => {
   if (it.matches('aside')) return 'list';
   const m = [...it.classList].find((c) => /^dbx-card--(highlight|default|background|small|picture|video)$/.test(c));
@@ -62,7 +70,8 @@ export default function parse(element, { document }) {
     return;
   }
   const rows = items.map((it) => (it.matches('aside') ? listCell(document, it) : cardCells(document, it)));
-  const variants = [...rowVariants(items.map(kindOf)),
+  const kinds = items.map(kindOf);
+  const variants = [...rowVariants(kinds), ...backgroundVariants(kinds),
     ...shapeVariants(items.map((it) => it.matches('.dbx-card--shape')))];
   element.replaceWith(block(document, `Teaser-grid (${variants.join(', ')})`, rows));
 }
