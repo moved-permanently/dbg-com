@@ -76,3 +76,19 @@ test('countLabel and listLabels: the page language (German default)', () => {
   assert.equal(listLabels('fr').page(2), 'Seite 2');
   assert.equal(listLabels('en').page(2), 'Page 2');
 });
+
+/* order 117: the API's total beside the items the list holds (the last 12 months of 3,527) */
+test('countLabel with the www total: "91 von 3.571 Ergebnissen" / "91 of 3,571 results"', () => {
+  assert.equal(countLabel(91, 'de', 3571), '91 von 3.571 Ergebnissen');
+  assert.equal(countLabel(90, 'en', 3527), '90 of 3,527 results');
+  assert.equal(countLabel(10, 'en-GB', 43), '10 of 43 results');
+  assert.equal(countLabel(1, 'de', 12), '1 von 12 Ergebnissen');
+});
+
+test('countLabel: no total, or not more than the list holds -> the plain count', () => {
+  assert.equal(countLabel(43, 'de', 43), '43 Ergebnisse');
+  assert.equal(countLabel(43, 'de', 40), '43 Ergebnisse');
+  assert.equal(countLabel(5, 'en', undefined), '5 results');
+  assert.equal(countLabel(1200, 'de'), '1.200 Ergebnisse');
+  assert.equal(countLabel(1200, 'en', 'x'), '1,200 results');
+});
