@@ -348,6 +348,36 @@ export const IMPORTED = [
   '/ex-de/ressourcen/training/ifm-screencasts',
   '/ex-de/ressourcen/ueber-uns/kernkompetenzen',
   '/ex-de/ressourcen/ueber-uns/das-unternehmen',
+  // order 160: www pages our live pages linked to most
+  '/ex-en/support/initiatives/t7release14-1',
+  '/ex-en/support/initiatives/t7release15-0',
+  '/ex-en/trade/participant-lists/sponsored-access-provider',
+  '/ex-en/trade/trading-calendar/simulation-calendar',
+  '/ex-en/markets/eurex-repo/gc-repo',
+  '/ex-en/markets/eurex-repo/gcpooling',
+  '/ex-en/markets/eurex-repo/special-repo',
+  '/ex-en/support/initiatives/cross-project-calendar',
+  '/ex-en/trade/participant-lists/market-data-vendors',
+  '/ex-en/data/trading-files',
+  '/ex-en/markets/equ/fut',
+  '/ex-en/markets/int/long-term-interest-rates/fix',
+  '/ex-en/data/automatic-file-downloads',
+  '/ex-en/data/clearing-files',
+  '/ex-en/markets/did/ssdf',
+  '/ex-en/data/clearing-files/notified-deliverable-bonds-conversion-factors',
+  '/ex-en/data/statistics/repo-statistics',
+  '/ex-en/markets/fx/indicative-us-closing-prices',
+  '/ex-en/markets/idx/msci/esg',
+  '/ex-en/markets/idx/stx/esg',
+  '/ex-en/markets/idx/stx/market-on-close',
+  '/ex-en/markets/idx/trf/focus-day-on-funding-and-futurization-sessions',
+  '/ex-en/markets/idx/trf/trf-products',
+  '/ex-en/markets/int/mon/saron-futures',
+  '/ex-en/markets/vol/vstoxx/vstoxx-focus',
+  '/ex-en/rules-regs/corporate-actions/did-adjustments',
+  '/ex-en/support/initiatives/t7-weekend-maintenance-activity-overview',
+  '/ex-en/trade/margin-calculators/eurexotc-clear-prisma-margin-calculator',
+  '/ex-en/trade/trading-tools/trf-calculator',
 ];
 
 /** source pages imported under another path: the source's site search is /ex-en/find/search */
@@ -355,6 +385,8 @@ export const PATH_ALIASES = {
   '/ex-en/search/2432!search': '/ex-en/find/search',
   // the German search form's action (order 137): our German search page
   '/ex-de/suche/2404!search': '/ex-de/suche',
+  // order 160: "14.0" would end in an extension on Edge Delivery
+  '/ex-en/support/initiatives/T7-Release-14.0': '/ex-en/support/initiatives/t7-release-14-0',
 };
 
 /** www.eurex.com pages that moved: the old address answers 404 */
