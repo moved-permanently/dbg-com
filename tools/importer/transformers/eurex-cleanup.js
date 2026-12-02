@@ -364,12 +364,14 @@ const MOVED = {
 /**
  * Heading levels as an outline: a heading is at most one level below its parent (the nearest
  * earlier heading with a lower original level); headings of the same original level under the
- * same parent stay siblings. The first level is kept as it is.
+ * same parent stay siblings. The first level is kept as it is. A heading marked in `skip` keeps
+ * its level and is nobody's parent (the link list beside tabs, rendered after the tab panels).
  */
-export function outlineLevels(levels) {
+export function outlineLevels(levels, skip = []) {
   const stack = [];
   let h1 = false;
-  return levels.map((level0) => {
+  return levels.map((level0, i) => {
+    if (skip[i]) return level0;
     // one h1 per page: a later h1 (a video teaser title on Eurex PLP) counts as an h2
     const orig = level0 === 1 && h1 ? 2 : level0;
     if (level0 === 1) h1 = true;
@@ -702,7 +704,10 @@ export function pageHeading(title) {
  */
 export function finishPage(document, root) {
   const heads = [...root.querySelectorAll('h1, h2, h3, h4, h5, h6')];
-  outlineLevels(heads.map((h) => +h.tagName[1])).forEach((level, i) => {
+  // the link list beside tabs (eurex-tabs-aside) renders after the tab panels it precedes here
+  const skip = heads.map((h) => !!h.closest('[data-outline-skip]'));
+  root.querySelectorAll('[data-outline-skip]').forEach((el) => el.removeAttribute('data-outline-skip'));
+  outlineLevels(heads.map((h) => +h.tagName[1]), skip).forEach((level, i) => {
     const h = heads[i];
     if (+h.tagName[1] === level) return;
     const n = document.createElement(`h${level}`);

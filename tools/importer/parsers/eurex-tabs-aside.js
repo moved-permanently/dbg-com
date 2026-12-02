@@ -37,6 +37,8 @@ export default function parse(element, { document, params }) {
     (head && /^H[1-6]$/.test(head.tagName) ? head : tabsBlock).before(aside);
     tabsBlock.after(meta);
   } else {
+    // rendered after the tab panels (the tabs take them in): its heading is no parent of theirs
+    aside.setAttribute('data-outline-skip', '');
     tabsBlock.after(aside, meta);
   }
   element.replaceWith(...holder.childNodes);
