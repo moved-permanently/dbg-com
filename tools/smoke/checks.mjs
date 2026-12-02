@@ -788,3 +788,22 @@ export function eurexGermanIndexProblems({
   if (fragments.length) problems.push(`the sitemap lists fragments: ${fragments.join(', ')}`);
   return { problems, pages: de.length };
 }
+
+/**
+ * order 154: the site search over the page text. A word that is only in a page's text (not its
+ * title, description or path) finds that page, with a snippet. { status, detail }: WARN while the
+ * backfill has not reached every page yet, FAIL when the table has no text at all.
+ */
+export function bodySearchVerdict(body, { path, word }) {
+  if (!body || !Array.isArray(body.items)) return { status: 'FAIL', detail: '/api/search did not answer as JSON' };
+  const { pages = 0, bodyPages = 0 } = body.index || {};
+  const filled = `${bodyPages} of ${pages} pages with their text`;
+  const hit = body.items.find((i) => i.path === path);
+  if (hit?.snippet?.text) {
+    return { status: 'OK', detail: `"${word}" finds ${path} from its text ("${hit.snippet.text.slice(0, 60)}…"); ${filled}` };
+  }
+  if (hit) return { status: 'FAIL', detail: `"${word}" finds ${path} without a snippet (not from its text); ${filled}` };
+  if (!bodyPages) return { status: 'FAIL', detail: `no page text in the table (${filled}): the cron does not fill it` };
+  if (bodyPages < pages) return { status: 'WARN', detail: `"${word}" does not find ${path} yet: the backfill is running (${filled})` };
+  return { status: 'FAIL', detail: `"${word}" does not find ${path} (${body.total} results; ${filled})` };
+}

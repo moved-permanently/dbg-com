@@ -35,6 +35,7 @@ import {
   newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, openapiProblems, changesProblems, statusProblems, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
   nextjsProblems, pageContentProblems, changesCacheVerdict, changesAge, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems, eurexPair, serviceStatusProblems, versionVerdict, eurexGermanProblems, eurexGermanIndexProblems,
+  bodySearchVerdict,
   eurexProductsProblems,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
@@ -501,6 +502,16 @@ add('Search: /api/search answers the site search\'s ranking (dax, German), 400 f
   const short = await getJson(`${G}/api/search?q=a`);
   if (short.res.status !== 400 || short.body?.error !== 'bad-request') return fail(`q=a answered ${short.res.status}`);
   return ok(`${body.total} results, first ${body.items[0].path}, index of ${body.index.pages} pages; q=a 400`);
+});
+
+// order 154: the site search over the page text (a word only in the Auditor page's text)
+add('Search: a word only in a page\'s text finds that page, with a snippet (PricewaterhouseCoopers)', async () => {
+  const { res, body } = await getJson(`${G}/api/search?q=PricewaterhouseCoopers&lang=en&limit=10`);
+  if (res.status !== 200) return fail(`HTTP ${res.status}`);
+  const v = bodySearchVerdict(body, { path: '/dbg-en/investor-relations/corporate-governance/auditor', word: 'PricewaterhouseCoopers' });
+  if (v.status === 'FAIL') return fail(v.detail);
+  if (v.status === 'WARN') return warn(v.detail);
+  return ok(v.detail);
 });
 
 /* ---------- since order 125: the public copies of the documentation, the types and the example ---------- */
