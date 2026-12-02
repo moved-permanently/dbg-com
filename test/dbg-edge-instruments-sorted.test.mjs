@@ -110,3 +110,27 @@ test('sorting by filters only (no words) stays as it was: the count first, then 
   assert.equal(r.status, 200);
   assert.deepEqual(db.calls, { batch: 0, all: 2 });
 });
+
+test('the cron also warms the name-sorted page of each warm word (all its hits), guarded at WARM_SORT_MAX so a broad word reads nothing', async () => {
+  const { WARM_SORT_MAX, warmWords } = await import('../tools/workers/dbg-edge/src/api/instruments.js');
+  assert.equal(WARM_SORT_MAX, 50000);
+  const db = d1(ROWS);
+  const seen = [];
+  const { prepare } = db;
+  db.prepare = (sql) => { seen.push(sql); return prepare(sql); };
+  let pending = Promise.resolve();
+  const ctx = { waitUntil: (p) => { pending = p; } };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('{"data":[]}', { headers: { 'content-type': 'application/json' } });
+  try {
+    worker.scheduled({ scheduledTime: Date.UTC(2026, 11, 1, 3, 0) }, { ...base, INSTRUMENTS: db }, ctx);
+    await pending;
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  const sorted = seen.filter((sql) => /ORDER BY name, id/.test(sql));
+  assert.equal(sorted.length, warmWords(new Date(Date.UTC(2026, 11, 1, 3, 0))).length, 'one sorted page per warm word');
+  sorted.forEach((sql) => assert.match(sql, /\) <= 50000 ORDER BY name, id LIMIT 20/));
+  const firstSorted = seen.findIndex((sql) => /ORDER BY name, id/.test(sql));
+  assert.ok(seen.slice(0, firstSorted).some((sql) => /ORDER BY instruments_fts\.rowid/.test(sql)), 'after the word\'s unsorted search');
+});
