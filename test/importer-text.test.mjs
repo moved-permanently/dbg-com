@@ -16,3 +16,18 @@ test('decodeEntities: named letters and typographic marks (www: "Deutsche B&ouml
   assert.equal(decodeEntities('&bdquo;a&ldquo; &ndash; b&hellip; 5&nbsp;&euro; &copy;&reg;&trade;'), '„a“ – b… 5 € ©®™', 'nbsp as a plain space, as before');
   assert.equal(decodeEntities('&AUML; &unknown; &amp;ouml;'), '&AUML; &unknown; &ouml;', 'names are case-sensitive; unknown kept; one level');
 });
+
+// order 131: a www meta value that is only whitespace (or entities of it) is no value: the importer
+// wrote an empty Description row for it, and an empty row stops Edge Delivery from taking the
+// page's first paragraph as its description (3 media releases and 1 Insights story had none)
+test('metaText: the decoded value with whitespace collapsed, null when nothing is left', async () => {
+  const { metaText } = await import('../tools/importer/lib/text.js');
+  assert.equal(metaText('  Die offizielle Website der Deutsche B&ouml;rse Group  '), 'Die offizielle Website der Deutsche Börse Group');
+  assert.equal(metaText('ESG Data &amp;amp; Research'), 'ESG Data &amp; Research');
+  assert.equal(metaText('Zeile\n  zwei'), 'Zeile zwei');
+  assert.equal(metaText(' '), null);
+  assert.equal(metaText('&nbsp;'), null);
+  assert.equal(metaText(''), null);
+  assert.equal(metaText(null), null);
+  assert.equal(metaText(undefined), null);
+});
