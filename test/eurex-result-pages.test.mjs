@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resultPageNums } from '../tools/importer/parsers/eurex-data-placeholders.js';
+import * as RP from '../tools/importer/parsers/eurex-data-placeholders.js';
 import { importWords } from '../tools/importer/parsers/eurex-utils.js';
+
+const { resultPageNums } = RP;
 
 // order 137: www's pagination shows pages 1-5 and the last; following only those left out the
 // middle (ISV & Service Provider: 51 of 91 vendors, the middle of the alphabet missing)
@@ -21,4 +23,14 @@ test('resultPageNums: at most 10 pages (100 entries) with the first; Suspension 
 test('importWords: the line under a list cut short, in the page language', () => {
   assert.equal(importWords('de').allOnWww(524), 'Alle 524 Ergebnisse auf www.eurex.com');
   assert.equal(importWords('en').allOnWww(524), 'All 524 results on www.eurex.com');
+});
+
+// Production Newsboard shows 100 results per page on www: 10 pages were 1,000 cards
+test('resultTotal: the number in www\'s result counter, German and English separators', () => {
+  const { resultTotal } = RP;
+  assert.equal(resultTotal('130.524 Ergebnisse'), 130524);
+  assert.equal(resultTotal('3,963 results'), 3963);
+  assert.equal(resultTotal('91 Ergebnisse'), 91);
+  assert.equal(resultTotal(''), 0);
+  assert.equal(resultTotal('Ergebnisse'), 0);
 });
