@@ -51,3 +51,10 @@ test('hasOrderBook: a German product page\'s order book counts too (Euro-Bund-Fu
   const { hasOrderBook } = await import('../tools/importer/parsers/eurex-utils.js');
   assert.equal(hasOrderBook('<iframe src="/ex-de/maerkte/int/fix/staatsanleihen/34656!fullOrderBook?rif=1"></iframe>'), true);
 });
+
+// order 150: www embeds its subscription forms (Salesforce) only in the browser; the import keeps
+// a line to the form on www instead of an empty box (Rundschreiben & Newsflashes abonnieren)
+test('importWords: the line to a form on www, in the page language', () => {
+  assert.equal(importWords('de').formOnWww, 'Zum Formular auf www.eurex.com');
+  assert.equal(importWords('en').formOnWww, 'Form on www.eurex.com');
+});
