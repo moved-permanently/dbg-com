@@ -6,15 +6,16 @@ import { importWords } from '../tools/importer/parsers/eurex-utils.js';
 // order 137: www's pagination shows pages 1-5 and the last; following only those left out the
 // middle (ISV & Service Provider: 51 of 91 vendors, the middle of the alphabet missing)
 test('resultPageNums: every page after the first, up to the last www links, without gaps', () => {
-  assert.deepEqual(resultPageNums([2, 3, 4, 5, 10]), [2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  assert.deepEqual(resultPageNums([2]), [2]);
+  // www counts pages from 0 (page 2 is pageNum=1); ISV: pages 2-5 and the last (pageNum 9) shown
+  assert.deepEqual(resultPageNums([1, 2, 3, 4, 9]), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(resultPageNums([1]), [1]);
   assert.deepEqual(resultPageNums([]), []);
-  assert.deepEqual(resultPageNums([1]), []);
+  assert.deepEqual(resultPageNums([0]), []);
 });
 
-test('resultPageNums: at most 10 pages (100 entries); Suspension Reports has 53', () => {
-  assert.deepEqual(resultPageNums([2, 3, 4, 5, 53]), [2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  assert.deepEqual(resultPageNums([2, 3], 3), [2, 3]);
+test('resultPageNums: at most 10 pages (100 entries) with the first; Suspension Reports has 53', () => {
+  assert.deepEqual(resultPageNums([1, 2, 3, 4, 52]), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(resultPageNums([1, 2, 3], 3), [1, 2]);
 });
 
 test('importWords: the line under a list cut short, in the page language', () => {
