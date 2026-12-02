@@ -34,7 +34,7 @@ import {
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
   newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, openapiProblems, changesProblems, statusProblems, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
-  nextjsProblems, pageContentProblems, changesCacheVerdict, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems, eurexPair,
+  nextjsProblems, pageContentProblems, changesCacheVerdict, changesAge, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems, eurexPair,
   eurexProductsProblems,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
@@ -455,11 +455,13 @@ add('GraphQL: page(path:) content with structured blocks, cost 11', async () => 
   return ok(`${items.length} items, ${items.filter((i) => i.form).length} with a structured form, cost ${rateCost(rate)}`);
 });
 
-add('Changes: a second request a few seconds later answers from the cache', async () => {
+add('Changes: a second request a few seconds later answers fast (the cron\'s copy or the cache)', async () => {
   const one = async () => {
     const res = await get(`${G}/api/changes`);
     const body = await res.json().catch(() => null);
-    return { tookMs: body?.meta?.tookMs ?? Infinity, colo: (res.headers.get('cf-ray') || '').split('-').pop() || '?' };
+    return {
+      tookMs: body?.meta?.tookMs ?? Infinity, colo: (res.headers.get('cf-ray') || '').split('-').pop() || '?', age: changesAge(res.headers),
+    };
   };
   const first = await one();
   await sleep(Math.max(GAP, 3000));

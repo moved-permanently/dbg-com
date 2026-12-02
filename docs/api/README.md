@@ -1248,8 +1248,9 @@ lines, and a `FAIL` fails the job.
   https://dbg-nextjs.goeslive.today) answers 200 with noindex and its security headers (CSP with
   script hashes, HSTS, frame-ancestors); GraphQL `page(path: "/dbg-en/about-us/deutsche-boerse-group")
   { content }` answers items with structured blocks at cost 11 (`x-rate-limit`); `/api/changes`
-  answers a second request 3 s later from its cache (at most 250 ms; a slow second answer from
-  another Cloudflare location, per `cf-ray`, is a `WARN`, as each location keeps its own cache);
+  answers a second request 3 s later fast. Since order 144 that is either the cron's copy
+  (`x-changes-age` present and at most 180 s, at any duration) or the cache (at most 250 ms). A
+  slow second answer from another Cloudflare location, per `cf-ray`, is a `WARN`;
   `/api/news?source=dbg-press&lang=en&limit=50` answers more than 10 items with `total`, `more`
   and `showcaseUrl`.
 - A/B and audiences: the `?experiment=` and `?audience=` links on `/dbg-de/demo/ab-test` and

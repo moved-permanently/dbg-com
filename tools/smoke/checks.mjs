@@ -599,14 +599,28 @@ export function pageContentProblems({ status, body, rate }) {
  * The Cache API is per Cloudflare location: a slow second answer from another location is a
  * warning. { status: OK | WARN | FAIL, detail }
  */
-export function changesCacheVerdict(first, second, fastMs = 250) {
+export function changesCacheVerdict(first, second, fastMs = 250, maxAgeS = 180) {
+  // order 144: since order 142 the fast answer is the cron's copy in D1 (x-changes-age, at most
+  // 180 s old), from every location and at any duration
+  if (Number.isFinite(second.age) && second.age > 0) {
+    if (second.age <= maxAgeS) {
+      return { status: 'OK', detail: `first ${first.tookMs} ms, second ${second.tookMs} ms (${second.colo}, from the cron's copy, ${second.age} s old)` };
+    }
+    return { status: 'FAIL', detail: `second request from a copy ${second.age} s old: over the limit of ${maxAgeS} s (the cron does not refresh it)` };
+  }
   if (second.tookMs <= fastMs) {
     return { status: 'OK', detail: `first ${first.tookMs} ms, second ${second.tookMs} ms (${second.colo}, from the cache)` };
   }
   if (first.colo !== second.colo) {
     return { status: 'WARN', detail: `second request ${second.tookMs} ms, but from another Cloudflare location (${first.colo}, then ${second.colo}): each keeps its own cache` };
   }
-  return { status: 'FAIL', detail: `second request ${second.tookMs} ms in the same location (${second.colo}): not from the cache` };
+  return { status: 'FAIL', detail: `second request ${second.tookMs} ms in the same location (${second.colo}): not from the cache or the copy` };
+}
+
+/** order 144: the age of an /api/changes answer from x-changes-age (seconds), or null */
+export function changesAge(headers) {
+  const raw = headers?.get?.('x-changes-age');
+  return raw !== null && raw !== undefined && /^\d+$/.test(String(raw)) ? Number(raw) : null;
 }
 
 /**
