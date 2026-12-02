@@ -621,3 +621,18 @@ export function pressListProblems(body) {
   if (items.some((i) => !('showcaseUrl' in i))) problems.push('items without showcaseUrl');
   return problems;
 }
+
+/**
+ * order 125: a public copy (/api/docs, /api/docs.md, /api/types/…, /api/examples/nextjs/…) answers
+ * 200 with its content type, an ETag where `etag` is asked, and the text it must contain.
+ * The problems, empty when fine.
+ */
+export function copyProblems(status, headers, text, { type, etag = false, contains = null } = {}) {
+  if (status !== 200) return [`HTTP ${status}`];
+  const problems = [];
+  const got = headers.get('content-type') || '';
+  if (!got.startsWith(type)) problems.push(`content-type ${got}, want ${type}`);
+  if (etag && !headers.get('etag')) problems.push('no ETag');
+  if (contains && !String(text).includes(contains)) problems.push(`does not contain "${contains}"`);
+  return problems;
+}

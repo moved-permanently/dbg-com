@@ -34,7 +34,7 @@ import {
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
   newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, openapiProblems, changesProblems, statusProblems, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
-  nextjsProblems, pageContentProblems, changesCacheVerdict, pressListProblems, rateCost,
+  nextjsProblems, pageContentProblems, changesCacheVerdict, pressListProblems, rateCost, copyProblems,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
 
@@ -463,6 +463,45 @@ add('News: a press list beyond its first page (50 items), total, more, showcaseU
   const problems = pressListProblems(body);
   if (problems.length) return fail(problems.join('; '));
   return ok(`${body.items.length} of ${fmtNum(body.total)}, more: true, ${body.items.filter((i) => i.showcaseUrl).length} with a showcase copy`);
+});
+
+/* ---------- since order 125: the public copies of the documentation, the types and the example ---------- */
+
+const copy = async (path, want) => {
+  const res = await get(`${G}${path}`);
+  const text = await res.text();
+  return { res, text, problems: copyProblems(res.status, res.headers, text, want) };
+};
+
+add('Docs: /api/docs is the README as HTML, with an ETag that answers 304', async () => {
+  const { res, text, problems } = await copy('/api/docs', { type: 'text/html', etag: true, contains: 'Data APIs of the showcase' });
+  if (problems.length) return fail(problems.join('; '));
+  await sleep(GAP);
+  const again = await get(`${G}/api/docs`, { headers: { 'if-none-match': res.headers.get('etag') } });
+  if (again.status !== 304) return fail(`If-None-Match answered ${again.status}, want 304`);
+  return ok(`${fmtNum(text.length)} characters, ${res.headers.get('etag')}, 304 on If-None-Match`);
+});
+
+add('Docs: /api/docs.md is the README as Markdown', async () => {
+  const { text, problems } = await copy('/api/docs.md', { type: 'text/markdown', contains: '# Data APIs of the showcase' });
+  return problems.length ? fail(problems.join('; ')) : ok(`${fmtNum(text.length)} characters`);
+});
+
+add('Types: /api/types/api.d.ts and graphql.d.ts', async () => {
+  const api = await copy('/api/types/api.d.ts', { type: 'text/plain', etag: true, contains: 'export interface paths' });
+  await sleep(GAP);
+  const gql = await copy('/api/types/graphql.d.ts', { type: 'text/plain', etag: true, contains: 'export type Query = {' });
+  const problems = [...api.problems.map((p) => `api.d.ts: ${p}`), ...gql.problems.map((p) => `graphql.d.ts: ${p}`)];
+  return problems.length ? fail(problems.join('; ')) : ok(`api.d.ts ${fmtNum(api.text.length)}, graphql.d.ts ${fmtNum(gql.text.length)} characters`);
+});
+
+add('Example source: /api/examples/nextjs lists the files, lib/map.mjs answers as text', async () => {
+  const index = await copy('/api/examples/nextjs', { type: 'text/html', etag: true, contains: 'href="/api/examples/nextjs/lib/map.mjs"' });
+  await sleep(GAP);
+  const file = await copy('/api/examples/nextjs/lib/map.mjs', { type: 'text/plain', etag: true, contains: 'export function pageView' });
+  const problems = [...index.problems.map((p) => `index: ${p}`), ...file.problems.map((p) => `lib/map.mjs: ${p}`)];
+  const files = (index.text.match(/<li><a href="\/api\/examples\/nextjs\//g) || []).length;
+  return problems.length ? fail(problems.join('; ')) : ok(`${files} files listed, lib/map.mjs ${fmtNum(file.text.length)} characters`);
 });
 
 /* ---------- since order 99: the OpenAPI description ---------- */
