@@ -276,3 +276,11 @@ body.static main > .section > .default-content-wrapper > :is(p, ul, ol) {
 body.static main .default-content-wrapper .page-header h1 {
   overflow-wrap: normal;
 }
+
+/* …but at 320 px (zoom 400 %, WCAG 1.4.10) a long word breaks rather than run past the edge
+   (Stimmrechtsmitteilungen, Unternehmensgeschichte: 12 px); from 360 px it stays whole */
+@media (width < 360px) {
+  body.static main .default-content-wrapper .page-header h1 {
+    overflow-wrap: anywhere;
+  }
+}

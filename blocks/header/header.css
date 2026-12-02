@@ -34,8 +34,10 @@ header .container {
   width: 100%;
 }
 
+/* 320 px (zoom 400 %, WCAG 1.4.10): the 328 px phone grid ran 4 px past both edges; capped at
+   the viewport it fits (from 344 px nothing changes) */
 header .container > .inner {
-  width: var(--inner-width);
+  width: min(var(--inner-width), 100vw);
 }
 
 header .header-content {
@@ -51,7 +53,7 @@ header .header-grid {
 }
 
 header .header-grid > * {
-  width: calc((var(--inner-width) - var(--gutter)) / 2);
+  width: calc((min(var(--inner-width), 100vw) - var(--gutter)) / 2);
   max-height: 78px;
 }
 
