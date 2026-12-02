@@ -6,7 +6,10 @@
  * Authored: one cell — heading + content:
  *   <h2>Zentralverwahrer</h2><p>Die meisten Länder betreiben …</p>
  * Every authored element is MOVED (EW1) into `.info-box-body`. Re-entrant (EW9).
+ * Variant `event` = www's event box (xetra-event-info): a heading, then date, time and place lines.
  */
+import { eventLine } from './event.js';
+
 export default function decorate(block) {
   if (block.querySelector(':scope > .info-box-body')) return;
   const body = document.createElement('div');
@@ -20,4 +23,11 @@ export default function decorate(block) {
     }
   });
   block.replaceChildren(body);
+  // variant event (order 146): www's event box, each line with its icon (date, time, place)
+  if (block.classList.contains('event')) {
+    body.querySelectorAll(':scope > p').forEach((p) => {
+      const kind = eventLine(p.textContent);
+      if (kind) p.classList.add('info-box-line', `info-box-${kind}`);
+    });
+  }
 }

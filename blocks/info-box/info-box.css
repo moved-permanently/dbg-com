@@ -80,3 +80,87 @@ main .section > .info-box-wrapper {
     line-height: 24px;
   }
 }
+
+/* variant event (order 146): www's event box (xetra-event-info, AGM archive): grey box, padding 30,
+   lines 8 px apart, the heading bold 18 (18/30 from 769 px) 6 px above them, each line with its
+   icon 13 px before the text (calendar, clock, location); beside the 346 px picture from 769 px
+   (gap 40, the box taking the rest), under it on phones (gap 20); the row sits 20 px under the
+   title (the title area's own padding) and the text follows in the next section. Measured live hv-archiv/hauptversammlung-2008
+   at 1280 / 390 */
+:where(body:not(.eurex)) main > .section:has(> .info-box-wrapper .info-box.event) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  width: var(--inner-width);
+  max-width: 100%;
+  margin-inline: auto;
+  padding-block: 0;
+}
+
+:where(body:not(.eurex)) main > .section:has(> .info-box-wrapper .info-box.event) > div {
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  float: none;
+}
+
+:where(body:not(.eurex)) main > .section:has(+ .section > .info-box-wrapper .info-box.event) {
+  padding-bottom: 0;
+}
+
+:where(body:not(.eurex)) main > .section:has(> .info-box-wrapper .info-box.event) + .section {
+  padding-top: 0;
+}
+
+.info-box.event .info-box-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: none;
+}
+
+.info-box.event .info-box-body :is(h2, h3) {
+  margin: 0 0 6px;
+  font-size: 18px;
+  line-height: 28px;
+}
+
+.info-box.event .info-box-body p {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 0;
+}
+
+.info-box.event .info-box-body p.info-box-line::before {
+  font-family: dbg-icon-font, sans-serif;
+  line-height: 1;
+}
+
+.info-box.event .info-box-body p.info-box-date::before {
+  content: "\f10d";
+}
+
+.info-box.event .info-box-body p.info-box-time::before {
+  content: "\f117";
+}
+
+.info-box.event .info-box-body p.info-box-place::before {
+  content: "\f138";
+}
+
+@media (width >= 769px) {
+  :where(body:not(.eurex)) main > .section:has(> .info-box-wrapper .info-box.event) {
+    grid-template-columns: 346px minmax(0, 1fr);
+    gap: 40px;
+  }
+
+  .info-box.event .info-box-body :is(h2, h3) {
+    line-height: 30px;
+  }
+
+  .info-box.event .info-box-body p {
+    font-size: 17px;
+    line-height: 24px;
+  }
+}

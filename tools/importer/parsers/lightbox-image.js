@@ -13,6 +13,19 @@ export function lightboxBlock(el, document) {
   return WebImporter.Blocks.createBlock(document, { name: 'lightbox-image', cells: [[img || '']] });
 }
 
+// www's event box (xetra-event-info): its headline and the date / time / place lines (p.icon-text)
+function eventBox(box, document) {
+  if (!box || !text(box)) return [];
+  const cell = document.createElement('div');
+  const head = text(box.querySelector('.xetra-event-info__headline, h2, h3, h4'));
+  if (head) { const h = document.createElement('h3'); h.textContent = head; cell.append(h); }
+  box.querySelectorAll('p').forEach((p) => {
+    if (!text(p)) return;
+    const line = document.createElement('p'); line.textContent = text(p); cell.append(line);
+  });
+  return [WebImporter.Blocks.createBlock(document, { name: 'info-box', variants: ['event'], cells: [[cell]] })];
+}
+
 export default function parse(element, { document }) {
   // in page order: the date line, the lead text (description row), the zoomable image, the rich text,
   // then the container's further-information box (Strategie)
@@ -22,9 +35,12 @@ export default function parse(element, { document }) {
   const block = lightboxBlock(element.querySelector('.teaser-lightbox, .lightbox-container') || element, document);
   // an event (xetra-event: AGM archive) has an info box (date, time, place) beside the image and its
   // text right in the container
-  const info = flow(element.querySelector('.xetra-event-info'), document);
+  // text right in the container: the box is an info-box (variant event, order 146) beside the
+  // picture in a section of its own, the text after it in the next
+  const info = eventBox(element.querySelector('.xetra-event-info'), document);
   const after = [...element.querySelectorAll('.row-with-picture .detailText, :scope > .detailText')].flatMap((d) => flow(d, document));
   const further = [...element.querySelectorAll(':scope > .furtherInformation-outer-container')]
     .flatMap((fi) => [document.createElement('hr'), furtherBlock(fi, document)]);
-  element.replaceWith(...before, ...lead, block, ...info, ...after, ...further);
+  const split = info.length && after.length ? [document.createElement('hr')] : [];
+  element.replaceWith(...before, ...lead, block, ...info, ...split, ...after, ...further);
 }
