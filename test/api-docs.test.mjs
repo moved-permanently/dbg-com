@@ -45,7 +45,9 @@ test('GET /api/docs: the README as HTML, with ETag, the API headers and 304; /ap
   const res = await get('/api/docs');
   assert.equal(res.status, 200);
   assert.match(res.headers.get('content-type'), /^text\/html; charset=utf-8/);
-  assert.match(res.headers.get('cache-control'), /^public, max-age=300$/);
+  // no-transform (found live): Cloudflare removes the ETag of HTML it changes on the way (the
+  // zone's analytics beacon, email obfuscation); unchanged, the ETag reaches the client
+  assert.match(res.headers.get('cache-control'), /^public, max-age=300, no-transform$/);
   assert.equal(res.headers.get('access-control-allow-origin'), '*');
   assert.match(res.headers.get('x-robots-tag'), /noindex/);
   const etag = res.headers.get('etag');
