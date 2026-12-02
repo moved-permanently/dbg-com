@@ -1075,7 +1075,7 @@
           "content"
         ],
         "summary": "A published page as JSON: metadata, sections, default content and blocks",
-        "description": "The page path without its leading slash; it contains slashes (`dbg-de/investor-relations`), which may also be sent encoded as %2F. Since order 116 the most used blocks also carry `structured` (schema Structured): items (cards, teaser, teaser-grid, stage, columns, lightbox-image, further-information), links (breadcrumb, sub-navigation), accordion, tabs, table, news-feed or video, next to their unchanged rows; other blocks have none.",
+        "description": "The page path without its leading slash; it contains slashes (`dbg-de/investor-relations`), which may also be sent encoded as %2F. Since order 116 the most used blocks also carry `structured` (schema Structured): items (cards, teaser, teaser-grid, stage, columns, lightbox-image, further-information), links (breadcrumb, sub-navigation), accordion, tabs, table, news-feed or video, next to their unchanged rows; other blocks have none. Since order 134 `alternates` names the page and its twin in the other language from the language map (lang, path, url absolute on the group host), as the hreflang links in the page's head; empty for a page without a twin and on Eurex.",
         "parameters": [
           {
             "name": "path",
@@ -1144,6 +1144,18 @@
                           "html": "<h1>Investor Relations</h1>"
                         }
                       ]
+                    }
+                  ],
+                  "alternates": [
+                    {
+                      "lang": "de",
+                      "path": "/dbg-de/investor-relations",
+                      "url": "https://deutsche-boerse.goeslive.today/dbg-de/investor-relations"
+                    },
+                    {
+                      "lang": "en",
+                      "path": "/dbg-en/investor-relations",
+                      "url": "https://deutsche-boerse.goeslive.today/dbg-en/investor-relations"
                     }
                   ],
                   "meta": {
@@ -2995,6 +3007,12 @@
               "additionalProperties": false
             }
           },
+          "alternates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Alternate"
+            }
+          },
           "meta": {
             "$ref": "#/components/schemas/Meta"
           }
@@ -3005,9 +3023,36 @@
           "lang",
           "metadata",
           "sections",
+          "alternates",
           "meta"
         ],
         "additionalProperties": false
+      },
+      "Alternate": {
+        "type": "object",
+        "properties": {
+          "lang": {
+            "type": "string",
+            "enum": [
+              "de",
+              "en"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "absolute on the group host"
+          }
+        },
+        "required": [
+          "lang",
+          "path",
+          "url"
+        ],
+        "additionalProperties": false,
+        "description": "An hreflang alternate of a group page (order 134): one language of a pair of twins from the language map. A page without a twin, and every Eurex page, has none."
       },
       "Image": {
         "type": "object",

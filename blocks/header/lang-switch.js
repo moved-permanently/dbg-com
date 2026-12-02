@@ -34,8 +34,12 @@ export function indexPath(value) {
 
 const langOf = (path) => (/^\/dbg-(de|en)(\/|$)/.exec(path) || [])[1] || null;
 
-/** { de, en } targets for a page path, or null outside the group site */
-export function languageTargets(rows, pagePath) {
+/**
+ * { de, en }: the page and its twin from the language map, or null when the map has no twin for
+ * it (or it is outside the group site). Shared with the dbg-edge Worker, which writes the hreflang
+ * alternates from it (order 134), so the switch and the alternates always name the same twin.
+ */
+export function languagePair(rows, pagePath) {
   const path = normalizePath(pagePath);
   const lang = langOf(path);
   if (!lang) return null;
@@ -46,12 +50,27 @@ export function languageTargets(rows, pagePath) {
   const indexRow = index && list.find((r) => indexPath(r[lang]) === index);
   if (indexRow) {
     const to = indexRow[other];
-    const there = to ? indexPath(to) || normalizePath(to) : null;
-    return { [lang]: index, [other]: there || HOME[other] };
+    return to ? { [lang]: index, [other]: indexPath(to) || normalizePath(to) } : null;
   }
   const row = list.find((r) => !indexPath(r[lang]) && normalizePath(r[lang]) === path);
-  const counterpart = row && row[other] ? normalizePath(row[other]) : null;
-  return { [lang]: path, [other]: counterpart || HOME[other] };
+  return row && row[other] ? { [lang]: path, [other]: normalizePath(row[other]) } : null;
+}
+
+/**
+ * { de, en } targets for a page path, or null outside the group site: the twin, else the other
+ * language's homepage
+ */
+export function languageTargets(rows, pagePath) {
+  const path = normalizePath(pagePath);
+  const lang = langOf(path);
+  if (!lang) return null;
+  const pair = languagePair(rows, pagePath);
+  if (pair) return pair;
+  const other = lang === 'de' ? 'en' : 'de';
+  const index = indexPath(pagePath);
+  const isIndexRow = (r) => r && r[lang] && indexPath(r[lang]) === index;
+  const self = index && (rows || []).some(isIndexRow) ? index : path;
+  return { [lang]: self, [other]: HOME[other] };
 }
 
 /** the index of the switch item of the page language (labels such as DE, EN); 0 when unknown */

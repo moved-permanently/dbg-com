@@ -34,7 +34,7 @@ import {
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
   newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, openapiProblems, changesProblems, statusProblems, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
-  nextjsProblems, pageContentProblems, changesCacheVerdict, pressListProblems, rateCost, copyProblems, sbomProblems,
+  nextjsProblems, pageContentProblems, changesCacheVerdict, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems,
   eurexProductsProblems,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
@@ -529,6 +529,25 @@ add('Example source: /api/examples/nextjs lists the files, lib/map.mjs answers a
   const problems = [...index.problems.map((p) => `index: ${p}`), ...file.problems.map((p) => `lib/map.mjs: ${p}`)];
   const files = (index.text.match(/<li><a href="\/api\/examples\/nextjs\//g) || []).length;
   return problems.length ? fail(problems.join('; ')) : ok(`${files} files listed, lib/map.mjs ${fmtNum(file.text.length)} characters`);
+});
+
+/* ---------- since order 134: the hreflang alternates the Worker writes into the head ---------- */
+
+add('Alternates: /dbg-de/ueber-uns and /dbg-en/about-us carry hreflang de, en and x-default in the served head, each to the pair', async () => {
+  const pair = { de: '/dbg-de/ueber-uns', en: '/dbg-en/about-us' };
+  const host = new URL(G).host;
+  const problems = [];
+  for (const path of [pair.de, pair.en]) {
+    // eslint-disable-next-line no-await-in-loop
+    const res = await get(`${G}${path}`);
+    // eslint-disable-next-line no-await-in-loop
+    const html = await res.text();
+    if (res.status !== 200) problems.push(`${path}: HTTP ${res.status}`);
+    else problems.push(...alternatesProblems(html, pair, host).map((p) => `${path}: ${p}`));
+    // eslint-disable-next-line no-await-in-loop
+    await sleep(GAP);
+  }
+  return problems.length ? fail(problems.join('; ')) : ok('both pages: de, en and x-default to the pair');
 });
 
 add('SBOM: /api/sbom lists the three files, nextjs-headless.json is CycloneDX with components, both with an ETag', async () => {

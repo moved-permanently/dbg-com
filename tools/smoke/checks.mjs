@@ -674,3 +674,23 @@ export function sbomProblems(text) {
   if (!bom?.metadata?.properties?.some((p) => p.name === 'dbg:source-sha256' && /^[0-9a-f]{64}$/.test(p.value))) problems.push('no source hash');
   return { problems, components };
 }
+
+/**
+ * order 134: the hreflang alternates of a group page with a twin, in its head (as the Worker
+ * writes them): de and en to the pair, x-default to the German page. The problems, empty when fine.
+ */
+export function alternatesProblems(html, pair, host) {
+  const head = String(html).split(/<\/head>/i)[0];
+  const found = {};
+  [...head.matchAll(/<link\b[^>]*\brel="alternate"[^>]*>/gi)].forEach(([tag]) => {
+    const lang = /\bhreflang="([^"]+)"/i.exec(tag)?.[1];
+    const href = /\bhref="([^"]+)"/i.exec(tag)?.[1];
+    if (lang && href && !found[lang]) found[lang] = href.replace(/&amp;/g, '&');
+  });
+  const want = { de: pair.de, en: pair.en, 'x-default': pair.de };
+  return Object.entries(want).flatMap(([lang, path]) => {
+    const url = `https://${host}${path}`;
+    if (!found[lang]) return [`no hreflang="${lang}"`];
+    return found[lang] === url ? [] : [`hreflang="${lang}" is ${found[lang]}, want ${url}`];
+  });
+}

@@ -322,7 +322,7 @@ export const OPENAPI = {
         operationId: 'getContent',
         tags: ['content'],
         summary: 'A published page as JSON: metadata, sections, default content and blocks',
-        description: 'The page path without its leading slash; it contains slashes (`dbg-de/investor-relations`), which may also be sent encoded as %2F. Since order 116 the most used blocks also carry `structured` (schema Structured): items (cards, teaser, teaser-grid, stage, columns, lightbox-image, further-information), links (breadcrumb, sub-navigation), accordion, tabs, table, news-feed or video, next to their unchanged rows; other blocks have none.',
+        description: 'The page path without its leading slash; it contains slashes (`dbg-de/investor-relations`), which may also be sent encoded as %2F. Since order 116 the most used blocks also carry `structured` (schema Structured): items (cards, teaser, teaser-grid, stage, columns, lightbox-image, further-information), links (breadcrumb, sub-navigation), accordion, tabs, table, news-feed or video, next to their unchanged rows; other blocks have none. Since order 134 `alternates` names the page and its twin in the other language from the language map (lang, path, url absolute on the group host), as the hreflang links in the page\'s head; empty for a page without a twin and on Eurex.',
         parameters: [pathParam('path', str, 'dbg-de/investor-relations', 'page path without the leading slash')],
         responses: {
           200: json(ref('Content'), {
@@ -348,6 +348,10 @@ export const OPENAPI = {
                 { type: 'default', html: '<h1>Investor Relations</h1>' },
               ],
             }],
+            alternates: [
+              { lang: 'de', path: '/dbg-de/investor-relations', url: 'https://deutsche-boerse.goeslive.today/dbg-de/investor-relations' },
+              { lang: 'en', path: '/dbg-en/investor-relations', url: 'https://deutsche-boerse.goeslive.today/dbg-en/investor-relations' },
+            ],
             meta: META_EXAMPLE('Published page (Edge Delivery Services)'),
           }),
           404: { $ref: '#/components/responses/NotFound' },
@@ -755,8 +759,15 @@ export const OPENAPI = {
             ],
           }),
         })),
+        // order 134: the page and its twin from the language map, as the hreflang links in its head
+        alternates: arrayOf(ref('Alternate')),
         meta: ref('Meta'),
       }),
+      Alternate: object({
+        lang: { type: 'string', enum: ['de', 'en'] },
+        path: str,
+        url: { type: 'string', description: 'absolute on the group host' },
+      }, ['lang', 'path', 'url'], { description: 'An hreflang alternate of a group page (order 134): one language of a pair of twins from the language map. A page without a twin, and every Eurex page, has none.' }),
       Image: object({
         src: { type: 'string', description: 'absolute, on the brand host' }, alt: str, width: { type: ['integer', 'null'] }, height: { type: ['integer', 'null'] },
       }),

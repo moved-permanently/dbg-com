@@ -81,6 +81,17 @@ type Page {
   date: String
   """the page's content, as /api/content answers it (only on page(path:), 10 more cost)"""
   content: PageContent
+  """the page and its twin in the other language, from the language map (none without a twin, none on Eurex), as /api/content's alternates"""
+  alternates: [Alternate!]!
+}
+
+"""An hreflang alternate of a page (order 134): one language of a pair of twins."""
+type Alternate {
+  lang: Lang!
+  """the page path on the group site"""
+  path: String!
+  """absolute on the group host"""
+  url: String!
 }
 
 """A page's content (as /api/content): metadata, sections, then items (default content and blocks) in order."""

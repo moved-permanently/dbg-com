@@ -29,6 +29,7 @@ import {
   darkFor, darkOnFailure, darksiteApi, darksiteTarget, refreshDarksites,
 } from './darksite.js';
 import { outbound } from './outbound.js';
+import { alternatesFor, withAlternates } from './alternates.js';
 
 export { originFor };
 
@@ -122,7 +123,11 @@ async function handle(request, env, ctx) {
   // a brand switched to its dark site answers it for every page (not the status pages, APIs, code)
   const dark = await darkFor(request, env);
   if (dark) return dark;
-  return gate(request, env, (req) => proxy(req, origin, env));
+  // the hreflang alternates of a group page and of the sitemap (order 134): the language map is
+  // read while the origin answers, and waited for at most its budget (alternates.js)
+  const rows = alternatesFor(request, env, ctx);
+  const resp = await gate(request, env, (req) => proxy(req, origin, env));
+  return withAlternates(request, resp, env, ctx, rows);
 }
 
 const logged = (name, promise) => promise.catch((e) => {

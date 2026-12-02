@@ -2,6 +2,7 @@
  * /api/* of the showcase hosts (contract: docs/api/README.md). Read-only JSON with CORS so
  * aem.page previews and localhost can read it too.
  */
+import { pageAlternates } from '../alternates.js';
 import {
   ApiError, CORS, errorBody, json, UPSTREAM,
 } from './http.js';
@@ -221,7 +222,10 @@ async function graphql(request, env, ctx, url) {
   // each request counts with its computed cost (order 96): cost 500 uses 100 times cost 5
   const rate = await limitRequest(request, env, 'graphql', queryCost(input));
   if (rate.response) return rate.response;
-  const result = await execute(input, { resolvers, call });
+  // a page's alternates from the language map in the isolate (order 134), on the group host
+  const group = brands(env).find((b) => b.brand === 'dbg');
+  const alternates = async (path) => (group ? pageAlternates(env, ctx, group.host, path) : []);
+  const result = await execute(input, { resolvers, call, alternates });
   const invalid = !('data' in result);
   const maxAge = request.method === 'GET' && !invalid && !result.errors ? Math.min(60, ...(ages.length ? ages : [60])) : 0;
   return new Response(JSON.stringify(result), {

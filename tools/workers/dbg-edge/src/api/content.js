@@ -5,6 +5,7 @@
  * the most used blocks also carry `structured`, a form of their content that needs no knowledge
  * of the cell layout (block-data.js); the rows stay as they are.
  */
+import { pageAlternates } from '../alternates.js';
 import { ApiError, upstream } from './http.js';
 import { decode, textOf } from './text.js';
 import { originFor } from '../origins.js';
@@ -120,7 +121,7 @@ export function pageLanguage(htmlLang, path) {
   return /^\/[a-z]+-(de|en)(\/|$)/.exec(path || '')?.[1] ?? null;
 }
 
-export async function content(match, url, env) {
+export async function content(match, url, env, ctx) {
   // an encoded slash (%2F, as OpenAPI viewers send a path parameter) is a slash (order 99); one
   // normalised page path: no (encoded) dot segments, odd characters or other hosts (order 118)
   const path = safePagePath(`/${match[1].replace(/%2f/gi, '/')}`.replace(/\/{2,}/g, '/'));
@@ -129,7 +130,11 @@ export async function content(match, url, env) {
   }
   const origin = originFor(url.hostname, env);
   const page = `https://${url.hostname}${path}`;
-  const html = await upstream(`https://${origin}${path}`, 60, { accept: 'text/html', notFound: true });
+  // the page and its twins from the language map (order 134) at once; a failed map: none
+  const [html, alternates] = await Promise.all([
+    upstream(`https://${origin}${path}`, 60, { accept: 'text/html', notFound: true }),
+    pageAlternates(env, ctx, url.hostname, path),
+  ]);
   const json = pageToJson(html, page);
   return {
     body: {
@@ -138,6 +143,7 @@ export async function content(match, url, env) {
       ...json,
       lang: pageLanguage(json.lang, path),
       sections: structuredBlocks(json.sections, page),
+      alternates,
     },
     meta: {
       source: 'Published page (Edge Delivery Services)', asOf: new Date().toISOString(), delayMinutes: null, mock: false,

@@ -237,7 +237,7 @@ function formatError(e) {
  * runs a request { query, variables, operationName }: { data, errors? }, or { errors } when it
  * is not valid (nothing ran)
  */
-export async function execute(request, { resolvers, call }) {
+export async function execute(request, { resolvers, call, alternates = null }) {
   const { query, operationName = null } = request || {};
   const variables = request?.variables && typeof request.variables === 'object' ? request.variables : {};
   if (typeof query !== 'string' || !query.trim()) return { errors: [{ message: 'A query is required' }] };
@@ -257,7 +257,12 @@ export async function execute(request, { resolvers, call }) {
   const rootValue = Object.fromEntries(Object.entries(resolvers)
     .map(([name, resolve]) => [name, (args, context) => resolve(args, context)]));
   const result = await executeGraphql({
-    schema, document, rootValue, contextValue: { call }, variableValues: variables, operationName,
+    schema,
+    document,
+    rootValue,
+    contextValue: { call, alternates },
+    variableValues: variables,
+    operationName,
   });
   // plain objects (graphql-js answers with null-prototype objects)
   const data = 'data' in result ? JSON.parse(JSON.stringify(result.data)) : undefined;

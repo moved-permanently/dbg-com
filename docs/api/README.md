@@ -493,6 +493,50 @@ average (7.0 MB to 11.5 MB for all 538 pages); the mapping takes about 1.3 ms a 
 `test/dbg-edge-block-data.test.mjs` with nine published pages as fixtures in
 `test/fixtures/blocks/`). Schema `Structured` in the OpenAPI description.
 
+## Language alternates (hreflang)
+
+Since order 134 the group pages name their twin in the other language for crawlers and headless
+clients. Before this they had no `<link rel="alternate" hreflang>`, although the language switch
+already found each page's twin in the language map (the DA sheet `/language-map` of dbg-com, columns
+`de` and `en`; 171 pairs on 2 Dec 2026, every one of them with both pages published). The twins
+come from the same map and the same lookup as the switch (`languagePair` in
+`blocks/header/lang-switch.js`), so the switch and the alternates always agree. They show up in
+three places:
+
+- **In the head.** The Worker writes the alternates into the server-rendered head of a group page
+  with a twin on the brand host, before `</head>`, so they are there without running scripts:
+  ```html
+  <link rel="alternate" hreflang="de" href="https://deutsche-boerse.goeslive.today/dbg-de/ueber-uns">
+  <link rel="alternate" hreflang="en" href="https://deutsche-boerse.goeslive.today/dbg-en/about-us">
+  <link rel="alternate" hreflang="x-default" href="https://deutsche-boerse.goeslive.today/dbg-de/ueber-uns">
+  ```
+  - The URLs are absolute on the brand host, and x-default is the German page, because `/` leads
+    there. The canonical is left as it is.
+  - Index pages (`/x/`) take the rows written as such.
+  - Nothing is added to a page without a twin, a page with hreflang links of its own, a 404, a HEAD
+    request, JSON or code. Eurex is English only and never gets alternates.
+- **In the sitemap.** On the brand host, `/sitemap.xml` gets `xhtml:link` for de, en and x-default
+  on both twins of a pair. A pair is only included when both of its pages are in that sitemap, so
+  an alternate never points to a page that isn't published and indexed. Edge Delivery's own
+  sitemap settings can only add alternates by a path rule (`/dbg-en/{path}`), and the German and
+  English paths differ (`/dbg-de/ueber-uns`, `/dbg-en/about-us`). That is why the Worker adds them
+  from the map. The Eurex sitemap is left as it is.
+- **In the API.** `GET /api/content/{path}` has `alternates: [{ lang, path, url }]` (de, then en;
+  empty without a twin and on Eurex). GraphQL `Page` has `alternates { lang path url }` (lang as
+  `DE`/`EN`), on `page(path:)` and in lists. It costs nothing extra, because the map is not a
+  route call.
+
+**Reading the map.** The map is read from the group origin through the Cloudflare cache for 5
+minutes, the same way the search reads it, and the isolate keeps it for 5 minutes. When a copy
+expires, it answers at once while a new one is read. A failed read leaves every answer as it would
+be without alternates and is tried again after 30 s.
+
+**Time budget.** A page waits for the map at most `LANGUAGE_MAP_BUDGET_MS` (300 ms), counted from
+the start of the request: the map is read while the origin answers. A read that takes longer goes
+on in the background for the next page. The sitemap and the API wait up to 2 s.
+
+Code: `tools/workers/dbg-edge/src/alternates.js`. Tests: `test/dbg-edge-alternates.test.mjs`.
+
 ## Status
 
 ### `GET /api/status`
@@ -1105,7 +1149,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 97 checks against the two brand hosts and the headless example. The
+the time it took, what it saw), then a summary: 98 checks against the two brand hosts and the headless example. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
@@ -1121,6 +1165,8 @@ lines, and a `FAIL` fails the job.
   last quote of the session counts; older quotes are `WARN`), the DAX snapshot, news from every
   source, RSS as valid RSS 2.0, the archive of `/dbg-de/demo/geplante-veroeffentlichung`, content
   as JSON, and the query index of each site (at least 150 group and 25 Eurex pages).
+- Since order 134, the language alternates: `/dbg-de/ueber-uns` and `/dbg-en/about-us` both carry
+  `hreflang` de, en and x-default to the pair in the served head.
 - Since order 132, the SBOMs: `/api/sbom` lists the three files (with an ETag), and
   `/api/sbom/nextjs-headless.json` is CycloneDX JSON with components and its source hash.
 - Since order 129, the Eurex product sheet: `/data/eurex-products` on dbg-eurex gives at least 4

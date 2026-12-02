@@ -230,7 +230,7 @@ test('page-as-JSON: an encoded slash (%2F, as OpenAPI viewers send it) is a slas
   const res = await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/content/dbg-de%2Finvestor-relations'), env, { waitUntil: () => {} });
   assert.equal(res.status, 200);
   assert.equal((await res.json()).path, '/dbg-de/investor-relations');
-  assert.deepEqual(pages, ['/dbg-de/investor-relations']);
+  assert.deepEqual(pages.filter((p) => p !== '/language-map.json'), ['/dbg-de/investor-relations'], 'the page (and, since order 134, the language map)');
   const sneaky = await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/content/dbg-de%2F..%2Fdrafts'), env, { waitUntil: () => {} });
   assert.equal(sneaky.status, 404, 'no way around the .. check');
 });

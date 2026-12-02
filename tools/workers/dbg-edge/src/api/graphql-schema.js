@@ -35,6 +35,17 @@ async function routed(ctx, path, options) {
   return r;
 }
 
+/**
+ * a page's hreflang alternates (order 134): its twins from the language map, as /api/content
+ * answers them, lang as the Lang enum; read only when a query asks for them (context.alternates,
+ * the Worker's map in the isolate: no route and no cost)
+ */
+const alternatesField = (path, brand) => async (args, context) => {
+  if (String(brand || '').toLowerCase() === 'eurex' || !context?.alternates) return [];
+  const list = await context.alternates(path);
+  return list.map((a) => ({ ...a, lang: upper(a.lang) }));
+};
+
 const pageOf = (row) => ({
   path: row.path,
   url: row.url,
@@ -44,6 +55,7 @@ const pageOf = (row) => ({
   brand: upper(row.brand),
   type: row.type || null,
   date: row.lastModified ? new Date(Number(row.lastModified) * 1000).toISOString() : null,
+  alternates: alternatesField(row.path, row.brand),
 });
 
 /**
@@ -123,6 +135,7 @@ export const resolvers = {
       brand: upper(brand),
       type: null,
       date: null,
+      alternates: alternatesField(path, brand),
       content: lazyContent(ctx, path, brand, c.body),
     };
   },
