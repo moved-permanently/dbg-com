@@ -120,6 +120,11 @@ test('GET /sitemap.xml: the answer the Worker changed carries no ETag or Last-Mo
   assert.equal(resp.headers.get('etag'), null);
   assert.equal(resp.headers.get('last-modified'), null);
   assert.equal(resp.headers.get('cache-control'), 'max-age=60, must-revalidate', 'the proxy\'s cache time for brand-host answers, as before');
+  // a HEAD gets the same headers as the GET: no validators to revalidate the origin's body with
+  const head = await worker.fetch(new Request(`${E}/sitemap.xml`, { method: 'HEAD' }), { ORIGINS }, { waitUntil: () => {} });
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get('etag'), null, 'HEAD: no ETag');
+  assert.equal(head.headers.get('last-modified'), null, 'HEAD: no Last-Modified');
 });
 
 test('GET /api/version, /api/sbom: no input reaches anything; no-store and 300 s; unknown SBOM names are a 404 listing the public names only', async () => {
