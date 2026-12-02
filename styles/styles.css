@@ -301,6 +301,7 @@ i.icon-plus::before { content: "\f14a"; }
 i.icon-print::before { content: "\f14c"; }
 i.icon-search::before { content: "\f151"; }
 i.icon-share::before { content: "\f152"; }
+i.icon-zoom-in::before { content: "\f15d"; }
 
 /* ---------- sections + default content (source .container.padding > .inner) ---------- */
 main > .section {
