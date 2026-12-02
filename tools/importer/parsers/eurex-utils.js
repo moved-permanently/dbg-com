@@ -227,6 +227,21 @@ export function linkList(document, el) {
 }
 
 /** a dbx-card -> the cells of a teaser-grid card: [image?] and body */
+/**
+ * Whether a card's picture goes into the teaser: navy (highlight) and plain light (default) cards
+ * have none on www, a picture card has one, light or not (order 156: Derivatives Insights Asia)
+ */
+export function cardKeepsPicture(classes) {
+  const c = new Set(classes || []);
+  if (c.has('dbx-card--picture') || c.has('dbx-card--background')) return true;
+  return !c.has('dbx-card--highlight') && !c.has('dbx-card--default');
+}
+
+/** a heading's markup with its line breaks as spaces ("Global Markets<br>Asian Perspective") */
+export function breaksAsSpaces(html) {
+  return String(html || '').replace(/\s*<br\s*\/?>\s*/gi, ' ');
+}
+
 export function cardCells(document, card) {
   const img = card.querySelector('img') || bgImage(document, card);
   const body = document.createElement('div');
@@ -235,7 +250,12 @@ export function cardCells(document, card) {
   const h = card.querySelector('h2.dbx-card__heading, .dbx-card__heading h2, h3.dbx-card__heading') || card.querySelector('h2, h3');
   const hLink = card.querySelector('a.dbx-card__heading');
   // a heading without text (video cards) would be a nameless link: leave it out
-  if (h && txt(h)) body.append(heading(document, 3, txt(h), hLink && hLink.getAttribute('href')));
+  if (h && txt(h)) {
+    // a line break between the title's words is a space, not nothing
+    const t = document.createElement('div');
+    t.innerHTML = breaksAsSpaces(h.innerHTML);
+    body.append(heading(document, 3, txt(t), hLink && hLink.getAttribute('href')));
+  }
   const short = card.querySelector('.dbx-card__short-text');
   // several paragraphs (FTSE, Country: a bold subtitle, then the text) stay apart; a paragraph
   // that is all bold stays bold; one paragraph as before
@@ -250,7 +270,7 @@ export function cardCells(document, card) {
   } else if (short && txt(short)) body.append(p(document, txt(short)));
   card.querySelectorAll('a.dbx-link--cta-btn, .space-cta a').forEach((a) => body.append(cta(document, a)));
   const cells = [];
-  if (img && !card.matches('.dbx-card--highlight, .dbx-card--default')) cells.push(img);
+  if (img && cardKeepsPicture([...card.classList])) cells.push(img);
   cells.push(body);
   return cells;
 }
