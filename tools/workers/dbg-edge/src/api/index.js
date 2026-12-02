@@ -6,7 +6,7 @@ import {
   ApiError, CORS, errorBody, json, UPSTREAM,
 } from './http.js';
 import { futures } from './eurex.js';
-import { news, newsRss } from './news.js';
+import { news, newsRss, BACKGROUND_BUDGET_MS } from './news.js';
 import searchIndex from './search-index.js';
 import { content } from './content.js';
 import { snapshot, intraday, constituents } from './index-sim.js';
@@ -211,7 +211,9 @@ export default async function api(request, env, ctx) {
   // the news lists: the last good answer while a fresh one is fetched (news-cache.js)
   // one entry per source, language and tag holds the longest list; each answer is cut to its limit
   if (url.pathname === '/api/news') {
-    const full = () => answer(route, fullNewsUrl(url), env, started, ctx);
+    // a refresh in the background reads the paged lists with more time (order 121)
+    const full = ({ background = false } = {}) => answer(route, fullNewsUrl(url), background
+      ? { ...env, NEWS_PAGING_BUDGET_MS: BACKGROUND_BUDGET_MS } : env, started, ctx);
     return withLastGood(url, env, () => cachedNews(url, env, full, ctx), ctx);
   }
   // the market and Eurex data: the last good answer when the upstream fails (last-good.js)

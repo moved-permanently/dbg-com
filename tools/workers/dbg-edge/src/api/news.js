@@ -109,6 +109,14 @@ export const PRESS_PAGING = {
 };
 export const PRESS_SOURCES = ['dbg-press', 'eurex-circulars', 'eurex-news'];
 const PRESS = PRESS_SOURCES;
+
+/**
+ * the paging budget of a refresh that runs after the answer was sent (order 121): www's search
+ * pages take 1-2.5 s each and some Cloudflare locations reach www slowly, so 6 s (a visitor
+ * waiting on a cache miss) ended many refreshes early with 10 of 109; in the background there
+ * is time (the Worker may keep working up to 30 s after its answer)
+ */
+export const BACKGROUND_BUDGET_MS = 20000;
 /** what www's first page of a list shows */
 export const FIRST_PAGE = 10;
 
@@ -155,7 +163,7 @@ export const irPageUrl = (action, page) => `${WWW_DBG}${action}?query=&hitsPerPa
  */
 export async function readPagedList(source, lang, {
   now = Date.now(), fetchPage, clock = Date.now,
-  paging = IR_PAGES[source] ? IR_PAGING : PRESS_PAGING,
+  paging = IR_PAGES[source] ? IR_PAGING : PRESS_PAGING, budgetMs = paging.budgetMs,
 } = {}) {
   const started = clock();
   const listUrl = LISTS[source](lang);
@@ -174,7 +182,7 @@ export async function readPagedList(source, lang, {
   let pages = 1;
   let partial = false;
   for (let p = 0; p < paging.maxPages; p += 1) {
-    if (clock() - started > paging.budgetMs) {
+    if (clock() - started > budgetMs) {
       partial = true;
       break;
     }
@@ -342,7 +350,12 @@ export async function news(url, env = {}) {
     if (s === 'feeds') return { items: await feeds(env, limit), total: null };
     // the IR lists always, a press list asked alone for more than its first page (order 114)
     if (IR_PAGES[s] || (sources.length === 1 && readsPages(s, limit))) {
-      const r = await readPagedList(s, lang, { fetchPage: (u) => upstream(u, 600, { accept: 'text/html' }) });
+      const r = await readPagedList(s, lang, {
+        fetchPage: (u) => upstream(u, 600, { accept: 'text/html' }),
+        // a background refresh has more time (news-cache.js, order 121)
+        ...(Number(env.NEWS_PAGING_BUDGET_MS)
+          ? { budgetMs: Number(env.NEWS_PAGING_BUDGET_MS) } : {}),
+      });
       partial ||= r.partial;
       return { items: r.items, total: r.total ?? null };
     }

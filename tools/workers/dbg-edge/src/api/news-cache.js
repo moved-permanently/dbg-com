@@ -14,6 +14,9 @@
  * - since order 114 a press list (dbg-press, eurex-circulars, eurex-news) asked for more than
  *   www's first page has an entry of its own (`pages=all`, the list read across its pages); asked
  *   for 10 or fewer it keeps the first-page entry, so widgets still cost one www request.
+ * - since order 121 a refresh in the background reads the paged lists with a longer budget, and
+ *   a partial refresh with fewer items does not replace a fuller entry of the same list (a
+ *   location whose further-page reads ran out of time answered 10 of 285 for 30 minutes).
  * Headers: x-news-cache fresh | stale | miss. Unit tests: test/dbg-edge-news-cache.test.mjs,
  * test/dbg-edge-news-cache-limits.test.mjs.
  */
@@ -79,6 +82,28 @@ export function cutNews(text, url) {
   return JSON.stringify({ ...body, items: body.items.slice(0, limit), ...more });
 }
 
+const itemsOf = (text) => {
+  try {
+    const body = JSON.parse(text);
+    if (!Array.isArray(body?.items)) return null;
+    return { n: body.items.length, partial: body.meta?.partial === true };
+  } catch (e) {
+    return null;
+  }
+};
+
+/**
+ * which answer an entry keeps after a refresh (order 121): 'next', unless the next one is partial
+ * and the previous one of the same list has more items ('previous'); a complete answer always
+ * replaces, since an entry may have gone from www
+ */
+export function betterEntry(previousText, nextText) {
+  const next = itemsOf(nextText);
+  const previous = previousText ? itemsOf(previousText) : null;
+  if (!next || !previous || !next.partial) return 'next';
+  return previous.n > next.n ? 'previous' : 'next';
+}
+
 /** how long an answer is fresh and how long it may be served stale after that */
 export function newsWindows(url) {
   const source = url.searchParams.get('source') || 'all';
@@ -97,6 +122,9 @@ export function cacheAge(storedAt, now, { freshMs, staleMs }) {
 // eslint-disable-next-line no-restricted-globals
 const cacheOf = (env) => env.NEWS_CACHE || (typeof caches === 'undefined' ? null : caches.default);
 const refreshing = new Set();
+// after a refresh that kept the fuller entry: no new one for a minute (www is slow right now)
+const RETRY_MS = 60000;
+const pausedUntil = new Map();
 
 const save = async (resp) => ({
   status: resp.status, headers: [...resp.headers], text: await resp.text(),
@@ -122,8 +150,12 @@ export async function cachedNews(url, env, compute, ctx = null) {
   const clock = env.NEWS_CLOCK || Date.now;
   const windows = newsWindows(url);
   const id = `${url.origin}/__news-cache?${newsCacheKey(url)}`;
-  const store = async () => {
-    const saved = await save(await compute());
+  const store = async ({ background = false, previous = null } = {}) => {
+    const saved = await save(await compute({ background }));
+    if (saved.status === 200 && betterEntry(previous, saved.text) === 'previous') {
+      pausedUntil.set(id, clock() + RETRY_MS);
+      return saved;
+    }
     if (saved.status === 200) {
       const headers = new Headers(saved.headers);
       headers.set('x-news-stored', String(clock()));
@@ -143,9 +175,10 @@ export async function cachedNews(url, env, compute, ctx = null) {
     const state = cacheAge(Number(stored.get('x-news-stored')), clock(), { ...windows, freshMs });
     if (state === 'fresh') return answer(saved, 'fresh', url);
     if (state === 'stale') {
-      if (!refreshing.has(id)) {
+      if (!refreshing.has(id) && !((pausedUntil.get(id) || 0) > clock())) {
         refreshing.add(id);
-        const refresh = store().catch(() => {}).finally(() => refreshing.delete(id));
+        const refresh = store({ background: true, previous: saved.text })
+          .catch(() => {}).finally(() => refreshing.delete(id));
         if (ctx?.waitUntil) ctx.waitUntil(refresh);
       }
       return answer(saved, 'stale', url);

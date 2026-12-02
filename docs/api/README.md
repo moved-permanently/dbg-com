@@ -194,7 +194,12 @@ first page's 10 newest, whatever their age (the ad-hoc lists reach back to 2023)
 300 for these three sources (50 for all others) and the answer keeps its shape. When the paging
 ends early (a failed page, the time budget) the answer has what was read and `meta.partial: true`;
 the news cache keeps such an answer fresh for 1 minute instead of 5, so the next refresh completes
-it. Cost: one refresh of a list is 1 + up to 6 upstream requests (measured on 1 Dec 2026: the
+it. Since order 121 a refresh in the background (after a stale answer was sent) reads the
+pages with a 20 s budget instead of 6 s, and a partial refresh with fewer items does not replace a
+fuller entry of the same list (the entry stays until its 35 minutes are over; that location then
+waits a minute before the next try). Before, a Cloudflare location that reached www slowly
+answered the English voting-rights list with 10 of 285 (`meta.partial: true`, `more: true`)
+for up to 35 minutes, while another location answered 100. Cost: one refresh of a list is 1 + up to 6 upstream requests (measured on 1 Dec 2026: the
 ad-hoc lists 2 requests for 10 items, the voting rights 4 for 109, the other regulatory
 announcements 3 for 92 (de) and 93 (en)), at most once per 5 minutes per list and
 language and Cloudflare location (the news cache), and the paged URLs are themselves cached 10 min.
