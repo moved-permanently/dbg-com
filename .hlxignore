@@ -27,3 +27,5 @@ tools/workers/*
 examples/*
 # the SBOMs and their generator (order 132): served by the API Worker at /api/sbom, not by the code bus
 tools/sbom/*
+# the failure alerts of the scheduled checks (order 135): run in GitHub Actions only
+tools/alerts/*

@@ -1281,3 +1281,12 @@ fails only when something is broken; redirects are noted. Code: `tools/health/ch
 `test/health-checks.test.mjs`) and `tools/health/nightly.mjs`; locally
 `node tools/health/nightly.mjs [--limit 20]`. What to do when it fails: docs/demo-day.md, "Checks
 that run by themselves".
+
+Alerts (since order 135): a failed *scheduled* run of this workflow (either job) or of the Demo
+readiness check opens, or comments on, the issue "Scheduled check failed: <workflow>" (label
+`monitoring`) with the run, the Frankfurt time and the failing checks by name, redacted (no
+tokens, e-mail addresses or private hosts). The next scheduled run that passes closes it. Runs
+started by hand, by a push or after a deploy never report. Only the report job may write issues
+(`issues: write`); there are no secrets and no external services. A dispatch with
+`simulate_failure` tests it. Code: `tools/alerts/` (tests `test/alerts.test.mjs`); details in
+docs/demo-day.md.

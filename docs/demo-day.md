@@ -161,6 +161,21 @@ All on GitHub, repository moved-permanently/dbg-com, tab **Actions**; open a run
 Before the demo, check that the latest run of each is green; a red nightly run from the night
 before is usually a content problem that a publish fixes in minutes.
 
+**Failure alerts (since order 135).** When a *scheduled* run of Nightly content health (either job)
+or of the Demo readiness check fails, the run's own report job opens an issue in
+moved-permanently/dbg-com, tab **Issues**, titled "Scheduled check failed: <workflow>" with the
+label **monitoring**. The issue gives the run link, the time (Frankfurt) and the failing checks by
+name. If that issue is already open, each further failed run adds a comment instead, and the next
+scheduled run that passes comments and closes it by itself. Runs started by hand, by a push or
+after a deploy never report.
+- **Who sees them:** everyone with access to the repository. GitHub notifies whoever watches it
+  (**Watch** → All activity, or Custom → Issues), by e-mail and in the GitHub inbox, as their own
+  notification settings say. Nothing is sent anywhere else.
+- **Closing one by hand:** open the issue, write a line on what was wrong and what fixed it, and
+  press **Close issue**. If the cause isn't fixed, the next failed scheduled run opens a new one.
+- **Testing the alert:** Actions → the workflow → **Run workflow**, tick **simulate_failure**. This
+  skips the checks and opens (or comments on) the real issue with a "simulated failure" line.
+
 The first nightly run (by hand, 1 Dec 2026, 18:55 UTC; 539 pages and 525 distinct links in 2.4 min)
 found one thing: 3 press releases whose share image (`og:image`, `twitter:image`) still points to
 www.deutsche-boerse.com (the portrait photos of the people announced). Their metadata needs an

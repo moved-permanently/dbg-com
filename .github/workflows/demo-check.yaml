@@ -6,6 +6,11 @@ name: Demo readiness check
 # does not; every line goes into the job summary.
 on:
   workflow_dispatch:
+    inputs:
+      simulate_failure:
+        description: 'Test the failure alert only: skip the checks and open (or comment on) the "Scheduled check failed" issue'
+        type: boolean
+        default: false
   schedule:
     - cron: '17 */6 * * *'
   workflow_run:
@@ -22,9 +27,11 @@ permissions:
 
 jobs:
   check:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: ${{ !inputs.simulate_failure && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      failing: ${{ steps.failing.outputs.failing }}
     steps:
     - uses: actions/checkout@v7
     - name: Use Node.js 24
@@ -59,3 +66,31 @@ jobs:
           echo "</details>"
         } >> "$GITHUB_STEP_SUMMARY"
         exit $status
+    - name: Name the failing checks (for the report job)
+      id: failing
+      if: always()
+      run: node tools/alerts/failing.mjs readiness demo-check.txt >> "$GITHUB_OUTPUT"
+
+  # order 135: on a failed scheduled run, open (or comment on) the issue "Scheduled check failed:
+  # <workflow>" with the label monitoring; the next scheduled run that passes comments and closes
+  # it (tools/alerts). Push, workflow_run and plain dispatch runs never report; a dispatch with
+  # simulate_failure runs only this job, against the real issue. Only this job may write issues.
+  report:
+    needs: [check]
+    if: always() && (github.event_name == 'schedule' || inputs.simulate_failure)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - name: Open, update or close the "Scheduled check failed" issue
+      run: node tools/alerts/report.mjs
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        NEEDS: ${{ toJSON(needs) }}
+        SIMULATE: ${{ inputs.simulate_failure && 'true' || 'false' }}
