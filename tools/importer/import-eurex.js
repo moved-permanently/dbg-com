@@ -27,7 +27,7 @@ import tabsAsideParser from './parsers/eurex-tabs-aside.js';
 import contactGridParser from './parsers/eurex-contact-grid.js';
 import linkListPairParser from './parsers/eurex-linklist-pair.js';
 import accordionPairParser from './parsers/eurex-accordion-pair.js';
-import { block as blockTable, pictureSide } from './parsers/eurex-utils.js';
+import { block as blockTable, hasOrderBook, pictureSide } from './parsers/eurex-utils.js';
 import {
   accordions, newsList, linkList, picture, topline,
 } from './parsers/eurex-misc.js';
@@ -187,6 +187,9 @@ function addTheme(main, document, searchResults = false) {
 
 export default {
   preprocess: (payload) => {
+    // whether the www page has the full order book fragment (its noscript iframe), read before
+    // the cleanup removes noscript: a product page with it gets the futures-prices block
+    payload.params.orderBook = hasOrderBook(payload.document.documentElement.innerHTML);
     if (CATALOG) markPageTargets(payload);
   },
   transform: (payload) => {
@@ -195,6 +198,7 @@ export default {
     params.fragments = [];
     params.searchResults = false;
     params.pricesAsOf = pricesAsOf();
+    if (params.orderBook === undefined) params.orderBook = hasOrderBook(document.documentElement.innerHTML);
 
     if (!params.targets) markPageTargets(payload);
     const pageBlocks = params.targets.blocks

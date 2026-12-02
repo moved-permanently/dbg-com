@@ -298,3 +298,13 @@ export function isLinkListPanel(parts) {
   return parts.some((x) => x.kind === 'list')
     && parts.every((x) => x.kind === 'heading' || (x.kind === 'list' && x.linkOnly));
 }
+
+/**
+ * true when a www product page has the full order book fragment (its noscript iframe
+ * …/{id}!fullOrderBook: futures such as FDAX, FBEU); such a page gets the futures-prices block,
+ * whatever the product (order 126: the Worker's products sheet decides which codes answer).
+ * Options pages (option-prices) have none.
+ */
+export function hasOrderBook(html) {
+  return /\/ex-en\/[^"'\s<>]+!fullOrderBook/.test(String(html || ''));
+}

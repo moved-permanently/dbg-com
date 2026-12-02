@@ -7,7 +7,7 @@
  * `futures-prices` placeholder; panels the source fills by script ("loading...") link to the source.
  */
 import {
-  block, convertInner, frag, futuresPrices, heading, hr, isLinkListPanel, link, p, txt,
+  block, convertInner, frag, futuresPrices, hasOrderBook, heading, hr, isLinkListPanel, link, p, txt,
 } from './eurex-utils.js';
 
 /** a converted panel's text parts in order (isLinkListPanel): headings, lists, other text */
@@ -34,8 +34,6 @@ function panelParts(content) {
 import chartParser from './eurex-chart.js';
 import cardRowParser from './eurex-card-row.js';
 
-/** products the /api/market/eurex/futures endpoint answers (docs/api/README.md) */
-const QUOTED = ['FDAX', 'FESX', 'FGBL'];
 
 export default function parse(element, { document, params }) {
   const labels = [...element.querySelectorAll('.dbx-tabs__tab-list li')].map(txt).filter(Boolean);
@@ -62,16 +60,15 @@ export default function parse(element, { document, params }) {
     const content = panel.querySelector('.dbx-tabs__tab-panel__content-wrapper') || panel;
     const quotes = content.querySelector('[class*="_future_prices_container"]');
     if (product && (quotes || /prices|quotes/i.test(labels[i] || ''))) {
-      // futures (Eurex codes F...) get the futures-prices data block; the quotes API knows FDAX
-      // and FESX, other futures and all options keep a link to the source's live quotes
+      // a product whose www page has the full order book (futures) gets the futures-prices data
+      // block, whatever its code: the Worker's products sheet (/data/eurex-products) says which
+      // codes answer (order 126); options and other pages keep a link to the source's live quotes
       const sourceLink = () => {
         const a = link(document, source, `${labels[i]} on www.eurex.com`);
         a.setAttribute('data-eurex-source', '');
         return p(document, a);
       };
-      // only for the futures the API answers: FBEU (Euro-EU Bond Futures) got the block and a 404
-      // in the console (best practices 96 on the preview); the others link to the source's quotes
-      if (QUOTED.includes(product)) out.push(...futuresPrices(document, product));
+      if (params.orderBook) out.push(...futuresPrices(document, product));
       else out.push(sourceLink());
       return;
     }
