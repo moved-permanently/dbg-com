@@ -20,6 +20,7 @@ import { embeddedTeaserBlock } from './teaser-grid.js';
 import { contactGridBlock } from './contact-grid.js';
 import tabsParse from './tabs.js';
 import { chartRows, chartVariant } from '../lib/chart.js';
+import { labelContext, labelLevel } from '../lib/labels.js';
 
 const CLEAN_ATTRS = ['class', 'style', 'id', 'width', 'height', 'align', 'valign', 'border', 'cellpadding', 'cellspacing'];
 function clean(node) {
@@ -154,10 +155,19 @@ export function flow(root, document, { headings = true } = {}) {
       if (/^(P|H[1-6]|UL|OL|BLOCKQUOTE)$/.test(tag)) {
         if (!text(el) && !el.querySelector('img')) return;
         const level = (/\bp--heading-(\d)\b/.exec(el.className || '') || [])[1];
-        // p--heading-1/2 are headings (<h2>); p--heading-3 stays a paragraph, as on the German pages
+        // p--heading-1/2 are headings; p--heading-3 stays a paragraph, as on the German pages
         const asHeading = level === '1' || level === '2';
         if (tag === 'P' && asHeading && headings) {
-          const h = document.createElement('h2');
+          // p--heading-1 is an <h2>; a p--heading-2 label takes its level from its context
+          // (lib/labels.js, order 123): h4 in accordion items and in-page tab panels, h3 on
+          // page-tab pages, h2 in plain content
+          const tabs = el.closest('[data-module="pe14-tabs"]');
+          const n = level === '2' ? labelLevel(labelContext({
+            accordion: !!el.closest('details, .accordion-navigation-container, .accordion-content'),
+            panel: !!tabs && !tabs.querySelector('[data-tab-url]'),
+            pageTabs: document.body.hasAttribute('data-dbg-pagetabs'),
+          })) : 2;
+          const h = document.createElement(`h${n}`);
           h.append(...[...clean(el).childNodes]);
           out.push(h);
         } else out.push(clean(el));

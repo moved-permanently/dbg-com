@@ -170,6 +170,8 @@ export default {
     // the explainer and insight articles: their lead and grey boxes are text-highlight and info-box
     main.setAttribute('data-dbg-lang', path.startsWith('/dbg-en') ? 'en' : 'de');
     main.setAttribute('data-dbg-path', path);
+    // page tabs (each tab a page of its own): the labels in its panel are h3 (lib/labels.js)
+    if (document.querySelector('[data-module="pe14-tabs"] [data-tab-url]')) main.setAttribute('data-dbg-pagetabs', '');
     // the four IR announcement lists wait for their live sources (lib/lists.js): no frozen entries, also
     // not the year-by-year accordions some of them carry (managers' transactions)
     if (listFor(path).pending) document.querySelectorAll('.accordion-navigation-container').forEach((n) => n.remove());
