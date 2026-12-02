@@ -45,6 +45,18 @@ test('imageSrc: the two video pictures of Verlängerte Handelszeiten come from D
   );
 });
 
+test('imageSrc: the images of the order 160 pages come from DA media', () => {
+  assert.equal(
+    imageSrc('https://www.eurex.com/resource/blob/4742334/1b460f2afb824d13d8cf5811b691839b/data/T7-14-0-Timeline.png'),
+    `${DA}/eurex-t7-release-14-0-timeline.png`,
+  );
+  // a cropped image (SARON futures teaser)
+  assert.equal(
+    imageSrc('https://www.eurex.com/resource/image/2282832/landscape_ratio16x9/1920/1080/x/y/thumbnail_saron_futures.jpg'),
+    `${DA}/eurex-saron-futures-thumbnail.jpg`,
+  );
+});
+
 test('imageSrc: other www.eurex.com images keep their address, with a filename the preview accepts', () => {
   assert.equal(
     imageSrc('https://www.eurex.com/resource/blob/1/abc/data/My Image (1).JPG'),
