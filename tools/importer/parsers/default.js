@@ -22,6 +22,7 @@ import tabsParse from './tabs.js';
 import { chartRows, chartVariant } from '../lib/chart.js';
 import { labelContext, labelLevel } from '../lib/labels.js';
 import { allBold, needsStrong } from '../lib/subhead.js';
+import { componentKind, tableSpaced } from '../lib/table-spacing.js';
 
 const CLEAN_ATTRS = ['class', 'style', 'id', 'width', 'height', 'align', 'valign', 'border', 'cellpadding', 'cellspacing'];
 function clean(node) {
@@ -47,9 +48,16 @@ export function tableBlock(table, document) {
   const variants = [];
   const blue = rows[0] ? [...rows[0].children].findIndex((td) => td.classList.contains('dbagRefreshTableCellLightBlue')) : -1;
   if (blue >= 0) variants.push(`col-blue-${blue + 1}`);
-  // a styled table in running text is spaced; inside an accordion item it is not (as on the German pages)
-  if (table.classList.contains('table-hide-headline')
-    || (table.classList.contains('table-styling-1') && !table.closest('details'))) variants.push('spaced');
+  // spaced when an empty paragraph component follows the table on www, not inside accordion items;
+  // the 60 px to a following text component is the group style's (lib/table-spacing.js, order 131)
+  const comp = table.closest('div.paragraph');
+  let next = comp?.nextElementSibling;
+  while (next && !next.matches('div.paragraph') && !next.textContent.trim() && !next.querySelector('img, table')) next = next.nextElementSibling;
+  if (tableSpaced({
+    hideHeadline: table.classList.contains('table-hide-headline'),
+    inAccordion: !!table.closest('details'),
+    next: componentKind(next && next.matches('div.paragraph') ? { text: next.textContent, media: !!next.querySelector('img, table, iframe, video') } : null),
+  })) variants.push('spaced');
   return WebImporter.Blocks.createBlock(document, { name: 'table', variants, cells });
 }
 

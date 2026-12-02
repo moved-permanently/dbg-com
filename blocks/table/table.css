@@ -123,6 +123,13 @@ main > .section > .table-wrapper:has(> .table.spaced):not(:last-child) {
   }
 }
 
+/* the text after a table (order 131): on www a table is a component of its own and the next text
+   component stands 60 px below it at every width (Kennzahlen footnotes, Aktionärsstruktur,
+   Lokationen); group only, spaced tables keep their own space */
+body:not(.eurex) main > .section > .table-wrapper:has(> .table:not(.spaced)):has(+ .default-content-wrapper) {
+  margin-bottom: 60px;
+}
+
 /* variant wide (added by residual-b): a table that keeps a desktop width below 769 px and
    scrolls sideways in its wrapper instead of wrapping its cells — the source's imported
    announcements nest their tables in a 728 px outer table, and its ckEditor tables carry fixed
@@ -164,4 +171,11 @@ main > .section > .table-wrapper:has(> .table.spaced):not(:last-child) {
    so each link keeps a 24 px target (WCAG 2.5.8); the whole row, so the columns stay in line */
 .table .table-row-links .table-cell {
   line-height: 24px;
+}
+
+/* group tables size their columns by content, as www's (order 131: Unternehmenskennzahlen's first
+   table 1056 px tall with equal columns vs 576 on www); a w-<n>-… variant still sets its widths, and
+   wide tables keep their equal columns (www's fixed pixel widths) */
+body:not(.eurex) .table:not(.wide) .table-cell {
+  width: auto;
 }
