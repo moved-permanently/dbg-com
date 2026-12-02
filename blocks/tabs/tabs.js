@@ -73,7 +73,9 @@ export default function decorate(block) {
   const inPage = block.classList.contains('panels');
   const strip = document.createElement('div');
   strip.className = 'tabs-strip';
-  strip.setAttribute('role', 'tablist');
+  // a strip of links to other pages is navigation, not a tab list (order 133: links inside
+  // role=tab were nested interactive controls, axe); only the in-page panels are tabs
+  if (inPage) strip.setAttribute('role', 'tablist');
   [...block.querySelectorAll(':scope > div > div')].forEach((cell) => {
     const p = cell.querySelector('p') || cell;
     const current = !p.querySelector('a') && p.querySelector('strong');
@@ -81,10 +83,11 @@ export default function decorate(block) {
     const item = document.createElement(current || inPage ? 'button' : 'div');
     if (current || inPage) item.type = 'button';
     item.className = 'tabs-item';
-    item.setAttribute('role', 'tab');
+    if (inPage) item.setAttribute('role', 'tab');
     if (current) {
       item.classList.add('active');
-      item.setAttribute('aria-selected', 'true');
+      if (inPage) item.setAttribute('aria-selected', 'true');
+      else item.setAttribute('aria-current', 'page');
     }
     item.append(...(p === cell ? [...cell.childNodes] : [p]));
     strip.append(item);
