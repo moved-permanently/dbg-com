@@ -14,7 +14,8 @@ import { furtherBlock } from './further-information.js';
 import teaserGridParse from './teaser-grid.js';
 import { contactGridBlock } from './contact-grid.js';
 import cardsParse from './cards.js';
-import { ownItems } from '../lib/tabs.js';
+import { ownItems, panelParts as panelModules } from '../lib/tabs.js';
+import stageParse from './stage.js';
 
 const CARD = '.dbg-grid-container > div:has(> .teaser-content)';
 const CONTACT = '.grid-item:has(> .contact-block.normal-contact)';
@@ -24,7 +25,7 @@ const TABS = '[data-module="pe14-tabs"]';
 /* the parts of an active page-tab panel, each a section: headline, profiles, article text */
 function panelParts(panel, document) {
   const parts = [];
-  panel.querySelectorAll(`${TABS}, .dbg-headline-container, .contact-big-teaser, .eurex-document-teaser-container, .teaserBox.furtherInformation, .furtherInformation-outer-container, ${CARD}, ${CONTACT}, ${MAGAZINE}`).forEach((el) => {
+  panel.querySelectorAll(panelModules().join(', ')).forEach((el) => {
     if (el.parentElement.closest('.teaserBox.furtherInformation, .furtherInformation-outer-container')) return;
     // a tabs module nested in this panel (Publications: the year tabs) is a tabs block with its own
     // panels; what sits inside it is taken there, not here
@@ -46,6 +47,16 @@ function panelParts(panel, document) {
     // taking it again here doubled it (Regulierung: Handel, Clearing & Daten)
     if (el.matches('.teaserBox.furtherInformation, .furtherInformation-outer-container') && el.closest('.eurex-document-teaser-container')) return;
     if (el.matches('.contact-big-teaser')) { parts.push([profileBlock(el, document)]); return; }
+    // a picture slider in the panel (X-Lounge): a stage block, inline as below a page's top (order 140)
+    if (el.matches('[data-module="m01-stage"]')) {
+      if (el.parentElement.closest('[data-module="m01-stage"]')) return;
+      const holder = document.createElement('div');
+      const clone = el.cloneNode(true);
+      holder.append(clone);
+      stageParse(clone, { document });
+      if (holder.querySelector('img, table')) parts.push([...holder.childNodes]);
+      return;
+    }
     // contact tiles (Strategic event formats, Team): a run of them is one contact teaser-grid
     if (el.matches(CONTACT)) {
       if (el.closest('.detailText') || el.previousElementSibling?.matches(CONTACT) || !el.textContent.trim()) return;

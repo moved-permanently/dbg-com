@@ -15,4 +15,17 @@ export function ownItems(items, element) {
   });
 }
 
+const TABS = '[data-module="pe14-tabs"]';
+const CARD = '.dbg-grid-container > div:has(> .teaser-content)';
+const CONTACT = '.grid-item:has(> .contact-block.normal-contact)';
+const MAGAZINE = '.row-one-slot:has(.magazine-item)';
+
+/**
+ * the www modules a page-tab panel takes besides its text, in page order (order 140: a picture
+ * slider, m01-stage, is a stage block in the panel, as on the page: the X-Lounge pictures of
+ * Strategische Veranstaltungsformate). Unit tests: test/importer-panel-parts.test.mjs.
+ */
+export const panelParts = () => [TABS, '.dbg-headline-container', '.contact-big-teaser', '.eurex-document-teaser-container',
+  '.teaserBox.furtherInformation', '.furtherInformation-outer-container', CARD, CONTACT, MAGAZINE, '[data-module="m01-stage"]'];
+
 export default ownItems;

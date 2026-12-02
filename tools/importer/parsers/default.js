@@ -23,6 +23,8 @@ import { chartRows, chartVariant } from '../lib/chart.js';
 import { labelContext, labelLevel } from '../lib/labels.js';
 import { allBold, needsStrong } from '../lib/subhead.js';
 import { componentKind, tableSpaced } from '../lib/table-spacing.js';
+import { blankLine, endsWithBreak } from '../lib/cell-lines.js';
+import { rowPicture } from '../lib/row-picture.js';
 
 const CLEAN_ATTRS = ['class', 'style', 'id', 'width', 'height', 'align', 'valign', 'border', 'cellpadding', 'cellspacing'];
 function clean(node) {
@@ -36,6 +38,15 @@ function cellContent(td, document) {
   // the German pages carry no images in table cells (company logos are dropped)
   td = td.cloneNode(true);
   td.querySelectorAll('img, picture').forEach((i) => (i.closest('p') && !i.closest('p').textContent.trim() ? i.closest('p') : i).remove());
+  // empty lines of the cell stay as empty paragraphs (lib/cell-lines.js, order 140)
+  const nbsp = () => { const e = td.ownerDocument.createElement('p'); e.textContent = '\u200b'; return e; };
+  [...td.children].filter((n) => n.tagName === 'P').forEach((p) => {
+    if (blankLine({ text: p.textContent, media: !!p.querySelector('img, picture') })) { if (td.textContent.trim()) p.replaceWith(nbsp()); return; }
+    if (endsWithBreak(p.innerHTML)) {
+      while (p.lastChild && (p.lastChild.nodeName === 'BR' || (p.lastChild.nodeType === 3 && !p.lastChild.textContent.replace(/\u00a0/g, ' ').trim()))) p.lastChild.remove();
+      p.after(nbsp());
+    }
+  });
   const ps = [...td.children].filter((n) => n.tagName === 'P');
   if (ps.length === 1 && td.children.length === 1) div.append(...[...clean(ps[0]).childNodes]);
   else div.append(...[...clean(td).childNodes]);
@@ -262,7 +273,12 @@ export function article(container, document) {
   const top = container.querySelector('.topline');
   if (top && text(top)) out.push(topline(top, document));
   container.querySelectorAll('.row-with-description').forEach((row) => out.push(...leadNodes(row, document)));
-  container.querySelectorAll('.row-with-picture .lightbox-container').forEach((l) => { if (!l.closest('.detailText')) out.push(lightboxBlock(l, document)); });
+  // the picture beside the text, zoomable or not (lib/row-picture.js, order 140: Bildung's logo)
+  container.querySelectorAll('.row-with-picture .lightbox-container, .row-with-picture .teaser-lightbox').forEach((l) => {
+    const zoom = l.matches('.lightbox-container');
+    if (!zoom && l.querySelector('.lightbox-container')) return; // taken as its zoom container
+    if (rowPicture({ zoom, teaser: !zoom, image: !!l.querySelector('img'), inText: !!l.closest('.detailText') })) out.push(lightboxBlock(l, document));
+  });
   container.querySelectorAll('.row-with-picture .detailText').forEach((d) => out.push(...flow(d, document)));
   container.querySelectorAll(':scope > .furtherInformation-outer-container').forEach((fi) => out.push(document.createElement('hr'), furtherBlock(fi, document)));
   return out;
