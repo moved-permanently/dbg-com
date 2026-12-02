@@ -265,3 +265,36 @@ export function convertInner(document, root, ctx = {}) {
   root.querySelectorAll('aside.dbx-linklist').forEach((a) => a.replaceWith(linkList(document, a)));
   richHeadings(document, root);
 }
+
+/* ---------- section styles from www (order 120; drawn by styles/eurex.css) ---------- */
+
+/**
+ * The side www floats a rich-text picture to (figure.float--left / --right: the F7 vendors'
+ * logos, Reference data API), '' for a picture on its own line; such a section gets the style
+ * `picture-beside-text`
+ */
+export function pictureSide(className) {
+  const m = /(?:^|\s)float--(left|right)(?:\s|$)/.exec(String(className || ''));
+  return m ? m[1] : '';
+}
+
+/**
+ * true for a www row of exactly two half columns that each hold an accordion (F7 MiFID FAQ:
+ * General MiFID II, the throttling solution); cols: per column its class and whether it holds an
+ * accordion. Such a pair gets a section of its own with the style `accordion-columns`
+ */
+export function isAccordionPair(cols) {
+  return cols.length === 2
+    && cols.every((c) => /(?:^|\s)dbx-col-xl-6(?:\s|$)/.test(c.cls || '') && c.accordion);
+}
+
+/**
+ * true for a tab panel of labels and lists of links only (Archive: T7 Releases, Member Section
+ * Releases): www shows those links bold, without underline; the panel's section gets the style
+ * `link-lists`. parts: the panel's text parts in order, kind heading | list | text, a list with
+ * linkOnly when each of its items is one link and nothing else
+ */
+export function isLinkListPanel(parts) {
+  return parts.some((x) => x.kind === 'list')
+    && parts.every((x) => x.kind === 'heading' || (x.kind === 'list' && x.linkOnly));
+}

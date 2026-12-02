@@ -2101,3 +2101,78 @@ body.eurex footer .footer-legal hr {
 body.eurex footer .nav-footer a:any-link {
   color: #bfbebe;
 }
+
+/* ---------- section styles (Section Metadata style; the importer sets them from www) ---------- */
+
+/* picture-beside-text: a paragraph that is only a picture floats left of the text that follows,
+   as www floats its rich-text pictures (F7 vendors' logos, Reference data API); from 769 px, a
+   picture above its text below; each heading starts below the picture before it. The editor twin
+   (.prosemirror-editor, the DA quick-edit canvas) floats the same way */
+@media (width >= 769px) {
+  body.eurex main .section.picture-beside-text .default-content-wrapper {
+    display: flow-root;
+  }
+
+  body.eurex main .section.picture-beside-text .default-content-wrapper > p:has(> picture:only-child),
+  body.eurex main .section.picture-beside-text .default-content-wrapper > .prosemirror-editor p:has(> picture:only-child),
+  body.eurex main .section.picture-beside-text .default-content-wrapper > .prosemirror-editor:has(p > picture:only-child) {
+    float: left;
+    clear: left;
+    max-width: min(45%, 500px);
+    margin: 4px 32px 16px 0;
+  }
+
+  /* the picture at its own size (www's logos, 165 to 484 px), never wider than its float */
+  body.eurex main .section.picture-beside-text .default-content-wrapper p:has(> picture:only-child) img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+  }
+
+  body.eurex main .section.picture-beside-text .default-content-wrapper > :is(h2, h3, h4),
+  body.eurex main .section.picture-beside-text .default-content-wrapper > .prosemirror-editor:has(> :is(h2, h3, h4)) {
+    clear: both;
+  }
+}
+
+/* accordion-columns: the section's accordion items two side by side from 900 px, as www lays
+   its half-column accordions (F7 MiFID FAQ); text in the section keeps the full width */
+@media (width >= 900px) {
+  body.eurex main .section.accordion-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 24px;
+    align-items: start;
+    margin-top: 20px;
+    width: var(--inner-width);
+    max-width: 100%;
+    margin-inline: auto;
+  }
+
+  body.eurex main .section.accordion-columns > :not(.accordion-wrapper) {
+    grid-column: 1 / -1;
+  }
+
+  body.eurex main .section.accordion-columns > div {
+    width: auto;
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  /* the pair's items side by side at the same height (the first of a run keeps 20 px above it
+     in a single column) */
+  body.eurex main .section.accordion-columns > .accordion-wrapper {
+    margin-top: 0;
+  }
+}
+
+/* link-lists: www's lists of links (Archive's release lists): each link bold, without underline,
+   underlined on hover and focus */
+body.eurex main .section.link-lists .default-content-wrapper li a:any-link {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+body.eurex main .section.link-lists .default-content-wrapper li a:any-link:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}

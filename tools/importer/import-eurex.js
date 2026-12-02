@@ -26,6 +26,8 @@ import tocParser from './parsers/eurex-toc.js';
 import tabsAsideParser from './parsers/eurex-tabs-aside.js';
 import contactGridParser from './parsers/eurex-contact-grid.js';
 import linkListPairParser from './parsers/eurex-linklist-pair.js';
+import accordionPairParser from './parsers/eurex-accordion-pair.js';
+import { block as blockTable, pictureSide } from './parsers/eurex-utils.js';
 import {
   accordions, newsList, linkList, picture, topline,
 } from './parsers/eurex-misc.js';
@@ -47,6 +49,9 @@ const PAGE_TEMPLATE = {
     { name: 'eurex-resource-hub', instances: ['.resource-hub-collection'] },
     { name: 'eurex-chart-pair', instances: ['.dbx-row-equalized:has(> [class*="dbx-col"]:nth-child(1) .dbx-chart):has(> [class*="dbx-col"]:nth-child(2) .dbx-chart)'] },
     // two link lists side by side (Margin calculators, TRF)
+    // two half columns of accordions (F7 MiFID FAQ): their own section, style accordion-columns
+    // (that both columns hold an accordion is checked in the parser)
+    { name: 'eurex-accordion-pair', instances: ['.dbx-row-equalized:has(> [class*="dbx-col-xl-6"] .dbx-accordion)'] },
     { name: 'eurex-linklist-pair', instances: [':is(.dbx-row, .dbx-row-equalized):has(> [class*="dbx-col-xl-6"]:first-child > aside.dbx-linklist):has(> [class*="dbx-col-xl-6"]:nth-child(2):last-child > aside.dbx-linklist)'] },
     // www's contact grid (contact entries in xl-4 / xl-6 columns, often inside rich text)
     // (:has() cannot nest: that every column holds entries is checked in the parser)
@@ -82,6 +87,7 @@ const parsers = {
   'eurex-resource-hub': resourceHubParser,
   'eurex-chart-pair': chartPairParser,
   'eurex-linklist-pair': linkListPairParser,
+  'eurex-accordion-pair': accordionPairParser,
   'eurex-contact-grid': contactGridParser,
   'eurex-tabs-aside': tabsAsideParser,
   'eurex-text-columns': textColumnsParser,
@@ -195,6 +201,23 @@ export default {
       .map((block, i) => ({ ...block, element: document.querySelector(`[data-excat-block="${i}"]`) }))
       .filter((block) => block.element);
     executeTransformers('beforeTransform', main, { ...payload, pageBlocks }, lateTransformers);
+    // pictures www floats beside their text (F7 vendors' logos, Reference data API: a floated
+    // figure or div.image followed by a paragraph of text): marked here, their section gets the
+    // style picture-beside-text below. www floats its full-width diagrams too (T7, readiness
+    // timelines), but a heading, table or nothing follows them; pictures in tabs, accordions and
+    // cards are left to those blocks
+    const textAfter = (el) => {
+      let n = el.nextElementSibling;
+      while (n && !n.textContent.trim() && !n.querySelector('img')) n = n.nextElementSibling;
+      const para = n && (n.matches('p') ? n : n.matches('div') && n.querySelector(':scope > p'));
+      return !!para && !para.matches('[class*="p--heading"]') && para.textContent.trim().length >= 60;
+    };
+    main.querySelectorAll('figure[class*="float--"] img, div.image[class*="float--"] img').forEach((img) => {
+      const fig = img.closest('[class*="float--"]');
+      if (!pictureSide(fig.className) || fig.closest('.dbx-tabs__tab-panel, .dbx-accordion, .dbx-card')) return;
+      const box = fig.matches('div') ? fig : (fig.closest('p') || fig);
+      if (textAfter(box)) img.setAttribute('data-ema-beside', '');
+    });
 
     pageBlocks.forEach((block) => {
       if (!main.contains(block.element)) return;
@@ -204,6 +227,20 @@ export default {
     });
 
     executeTransformers('afterTransform', main, payload);
+
+    // one Section Metadata (style picture-beside-text) per section that keeps such a picture in its
+    // default content (not inside a block: Management Boards' portraits stay in their accordion),
+    // placed before the section's closing rule
+    const sectionsDone = new Set();
+    [...main.querySelectorAll('img[data-ema-beside]')].forEach((img) => {
+      img.removeAttribute('data-ema-beside');
+      if (img.closest('table')) return;
+      const end = [...main.querySelectorAll('hr')].find((h) => img.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING) || 'end';
+      if (sectionsDone.has(end)) return;
+      sectionsDone.add(end);
+      const meta = blockTable(document, 'Section Metadata', [['style', 'picture-beside-text']]);
+      if (end === 'end') main.append(meta); else end.before(meta);
+    });
 
     main.appendChild(document.createElement('hr'));
     WebImporter.rules.createMetadata(main, document);

@@ -7,8 +7,30 @@
  * `futures-prices` placeholder; panels the source fills by script ("loading...") link to the source.
  */
 import {
-  block, convertInner, frag, futuresPrices, heading, hr, link, p, txt,
+  block, convertInner, frag, futuresPrices, heading, hr, isLinkListPanel, link, p, txt,
 } from './eurex-utils.js';
+
+/** a converted panel's text parts in order (isLinkListPanel): headings, lists, other text */
+function panelParts(content) {
+  const parts = [];
+  content.querySelectorAll('h1, h2, h3, h4, h5, h6, p, ul, ol, table').forEach((el) => {
+    if (el.parentElement.closest('ul, ol, table')) return;
+    if (el.matches('table')) { parts.push({ kind: 'text' }); return; }
+    if (el.matches('ul, ol')) {
+      const linkOnly = [...el.children].every((li) => {
+        const as = li.querySelectorAll('a[href]');
+        return as.length === 1 && txt(li) === txt(as[0]);
+      });
+      parts.push({ kind: 'list', linkOnly });
+      return;
+    }
+    if (!txt(el)) return;
+    const bold = el.matches('p') && !el.querySelector('a') && [...el.querySelectorAll('strong, b')].map(txt).join(' ') === txt(el);
+    const label = el.matches('p[class*="p--heading"]');
+    parts.push({ kind: /^H\d$/.test(el.tagName) || bold || label ? 'heading' : 'text' });
+  });
+  return parts;
+}
 import chartParser from './eurex-chart.js';
 import cardRowParser from './eurex-card-row.js';
 
@@ -82,6 +104,8 @@ export default function parse(element, { document, params }) {
       return;
     }
     out.push(content);
+    // a panel of labels and link-only lists (Archive): www's link lists, bold without underline
+    if (isLinkListPanel(panelParts(content))) out.push(block(document, 'Section Metadata', [['style', 'link-lists']]));
   });
   out.push(hr(document));
   element.replaceWith(frag(document, out));
