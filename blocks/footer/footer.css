@@ -251,6 +251,14 @@ footer .nav-top .icon {
 }
 
 /* floating tools sidebar */
+
+/* the fixed sidebar (bottom right, up to 184 px tall) must not hide the element that has the
+   keyboard focus (WCAG 2.4.11): the page scrolls a focused element at least that far above the
+   bottom edge; group pages only (the sidebar's site) */
+html:has(body:not(.eurex) footer .pe05-sidebar) {
+  scroll-padding-bottom: 196px;
+}
+
 footer .pe05-sidebar {
   position: fixed;
   right: 0;
