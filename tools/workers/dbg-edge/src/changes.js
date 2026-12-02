@@ -13,55 +13,21 @@
  * Unit tests: test/dbg-edge-changes.test.mjs.
  */
 import { ApiError } from './api/http.js';
-import { outbound } from './outbound.js';
+import { readCopies, copyAnswer, COPY_MAX_AGE_S } from './changes-copy.js';
+import {
+  SITES, isPublicPage, changeEntries, readSiteLog, minute,
+} from './changes-log.js';
 
-const LOG = 'https://admin.hlx.page/log/moved-permanently';
-export const SITES = {
-  'dbg-com': { brand: 'dbg', host: 'https://deutsche-boerse.goeslive.today', key: 'LOG_KEY_COM' },
-  'dbg-eurex': { brand: 'eurex', host: 'https://eurex.goeslive.today', key: 'LOG_KEY_EUREX' },
+// the log side lives in changes-log.js since order 142; these stay importable from here
+export {
+  SITES, isPublicPage, changeEntries, readSiteLog,
 };
+
 const SITE_OF = { dbg: 'dbg-com', eurex: 'dbg-eurex' };
 export const MAX_CHANGES = 200;
 const DAY = 24 * 3600 * 1000;
 const MAX_BACK = 7 * DAY;
-const MAX_PAGES = 10;
 const CACHE_S = 60;
-
-// the exclusions of helix-query.yaml, as path tests
-const EXCLUDED = [
-  /^\/library(\/|$)/, /^\/fragments(\/|$)/, /^\/drafts(\/|$)/, /^\/migration-status(\/|$)/,
-  /(^|\/)nav$/, /(^|\/)footer$/, /-variante-[^/]*$/, /(^|\/)darksite$/,
-];
-
-/** a page path that belongs in the feed: no file extension (sheets, media), not excluded */
-export function isPublicPage(path) {
-  if (typeof path !== 'string' || !path.startsWith('/') || path.includes('..') || path.includes('//')) return false;
-  const last = path.slice(path.lastIndexOf('/') + 1);
-  if (last.includes('.')) return false;
-  return !EXCLUDED.some((re) => re.test(path));
-}
-
-const langOf = (path) => /^\/[a-z]+-(de|en)(?:\/|$)/.exec(path)?.[1] ?? null;
-
-/**
- * The feed entries of one site's log entries: successful POST live (publish) and DELETE live
- * (unpublish) of pages, also for each path of a bulk job; only the fields below are copied
- */
-export function changeEntries(entries, site) {
-  const { brand, host } = SITES[site];
-  return (entries || []).flatMap((e) => {
-    if (e?.route !== 'live' || Number(e.status) < 200 || Number(e.status) >= 300) return [];
-    const method = String(e.method || '').toUpperCase();
-    const action = { POST: 'publish', DELETE: 'unpublish' }[method];
-    if (!action) return [];
-    const at = new Date(Number.isFinite(Number(e.timestamp)) ? Number(e.timestamp) : e.timestamp);
-    if (Number.isNaN(at.getTime())) return [];
-    const paths = Array.isArray(e.paths) ? e.paths : [e.path];
-    return paths.filter(isPublicPage).map((path) => ({
-      brand, action, path, url: `${host}${path}`, lang: langOf(path), at: at.toISOString(),
-    }));
-  });
-}
 
 /** the request's filters: { since (ISO), brands, lang, clamped }; ApiError 400 for bad values */
 export function changesQuery(url, now = Date.now()) {
@@ -134,10 +100,6 @@ export function atomFeed(entries, { self, updated }) {
 
 // eslint-disable-next-line no-restricted-globals
 const cacheOf = (env) => env.CHANGES_CACHE || (typeof caches === 'undefined' ? null : caches.default);
-const minute = (t, up = false) => {
-  const m = up ? Math.ceil(t / 60000) : Math.floor(t / 60000);
-  return new Date(m * 60000).toISOString();
-};
 
 const HOUR = 3600 * 1000;
 
@@ -158,19 +120,8 @@ async function siteChanges(env, site, fromMs, toMs, ctx) {
   const kept = hit ? await hit.json().catch(() => null) : null;
   // the Cache API ends the entry after its max-age; the read time makes that explicit
   if (kept && Date.now() - kept.readAt < CACHE_S * 1000) return kept;
-  const read = async (url, page) => {
-    const resp = await outbound(url, { headers: { authorization: `token ${env[SITES[site].key]}` } });
-    if (!resp.ok) throw new ApiError(502, 'upstream', `the ${site} log answered ${resp.status}`);
-    const body = await resp.json();
-    // only the feed's own fields are kept from here on: nothing personal reaches the cache
-    const mine = changeEntries(body.entries, site);
-    const next = body.links?.next;
-    if (!next || page + 1 >= MAX_PAGES) return { items: mine, truncated: Boolean(next) };
-    const rest = await read(next, page + 1);
-    return { items: [...mine, ...rest.items], truncated: rest.truncated };
-  };
   const readAt = Date.now();
-  const result = { ...await read(`${LOG}/${site}/main?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, 0), readAt };
+  const result = { ...await readSiteLog(env, site, Date.parse(from), Date.parse(to)), readAt };
   if (cache) {
     const put = cache.put(id, new Response(JSON.stringify(result), {
       headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${CACHE_S}` },
@@ -190,7 +141,14 @@ export async function changes(url, env, ctx = null) {
   if (sites.some((s) => !env[SITES[s].key])) throw new ApiError(503, 'unavailable', 'the publish event feed is not set up');
   const now = Date.now();
   const from = Date.parse(query.since);
-  const parts = await Promise.all(sites.map((s) => siteChanges(env, s, from, now, ctx)));
+  // the cron's ready copy (order 142) when it is fresh and reaches back to since; else the logs
+  const maxAge = Number(env.CHANGES_COPY_MAX_AGE_S) || COPY_MAX_AGE_S;
+  const copy = copyAnswer(await readCopies(env), query, now, maxAge);
+  const parts = copy
+    ? copy.parts
+    : await Promise.all(sites.map((s) => siteChanges(env, s, from, now, ctx)));
+  const readAt = copy ? copy.readAt : Math.min(...parts.map((p) => p.readAt ?? now));
+  const ageSeconds = copy ? copy.ageSeconds : Math.max(0, Math.round((now - readAt) / 1000));
   const { items, total } = selectChanges(parts.flatMap((p) => p.items), query, { withTotal: true });
   return {
     body: {
@@ -198,9 +156,12 @@ export async function changes(url, env, ctx = null) {
       truncated: query.clamped || total > items.length || parts.some((p) => p.truncated),
       items,
     },
+    // asOf: when the logs were read; ageSeconds: how long ago (0 for a read just now)
     meta: {
-      source: 'Admin logs of the brand sites (publish and unpublish)', asOf: new Date(now).toISOString(), delayMinutes: null, mock: false,
+      source: 'Admin logs of the brand sites (publish and unpublish)', asOf: new Date(readAt).toISOString(), delayMinutes: null, mock: false, ageSeconds,
     },
+    // the age for the Atom feed too (it has no meta), exposed to browsers (conditional.js)
+    headers: { 'x-changes-age': String(ageSeconds) },
     maxAge: CACHE_S,
   };
 }

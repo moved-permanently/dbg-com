@@ -690,7 +690,14 @@ export const OPENAPI = {
   components: {
     schemas: {
       Meta: object({
-        source: str, asOf: strOrNull, delayMinutes: numOrNull, mock: bool, tookMs: int, stale: bool, partial: bool,
+        source: str,
+        asOf: strOrNull,
+        delayMinutes: numOrNull,
+        mock: bool,
+        tookMs: int,
+        stale: bool,
+        partial: bool,
+        ageSeconds: { type: 'integer', description: '/api/changes (order 142): how many seconds ago the logs were read (the cron\'s ready copy, at most 180 s; 0 for a live read)' },
       }, ['source', 'asOf', 'delayMinutes', 'mock']),
       Error: object({ error: str, message: str }),
       IndexSnapshot: object({

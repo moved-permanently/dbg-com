@@ -1,0 +1,107 @@
+/**
+ * A ready copy of the publish event feed (order 142). A cold GET /api/changes read both sites'
+ * admin logs for the last 24 hours, page by page (0.5 to 2 s; the 60 s read cache of order 113 is
+ * per Cloudflare location and only helps the next minute). The minute cron now keeps, per site,
+ * the feed entries of that window in D1 (IMPORTS, table changes_copy, one row per site), and a
+ * request answers from it when the copy is at most COPY_MAX_AGE_S (180 s: three missed cron
+ * minutes) old and reaches back to the request's since; else the live read as before.
+ *
+ * D1 rather than the Cache API: the cron runs in one Cloudflare location, the Cache API is per
+ * location, so a copy there would help only requests that land where the cron ran; D1 is the
+ * same everywhere and one indexed read (both rows in one query) costs tens of milliseconds.
+ *
+ * The cron reads only what is new: from 2 minutes before its last read (the overlap is merged
+ * once); the whole window again every hour, after 10 minutes without a run, or when a read was
+ * cut off (MAX_PAGES), so a gap heals. Only the feed's own fields are stored (changeEntries):
+ * nothing personal of the log. Reads never create the table (the cron does).
+ * Tests: test/dbg-edge-changes-copy.test.mjs.
+ */
+
+import { SITES, readSiteLog } from './changes-log.js';
+
+export const COPY_MAX_AGE_S = 180;
+const HOUR = 3600 * 1000;
+const DAY = 24 * HOUR;
+const FULL_EVERY = HOUR;
+const STALE_AFTER = 10 * 60000;
+const OVERLAP = 2 * 60000;
+const TABLE = 'CREATE TABLE IF NOT EXISTS changes_copy (site TEXT PRIMARY KEY, body TEXT NOT NULL)';
+
+/** where the copy's window starts: the hour 24 h ago (as the live read, order 113) */
+export const copyWindowStart = (now) => Math.floor((now - DAY) / HOUR) * HOUR;
+
+/** what the next refresh reads: { full, from } */
+export function refreshPlan(copy, now) {
+  const full = !copy || now - copy.readAt > STALE_AFTER || now - (copy.fullAt || 0) > FULL_EVERY
+    || Boolean(copy.truncated);
+  return { full, from: full ? copyWindowStart(now) : copy.readAt - OVERLAP };
+}
+
+const key = (e) => `${e.brand}|${e.action}|${e.path}|${e.at}`;
+
+/** the copy after a read: { fromMs, readAt, fullAt, truncated, items }, newest first, the window */
+export function mergeCopy(copy, fresh, { now, fromMs, full }) {
+  const seen = new Set();
+  const items = [...(fresh.items || []), ...(full ? [] : copy?.items || [])]
+    .filter((e) => Date.parse(e.at) >= fromMs && !seen.has(key(e)) && seen.add(key(e)))
+    .sort((a, b) => b.at.localeCompare(a.at) || a.path.localeCompare(b.path));
+  return {
+    fromMs,
+    readAt: now,
+    fullAt: full ? now : copy?.fullAt ?? null,
+    truncated: Boolean(fresh.truncated),
+    items,
+  };
+}
+
+const SITE_OF = { dbg: 'dbg-com', eurex: 'dbg-eurex' };
+
+/**
+ * the answer from the copies ({ site: copy }) for a query ({ since, brands }): { parts, readAt,
+ * ageSeconds } (the oldest copy counts), or null when a site's copy is missing, older than
+ * maxAgeS or does not reach back to since
+ */
+export function copyAnswer(copies, query, now, maxAgeS = COPY_MAX_AGE_S) {
+  if (!copies) return null;
+  const since = Date.parse(query.since);
+  const parts = query.brands.map((b) => copies[SITE_OF[b]]);
+  if (parts.some((c) => !c || now - c.readAt > maxAgeS * 1000 || since < c.fromMs)) return null;
+  const readAt = Math.min(...parts.map((c) => c.readAt));
+  return { parts, readAt, ageSeconds: Math.max(0, Math.round((now - readAt) / 1000)) };
+}
+
+/** the stored copies { site: copy }, or null (no D1, no table yet, a failed read) */
+export async function readCopies(env) {
+  if (!env.IMPORTS) return null;
+  try {
+    const { results } = await env.IMPORTS.prepare('SELECT site, body FROM changes_copy').bind().all();
+    return Object.fromEntries((results || []).map((r) => [r.site, JSON.parse(r.body)]));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Cron (every minute): each site's copy brought up to date, one site after the other. `readLog`
+ * (env, site, fromMs, toMs) -> { items, truncated }: the log read of changes-log.js by default.
+ */
+export async function refreshChangesCopy(env, now = Date.now(), readLog = null) {
+  if (!env.IMPORTS) return;
+  const read = readLog || readSiteLog;
+  const sites = Object.keys(SITES).filter((s) => env[SITES[s].key]);
+  if (!sites.length) return;
+  await env.IMPORTS.prepare(TABLE).bind().run();
+  const copies = (await readCopies(env)) || {};
+  // eslint-disable-next-line no-restricted-syntax
+  for (const site of sites) {
+    const plan = refreshPlan(copies[site], now);
+    // eslint-disable-next-line no-await-in-loop
+    const fresh = await read(env, site, plan.from, now);
+    const next = mergeCopy(copies[site], fresh, {
+      now, fromMs: copyWindowStart(now), full: plan.full,
+    });
+    // eslint-disable-next-line no-await-in-loop
+    await env.IMPORTS.prepare('INSERT INTO changes_copy (site, body) VALUES (?, ?) ON CONFLICT(site) DO UPDATE SET body = excluded.body')
+      .bind(site, JSON.stringify(next)).run();
+  }
+}

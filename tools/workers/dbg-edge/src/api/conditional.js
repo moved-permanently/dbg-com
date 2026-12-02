@@ -15,7 +15,7 @@
 // order 132 the JSON media types with a +json suffix (the SBOMs: application/vnd.cyclonedx+json)
 const TYPES = /^(application\/(json|[\w.-]+\+json|atom\+xml|rss\+xml)|text\/(html|markdown|plain))\b/i;
 /** what a browser on another origin may read of an answer */
-export const EXPOSED = 'etag, x-rate-limit, x-news-cache, retry-after';
+export const EXPOSED = 'etag, x-rate-limit, x-news-cache, retry-after, x-changes-age';
 
 const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
@@ -33,7 +33,10 @@ function canonical(text, type) {
         rest.index = index;
       }
       if (rest.meta && typeof rest.meta === 'object') {
-        const { asOf, tookMs, ...meta } = rest.meta;
+        // /api/changes says how old its copy is (order 142): older is the same representation
+        const {
+          asOf, tookMs, ageSeconds, ...meta
+        } = rest.meta;
         return JSON.stringify({ ...rest, meta });
       }
       return JSON.stringify(rest);

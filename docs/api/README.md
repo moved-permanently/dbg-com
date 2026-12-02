@@ -641,6 +641,23 @@ systems (search, intranet, archives). Built from the admin log of each site (`db
   only to the end of its minute. Since then every route handler gets `ctx` and the key is the
   hour (`test/dbg-edge-changes-cache.test.mjs`). The Atom form has one `<entry>` per change (`<link>` the
   page, `<category>` the action, brand and language) and the showcase as author.
+- Since order 142 a **ready copy** answers. A cold request used to read both admin logs for the last
+  24 hours, page by page (0.5 to 2 s), and the 60 s read cache is per Cloudflare location.
+  - **Keeping it:** the Worker's minute cron keeps, per site, the feed entries of that window in D1
+    (`IMPORTS`, table `changes_copy`, one row per site). D1 is used rather than the Cache API because
+    the cron runs in one location, so a Cache API copy would only help requests landing there. Each
+    run reads only what is new, from 2 minutes before its last read. It reads the whole window again
+    every hour, after 10 minutes without a run, or when a read was cut off (10 pages).
+  - **Answering:** a request answers from the copy when each site's copy it needs is at most
+    180 s old (`CHANGES_COPY_MAX_AGE_S`: three missed cron minutes) and reaches back to its
+    `since`. Otherwise it is the live read as before: no copy yet, an older one, or a `since`
+    older than the window, which starts at the hour 24 h ago.
+  - **Its age in the answer:** `meta.asOf` is when the logs were read, `meta.ageSeconds` how long
+    ago (0 for a live read), and the header `x-changes-age` gives the same for JSON and Atom
+    (exposed to browsers). The ETag leaves out `ageSeconds`.
+  - **Unchanged:** the entries and their fields, and only the feed's own fields are stored,
+    nothing personal of the log. Code: `src/changes-copy.js`, `src/changes-log.js`
+    (`test/dbg-edge-changes-copy.test.mjs`).
 
 Polling, e.g. once a minute: keep the newest `at` you have seen and ask for what came after it.
 

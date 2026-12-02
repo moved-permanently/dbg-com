@@ -151,10 +151,10 @@ async function sbom(url) {
 async function answer(route, url, env, started, ctx) {
   try {
     const {
-      body, meta, maxAge, timing,
+      body, meta, maxAge, timing, headers: own = {},
     } = await route[1](route[0], url, env, ctx);
     const tookMs = Date.now() - started;
-    const headers = timing ? { 'server-timing': timingHeader([...timing, { name: 'total', dur: tookMs }]) } : {};
+    const headers = { ...own, ...(timing ? { 'server-timing': timingHeader([...timing, { name: 'total', dur: tookMs }]) } : {}) };
     return json({ ...body, meta: { ...meta, tookMs } }, { maxAge, headers });
   } catch (e) {
     if (e instanceof ApiError) return json(errorBody(e.code, e.message), { status: e.status });
@@ -277,11 +277,11 @@ export default async function api(request, env, ctx) {
   // the publish event feed as Atom (order 100); the JSON form is in ROUTES
   if (url.pathname === '/api/changes.atom') {
     try {
-      const { body } = await changes(url, env, ctx);
+      const { body, headers: own } = await changes(url, env, ctx);
       const atom = atomFeed(body.items, { self: `${url.origin}/api/changes.atom`, updated: new Date().toISOString() });
       return new Response(atom, {
         headers: {
-          'content-type': 'application/atom+xml; charset=utf-8', 'cache-control': 'public, max-age=60', 'x-robots-tag': 'noindex, nofollow', ...CORS,
+          'content-type': 'application/atom+xml; charset=utf-8', 'cache-control': 'public, max-age=60', 'x-robots-tag': 'noindex, nofollow', ...own, ...CORS,
         },
       });
     } catch (e) {

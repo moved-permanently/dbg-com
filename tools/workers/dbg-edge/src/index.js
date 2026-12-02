@@ -30,6 +30,7 @@ import {
 } from './darksite.js';
 import { outbound } from './outbound.js';
 import { alternatesFor, withAlternates } from './alternates.js';
+import { refreshChangesCopy } from './changes-copy.js';
 
 export { originFor };
 
@@ -143,6 +144,8 @@ function scheduled(event, env, ctx) {
     .then(() => logged('plans', runPlans(env, now)))
     .then(() => logged('warm', warmInstruments(env, now)))
     .then(() => logged('darksite', refreshDarksites(env, now)))
+    // the publish event feed's ready copy (order 142, changes-copy.js)
+    .then(() => logged('changes', refreshChangesCopy(env, now.getTime())))
     // every 5 minutes: the status probes (status.js, GET /api/status)
     .then(() => (shouldProbe(now) ? logged('status', runStatusProbes(env, now)) : null)));
 }
