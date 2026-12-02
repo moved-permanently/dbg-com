@@ -703,6 +703,11 @@ export function pageHeading(title) {
  * rules, which turn CSS background images into images (the PLP video teaser)
  */
 export function finishPage(document, root) {
+  // an empty heading (www's result lists: Notifizierte Anleihen, Sanktionsverfahren) would not
+  // reach the document but would be the parent of the result titles below it (h1, then h3)
+  root.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((h) => {
+    if (!h.textContent.trim() && !h.querySelector('img, picture')) h.remove();
+  });
   const heads = [...root.querySelectorAll('h1, h2, h3, h4, h5, h6')];
   // the link list beside tabs (eurex-tabs-aside) renders after the tab panels it precedes here
   const skip = heads.map((h) => !!h.closest('[data-outline-skip]'));
