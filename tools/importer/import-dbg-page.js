@@ -17,6 +17,7 @@ import DE_PATHS from './data/dbg-de-paths.js';
 import { sanitizePath, localPath, WWW } from './lib/paths.js';
 import { fixDeadLink } from './lib/dead-links.js';
 import { decodeEntities, metaText } from './lib/text.js';
+import { blankLine } from './lib/cell-lines.js';
 import { headingLevels, titleFirst } from './lib/headings.js';
 import { breakAfterAccordion, nextKind } from './lib/accordion-end.js';
 import { GROUP_END } from './parsers/accordion.js';
@@ -150,6 +151,11 @@ export default {
   },
   // the importer removes <script> before transform: keep the calendar app's JSON data on its element
   preprocess: ({ document }) => {
+    // an empty paragraph inside a table cell is an empty line on www (More Logins): the importer
+    // drops empty elements before transform, a zero-width space keeps it (lib/cell-lines.js, order 140)
+    document.querySelectorAll('table td p, table th p').forEach((p) => {
+      if (blankLine({ text: p.textContent, media: !!p.querySelector('img, picture') }) && p.closest('td, th').textContent.trim()) p.textContent = '\u200b';
+    });
     // the cookie tool renders its cookie list into a box of the privacy text (script
     // data-cookiescriptreport): a widget of the tool, not page content (the German pages have none)
     document.querySelectorAll('.htmlBox').forEach((box) => {
