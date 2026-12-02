@@ -378,7 +378,8 @@ brand host), `title`, `description`, `brand`, `lang`, `image` (absolute), `type`
 `other` (a page in the other language without a twin, ranked after), `snippet` (since order 154:
 `{ text, marks }` for a result found in the page text, else null); `facets` the brand and type
 counts as the block shows them; `index` the time the query indexes were read, their page count and
-`bodyPages`, the pages in the full-text table.
+`bodyPages`, the pages read into the full-text table (also those without text; equal to the page
+count once the backfill is through).
 Anything else answers 400 `{ "error": "bad-request", "message": "…" }`. It reads the same query
 indexes as `/api/search-index.json` through the Worker's fetch cache (30 s) and the language map (5
 min); no request to www. Rate-limit group `search` (600 a minute); ETag and 304 (the index time is

@@ -192,7 +192,8 @@ export async function syncPageText(env, now = Date.now(), {
 
 /**
  * the body hits of a search: per word the set of paths whose text matches it, and how many pages
- * have a text; { hits: null, pages: 0 } without D1 or before the first run (one D1 batch)
+ * were read (with or without text); { hits: null, pages: 0 } without D1 or before the first run
+ * (one D1 batch)
  */
 export async function bodyHits(env, words, forms = []) {
   const db = env.IMPORTS;
@@ -203,7 +204,8 @@ export async function bodyHits(env, words, forms = []) {
   const asked = expressions.map((e, i) => [e, i]).filter(([e]) => e);
   try {
     const [count, ...lists] = await db.batch([
-      db.prepare('SELECT count(*) AS n FROM page_text_fts'),
+      // pages read (also those without text), so a full table equals the index's page count
+      db.prepare('SELECT count(*) AS n FROM page_text'),
       ...asked.map(([e]) => db.prepare('SELECT path FROM page_text_fts WHERE page_text_fts MATCH ?').bind(e)),
     ]);
     const hits = words.map(() => new Set());

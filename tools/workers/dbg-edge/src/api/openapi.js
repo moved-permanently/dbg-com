@@ -838,7 +838,7 @@ export const OPENAPI = {
         index: object({
           asOf: { type: ['string', 'null'], description: 'when the index was read' },
           pages: int,
-          bodyPages: { type: 'integer', description: 'since order 154: pages whose text is in the full-text table (0 before the first cron run or without D1)' },
+          bodyPages: { type: 'integer', description: 'since order 154: pages read into the full-text table, also those without text (equals pages once the backfill is through; 0 before the first cron run or without D1)' },
           missing: arrayOf(str),
         }, ['asOf', 'pages']),
         meta: ref('Meta'),
