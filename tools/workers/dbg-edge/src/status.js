@@ -21,6 +21,8 @@ import { darkState } from './darksite.js';
 import { outbound } from './outbound.js';
 
 export const EVERY_MINUTES = 5;
+/** how many runs of each check /api/status lists (half an hour: the status watch every 30 min) */
+export const RECENT_RUNS = 6;
 const DAY = 24 * 3600 * 1000;
 const TIMEOUT_MS = 5000;
 const DARK_MAX_AGE_MIN = 60;
@@ -164,6 +166,8 @@ export function summarizeStatus(rows, now = Date.now()) {
       p95Ms: percentile(mine.map((r) => r.ms), 95),
       lastRunAt: newest ? iso(newest.at) : null,
       lastFailure: failure ? { at: iso(failure.at), reason: failure.reason || 'failed' } : null,
+      // order 141: the last RECENT_RUNS runs, newest first (true = passed), for the status watch
+      recentRuns: [...mine].reverse().slice(0, RECENT_RUNS).map((r) => Boolean(r.ok)),
     };
   });
   return {

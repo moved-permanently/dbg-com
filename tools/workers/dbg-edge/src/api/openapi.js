@@ -439,7 +439,7 @@ export const OPENAPI = {
             checkedAt: '2026-12-01T20:15:00.000Z',
             fresh: true,
             checks: [{
-              id: 'news-eurex-circulars', name: 'News: Eurex circulars', up: true, uptime24h: 99.7, runs24h: 288, p50Ms: 412, p95Ms: 1210, lastRunAt: '2026-12-01T20:15:00.000Z', lastFailure: { at: '2026-12-01T09:40:00.000Z', reason: 'timeout after 5000 ms' },
+              id: 'news-eurex-circulars', name: 'News: Eurex circulars', up: true, uptime24h: 99.7, runs24h: 288, p50Ms: 412, p95Ms: 1210, lastRunAt: '2026-12-01T20:15:00.000Z', lastFailure: { at: '2026-12-01T09:40:00.000Z', reason: 'timeout after 5000 ms' }, recentRuns: [true, true, true, true, true, true],
             }],
             darksite: { dbg: { on: false }, eurex: { on: false } },
             meta: META_EXAMPLE('Probes of the showcase Worker (every 5 minutes)'),
@@ -872,6 +872,7 @@ export const OPENAPI = {
         p95Ms: { type: ['integer', 'null'] },
         lastRunAt: strOrNull,
         lastFailure: { anyOf: [object({ at: str, reason: str }), { type: 'null' }] },
+        recentRuns: { type: 'array', items: { type: 'boolean' }, description: 'the last 6 runs, newest first (true = passed), since order 141; the status watch fails when two of them in a row failed' },
       }),
       Status: object({
         everyMinutes: int,

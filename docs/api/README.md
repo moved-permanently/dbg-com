@@ -583,9 +583,20 @@ FDAX (the same code as `/api/market/eurex/futures`), a tiny query on the instrum
 GraphQL engine (`{ __typename }` in-process) and the dark-site copies (the oldest at most 60 min
 old). Per check the answer has `up` (now; `null` before the first run), `uptime24h` (%),
 `runs24h`, `p50Ms`, `p95Ms`, `lastRunAt` and `lastFailure` (`at`, a short `reason` without URLs);
-`checkedAt` is the newest run, `fresh` false when none happened for 15 minutes; `darksite` has
-each brand's state (on/off, since). Nothing internal: no URLs, hostnames, tokens or people.
+`checkedAt` is the newest run, `fresh` false when none happened for 15 minutes; since order 141
+`recentRuns` lists the last 6 runs, newest first (`true` = passed). `darksite` has each brand's
+state (on/off, since). Nothing internal: no URLs, hostnames, tokens or people.
 Cached 30 s, `other` rate-limit group; demo page `/dbg-en/demo/status` (block `status-board`).
+
+**Status watch (since order 141).** The workflow "Status watch" (`.github/workflows/status-watch.yaml`)
+runs every 30 minutes, at :07 and :37. It reads this answer once and fails when a check's
+`recentRuns` has two failed runs in a row. Because it reads the last 6 runs, an outage between two
+watches is not missed. It also fails when the probes have stopped: no answer, `fresh` false, or no
+checks. A failed scheduled run opens or comments on the issue "Scheduled check failed: Status watch"
+through the same report job as the other scheduled checks, and the next scheduled run that passes
+closes it. A short outage is reported once more after it ends, while it is still in the last half
+hour. No secrets, and no Cloudflare or admin calls: one public GET a run. Code:
+`tools/alerts/status-watch.mjs` and `status-watch-core.mjs` (tests `test/status-watch.test.mjs`).
 
 Cost: 13 subrequests per run (2 origins, 6 news pages, 2 for the quotes, 1 database query, 1
 dark-site query, 1 D1 batch that creates the table if missing, writes the 12 rows and prunes rows
@@ -1313,8 +1324,8 @@ fails only when something is broken; redirects are noted. Code: `tools/health/ch
 `node tools/health/nightly.mjs [--limit 20]`. What to do when it fails: docs/demo-day.md, "Checks
 that run by themselves".
 
-Alerts (since order 135): a failed *scheduled* run of this workflow (either job) or of the Demo
-readiness check opens, or comments on, the issue "Scheduled check failed: <workflow>" (label
+Alerts (since order 135): a failed *scheduled* run of this workflow (either job), of the Demo
+readiness check or, since order 141, of the Status watch (every 30 minutes, see Status) opens, or comments on, the issue "Scheduled check failed: <workflow>" (label
 `monitoring`) with the run, the Frankfurt time and the failing checks by name, redacted (no
 tokens, e-mail addresses or private hosts). The next scheduled run that passes closes it. Runs
 started by hand, by a push or after a deploy never report. Only the report job may write issues

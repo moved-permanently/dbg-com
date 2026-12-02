@@ -1480,7 +1480,15 @@
                       "lastFailure": {
                         "at": "2026-12-01T09:40:00.000Z",
                         "reason": "timeout after 5000 ms"
-                      }
+                      },
+                      "recentRuns": [
+                        true,
+                        true,
+                        true,
+                        true,
+                        true,
+                        true
+                      ]
                     }
                   ],
                   "darksite": {
@@ -3726,6 +3734,13 @@
                 "type": "null"
               }
             ]
+          },
+          "recentRuns": {
+            "type": "array",
+            "items": {
+              "type": "boolean"
+            },
+            "description": "the last 6 runs, newest first (true = passed), since order 141; the status watch fails when two of them in a row failed"
           }
         },
         "required": [
@@ -3737,7 +3752,8 @@
           "p50Ms",
           "p95Ms",
           "lastRunAt",
-          "lastFailure"
+          "lastFailure",
+          "recentRuns"
         ],
         "additionalProperties": false
       },

@@ -1,0 +1,57 @@
+name: Status watch
+# The status watch (order 141): every 30 minutes, reads /api/status of the group host (12 probes of
+# the Worker, every 5 minutes) and fails when a probe failed in two consecutive runs of the last
+# half hour, or when the probes stopped (tools/alerts/status-watch.mjs). On a failed scheduled run
+# the report job opens or comments on the issue "Scheduled check failed: Status watch"; the next
+# scheduled run that passes comments and closes it (tools/alerts). No secrets, no Cloudflare or
+# admin calls: one public GET a run.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: status-watch
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      failing: ${{ steps.failing.outputs.failing }}
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - name: Read /api/status
+      run: node tools/alerts/status-watch.mjs
+    - name: Name the failing checks (for the report job)
+      id: failing
+      if: always()
+      run: node tools/alerts/failing.mjs status status-watch.json >> "$GITHUB_OUTPUT"
+
+  # the same report job as Nightly content health and the Demo readiness check (order 135);
+  # scheduled runs only. Only this job may write issues.
+  report:
+    needs: [watch]
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - name: Open, update or close the "Scheduled check failed" issue
+      run: node tools/alerts/report.mjs
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        NEEDS: ${{ toJSON(needs) }}

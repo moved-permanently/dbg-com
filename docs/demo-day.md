@@ -157,12 +157,13 @@ All on GitHub, repository moved-permanently/dbg-com, tab **Actions**; open a run
 | **Lighthouse**, job `lighthouse` | after every successful Build on main, and by hand | a page under performance 85, accessibility 95 or best practices 90 (mobile, median of 3) | The table shows the page and the category; reproduce with `node tools/lighthouse/ci.mjs --runs 1 --only "<page name>"` or PageSpeed Insights. A one-off dip in performance: run it by hand once more before acting. |
 | **Lighthouse**, job `axe` | with the Lighthouse job (one run per push) | a serious or critical axe-core violation in our markup on one of 12 pages | The summary names the page, the rule and the elements (CSS selectors). Fix the block or the content; never add an exception for our own markup. A third-party frame other than EQS or YouTube fails too: name it in `tools/a11y/axe-report.mjs` with a reason only if its markup is truly not ours. |
 | **Demo readiness check** | every 6 hours and after each deploy | see "If a check fails" above | as described there |
+| **Status watch** | every 30 minutes (:07 and :37) | one of the 12 probes of `/api/status` failed in two consecutive runs of the last half hour, or the probes stopped (no run for 15 minutes) | The summary names the probe and its last reason; look at `/dbg-en/demo/status` for the 24-hour view. A failed news source or the Eurex quotes are usually www being slow: they fall back to the last good answer. A failed origin, database or GraphQL probe needs a look at the Worker (Deploy dbg-edge, its logs). |
 
 Before the demo, check that the latest run of each is green; a red nightly run from the night
 before is usually a content problem that a publish fixes in minutes.
 
-**Failure alerts (since order 135).** When a *scheduled* run of Nightly content health (either job)
-or of the Demo readiness check fails, the run's own report job opens an issue in
+**Failure alerts (since order 135).** When a *scheduled* run of Nightly content health (either job),
+of the Demo readiness check or, since order 141, of the Status watch fails, the run's own report job opens an issue in
 moved-permanently/dbg-com, tab **Issues**, titled "Scheduled check failed: <workflow>" with the
 label **monitoring**. The issue gives the run link, the time (Frankfurt) and the failing checks by
 name. If that issue is already open, each further failed run adds a comment instead, and the next

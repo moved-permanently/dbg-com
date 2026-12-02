@@ -55,7 +55,8 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 /**
  * the failing checks of a job by name, from its output: `readiness` (the lines of
  * tools/smoke/demo-check.mjs: the names of the FAIL lines, not their detail), `health` (the
- * counts of tools/health/nightly.mjs's report) or `api-smoke` (the failed requests of its report)
+ * counts of tools/health/nightly.mjs's report), `api-smoke` (the failed requests of its report)
+ * or `status` (the probes the status watch names, order 141)
  */
 export function failingChecks(kind, content) {
   if (kind === 'readiness') {
@@ -69,6 +70,10 @@ export function failingChecks(kind, content) {
     return counts.length
       ? capped(counts.map(([check, n]) => `${check} (${check === 'links' ? plural(n, 'broken link', 'broken links') : plural(n, 'page', 'pages')})`))
       : ['(no failing check named in the report)'];
+  }
+  if (kind === 'status') {
+    // the status watch (order 141): the names it wrote
+    return Array.isArray(report.failing) && report.failing.length ? capped(report.failing) : ['(no failing probe named in the report)'];
   }
   if (kind === 'api-smoke') {
     const failed = (report.results || []).filter((r) => r.problems?.length).map((r) => r.what);

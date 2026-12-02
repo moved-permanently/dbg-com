@@ -69,7 +69,7 @@ test('summarizeStatus: per check up now, uptime over 24 h, p50/p95, last failure
   assert.equal(s.fresh, true);
   const pages = s.checks.find((c) => c.id === 'pages-dbg');
   assert.deepEqual({ ...pages, name: undefined }, {
-    id: 'pages-dbg', name: undefined, up: true, uptime24h: 75, runs24h: 4, p50Ms: 120, p95Ms: 5000, lastRunAt: new Date(at(5)).toISOString(), lastFailure: { at: new Date(at(15)).toISOString(), reason: 'timeout after 5000 ms' },
+    id: 'pages-dbg', name: undefined, up: true, uptime24h: 75, runs24h: 4, p50Ms: 120, p95Ms: 5000, lastRunAt: new Date(at(5)).toISOString(), lastFailure: { at: new Date(at(15)).toISOString(), reason: 'timeout after 5000 ms' }, recentRuns: [true, true, false, true],
   });
   assert.equal(s.checks.find((c) => c.id === 'graphql').up, false);
   const never = s.checks.find((c) => c.id === 'database');
