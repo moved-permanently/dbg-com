@@ -250,3 +250,31 @@ test('bodySearchVerdict (readiness): a word only in a page\'s text finds that pa
   assert.equal(bodySearchVerdict({ total: 0, items: [], index: { pages: 694, bodyPages: 0 } }, want).status, 'FAIL', 'no text at all: the cron does not fill the table');
   assert.equal(bodySearchVerdict(null, want).status, 'FAIL');
 });
+
+test('corpusHits (in memory) finds exactly what the FTS5 table finds: a form at a word start, prefixes, all forms of a word', async () => {
+  const { corpusHits, corpusOf } = await import('../tools/workers/dbg-edge/src/page-text.js');
+  const { queryForms, fold: f } = await import('../blocks/site-search/search.js');
+  const texts = [
+    ['/a', 'Die Hauptversammlung beschließt die Dividende.'],
+    ['/b', 'Dividendenzahlung am 13. Mai; Börse Frankfurt'],
+    ['/c', 'Sonderdividende (keine Wortgrenze) und Wertpapierbörse'],
+    ['/d', 'Eurex Clearing AG: clearing-house, Kontrakte'],
+    ['/e', ''],
+  ];
+  const corpus = corpusOf(texts.map(([path, body]) => ({ path, body })));
+  assert.equal(corpus.pages, 5);
+  const db = new DatabaseSync(':memory:');
+  db.exec("CREATE VIRTUAL TABLE t USING fts5(path UNINDEXED, body, tokenize='unicode61 remove_diacritics 2')");
+  texts.filter(([, b]) => b).forEach(([p, b]) => db.prepare('INSERT INTO t VALUES (?, ?)').run(p, f(b)));
+  const entries = prepare([]);
+  ['Dividende', 'Dividenden', 'Börse', 'boerse', 'clearing', 'Terminkontrakt', 'hauptversammlungen beschluss'].forEach((q) => {
+    const { words, forms } = queryForms(entries, q, 'de');
+    const mem = corpusHits(corpus, words, forms);
+    words.forEach((w, i) => {
+      const expr = ftsExpression({ spellings: w, stems: forms[i]?.stems, parts: forms[i]?.parts });
+      const fts = new Set(db.prepare('SELECT path FROM t WHERE t MATCH ?').all(expr).map((r) => r.path));
+      assert.deepEqual([...mem[i]].sort(), [...fts].sort(), `${q} / ${w[0]}`);
+    });
+  });
+  assert.deepEqual([...corpusHits(corpus, [['dividende']], [])[0]].sort(), ['/a', '/b'], 'not inside Sonderdividende');
+});
