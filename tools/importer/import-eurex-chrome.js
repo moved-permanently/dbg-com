@@ -14,7 +14,7 @@
  * Bundle: aem-import-bundle.sh --importjs tools/importer/import-eurex-chrome.js
  */
 import { imageSrc, rewriteHref } from './transformers/eurex-cleanup.js';
-import { importLang } from './parsers/eurex-utils.js';
+import { importLang, importWords } from './parsers/eurex-utils.js';
 
 const SOURCE = 'https://www.eurex.com';
 const txt = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
@@ -173,7 +173,7 @@ function buildNav(document, c = CHROME.en) {
   return root;
 }
 
-function buildFooter(document, c = CHROME.en) {
+function buildFooter(document, c = CHROME.en, lang = 'en') {
   const root = document.createElement('div');
   const sections = [];
 
@@ -191,7 +191,7 @@ function buildFooter(document, c = CHROME.en) {
   const member = document.querySelector('.dbx-card--footer-logo');
   const brands = [];
   const h2 = document.createElement('h2');
-  h2.textContent = txt(member && member.querySelector('h2')) || 'A member of';
+  h2.textContent = txt(member && member.querySelector('h2')) || importWords(lang).memberOf;
   brands.push(h2);
   const navs = [...document.querySelectorAll('.dbx-footer-nav')];
   const brandList = document.createElement('ul');
@@ -224,9 +224,10 @@ function buildFooter(document, c = CHROME.en) {
 
 export default {
   transform: ({ document, url, params }) => {
-    const c = CHROME[importLang(params.originalURL || url)];
+    const lang = importLang(params.originalURL || url);
+    const c = CHROME[lang];
     const nav = buildNav(document, c);
-    const footer = buildFooter(document, c);
+    const footer = buildFooter(document, c, lang);
     [nav, footer].forEach((el) => WebImporter.rules.adjustImageUrls(el, url, params.originalURL));
     return [
       { element: nav, path: c.nav, report: { title: 'nav' } },

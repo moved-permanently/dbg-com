@@ -384,9 +384,11 @@ export function importLang(url) {
 const WORDS = {
   en: {
     quotes: 'Quotes', onWww: (label) => `${label} on www.eurex.com`, chartOnWww: 'Chart on www.eurex.com', month: 'Month',
+    memberOf: 'A member of',
   },
   de: {
     quotes: 'Kurse', onWww: (label) => `${label} auf www.eurex.com`, chartOnWww: 'Chart auf www.eurex.com', month: 'Monat',
+    memberOf: 'Ein Unternehmen der',
   },
 };
 
