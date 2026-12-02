@@ -119,7 +119,7 @@ test('GET /sitemap.xml: the answer the Worker changed carries no ETag or Last-Mo
   assert.doesNotMatch(await resp.text(), /\/nav</);
   assert.equal(resp.headers.get('etag'), null);
   assert.equal(resp.headers.get('last-modified'), null);
-  assert.equal(resp.headers.get('cache-control'), 'max-age=7200', 'the origin\'s cache time stays');
+  assert.equal(resp.headers.get('cache-control'), 'max-age=60, must-revalidate', 'the proxy\'s cache time for brand-host answers, as before');
 });
 
 test('GET /api/version, /api/sbom: no input reaches anything; no-store and 300 s; unknown SBOM names are a 404 listing the public names only', async () => {

@@ -2,6 +2,7 @@ import { outbound } from '../outbound.js';
 import { ApiError } from './errors.js';
 /** JSON answers of the /api routes: CORS for previews, a meta object, errors as JSON. */
 export { ApiError } from './errors.js';
+export { isOwnKey } from './own-key.js';
 
 export const CORS = {
   'access-control-allow-origin': '*',

@@ -277,6 +277,10 @@ export async function withAlternates(request, resp, env, ctx, rowsPromise) {
     const xml = rows?.length ? sitemapAlternates(pages, rows, site.host, site.brand) : pages;
     const out = new Response(xml, resp);
     out.headers.delete('content-length');
+    // the origin's validators describe its body, not this one (order 151): a 304 against them
+    // would keep a list from before the map or the filter changed
+    out.headers.delete('etag');
+    out.headers.delete('last-modified');
     return out;
   }
   if (!rows?.length) return resp;

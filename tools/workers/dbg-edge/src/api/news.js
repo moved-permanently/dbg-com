@@ -50,6 +50,14 @@ export const newsSourceUrl = (source, lang = 'en') => LISTS[source]?.(lang) ?? n
 /** what source=all reads: the lists it always read (the Eurex news came later and stay out) */
 const ALL = ['eurex-circulars', 'dbg-press'];
 
+/** the lang of a news request: de or en, en when absent; else 400 (order 151: any was English) */
+export function newsLang(url) {
+  const lang = url.searchParams.get('lang');
+  if (lang === null || lang === '') return 'en';
+  if (lang !== 'de' && lang !== 'en') throw new ApiError(400, 'bad-request', 'lang must be de or en');
+  return lang;
+}
+
 const absolute = (href, base) => new URL(decode(href), base).href;
 
 /** how many entries a www list page says it has ("3,527 results", "3.571 Ergebnisse"), or null */
@@ -348,7 +356,7 @@ async function showcaseIndex(url, env) {
  */
 export async function news(url, env = {}) {
   const source = url.searchParams.get('source') || 'all';
-  const lang = url.searchParams.get('lang') === 'de' ? 'de' : 'en';
+  const lang = newsLang(url);
   const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 10, 1), maxLimit(source));
   const tag = (url.searchParams.get('tag') || '').trim().toLowerCase();
   const feedsOn = env.IMPORTS ? ['feeds'] : [];
@@ -434,7 +442,7 @@ export async function newsRss(url, env = {}) {
   const {
     body, meta, maxAge, sources,
   } = await news(url, env);
-  const lang = url.searchParams.get('lang') === 'de' ? 'de' : 'en';
+  const lang = newsLang(url);
   const channel = rssChannel(sources, lang);
   const home = `https://${url.hostname}${channel.path}`;
   const items = body.items.map((i) => {

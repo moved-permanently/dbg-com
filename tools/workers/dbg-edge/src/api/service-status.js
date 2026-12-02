@@ -10,6 +10,7 @@
  * Pure parsing: parseStatusFragment; tests: test/api-service-status.test.mjs.
  */
 import { ApiError, upstream } from './http.js';
+import { isOwnKey } from './own-key.js';
 import { textOf } from './text.js';
 
 const WWW = 'https://www.deutsche-boerse.com';
@@ -99,7 +100,7 @@ export function parseStatusFragment(html) {
 
 export async function serviceStatus(url) {
   const lang = url.searchParams.get('lang') || 'en';
-  if (!PAGE[lang]) throw new ApiError(400, 'bad-request', 'lang must be de or en');
+  if (!isOwnKey(PAGE, lang)) throw new ApiError(400, 'bad-request', 'lang must be de or en');
   const tabs = await Promise.all(STATUS_TABS.map(async (t) => {
     // www's own RSS feed of the tab, linked beside it as on www (order 147)
     const base = { id: t.id, name: t.name[lang], rss: `${WWW}${PAGE[lang]}/${t.ids[lang]}!rssFeed` };

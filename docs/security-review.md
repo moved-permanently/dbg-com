@@ -91,6 +91,46 @@ their runs got the repository's default token rights. Every workflow now declare
 workflow has no top-level permissions, has more than `contents: read` there, or has a job asking
 for more than `contents: read` that is not on its allow list.
 
+## Routes added since order 118 (order 151)
+
+**Date:** 2 December 2026. **Code:** `tools/workers/dbg-edge/src/` at commit `d7e52c9` (before)
+and the fix commit of order 151 (after). **Tests:** `test/dbg-edge-security-151.test.mjs`.
+**Routes:** `/api/version` (order 145), `/api/service-status` (orders 144, 147), `/api/search`
+(order 128, Eurex language rule order 138), `/api/changes` from the D1 copy (order 142),
+`/api/sbom` (order 132), the German circulars (`/api/news?source=eurex-circulars&lang=de`,
+order 147) and the sitemap filter of the brand hosts (`/sitemap.xml`, orders 134 and 149).
+**Method:** the rules of the first review, route by route: every query parameter followed to the
+URL, SQL or cache key it ends in; the rate-limit group (`routeGroup`); the cache headers of the
+200 and of the error answers; what an error answer names; CORS. Each parameter was also tried
+live (read-only GETs on the public API) with the names every JavaScript object has
+(`constructor`, `__proto__`, `toString`), which is how findings 13 and 14 were found.
+
+| # | Severity | Finding | State |
+|---|---|---|---|
+| 13 | Low | A request value was checked with `TABLE[value]`, which also finds the names every object inherits. `/api/service-status?lang=constructor` passed the check and built three www URLs from the prototype's text (refused before sending, so the answer was a 502 "www.deutsche-boerse.com did not answer", where a 400 belongs). `/api/changes?brand=__proto__` was a 500. `/api/instruments/search?sort=constructor` was a 500: the prototype's text (`function Object() { [native code] }`, not the client's) reached `ORDER BY` and D1 refused it. `/api/search?date=toString` was a 200 without a date filter. No value of the client reached a URL or SQL, and nothing was leaked or cached. | Fixed |
+| 14 | Low | `/api/news` and `/api/news.rss` took any `lang` and answered in English (`lang=xx`, `lang=de-DE`, `lang=constructor`), each with its own last-good entry. With the German circulars (order 147) `lang` has a meaning: a misspelt `de` silently gave English circulars. | Fixed |
+| 15 | Low | The sitemap filter (order 149) and its alternates change the origin's sitemap, but the answer kept the origin's `ETag` and `Last-Modified`. A client revalidating against them got the origin's 304 and kept a list from before the language map or the filter changed. | Fixed |
+| 16 | Info | `/api/version`: reads nothing from the request; `no-store`; group `other`; CORS `*`. It names the commit, its URL, the deploy run and the deploy time, all validated at deploy (40 hex, digits, Unix seconds; anything else is `null`). The commit and run URLs point at the private repository and give nothing without access. The same fields are in the `x-showcase-version` header. | No change |
+| 17 | Info | `/api/service-status`: `lang` only (after the fix: `de` or `en`, else 400); fixed www URLs per language and tab, host on the allowlist; 60 s; group `other`. One tab that fails is `"not available right now"`, all three a 502 that names only www.deutsche-boerse.com; the parser keeps text only (no markup reaches the answer). | No change |
+| 18 | Info | `/api/search`: `q` is trimmed, at most 100 characters, at least 2 letters or digits, at most 8 words, without control, invisible or bidirectional characters; `brand`, `lang`, `type`, `date` and `sort` are lists; `limit` and `offset` digits with bounds; group `search`; 60 s. The language rule of order 138 only drops rows. Errors are 400 with the rule that failed. | No change |
+| 19 | Info | `/api/changes` from the D1 copy: `since` (ISO time, at most 7 days back), `brand` and `lang` are checked before anything is read; the copy's SQL has no client value (one fixed `SELECT`, the cron's write binds its two values); 60 s; group `other`; the answer is the feed's own fields with `meta.ageSeconds` and `x-changes-age`. Without the admin keys: 503 "not set up", nothing more. | No change |
+| 20 | Info | `/api/sbom`: the name must match `[a-z0-9-]+.json` and be an own key of the bundle; nothing else of the Worker is reachable (`constructor.json`, `__proto__.json` and `..%2fpackage.json` are 404). 300 s; group `other`; the 404 lists the public file names. | No change |
+| 21 | Info | German circulars: `lang=de` picks one fixed www.eurex.com URL; the cache entries are per source and language; the date parser (order 147) reads German month names and returns an ISO date or nothing. | No change |
+| 22 | Info | The sitemap filter reads only the origin's sitemap (aem.live, not the client), with one lazy pattern per `<url>`; the request's query does not change it. As every page of the proxy it is not rate-limited. | No change |
+| 23 | Info | CORS: every route above answers `access-control-allow-origin: *` for GET, HEAD and OPTIONS (no credentials), also on 400, 404 and 500; the error answers are `no-store`. | No change |
+
+**Fixes:**
+- **Own keys only** (finding 13): `isOwnKey(table, value)` (`src/api/own-key.js`, re-exported
+  by `http.js`) is `Object.hasOwn` for a non-empty string. It is used for `lang` of the Service
+  Status, `brand` of the changes, `sort` of the instrument search and `date` of the site search.
+  Every other list check of the API was already `includes` on an array or `Object.hasOwn`.
+- **News language** (finding 14): `newsLang()`: `de` or `en`, `en` when absent, else 400
+  `lang must be de or en` before any upstream fetch. The blocks, the readiness check, the Node.js
+  example and GraphQL (`Lang` enum) send only `de` or `en`.
+- **Sitemap validators** (finding 15): the filtered sitemap answer drops `ETag` and
+  `Last-Modified`, so a client gets the current list. The cache time stays the proxy's (60 s,
+  must-revalidate).
+
 ## What is left
 
 - The allowlist is fixed in code: changing `ORIGINS` or `IMS_BASE` to another host needs the same

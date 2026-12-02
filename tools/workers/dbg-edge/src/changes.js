@@ -13,6 +13,7 @@
  * Unit tests: test/dbg-edge-changes.test.mjs.
  */
 import { ApiError } from './api/http.js';
+import { isOwnKey } from './api/own-key.js';
 import { readCopies, copyAnswer, COPY_MAX_AGE_S } from './changes-copy.js';
 import {
   SITES, isPublicPage, changeEntries, readSiteLog, minute,
@@ -44,7 +45,7 @@ export function changesQuery(url, now = Date.now()) {
   const clamped = since < now - MAX_BACK;
   if (clamped) since = now - MAX_BACK;
   const brand = p.get('brand');
-  if (brand && !SITE_OF[brand]) throw new ApiError(400, 'bad-request', 'brand must be dbg or eurex');
+  if (brand && !isOwnKey(SITE_OF, brand)) throw new ApiError(400, 'bad-request', 'brand must be dbg or eurex');
   const lang = p.get('lang');
   if (lang && !['de', 'en'].includes(lang)) throw new ApiError(400, 'bad-request', 'lang must be de or en');
   return {

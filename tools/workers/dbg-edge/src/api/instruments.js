@@ -25,6 +25,7 @@
  * guard is part of the page query, order 139), by filters only after the count.
  */
 import { ApiError } from './http.js';
+import { isOwnKey } from './own-key.js';
 
 export const FILTERS = ['type', 'issuer', 'underlying', 'currency', 'venue'];
 const FACETS = [...FILTERS.map((f) => [f, f]), ['maturityYear', 'maturity_year']];
@@ -204,7 +205,7 @@ export async function instruments(url, env) {
   const limit = whole(params.get('limit'), 20, MAX_LIMIT, 'limit');
   const offset = whole(params.get('offset'), 0, MAX_OFFSET, 'offset');
   const sort = params.get('sort') || 'relevance';
-  if (!ORDER[sort]) throw bad(`sort must be one of ${Object.keys(ORDER).join(', ')}`);
+  if (!isOwnKey(ORDER, sort)) throw bad(`sort must be one of ${Object.keys(ORDER).join(', ')}`);
   const { list, args } = conditions(params);
   const words = list.find((c) => c.words);
   // a quarter of the hits, at least min, at most max: the first hits of a word with 16k hits

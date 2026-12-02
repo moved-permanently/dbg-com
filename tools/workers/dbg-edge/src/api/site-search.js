@@ -14,6 +14,7 @@ import {
 } from '../../../../../blocks/site-search/search.js';
 /* eslint-enable import/no-relative-packages */
 import { ApiError } from './errors.js';
+import { isOwnKey } from './own-key.js';
 import searchIndex from './search-index.js';
 import { outbound } from '../outbound.js';
 import { brands as brandsOf } from '../origins.js';
@@ -47,7 +48,7 @@ export function searchQuery(url) {
   const types = p.getAll('type');
   if (types.some((t) => !TYPES.includes(t))) throw bad(`type must be ${TYPES.join(', ')}`);
   const date = p.get('date') || '';
-  if (date && !DATES[date]) throw bad(`date must be ${Object.keys(DATES).join(', ')}`);
+  if (date && !isOwnKey(DATES, date)) throw bad(`date must be ${Object.keys(DATES).join(', ')}`);
   const sort = p.get('sort') || 'relevance';
   if (!SORTS.includes(sort)) throw bad(`sort must be ${SORTS.join(' or ')}`);
   return {
