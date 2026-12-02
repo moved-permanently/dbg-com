@@ -34,6 +34,17 @@ test('imageSrc: the images of the German Eurex pages come from DA media too (ord
   );
 });
 
+test('imageSrc: the two video pictures of Verlängerte Handelszeiten come from DA media (order 156)', () => {
+  assert.equal(
+    imageSrc('https://www.eurex.com/resource/blob/1417102/154f5e14be9557292fbbd3fe7af1f325/data/20181211_thx-video-london.jpg'),
+    `${DA}/eurex-20181211-thx-video-london.jpg`,
+  );
+  assert.equal(
+    imageSrc('https://www.eurex.com/resource/blob/1403920/f045847b5669a7da85ebf35c99f5bf47/data/20181116_eth-video.png'),
+    `${DA}/eurex-20181116-eth-video.png`,
+  );
+});
+
 test('imageSrc: other www.eurex.com images keep their address, with a filename the preview accepts', () => {
   assert.equal(
     imageSrc('https://www.eurex.com/resource/blob/1/abc/data/My Image (1).JPG'),
