@@ -1,0 +1,23 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { resultPageNums } from '../tools/importer/parsers/eurex-data-placeholders.js';
+import { importWords } from '../tools/importer/parsers/eurex-utils.js';
+
+// order 137: www's pagination shows pages 1-5 and the last; following only those left out the
+// middle (ISV & Service Provider: 51 of 91 vendors, the middle of the alphabet missing)
+test('resultPageNums: every page after the first, up to the last www links, without gaps', () => {
+  assert.deepEqual(resultPageNums([2, 3, 4, 5, 10]), [2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(resultPageNums([2]), [2]);
+  assert.deepEqual(resultPageNums([]), []);
+  assert.deepEqual(resultPageNums([1]), []);
+});
+
+test('resultPageNums: at most 10 pages (100 entries); Suspension Reports has 53', () => {
+  assert.deepEqual(resultPageNums([2, 3, 4, 5, 53]), [2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(resultPageNums([2, 3], 3), [2, 3]);
+});
+
+test('importWords: the line under a list cut short, in the page language', () => {
+  assert.equal(importWords('de').allOnWww(524), 'Alle 524 Ergebnisse auf www.eurex.com');
+  assert.equal(importWords('en').allOnWww(524), 'All 524 results on www.eurex.com');
+});
