@@ -4,11 +4,12 @@
  * A dbx row of rich text (with the page h1, 8 of 12 columns) and a box (link list or card,
  * 4 of 12): its own section with Section Metadata `style | side-by-side`, so the text and the box
  * sit next to each other as on www.eurex.com (styles/styles.css, stacked below 900px).
- * The text stays default content; the box becomes further-information (link list) or a
- * one-card teaser-grid (card, same mapping as eurex-card-row).
+ * The text stays default content (its accordions become the accordion block); the box becomes
+ * further-information (link list) or a one-card teaser-grid (card, same mapping as eurex-card-row).
  */
 import { block, frag, hr, linkList } from './eurex-utils.js';
 import cardRowParser from './eurex-card-row.js';
+import { accordions } from './eurex-misc.js';
 
 export default function parse(element, { document, url, params }) {
   const cols = [...element.children];
@@ -29,6 +30,11 @@ export default function parse(element, { document, url, params }) {
     cardRowParser(tmp, { document, url, params });
     box = holder;
   }
+  // the text's own accordions (MSCI: Entwickelte / Aufstrebende Märkte): the import skips a block
+  // inside another block's row, so they would stay plain headings and text
+  [...textCol.querySelectorAll('.dbx-accordion')]
+    .filter((acc) => !acc.parentElement.closest('.dbx-accordion'))
+    .forEach((acc) => accordions(acc, { document }));
   const meta = block(document, 'Section Metadata', [['style', 'side-by-side']]);
   element.replaceWith(frag(document, [hr(document), textCol, box, meta, hr(document)]));
 }

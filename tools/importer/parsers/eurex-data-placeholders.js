@@ -20,14 +20,28 @@
  *   without its own page (Forms) keeps its title as text next to its download
  */
 import {
-  block, dataBlock, frag, link, p, txt,
+  block, dataBlock, frag, importWords, link, p, txt,
 } from './eurex-utils.js';
 
-/** the source's result pages after the first (pagination buttons), read synchronously */
+/**
+ * The result pages to fetch after the first, as www's pageNum (from 0: page 2 is 1): every page up
+ * to the last www links (its pagination shows 1-5 and the last), at most `cap` pages with the
+ * first (order 137)
+ */
+export function resultPageNums(nums, cap = 10) {
+  const last = Math.min(Math.max(0, ...nums), cap - 1);
+  return Array.from({ length: Math.max(0, last) }, (_, i) => i + 1);
+}
+
+const PAGE_LINK = '[data-js-search-link*="pageNum="]';
+const pageNumOf = (href) => +((/[?&]pageNum=(\d+)/.exec(href || '') || [])[1] || 0);
+
+/** the source's result pages after the first (pagination buttons), read synchronously, in order */
 function otherResultPages(element) {
-  const links = [...new Set([...element.querySelectorAll('[data-js-search-link*="pageNum="]')]
-    .map((b) => b.getAttribute('data-js-search-link')))];
-  return links.map((href) => {
+  const links = [...new Set([...element.querySelectorAll(PAGE_LINK)].map((b) => b.getAttribute('data-js-search-link')))];
+  if (!links.length) return [];
+  return resultPageNums(links.map(pageNumOf)).map((n) => {
+    const href = links[0].replace(/([?&]pageNum=)\d+/, `$1${n}`);
     try {
       const xhr = new XMLHttpRequest();
       xhr.open('GET', new URL(href, 'https://www.eurex.com').href, false);
@@ -35,6 +49,26 @@ function otherResultPages(element) {
       return xhr.status === 200 ? new DOMParser().parseFromString(xhr.responseText, 'text/html') : null;
     } catch (e) { return null; }
   }).filter(Boolean);
+}
+
+/** the number in www's result counter ("130.524 Ergebnisse", "3,963 results"); 0 without one */
+export function resultTotal(text) {
+  const m = /([\d.,]+)\s*(Ergebnisse|results)/i.exec(String(text || ''));
+  return m ? +m[1].replace(/[.,]/g, '') || 0 : 0;
+}
+
+/** at most this many entries of a list (Production Newsboard: 100 per www page, 3,963 in all) */
+const MAX_ENTRIES = 100;
+
+/** a list showing fewer entries than www has: a line to all its results on www, in the page language */
+function moreOnWww(document, element, params, shown) {
+  const counter = txt(element.querySelector('.result-counter')) || txt(element);
+  const total = resultTotal(counter);
+  if (!total || total <= shown || !params.originalURL) return [];
+  const count = (/([\d.,]+)\s*(Ergebnisse|results)/i.exec(counter) || [])[1] || '';
+  const a = link(document, params.originalURL, importWords(params.lang).allOnWww(count));
+  a.setAttribute('data-eurex-source', ''); // www's list itself, not our copy of the page
+  return [p(document, a)];
 }
 
 /** the list's intro text and its "complete list" download (Market makers: csv), before the entries */
@@ -167,6 +201,36 @@ export function listKind(path) {
   return '';
 }
 
+/**
+ * What a search list without a rule of its own becomes: the circulars pages the live circulars
+ * feed; another list its entries as result cards, or nothing when www lists none (order 137)
+ */
+export function fallbackList({ kind = '', entries = 0 } = {}) {
+  if (kind === 'circulars') return 'feed';
+  return entries > 0 ? 'cards' : 'empty';
+}
+
+/** a plain search result as a card: category, title (linked when www links it), the rest */
+function resultCard(document, e) {
+  const cell = document.createElement('div');
+  const tag = txt(e.querySelector('.search-result-tagline'));
+  if (tag) cell.append(p(document, tag));
+  const [first, ...more] = [...e.querySelectorAll('.search-result-description')];
+  const title = txt(first);
+  if (title) {
+    const h = document.createElement('h3');
+    const href = first.matches('a[href]') ? first.getAttribute('href').trim() : '';
+    if (href) h.append(link(document, href, title)); else h.textContent = title;
+    cell.append(h);
+  }
+  more.map((d) => txt(d)).filter((t) => t && t !== title && !title.includes(t))
+    .forEach((t) => cell.append(p(document, t)));
+  e.querySelectorAll('.dbx-richtext > p').forEach((para) => {
+    if (txt(para) || para.querySelector('a')) cell.append(para);
+  });
+  return cell;
+}
+
 export function circulars(element, { document, params }) {
   const path = new URL(params.originalURL || 'https://x/').pathname;
   const kind = listKind(path);
@@ -187,6 +251,7 @@ export function circulars(element, { document, params }) {
     const entries = [element, ...otherResultPages(element)]
       .flatMap((d) => [...d.querySelectorAll('.teasable-search-result-container')])
       .filter((e) => e.querySelector(CONTACT) || e.querySelector(MEMBER));
+    const shownEntries = entries.slice(0, MAX_ENTRIES);
     const cell = (e) => {
       let c;
       if (e.querySelector('.search-result-sub-content-headline')) c = brokerCell(document, e);
@@ -198,13 +263,15 @@ export function circulars(element, { document, params }) {
     };
     params.searchResults = true;
     element.replaceWith(frag(document, [...listIntro(document, element),
-      block(document, 'Teaser-grid (cols-1, contact, results)', entries.map((e) => [cell(e)]))]));
+      block(document, 'Teaser-grid (cols-1, contact, results)', shownEntries.map((e) => [cell(e)])),
+      ...moreOnWww(document, element, params, shownEntries.length)]));
     return;
   }
   if (element.querySelector('.dbx-search-result__title-media')) {
     const cards = [element, ...otherResultPages(element)]
       .flatMap((d) => [...d.querySelectorAll('.dbx-search-result')])
       .filter((r) => r.querySelector('.dbx-search-result__title-media'))
+      .slice(0, MAX_ENTRIES)
       .map((r) => {
         const img = r.querySelector('img');
         const media = document.createElement('div');
@@ -227,7 +294,8 @@ export function circulars(element, { document, params }) {
         return img ? [media, body] : [body];
       });
     params.searchResults = true;
-    element.replaceWith(block(document, 'Teaser-grid (cols-3)', cards));
+    element.replaceWith(frag(document, [block(document, 'Teaser-grid (cols-3)', cards),
+      ...moreOnWww(document, element, params, cards.length)]));
     return;
   }
   // per entry its title; the browser splits the source's link-in-link, so the entry link, the
@@ -235,20 +303,22 @@ export function circulars(element, { document, params }) {
   const isList = element.querySelector('.search-result-download-content .search-result-description')
     && kind !== 'circulars';
   const titles = isList ? [element, ...otherResultPages(element)]
-    .flatMap((d) => [...d.querySelectorAll('.search-result-download-content .search-result-description')]) : [];
+    .flatMap((d) => [...d.querySelectorAll('.search-result-download-content .search-result-description')])
+    .slice(0, MAX_ENTRIES) : [];
   if (titles.length) {
     const out = listIntro(document, element);
     const rows = [];
     titles.forEach((t) => {
       const title = txt(t);
+      // a download without its own page (statistics, trade files) keeps its title as text
       const a = t.closest('a.teasable-search-result-link');
-      if (!title || !a) return;
+      if (!title) return;
       const content = t.closest('.search-result-content') || t.parentElement;
       const cell = document.createElement('div');
       const tag = txt(content.querySelector('.search-result-tagline'));
       if (tag) cell.append(p(document, tag));
       const h = document.createElement('h3');
-      const href = (a.getAttribute('href') || '').trim();
+      const href = a ? (a.getAttribute('href') || '').trim() : '';
       if (href) h.append(link(document, href, title)); else h.textContent = title;
       cell.append(h);
       const date = txt(content.querySelector('.search-result-date'));
@@ -261,10 +331,25 @@ export function circulars(element, { document, params }) {
       rows.push([cell]);
     });
     params.searchResults = true;
-    out.push(block(document, 'Teaser-grid (cols-1, results)', rows));
+    out.push(block(document, 'Teaser-grid (cols-1, results)', rows), ...moreOnWww(document, element, params, rows.length));
     element.replaceWith(frag(document, out));
     return;
   }
+  const entries = kind === 'circulars' ? [] : [element, ...otherResultPages(element)]
+    .flatMap((d) => [...d.querySelectorAll('.teasable-search-result-container')])
+    .slice(0, MAX_ENTRIES);
+  const shape = fallbackList({ kind, entries: entries.length });
+  if (shape === 'empty') {
+    // www lists nothing here (Anleihen: 0 Ergebnisse): no feed of other content in its place
+    element.replaceWith(frag(document, listIntro(document, element)));
+    return;
+  }
   params.searchResults = true;
+  if (shape === 'cards') {
+    element.replaceWith(frag(document, [...listIntro(document, element),
+      block(document, 'Teaser-grid (cols-1, results)', entries.map((e) => [resultCard(document, e)])),
+      ...moreOnWww(document, element, params, entries.length)]));
+    return;
+  }
   element.replaceWith(dataBlock(document, 'News-feed', [['source', 'eurex-circulars']]));
 }
