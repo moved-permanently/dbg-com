@@ -34,7 +34,7 @@ import {
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
   newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, openapiProblems, changesProblems, statusProblems, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
-  nextjsProblems, pageContentProblems, changesCacheVerdict, changesAge, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems, eurexPair, serviceStatusProblems,
+  nextjsProblems, pageContentProblems, changesCacheVerdict, changesAge, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems, eurexPair, serviceStatusProblems, versionVerdict,
   eurexProductsProblems,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
@@ -581,6 +581,17 @@ add('Alternates (Eurex): the first /ex-de pair of the Eurex language map carries
     else problems.push(...alternatesProblems(html, pair, host, { xDefault: 'en' }).map((p) => `${path}: ${p}`));
   }
   return problems.length ? fail(problems.join('; ')) : ok(`${pair.de} and ${pair.en}: de, en and x-default (English) to the pair`);
+});
+
+// order 145: which commit is serving; after a deploy (the workflow passes its commit and when it
+// finished) it must be that commit, so a deploy that did not go out fails here
+add('Version: /api/version names the commit that is serving (after a deploy: that deploy\'s)', async () => {
+  const { res, body } = await getJson(`${G}/api/version`);
+  if (res.status !== 200) return fail(`HTTP ${res.status}`);
+  const verdict = versionVerdict(body, {
+    expected: process.env.DEMO_CHECK_EXPECT_COMMIT || null, finishedAt: process.env.DEMO_CHECK_DEPLOY_FINISHED || null,
+  });
+  return { status: verdict.status, detail: verdict.detail };
 });
 
 // order 144: www's Service Status (the IT pages' widget) through the Worker

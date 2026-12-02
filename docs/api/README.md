@@ -573,6 +573,24 @@ on in the background for the next page. The sitemap and the API wait up to 2 s.
 Code: `tools/workers/dbg-edge/src/alternates.js`. Tests: `test/dbg-edge-alternates.test.mjs`,
 `test/dbg-edge-eurex-de.test.mjs`.
 
+## Which commit is serving
+
+### `GET /api/version`
+Since order 145 this names the commit the Worker is running, the run of the "Deploy dbg-edge"
+workflow that deployed it, and the deploy time:
+`{ commit, shortCommit, commitUrl, runId, runUrl, deployedAt }`. The workflow passes them at deploy as
+wrangler vars (`wrangler deploy --var GIT_SHA:… --var DEPLOY_RUN_ID:… --var DEPLOYED_AT:<Unix
+seconds>`), with no secrets. Nulls mean the Worker was deployed without them, for example by hand.
+- **Caching:** never cached (`Cache-Control: no-store`).
+- **The header:** every API answer, errors too, carries the same in short as
+  `x-showcase-version: de07b30 run 46830000001 2026-12-02T10:22:00.000Z` (or `unknown`). The header
+  is exposed to browsers.
+- **The status board** (`/dbg-en/demo/status`) shows it below the table, with a link to the
+  commit.
+- **The readiness check** after a deploy checks it.
+
+Code: `tools/workers/dbg-edge/src/version.js` (`test/dbg-edge-version.test.mjs`).
+
 ## Service Status (www's IT status)
 
 ### `GET /api/service-status?lang=de|en`
@@ -1245,11 +1263,17 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 103 checks against the two brand hosts, the headless example and the size-S demo site. The
+the time it took, what it saw), then a summary: 104 checks against the two brand hosts, the headless example and the size-S demo site. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
 lines, and a `FAIL` fails the job.
+
+**Runs after a deploy are reliable; scheduled runs are best effort.** The run after each deploy
+comes reliably: GitHub starts it when the deploy run ends. The scheduled runs of this repository
+fire irregularly, or not at all. On 2 Dec 2026 the 6-hourly readiness check had run once, and the
+30-minute Status watch had not run yet. Treat the schedules as a bonus, not as monitoring you can
+count on; how to make them reliable is Ben's decision.
 
 - Pages answer 200 with `<main>` and noindex: group home DE and EN, Eurex home, and the demo pages
   (market data, product search, content as API, page archive, scheduled publishing, A/B test,
@@ -1261,6 +1285,14 @@ lines, and a `FAIL` fails the job.
   last quote of the session counts; older quotes are `WARN`), the DAX snapshot, news from every
   source, RSS as valid RSS 2.0, the archive of `/dbg-de/demo/geplante-veroeffentlichung`, content
   as JSON, and the query index of each site (at least 150 group and 25 Eurex pages).
+- Since order 145, the version: `/api/version` names the commit that is serving. After a deploy,
+  the workflow passes that deploy's commit (`DEMO_CHECK_EXPECT_COMMIT`) and its end
+  (`DEMO_CHECK_DEPLOY_FINISHED`):
+  - that commit is `OK`;
+  - another commit deployed after that deploy ended is a `WARN` (a newer deploy is live);
+  - anything else is a `FAIL`: the deploy did not go out.
+
+  By hand or on the schedule, the line says what is serving.
 - Since order 144, the Service Status: `/api/service-status?lang=en` answers Reports, Systems and
   Interfaces, Reports and Systems with tables (one tab missing is a `WARN`).
 - Since order 139, the size-S demo site dbg-s-demo (`--s-demo`, default

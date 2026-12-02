@@ -1,14 +1,15 @@
 /**
  * status-board (order 104): GET /api/status as a table: per check the state now (in words), the
  * uptime over 24 hours, p50 and p95 latency and the last failure; the dark-site state below.
- * Refreshes every minute while the tab is visible. No rows to author (the block is empty).
+ * Since order 145 a line below names the commit the Worker runs (GET /api/version). Refreshes
+ * every minute while the tab is visible. No rows to author (the block is empty).
  */
 import { loadCSS } from '../../scripts/aem.js';
 import { fetchApi } from '../../scripts/api.js';
 import {
   el, pageLang, renderError, renderSource,
 } from '../../scripts/market.js';
-import { statusView } from './status-core.js';
+import { statusView, versionText } from './status-core.js';
 
 const HEAD = {
   en: ['Check', 'Now', 'Uptime 24 h', 'p50', 'p95', 'Last failure'],
@@ -36,7 +37,9 @@ export default function decorate(block) {
   wrap.setAttribute('aria-label', CAPTION[lang]);
   wrap.append(table);
   const dark = el('p', 'status-board-darksite');
-  block.append(summary, wrap, dark);
+  // order 145: the commit the Worker runs, with a link to it
+  const version = el('p', 'status-board-version');
+  block.append(summary, wrap, dark, version);
 
   async function load() {
     block.setAttribute('aria-busy', 'true');
@@ -55,6 +58,13 @@ export default function decorate(block) {
       summary.textContent = v.summary;
       summary.classList.toggle('is-stale', v.stale);
       dark.textContent = v.darksite;
+      const running = await fetchApi('/api/version').catch(() => null);
+      const text = versionText(running, lang);
+      if (running?.commitUrl) {
+        const link = el('a', '', text);
+        link.href = running.commitUrl;
+        version.replaceChildren(link);
+      } else version.textContent = text;
       renderSource(block, body.meta, lang);
       renderError(block, null);
     } catch (error) {

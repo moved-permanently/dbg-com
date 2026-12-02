@@ -8,7 +8,7 @@ export const CORS = {
   'access-control-allow-methods': 'GET, HEAD, OPTIONS',
   'access-control-allow-headers': 'accept, content-type, if-none-match',
   // ETag (order 122) and the rate limit's cost, readable on other origins (aem.page previews)
-  'access-control-expose-headers': 'etag, x-rate-limit, x-news-cache, retry-after',
+  'access-control-expose-headers': 'etag, x-rate-limit, x-news-cache, retry-after, x-changes-age, x-showcase-version',
   'access-control-max-age': '86400',
 };
 

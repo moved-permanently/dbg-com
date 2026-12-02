@@ -2,6 +2,7 @@
  * /api/* of the showcase hosts (contract: docs/api/README.md). Read-only JSON with CORS so
  * aem.page previews and localhost can read it too.
  */
+import { versionOf } from '../version.js';
 import { serviceStatus } from './service-status.js';
 import { pageAlternates } from '../alternates.js';
 import {
@@ -64,6 +65,7 @@ export const PUBLIC_ROUTES = [
   'GET /api/graphql/schema',
   'GET /api/darksite',
   'GET /api/openapi.json',
+  'GET /api/version',
   'GET /api/docs',
   'GET /api/docs.md',
   'GET /api/types/{file}',
@@ -273,6 +275,14 @@ export default async function api(request, env, ctx) {
   }
   // the OpenAPI description of the routes above (order 99)
   if (url.pathname === '/api/openapi.json') return json(OPENAPI, { maxAge: 300 });
+  // which commit is serving (order 145): never cached
+  if (url.pathname === '/api/version') {
+    return new Response(JSON.stringify(versionOf(env)), {
+      headers: {
+        'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', ...CORS,
+      },
+    });
+  }
   if (DOC_TYPES[url.pathname] || url.pathname.startsWith('/api/types/') || url.pathname === '/api/examples/nextjs'
     || url.pathname.startsWith('/api/examples/nextjs/') || url.pathname === '/api/examples/node'
     || url.pathname.startsWith('/api/examples/node/')) return docs(url);

@@ -425,6 +425,26 @@ export const OPENAPI = {
         },
       },
     },
+    '/api/version': {
+      get: {
+        operationId: 'getVersion',
+        tags: ['status'],
+        summary: 'Which commit the Worker is running (order 145)',
+        description: 'The commit, the run of the Deploy dbg-edge workflow that deployed it and the deploy time, passed at deploy as wrangler vars. Never cached (`Cache-Control: no-store`). The same, short, is the `x-showcase-version` header of every API answer ("de07b30 run 46830000001 2026-12-02T10:22:00.000Z", or "unknown"). Nulls where the Worker was deployed without them.',
+        responses: {
+          ...NOT_MODIFIED,
+          200: json(ref('Version'), {
+            commit: 'de07b30a1b2c3d4e5f60718293a4b5c6d7e8f901',
+            shortCommit: 'de07b30',
+            commitUrl: 'https://github.com/moved-permanently/dbg-com/commit/de07b30a1b2c3d4e5f60718293a4b5c6d7e8f901',
+            runId: '46830000001',
+            runUrl: 'https://github.com/moved-permanently/dbg-com/actions/runs/46830000001',
+            deployedAt: '2026-12-02T10:22:00.000Z',
+          }),
+          429: { $ref: '#/components/responses/TooMany' },
+        },
+      },
+    },
     '/api/service-status': {
       get: {
         operationId: 'getServiceStatus',
@@ -909,6 +929,14 @@ export const OPENAPI = {
         lastRunAt: strOrNull,
         lastFailure: { anyOf: [object({ at: str, reason: str }), { type: 'null' }] },
         recentRuns: { type: 'array', items: { type: 'boolean' }, description: 'the last 6 runs, newest first (true = passed), since order 141; the status watch fails when two of them in a row failed' },
+      }),
+      Version: object({
+        commit: strOrNull,
+        shortCommit: strOrNull,
+        commitUrl: strOrNull,
+        runId: strOrNull,
+        runUrl: strOrNull,
+        deployedAt: strOrNull,
       }),
       ServiceStatus: object({
         lang: { type: 'string', enum: ['de', 'en'] },

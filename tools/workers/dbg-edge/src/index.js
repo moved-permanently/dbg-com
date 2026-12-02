@@ -13,6 +13,7 @@
  * The dark site (darksite.js) replaces a brand's pages when it is switched on (DA sheet /darksite,
  * webhook /api/darksite/switch) and when aem.live fails for a page; the cron keeps its copies.
  */
+import { versionOf, versionHeader } from './version.js';
 import { gate, redirect, GATED_PREFIX } from './gate.js';
 import { limitRequest, routeGroup, tagged } from './ratelimit.js';
 import { runStatusProbes, shouldProbe } from './status.js';
@@ -181,7 +182,12 @@ async function fetchSecured(request, env, ctx) {
   } catch (e) {
     resp = internalError(url, e);
   }
-  return secured(resp, origin);
+  const out = secured(resp, origin);
+  // which commit answered (order 145): on every API answer, errors too
+  if (!url.pathname.startsWith('/api/')) return out;
+  const versioned = new Response(out.body, out);
+  versioned.headers.set('x-showcase-version', versionHeader(versionOf(env)));
+  return versioned;
 }
 
 export default { fetch: fetchSecured, scheduled };

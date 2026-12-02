@@ -11,7 +11,7 @@ import { versionText } from '../blocks/status-board/status-core.js';
 import { versionVerdict } from '../tools/smoke/checks.mjs';
 
 const SHA = 'de07b30a1b2c3d4e5f60718293a4b5c6d7e8f901';
-const ENV = { GIT_SHA: SHA, DEPLOY_RUN_ID: '46830000001', DEPLOYED_AT: '1796202120' };
+const ENV = { GIT_SHA: SHA, DEPLOY_RUN_ID: '46830000001', DEPLOYED_AT: '1796206920' };
 const ORIGINS = 'deutsche-boerse.goeslive.today=main--dbg-com--moved-permanently.aem.live,eurex.goeslive.today=main--dbg-eurex--moved-permanently.aem.live';
 
 test('versionOf: the commit, its short form and link, the run and its link, the deploy time; nulls without the vars or with a value that is no commit', () => {

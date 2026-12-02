@@ -56,3 +56,15 @@ export function statusView(body, lang = 'en') {
     stale: body ? body.fresh === false : true,
   };
 }
+
+/**
+ * order 145: the line under the table naming the commit the Worker runs (GET /api/version):
+ * "Running commit de07b30, deployed 2 Dec, 11:22 (run 46830000001)"
+ */
+export function versionText(version, lang = 'en') {
+  const de = isGerman(lang);
+  if (!version?.shortCommit) return de ? 'Laufende Version unbekannt' : 'Running version unknown';
+  const at = version.deployedAt ? `, ${de ? 'ausgeliefert am' : 'deployed'} ${when(version.deployedAt, lang)}` : '';
+  const run = version.runId ? ` (${de ? 'Lauf' : 'run'} ${version.runId})` : '';
+  return `${de ? 'Läuft mit Commit' : 'Running commit'} ${version.shortCommit}${at}${run}`;
+}

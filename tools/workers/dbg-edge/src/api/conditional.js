@@ -15,7 +15,7 @@
 // order 132 the JSON media types with a +json suffix (the SBOMs: application/vnd.cyclonedx+json)
 const TYPES = /^(application\/(json|[\w.-]+\+json|atom\+xml|rss\+xml)|text\/(html|markdown|plain))\b/i;
 /** what a browser on another origin may read of an answer */
-export const EXPOSED = 'etag, x-rate-limit, x-news-cache, retry-after, x-changes-age';
+export const EXPOSED = 'etag, x-rate-limit, x-news-cache, retry-after, x-changes-age, x-showcase-version';
 
 const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 

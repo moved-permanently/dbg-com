@@ -45,5 +45,7 @@ jobs:
       with:
         node-version: 24
     - run: npm ci
-    # pinned (order 96): the rate limits' weighted delta needs 4.157.0 or later
-    - run: npx -y wrangler@4.170.0 deploy
+    # pinned (order 96): the rate limits' weighted delta needs 4.157.0 or later. Since order 145 the
+    # Worker learns what it runs: the commit, this run and the deploy time (Unix seconds, no colon
+    # in a --var value) as wrangler vars, served at /api/version and as x-showcase-version
+    - run: npx -y wrangler@4.170.0 deploy --var "GIT_SHA:${{ github.sha }}" --var "DEPLOY_RUN_ID:${{ github.run_id }}" --var "DEPLOYED_AT:$(date -u +%s)"

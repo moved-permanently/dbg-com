@@ -735,3 +735,20 @@ export function serviceStatusProblems(body) {
   if (!body.meta?.asOf) problems.push('no asOf');
   return problems;
 }
+
+/**
+ * order 145: /api/version after a deploy. Without an expected commit (a run by hand or on the
+ * schedule) it says what is serving. With one (the run after Deploy dbg-edge: its head_sha and when
+ * it finished): that commit OK; another one deployed after that deploy finished WARN (a newer
+ * deploy is serving); anything else FAIL (the deploy did not go out).
+ */
+export function versionVerdict(body, { expected = null, finishedAt = null } = {}) {
+  if (!body?.commit) return { status: 'FAIL', detail: '/api/version names no commit (deployed without the version vars?)' };
+  const short = body.shortCommit || body.commit.slice(0, 7);
+  if (!expected) return { status: 'OK', detail: `serving ${short}, deployed ${body.deployedAt || '?'} (run ${body.runId || '?'})` };
+  if (body.commit === expected) return { status: 'OK', detail: `serving ${short}, the commit of this deploy (run ${body.runId || '?'})` };
+  if (finishedAt && body.deployedAt && Date.parse(body.deployedAt) > Date.parse(finishedAt)) {
+    return { status: 'WARN', detail: `serving ${short}, deployed ${body.deployedAt} after this deploy of ${expected.slice(0, 7)}: a newer deploy is live` };
+  }
+  return { status: 'FAIL', detail: `serving ${short} (deployed ${body.deployedAt || '?'}), not ${expected.slice(0, 7)} of this deploy: it did not go out` };
+}

@@ -43,6 +43,10 @@ jobs:
       if: github.event_name == 'workflow_run'
       run: sleep 90
     - name: Demo readiness check
+      # order 145: after a deploy, /api/version must name the commit that deploy ran for
+      env:
+        DEMO_CHECK_EXPECT_COMMIT: ${{ github.event.workflow_run.head_sha }}
+        DEMO_CHECK_DEPLOY_FINISHED: ${{ github.event.workflow_run.updated_at }}
       run: |
         status=0
         node tools/smoke/demo-check.mjs > demo-check.txt 2>&1 || status=$?

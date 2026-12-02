@@ -159,6 +159,13 @@ All on GitHub, repository moved-permanently/dbg-com, tab **Actions**; open a run
 | **Demo readiness check** | every 6 hours and after each deploy | see "If a check fails" above | as described there |
 | **Status watch** | every 30 minutes (:07 and :37) | one of the 12 probes of `/api/status` failed in two consecutive runs of the last half hour, or the probes stopped (no run for 15 minutes) | The summary names the probe and its last reason; look at `/dbg-en/demo/status` for the 24-hour view. A failed news source or the Eurex quotes are usually www being slow: they fall back to the last good answer. A failed origin, database or GraphQL probe needs a look at the Worker (Deploy dbg-edge, its logs). |
 
+**Reliable after a deploy, best effort on the schedule.** The checks run reliably after each
+deploy: the Demo readiness check starts 90 s after every successful "Deploy dbg-edge". Since
+order 145 it also checks that `/api/version` names the commit just deployed, so a deploy that did
+not go out fails there. GitHub's scheduled runs fire irregularly in this repository: on 2 Dec 2026
+the 6-hourly readiness check had run once and the Status watch not at all. Don't count on the
+schedules; to check before the demo, run the workflow by hand.
+
 Before the demo, check that the latest run of each is green; a red nightly run from the night
 before is usually a content problem that a publish fixes in minutes.
 
