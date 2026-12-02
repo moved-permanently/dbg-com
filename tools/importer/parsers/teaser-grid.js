@@ -9,6 +9,7 @@
 import { text, image } from './utils.js';
 import { flow, pictureOf } from './default.js';
 import { isTextBox } from '../lib/teaser-box.js';
+import { naturalCards } from '../lib/teaser-natural.js';
 
 const CARD = ':scope > .teaser-content';
 
@@ -95,8 +96,11 @@ export default function parse(element, { document }) {
   const cols = /grid6Col|gridHalfCol/.test(cls) ? 'cols-2' : (/grid4Col/.test(cls) ? 'cols-3' : 'cols-4');
   const variants = [cols];
   if (dated) variants.push('dated');
-  const img = element.querySelector('.teaser-content img');
+  // natural: a picture inside the card text without a ratio class (lib/teaser-natural.js, order 146)
+  const images = [...element.querySelectorAll('.teaser-content img')].map((i) => ({
+    ratio: /landscape_ratio|uncropped/.test(i.className), inText: Boolean(i.closest('.teaser-innerContent')),
+  }));
   if (element.querySelector('.teaser-content.teaserSpecial')) variants.push('special');
-  else if (img && !/landscape_ratio|uncropped/.test(img.className)) variants.push('natural');
+  else if (naturalCards(images)) variants.push('natural');
   element.replaceWith(WebImporter.Blocks.createBlock(document, { name: 'teaser-grid', variants, cells: rows }));
 }

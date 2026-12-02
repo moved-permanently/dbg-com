@@ -402,6 +402,23 @@ body:not(.eurex) .teaser-grid.contact:not(.person) :where(.teaser-grid-body > p:
   }
 }
 
+/* the same cards from 769 px (order 146): h2.teaser-title 30/40 with 0.83em margins, 17/24 list
+   text; measured live investor-relations/financial-reports/archive-overview at 1280 (picture end
+   to title 25 px, title to list 24 px) */
+@media (width >= 769px) {
+  body.static .teaser-grid.cols-4 .teaser-grid-body :is(h2, h3) {
+    margin: 24.9px 0;
+    font-size: 30px;
+    line-height: 40px;
+  }
+
+  body.static .teaser-grid.cols-4 .teaser-grid-body :is(ul, ol) {
+    margin-bottom: 0;
+    font-size: 17px;
+    line-height: 24px;
+  }
+}
+
 /* static template, 769 px+ (cluster-static): a portrait opening an embedded teaserSpecial is
    the source's div.image.float--left (img margin 0 20 20 0) — the quote wraps beside it;
    measured media strategie 1440 (346 px portrait, quote at its right) */
