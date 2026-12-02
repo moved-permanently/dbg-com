@@ -385,11 +385,13 @@ const WORDS = {
   en: {
     quotes: 'Quotes', onWww: (label) => `${label} on www.eurex.com`, chartOnWww: 'Chart on www.eurex.com', month: 'Month',
     memberOf: 'A member of',
+    formOnWww: 'Form on www.eurex.com',
     allOnWww: (n) => (n ? `All ${n} results on www.eurex.com` : 'All results on www.eurex.com'),
   },
   de: {
     quotes: 'Kurse', onWww: (label) => `${label} auf www.eurex.com`, chartOnWww: 'Chart auf www.eurex.com', month: 'Monat',
     memberOf: 'Ein Unternehmen der',
+    formOnWww: 'Zum Formular auf www.eurex.com',
     allOnWww: (n) => (n ? `Alle ${n} Ergebnisse auf www.eurex.com` : 'Alle Ergebnisse auf www.eurex.com'),
   },
 };

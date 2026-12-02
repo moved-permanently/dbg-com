@@ -8,7 +8,9 @@
  * afterTransform: rich text tables -> table blocks (contact tables -> teaser-grid contact cards),
  *   p--heading-N -> headings, links to pages that are not imported -> www.eurex.com.
  */
-import { block, richHeadings, tableBlock, txt } from '../parsers/eurex-utils.js';
+import {
+  block, importLang, importWords, richHeadings, tableBlock, txt,
+} from '../parsers/eurex-utils.js';
 
 const SOURCE = 'https://www.eurex.com';
 
@@ -761,6 +763,23 @@ export default function transform(hookName, element, payload) {
         if (txt(li)) { const x = document.createElement('li'); x.textContent = txt(li); ul.append(x); }
       });
       list.closest('.htmlBox').replaceWith(ul);
+    });
+    // a form www embeds only in the browser (Salesforce marketing forms: Rundschreiben &
+    // Newsflashes abonnieren): the import sees an empty box, so a line to the form on www
+    // instead, in the page language, kept on www by the link rewrite below (order 150)
+    const pageUrl = (payload.params && payload.params.originalURL) || '';
+    element.querySelectorAll('[data-external-form]').forEach((form) => {
+      if (!pageUrl) return;
+      const box = form.closest('.htmlBox') || form;
+      const a = document.createElement('a');
+      a.href = pageUrl;
+      a.textContent = importWords(importLang(pageUrl)).formOnWww;
+      a.setAttribute('data-eurex-source', '');
+      const para = document.createElement('p');
+      const strong = document.createElement('strong');
+      strong.append(a);
+      para.append(strong);
+      box.replaceWith(para);
     });
     // embedded videos (Member Section releases): the player with its poster as two background
     // images -> the poster (its DA copy) and a link to the video file on www.eurex.com, named
