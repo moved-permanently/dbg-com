@@ -40,3 +40,15 @@
 :where(body:not(.eurex)) main > .section:has(+ .section > .topline-wrapper:first-child) {
   padding-bottom: 0;
 }
+
+/* a picture right under the date line keeps the line's paragraph margin below it, as on www
+   (Social Days 17 px at 1280; 16 px on phones) */
+:where(body:not(.eurex)) main > .section > .topline-wrapper + .lightbox-image-wrapper {
+  margin-top: 16px;
+}
+
+@media (width >= 769px) {
+  :where(body:not(.eurex)) main > .section > .topline-wrapper + .lightbox-image-wrapper {
+    margin-top: 17px;
+  }
+}
