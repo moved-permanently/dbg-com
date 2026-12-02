@@ -262,9 +262,19 @@ export async function pageAlternates(env, ctx, hostname, path, budgetMs = 2000) 
  * it is). `rowsPromise` was started with the page request, so the map is read while the origin
  * answers.
  */
+/** an answer without the origin's validators (they describe the origin's body, not ours) */
+function withoutValidators(resp) {
+  const out = new Response(resp.body, resp);
+  out.headers.delete('etag');
+  out.headers.delete('last-modified');
+  return out;
+}
+
 export async function withAlternates(request, resp, env, ctx, rowsPromise) {
   const url = new URL(request.url);
   const site = brandHost(env, url.hostname);
+  // a HEAD of the sitemap: the GET's headers, so no validators to revalidate against (order 151)
+  if (site && request.method === 'HEAD' && resp.status === 200 && url.pathname === '/sitemap.xml') return withoutValidators(resp);
   if (!site || request.method !== 'GET' || resp.status !== 200 || !resp.body) return resp;
   const type = resp.headers.get('content-type') || '';
   const sitemap = url.pathname === '/sitemap.xml' && /xml/i.test(type);
@@ -275,12 +285,10 @@ export async function withAlternates(request, resp, env, ctx, rowsPromise) {
     // pages only (order 149), then the alternates where the map has rows
     const pages = sitemapPagesOnly(await resp.text());
     const xml = rows?.length ? sitemapAlternates(pages, rows, site.host, site.brand) : pages;
-    const out = new Response(xml, resp);
-    out.headers.delete('content-length');
     // the origin's validators describe its body, not this one (order 151): a 304 against them
     // would keep a list from before the map or the filter changed
-    out.headers.delete('etag');
-    out.headers.delete('last-modified');
+    const out = withoutValidators(new Response(xml, resp));
+    out.headers.delete('content-length');
     return out;
   }
   if (!rows?.length) return resp;

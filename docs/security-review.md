@@ -128,7 +128,8 @@ live (read-only GETs on the public API) with the names every JavaScript object h
   `lang must be de or en` before any upstream fetch. The blocks, the readiness check, the Node.js
   example and GraphQL (`Lang` enum) send only `de` or `en`.
 - **Sitemap validators** (finding 15): the filtered sitemap answer drops `ETag` and
-  `Last-Modified`, so a client gets the current list. The cache time stays the proxy's (60 s,
+  `Last-Modified`, so a client gets the current list; a HEAD of the sitemap too (checked live
+  after the first fix: the HEAD still had the origin's `Last-Modified`). The cache time stays the proxy's (60 s,
   must-revalidate).
 
 ## What is left
