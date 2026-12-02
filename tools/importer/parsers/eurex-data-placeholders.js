@@ -226,7 +226,17 @@ function resultCard(document, e) {
   more.map((d) => txt(d)).filter((t) => t && t !== title && !title.includes(t))
     .forEach((t) => cell.append(p(document, t)));
   e.querySelectorAll('.dbx-richtext > p').forEach((para) => {
-    if (txt(para) || para.querySelector('a')) cell.append(para);
+    if (!txt(para) && !para.querySelector('a')) return;
+    // a link inside the address (the vendor's e-mail) gets its own line, so its target is the
+    // 24 px line of a one-link paragraph (styles/eurex.css; axe target-size on ATEO, Oraise)
+    const links = [...para.querySelectorAll(':scope > a')];
+    const textOnly = links.length && links.reduce((t, a) => t.replace(txt(a), ''), txt(para)).trim();
+    if (!textOnly) { cell.append(para); return; }
+    links.forEach((a) => a.remove());
+    while (para.lastChild && (para.lastChild.nodeName === 'BR' || !String(para.lastChild.textContent).trim())) {
+      para.lastChild.remove();
+    }
+    cell.append(para, ...links.map((a) => p(document, a)));
   });
   return cell;
 }
