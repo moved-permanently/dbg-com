@@ -1446,6 +1446,112 @@
         }
       }
     },
+    "/api/service-status": {
+      "get": {
+        "operationId": "getServiceStatus",
+        "tags": [
+          "status"
+        ],
+        "summary": "www's Service Status: report distribution, systems and interfaces (order 144)",
+        "description": "The three tabs of the Service Status on www.deutsche-boerse.com (Information Technology), read from the public fragments www's own widget loads, cached 60 s: Reports (pending reports, then each report's status per system), Systems (end-of-day and availability times, each system's state and last message) and Interfaces (test gateways and heartbeats). Each status is available (green), pending (red) or stand-by (grey). A fragment that does not answer leaves its tab empty with `error` and sets `meta.partial`; none answering is 502.",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "de",
+                "en"
+              ]
+            },
+            "example": "en",
+            "description": "the page language (www's German or English page)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceStatus"
+                },
+                "example": {
+                  "lang": "en",
+                  "legend": [
+                    {
+                      "status": "available",
+                      "label": "Available"
+                    },
+                    {
+                      "status": "pending",
+                      "label": "Pending"
+                    },
+                    {
+                      "status": "stand-by",
+                      "label": "Stand-by"
+                    }
+                  ],
+                  "tabs": [
+                    {
+                      "id": "systems",
+                      "name": "Systems",
+                      "notes": [
+                        "Information on delays during the technical start-of-day or end-of-day process."
+                      ],
+                      "sections": [
+                        {
+                          "heading": null,
+                          "groups": [
+                            {
+                              "title": "Eurex-T7",
+                              "status": "available",
+                              "message": null,
+                              "columns": [],
+                              "rows": [
+                                {
+                                  "status": null,
+                                  "cells": [
+                                    "01.12.2026 23:25 h",
+                                    "System is available.",
+                                    ""
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "meta": {
+                    "source": "Service Status of www.deutsche-boerse.com (automatically generated messages; times CE(S)T)",
+                    "asOf": "2026-11-30T16:30:00.000Z",
+                    "delayMinutes": null,
+                    "mock": false,
+                    "tookMs": 42
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          }
+        }
+      }
+    },
     "/api/status": {
       "get": {
         "operationId": "getStatus",
@@ -3758,6 +3864,186 @@
           "lastRunAt",
           "lastFailure",
           "recentRuns"
+        ],
+        "additionalProperties": false
+      },
+      "ServiceStatus": {
+        "type": "object",
+        "properties": {
+          "lang": {
+            "type": "string",
+            "enum": [
+              "de",
+              "en"
+            ]
+          },
+          "legend": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "$ref": "#/components/schemas/ServiceState"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "status",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "tabs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceStatusTab"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "lang",
+          "legend",
+          "tabs",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "ServiceState": {
+        "type": "string",
+        "enum": [
+          "available",
+          "pending",
+          "stand-by"
+        ]
+      },
+      "ServiceStatusTab": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "reports",
+              "systems",
+              "interfaces"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "heading": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "groups": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "status": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/ServiceState"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "message": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "columns": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "rows": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/ServiceState"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "cells": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "cells"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "status",
+                      "message",
+                      "columns",
+                      "rows"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "heading",
+                "groups"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "error": {
+            "type": "string",
+            "description": "the tab's fragment did not answer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "notes",
+          "sections"
         ],
         "additionalProperties": false
       },

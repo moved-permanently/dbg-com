@@ -425,6 +425,35 @@ export const OPENAPI = {
         },
       },
     },
+    '/api/service-status': {
+      get: {
+        operationId: 'getServiceStatus',
+        tags: ['status'],
+        summary: 'www\'s Service Status: report distribution, systems and interfaces (order 144)',
+        description: 'The three tabs of the Service Status on www.deutsche-boerse.com (Information Technology), read from the public fragments www\'s own widget loads, cached 60 s: Reports (pending reports, then each report\'s status per system), Systems (end-of-day and availability times, each system\'s state and last message) and Interfaces (test gateways and heartbeats). Each status is available (green), pending (red) or stand-by (grey). A fragment that does not answer leaves its tab empty with `error` and sets `meta.partial`; none answering is 502.',
+        parameters: [query('lang', { type: 'string', enum: ['de', 'en'] }, 'en', 'the page language (www\'s German or English page)')],
+        responses: {
+          ...NOT_MODIFIED,
+          200: json(ref('ServiceStatus'), {
+            lang: 'en',
+            legend: [{ status: 'available', label: 'Available' }, { status: 'pending', label: 'Pending' }, { status: 'stand-by', label: 'Stand-by' }],
+            tabs: [{
+              id: 'systems',
+              name: 'Systems',
+              notes: ['Information on delays during the technical start-of-day or end-of-day process.'],
+              sections: [{
+                heading: null,
+                groups: [{
+                  title: 'Eurex-T7', status: 'available', message: null, columns: [], rows: [{ status: null, cells: ['01.12.2026 23:25 h', 'System is available.', ''] }],
+                }],
+              }],
+            }],
+            meta: META_EXAMPLE('Service Status of www.deutsche-boerse.com (automatically generated messages; times CE(S)T)'),
+          }),
+          ...COMMON,
+        },
+      },
+    },
     '/api/status': {
       get: {
         operationId: 'getStatus',
@@ -881,6 +910,29 @@ export const OPENAPI = {
         lastFailure: { anyOf: [object({ at: str, reason: str }), { type: 'null' }] },
         recentRuns: { type: 'array', items: { type: 'boolean' }, description: 'the last 6 runs, newest first (true = passed), since order 141; the status watch fails when two of them in a row failed' },
       }),
+      ServiceStatus: object({
+        lang: { type: 'string', enum: ['de', 'en'] },
+        legend: arrayOf(object({ status: ref('ServiceState'), label: str })),
+        tabs: arrayOf(ref('ServiceStatusTab')),
+        meta: ref('Meta'),
+      }),
+      ServiceState: { type: 'string', enum: ['available', 'pending', 'stand-by'] },
+      ServiceStatusTab: object({
+        id: { type: 'string', enum: ['reports', 'systems', 'interfaces'] },
+        name: str,
+        notes: arrayOf(str),
+        sections: arrayOf(object({
+          heading: strOrNull,
+          groups: arrayOf(object({
+            title: strOrNull,
+            status: { anyOf: [ref('ServiceState'), { type: 'null' }] },
+            message: strOrNull,
+            columns: arrayOf(str),
+            rows: arrayOf(object({ status: { anyOf: [ref('ServiceState'), { type: 'null' }] }, cells: arrayOf(str) })),
+          })),
+        })),
+        error: { type: 'string', description: 'the tab\'s fragment did not answer' },
+      }, ['id', 'name', 'notes', 'sections']),
       Status: object({
         everyMinutes: int,
         windowHours: int,

@@ -718,3 +718,20 @@ export function eurexPair(map) {
   const row = (map?.data || []).find((r) => /^\/ex-de(\/|$)/.test(r?.de || '') && /^\/ex-en(\/|$)/.test(r?.en || ''));
   return row ? { de: row.de, en: row.en } : null;
 }
+
+/**
+ * order 144: /api/service-status answers www's three tabs, Reports and Systems each with at least
+ * one table with rows, and an asOf. The problems, empty when fine.
+ */
+export function serviceStatusProblems(body) {
+  if (!body || typeof body !== 'object') return ['not JSON'];
+  const problems = [];
+  const tabs = Array.isArray(body.tabs) ? body.tabs : [];
+  if (tabs.length !== 3) problems.push(`3 tabs expected, ${tabs.length}`);
+  tabs.filter((t) => ['reports', 'systems'].includes(t.id)).forEach((t) => {
+    const rows = (t.sections || []).flatMap((s) => s.groups || []).filter((g) => (g.rows || []).length);
+    if (!rows.length) problems.push(`${t.id}: no tables`);
+  });
+  if (!body.meta?.asOf) problems.push('no asOf');
+  return problems;
+}

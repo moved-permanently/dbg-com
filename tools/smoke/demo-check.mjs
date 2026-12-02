@@ -34,7 +34,7 @@ import {
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
   newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, openapiProblems, changesProblems, statusProblems, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
-  nextjsProblems, pageContentProblems, changesCacheVerdict, changesAge, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems, eurexPair,
+  nextjsProblems, pageContentProblems, changesCacheVerdict, changesAge, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems, eurexPair, serviceStatusProblems,
   eurexProductsProblems,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
@@ -581,6 +581,17 @@ add('Alternates (Eurex): the first /ex-de pair of the Eurex language map carries
     else problems.push(...alternatesProblems(html, pair, host, { xDefault: 'en' }).map((p) => `${path}: ${p}`));
   }
   return problems.length ? fail(problems.join('; ')) : ok(`${pair.de} and ${pair.en}: de, en and x-default (English) to the pair`);
+});
+
+// order 144: www's Service Status (the IT pages' widget) through the Worker
+add('Service Status: /api/service-status answers Reports, Systems and Interfaces with tables', async () => {
+  const { res, body } = await getJson(`${G}/api/service-status?lang=en`);
+  if (res.status !== 200) return fail(`HTTP ${res.status}`);
+  const problems = serviceStatusProblems(body);
+  if (problems.length) return fail(problems.join('; '));
+  const tables = body.tabs.flatMap((t) => t.sections.flatMap((s) => s.groups)).filter((g) => g.rows.length).length;
+  const note = body.meta.partial ? ' (one tab did not answer)' : '';
+  return (body.meta.partial ? warn : ok)(`${tables} tables, ${body.tabs.map((t) => t.name).join(', ')}${note}`);
 });
 
 add('SBOM: /api/sbom lists the three files, nextjs-headless.json is CycloneDX with components, both with an ETag', async () => {

@@ -2,6 +2,7 @@
  * /api/* of the showcase hosts (contract: docs/api/README.md). Read-only JSON with CORS so
  * aem.page previews and localhost can read it too.
  */
+import { serviceStatus } from './service-status.js';
 import { pageAlternates } from '../alternates.js';
 import {
   ApiError, CORS, errorBody, json, UPSTREAM,
@@ -45,6 +46,8 @@ const ROUTES = [
   [/^\/api\/archive$/, (m, url, env) => archiveApi(url, env), '/api/archive'],
   [/^\/api\/changes$/, (m, url, env, ctx) => changes(url, env, ctx), '/api/changes'],
   [/^\/api\/status$/, (m, url, env) => statusApi(env), '/api/status'],
+  // order 144: www's Service Status (Reports, Systems, Interfaces)
+  [/^\/api\/service-status$/, (m, url) => serviceStatus(url), '/api/service-status'],
 ];
 
 /**

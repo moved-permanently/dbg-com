@@ -1,0 +1,143 @@
+/* service-status (order 144): www's Service Status — legend, tabs, accordions with tables */
+.service-status {
+  min-height: 24rem;
+}
+
+.service-status .service-status-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  margin: 0 0 24px;
+}
+
+.service-status .service-status-legend dt,
+.service-status .service-status-legend dd {
+  margin: 0;
+}
+
+.service-status .service-status-legend dd {
+  margin-left: -10px;
+}
+
+.service-status .service-status-square {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  vertical-align: baseline;
+  background: var(--grey-mid);
+}
+
+.service-status .service-status-square.available {
+  background: #00965e;
+}
+
+.service-status .service-status-square.pending {
+  background: #d2232a;
+}
+
+.service-status .service-status-square.stand-by {
+  background: #8c8c8c;
+}
+
+.service-status .service-status-square.none {
+  display: none;
+}
+
+.service-status .service-status-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--grey-mid);
+}
+
+.service-status .service-status-tab {
+  margin: 0 0 -1px;
+  padding: 10px 16px;
+  border: 1px solid var(--grey-mid);
+  border-bottom-color: transparent;
+  background: var(--background-color);
+  color: var(--primary-color);
+  font: inherit;
+  cursor: pointer;
+}
+
+.service-status .service-status-tab[aria-selected="true"] {
+  border-bottom-color: var(--background-color);
+  font-family: var(--ff-bold);
+}
+
+.service-status .service-status-tab:focus-visible {
+  outline: 2px solid var(--secondary-color);
+  outline-offset: 2px;
+}
+
+.service-status .service-status-note {
+  margin: 0 0 16px;
+}
+
+.service-status h3 {
+  margin: 32px 0 12px;
+}
+
+.service-status .service-status-group {
+  border-top: 1px solid var(--grey-mid);
+}
+
+.service-status .service-status-group:last-of-type {
+  border-bottom: 1px solid var(--grey-mid);
+}
+
+.service-status .service-status-group > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 0;
+  cursor: pointer;
+  font-family: var(--ff-demi);
+}
+
+.service-status .service-status-group > summary:focus-visible {
+  outline: 2px solid var(--secondary-color);
+  outline-offset: 2px;
+}
+
+.service-status .service-status-message {
+  margin: 0 0 12px;
+}
+
+.service-status .service-status-table {
+  overflow-x: auto;
+  margin: 0 0 16px;
+}
+
+.service-status .service-status-table:focus-visible {
+  outline: 2px solid var(--secondary-color);
+}
+
+.service-status table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.service-status th,
+.service-status td {
+  padding: 8px;
+  border-bottom: 1px solid var(--grey-light);
+  text-align: left;
+  vertical-align: top;
+}
+
+.service-status th {
+  background: var(--blue-light-1);
+  font-family: var(--ff-demi);
+  font-weight: normal;
+}
+
+.service-status .service-status-name {
+  white-space: nowrap;
+}

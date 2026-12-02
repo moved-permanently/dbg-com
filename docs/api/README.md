@@ -573,6 +573,38 @@ on in the background for the next page. The sitemap and the API wait up to 2 s.
 Code: `tools/workers/dbg-edge/src/alternates.js`. Tests: `test/dbg-edge-alternates.test.mjs`,
 `test/dbg-edge-eurex-de.test.mjs`.
 
+## Service Status (www's IT status)
+
+### `GET /api/service-status?lang=de|en`
+Since order 144: the Service Status of the group site's Information Technology pages, as
+www.deutsche-boerse.com shows it in its live widget
+(`/dbg-en/markets-services/ps-technology/service-status`,
+`/dbg-de/maerkte-services/ps-technologie/service-status`).
+
+- **The source.** The widget loads three public HTML fragments per language, no key needed:
+  `<page>/<id>!market-status-news` with the ids 3788, 3802 and 3345338 (English) or 3820, 3814
+  and 3345340 (German). www keeps them 60 s, and so does the Worker, through the Cloudflare cache.
+  It reads them with its Mozilla user agent, so www sees at most three requests a minute per location.
+- **The three tabs:**
+  - *Reports* has the pending reports (or "Currently no delayed reports."), then the selected
+    reports in eight tables, one per system group, each report with its status, information and ETA.
+  - *Systems* has the end-of-day and availability times of each system, then each system with its
+    state and last message.
+  - *Interfaces* has the test gateways and market data heartbeats.
+- **The answer:** `lang`, a `legend`, and `tabs`.
+  - The `legend` lists the three states: `available` (green), `pending` (red) and `stand-by` (grey),
+    with www's words.
+  - Each tab has its `notes` and `sections` (a `heading`, then `groups`). A group has a `title`,
+    a `status`, a `message`, `columns`, and `rows` of `status` and `cells`.
+  - A fragment that does not answer leaves its tab with `error` and sets `meta.partial`. None
+    answering is 502.
+- **Caching:** `Cache-Control: max-age=60`, with ETag and 304. Schema `ServiceStatus`.
+- **The block:** `service-status` renders the answer as www does. It shows the legend, a tab per
+  part, the notes, and the accordions with their tables, and each status square names its state
+  for screen readers. It refreshes every 5 minutes while the tab is visible. Code:
+  `tools/workers/dbg-edge/src/api/service-status.js` and `blocks/service-status/`
+  (`test/api-service-status.test.mjs`, with www's real fragments of 2 Dec 2026).
+
 ## Status
 
 ### `GET /api/status`
@@ -1213,7 +1245,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 102 checks against the two brand hosts, the headless example and the size-S demo site. The
+the time it took, what it saw), then a summary: 103 checks against the two brand hosts, the headless example and the size-S demo site. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
@@ -1229,6 +1261,8 @@ lines, and a `FAIL` fails the job.
   last quote of the session counts; older quotes are `WARN`), the DAX snapshot, news from every
   source, RSS as valid RSS 2.0, the archive of `/dbg-de/demo/geplante-veroeffentlichung`, content
   as JSON, and the query index of each site (at least 150 group and 25 Eurex pages).
+- Since order 144, the Service Status: `/api/service-status?lang=en` answers Reports, Systems and
+  Interfaces, Reports and Systems with tables (one tab missing is a `WARN`).
 - Since order 139, the size-S demo site dbg-s-demo (`--s-demo`, default
   https://main--dbg-s-demo--moved-permanently.aem.live): its home, `/landing` and `/article` answer
   200 with `<main>` and noindex (header or meta). Only read, never changed.
