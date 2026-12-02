@@ -1,0 +1,3100 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Deutsche Börse Group showcase: public read API (dbg-edge)",
+    "version": "2026-12-01",
+    "license": {
+      "name": "Proprietary: showcase data for the demo, no license granted"
+    },
+    "description": "Read-only data APIs of the showcase, answered by the Cloudflare Worker dbg-edge on both brand hosts. Every answer is JSON with a `meta` object (`source`, `asOf`, `delayMinutes`, `mock`, `tookMs`); errors are `{ \"error\": \"<code>\", \"message\": \"<text>\" }`. All routes answer CORS (`Access-Control-Allow-Origin: *`). Rate limits per client address and route group (60 s, per Cloudflare location): GraphQL 1,200 cost units, search, news and content 600 requests, other reads 1,200 requests; over the limit 429 with `Retry-After`. Every counted answer carries `x-rate-limit: <group>; cost=<units>; <state>`. Not described here: `/api/import/*` (feed and instrument import, approvals, schedule, audit) and `POST /api/darksite/switch`, which need the import token or a sign-in. Human-readable reference: docs/api/README.md in the repository moved-permanently/dbg-com."
+  },
+  "security": [],
+  "servers": [
+    {
+      "url": "https://deutsche-boerse.goeslive.today",
+      "description": "Deutsche Börse Group"
+    },
+    {
+      "url": "https://eurex.goeslive.today",
+      "description": "Eurex"
+    }
+  ],
+  "tags": [
+    {
+      "name": "market",
+      "description": "Index and Eurex futures data"
+    },
+    {
+      "name": "news",
+      "description": "News lists and feeds"
+    },
+    {
+      "name": "search",
+      "description": "Instrument search and the search index of the pages"
+    },
+    {
+      "name": "content",
+      "description": "Published pages as JSON, and their archive"
+    },
+    {
+      "name": "graphql",
+      "description": "Read-only GraphQL over the routes above"
+    },
+    {
+      "name": "status",
+      "description": "Dark site state and this description"
+    }
+  ],
+  "paths": {
+    "/api/market/index/{isin}": {
+      "get": {
+        "operationId": "getIndexSnapshot",
+        "tags": [
+          "market"
+        ],
+        "summary": "Index snapshot (last, change, day range)",
+        "parameters": [
+          {
+            "name": "isin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{12}$"
+            },
+            "example": "DE0008469008",
+            "description": "ISIN of the index (DE0008469008 = DAX)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexSnapshot"
+                },
+                "example": {
+                  "isin": "DE0008469008",
+                  "name": "DAX",
+                  "last": 25514.2,
+                  "change": 72.96,
+                  "changePercent": 0.29,
+                  "dayHigh": 25619.76,
+                  "dayLow": 25165.72,
+                  "prevClose": 25441.24,
+                  "currency": "PTS",
+                  "time": "2026-11-30T16:30:00.000Z",
+                  "meta": {
+                    "source": "Simulated index feed for the demo (previous close: Eurex)",
+                    "asOf": "2026-11-30T16:30:00.000Z",
+                    "delayMinutes": 0,
+                    "mock": true,
+                    "tookMs": 42
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          }
+        }
+      }
+    },
+    "/api/market/index/{isin}/intraday": {
+      "get": {
+        "operationId": "getIndexIntraday",
+        "tags": [
+          "market"
+        ],
+        "summary": "Intraday points of an index",
+        "parameters": [
+          {
+            "name": "isin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{12}$"
+            },
+            "example": "DE0008469008",
+            "description": "ISIN of the index (DE0008469008 = DAX)"
+          },
+          {
+            "name": "resolution",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "enum": [
+                1,
+                5,
+                15
+              ]
+            },
+            "example": 5,
+            "description": "minutes between points"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexIntraday"
+                },
+                "example": {
+                  "isin": "DE0008469008",
+                  "resolution": 5,
+                  "prevClose": 25441.24,
+                  "points": [
+                    {
+                      "t": "2026-11-30T08:00:00.000Z",
+                      "v": 25441.24
+                    },
+                    {
+                      "t": "2026-11-30T08:05:00.000Z",
+                      "v": 25416.88
+                    }
+                  ],
+                  "meta": {
+                    "source": "Simulated index feed for the demo (previous close: Eurex)",
+                    "asOf": "2026-11-30T16:30:00.000Z",
+                    "delayMinutes": 0,
+                    "mock": true,
+                    "tookMs": 42
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          }
+        }
+      }
+    },
+    "/api/market/index/{isin}/constituents": {
+      "get": {
+        "operationId": "getIndexConstituents",
+        "tags": [
+          "market"
+        ],
+        "summary": "Constituents of an index",
+        "parameters": [
+          {
+            "name": "isin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{12}$"
+            },
+            "example": "DE0008469008",
+            "description": "ISIN of the index (DE0008469008 = DAX)"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "turnover",
+                "change",
+                "name"
+              ]
+            },
+            "example": "turnover"
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "desc",
+                "asc"
+              ]
+            },
+            "example": "desc"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexConstituents"
+                },
+                "example": {
+                  "isin": "DE0008469008",
+                  "items": [
+                    {
+                      "isin": "DE0007164600",
+                      "wkn": "716460",
+                      "name": "SAP SE",
+                      "last": 191.18,
+                      "change": -0.8,
+                      "changePercent": -0.42,
+                      "volume": 7966024,
+                      "turnover": 1522944468.32,
+                      "time": "2026-11-30T16:30:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "source": "Simulated index feed for the demo (previous close: Eurex)",
+                    "asOf": "2026-11-30T16:30:00.000Z",
+                    "delayMinutes": 0,
+                    "mock": true,
+                    "tookMs": 42
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          }
+        }
+      }
+    },
+    "/api/market/eurex/futures/{product}": {
+      "get": {
+        "operationId": "getFutures",
+        "tags": [
+          "market"
+        ],
+        "summary": "Eurex futures of a product, one row per expiry (15 min delayed)",
+        "parameters": [
+          {
+            "name": "product",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "FDAX",
+            "description": "Eurex product code, e.g. FDAX, FGBL, FESX"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Futures"
+                },
+                "example": {
+                  "product": "FDAX",
+                  "name": "DAX Futures",
+                  "currency": "EUR",
+                  "underlying": "DAX",
+                  "url": "https://www.eurex.com/ex-en/markets/idx/dax/DAX-Futures-139902",
+                  "expiries": [
+                    {
+                      "expiry": "2026-12",
+                      "bidSize": 2,
+                      "bid": 25479,
+                      "ask": 25481,
+                      "askSize": 4,
+                      "last": 25479,
+                      "changePercent": -0.3,
+                      "volume": 17318,
+                      "openInterest": 38178,
+                      "change": -76.7,
+                      "settlement": 25471
+                    }
+                  ],
+                  "meta": {
+                    "source": "Eurex (www.eurex.com)",
+                    "asOf": "2026-11-30T16:30:00.000Z",
+                    "delayMinutes": 15,
+                    "mock": false,
+                    "tookMs": 42
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          }
+        }
+      }
+    },
+    "/api/news": {
+      "get": {
+        "operationId": "getNews",
+        "tags": [
+          "news"
+        ],
+        "summary": "The latest items of a news source",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "eurex-circulars",
+                "eurex-news",
+                "dbg-press",
+                "dbg-ad-hoc",
+                "dbg-voting-rights",
+                "dbg-regulatory",
+                "feeds",
+                "all"
+              ],
+              "default": "all"
+            },
+            "example": "dbg-press"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 300,
+              "default": 10
+            },
+            "example": 5,
+            "description": "at most 50 for all and feeds; up to 300 for the lists read across www's pages: the IR lists (dbg-ad-hoc, dbg-voting-rights, dbg-regulatory, the last 3 years) and the press lists (dbg-press, eurex-circulars, eurex-news, the last 12 months, read beyond www's first page only when more than 10 are asked)"
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "de",
+                "en"
+              ],
+              "default": "en"
+            },
+            "example": "en"
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Focus",
+            "description": "only items with this tag (case-insensitive)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsList"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "source": "dbg-press",
+                      "date": "2026-11-27",
+                      "title": "Deutsche Börse Group receives unconditional clearance",
+                      "url": "https://www.deutsche-boerse.com/dbg-en/media/press-releases/x",
+                      "tags": [
+                        "Press release"
+                      ]
+                    }
+                  ],
+                  "meta": {
+                    "source": "Deutsche Börse press releases",
+                    "asOf": "2026-11-30T16:30:00.000Z",
+                    "delayMinutes": null,
+                    "mock": false,
+                    "tookMs": 42
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          }
+        }
+      }
+    },
+    "/api/news.rss": {
+      "get": {
+        "operationId": "getNewsRss",
+        "tags": [
+          "news"
+        ],
+        "summary": "The same news as an RSS 2.0 feed",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "eurex-circulars",
+                "eurex-news",
+                "dbg-press",
+                "dbg-ad-hoc",
+                "dbg-voting-rights",
+                "dbg-regulatory",
+                "feeds",
+                "all"
+              ],
+              "default": "all"
+            },
+            "example": "dbg-press"
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "de",
+                "en"
+              ],
+              "default": "en"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "RSS 2.0",
+            "content": {
+              "application/rss+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          }
+        }
+      }
+    },
+    "/api/instruments/search": {
+      "get": {
+        "operationId": "searchInstruments",
+        "tags": [
+          "search"
+        ],
+        "summary": "Instrument search; with an ISIN or WKN as q, the detail of one instrument",
+        "description": "Words match name, ISIN, WKN and symbol by prefix. An ISIN or WKN as `q` finds that instrument (the detail lookup; there is no separate detail route). Rows with `testData: true` are invented for the demo (ISINs starting QZ).",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "turbo dax",
+            "description": "ISIN, WKN or words of the name"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "example": [
+              "Knock-out"
+            ],
+            "description": "instrument type (may repeat: OR inside the facet)"
+          },
+          {
+            "name": "issuer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "example": [
+              "Mainufer Bank"
+            ],
+            "description": "issuer (may repeat: OR inside the facet)"
+          },
+          {
+            "name": "underlying",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "example": [
+              "DAX"
+            ],
+            "description": "underlying (may repeat: OR inside the facet)"
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "example": [
+              "EUR"
+            ],
+            "description": "currency (may repeat: OR inside the facet)"
+          },
+          {
+            "name": "venue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "example": [
+              "Frankfurt"
+            ],
+            "description": "venue (may repeat: OR inside the facet)"
+          },
+          {
+            "name": "maturityFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2027-01-01"
+          },
+          {
+            "name": "maturityTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2027-12-31"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "relevance",
+                "name",
+                "maturity"
+              ]
+            },
+            "example": "relevance"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "example": 5
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "example": 0
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "eurex"
+              ],
+              "default": "all"
+            },
+            "example": "all"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstrumentSearch"
+                },
+                "example": {
+                  "total": 215579,
+                  "estimated": true,
+                  "offset": 0,
+                  "limit": 5,
+                  "items": [
+                    {
+                      "isin": "QZTVXF3Q7L67",
+                      "wkn": "QZTVXF",
+                      "symbol": null,
+                      "name": "Turbo Short DAX 27.800",
+                      "type": "Knock-out",
+                      "issuer": "Taunus Capital",
+                      "underlying": "DAX",
+                      "currency": "EUR",
+                      "venue": "Frankfurt",
+                      "maturity": null,
+                      "strike": 27800,
+                      "segment": "Zertifikate & Hebelprodukte",
+                      "testData": true
+                    }
+                  ],
+                  "facets": {
+                    "type": {
+                      "Knock-out": 215579
+                    },
+                    "issuer": {
+                      "Taunus Capital": 30191
+                    },
+                    "underlying": {
+                      "DAX": 215579
+                    },
+                    "currency": {
+                      "EUR": 215579
+                    },
+                    "venue": {
+                      "Frankfurt": 215579
+                    },
+                    "maturityYear": {
+                      "2027": 24465
+                    }
+                  },
+                  "meta": {
+                    "source": "Xetra tradable instruments and Eurex products (public reference data) plus invented certificates and warrants (test data)",
+                    "asOf": "2026-11-30T16:30:00.000Z",
+                    "delayMinutes": null,
+                    "mock": true,
+                    "tookMs": 42
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          }
+        }
+      }
+    },
+    "/api/search-index.json": {
+      "get": {
+        "operationId": "getSearchIndex",
+        "tags": [
+          "search"
+        ],
+        "summary": "All published pages of both brands, from their query indexes",
+        "parameters": [
+          {
+            "name": "brand",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dbg",
+                "eurex"
+              ]
+            },
+            "example": "dbg",
+            "description": "only the pages of one brand"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchIndex"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "path": "/dbg-de/investor-relations",
+                      "title": "Investor Relations",
+                      "description": "Die offizielle Website der Deutsche Börse Group",
+                      "image": "/dbg-de/media_1.png",
+                      "lastModified": 1796057765,
+                      "lang": "de",
+                      "type": "page",
+                      "brand": "dbg",
+                      "url": "https://deutsche-boerse.goeslive.today/dbg-de/investor-relations"
+                    }
+                  ],
+                  "meta": {
+                    "source": "Query indexes of the brand sites",
+                    "asOf": "2026-11-30T16:30:00.000Z",
+                    "delayMinutes": null,
+                    "mock": false,
+                    "tookMs": 42
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          }
+        }
+      }
+    },
+    "/api/content/{path}": {
+      "get": {
+        "operationId": "getContent",
+        "tags": [
+          "content"
+        ],
+        "summary": "A published page as JSON: metadata, sections, default content and blocks",
+        "description": "The page path without its leading slash; it contains slashes (`dbg-de/investor-relations`), which may also be sent encoded as %2F. Since order 116 the most used blocks also carry `structured` (schema Structured): items (cards, teaser, teaser-grid, stage, columns, lightbox-image, further-information), links (breadcrumb, sub-navigation), accordion, tabs, table, news-feed or video, next to their unchanged rows; other blocks have none.",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "dbg-de/investor-relations",
+            "description": "page path without the leading slash"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Content"
+                },
+                "example": {
+                  "path": "/dbg-de/investor-relations",
+                  "url": "https://deutsche-boerse.goeslive.today/dbg-de/investor-relations",
+                  "lang": null,
+                  "metadata": {
+                    "title": "Investor Relations",
+                    "description": "Die offizielle Website der Deutsche Börse Group"
+                  },
+                  "sections": [
+                    {
+                      "metadata": {},
+                      "content": [
+                        {
+                          "type": "block",
+                          "name": "breadcrumb",
+                          "variants": [],
+                          "rows": [
+                            [
+                              "<ul><li><a href=\"https://deutsche-boerse.goeslive.today/dbg-de\">Deutsche Börse Group</a></li></ul>"
+                            ]
+                          ],
+                          "structured": {
+                            "form": "links",
+                            "entries": [
+                              {
+                                "title": "Deutsche Börse Group",
+                                "text": null,
+                                "image": null,
+                                "video": null,
+                                "link": {
+                                  "href": "https://deutsche-boerse.goeslive.today/dbg-de",
+                                  "label": "Deutsche Börse Group"
+                                },
+                                "links": [],
+                                "options": [],
+                                "level": 0,
+                                "current": null,
+                                "row": null,
+                                "column": null
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "type": "default",
+                          "html": "<h1>Investor Relations</h1>"
+                        }
+                      ]
+                    }
+                  ],
+                  "meta": {
+                    "source": "Published page (Edge Delivery Services)",
+                    "asOf": "2026-11-30T16:30:00.000Z",
+                    "delayMinutes": null,
+                    "mock": false,
+                    "tookMs": 42
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          }
+        }
+      }
+    },
+    "/api/archive": {
+      "get": {
+        "operationId": "getArchive",
+        "tags": [
+          "content"
+        ],
+        "summary": "Archived versions of a page; with `at`, the version published at that time",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "/dbg-de/demo/geplante-veroeffentlichung",
+            "description": "page path, starting with /"
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-11-30T20:00:00Z",
+            "description": "ISO time: the version valid then"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ArchiveVersions"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ArchiveAt"
+                    }
+                  ]
+                },
+                "example": {
+                  "path": "/dbg-de/demo/geplante-veroeffentlichung",
+                  "items": [
+                    {
+                      "id": 12,
+                      "title": "Geplante Veröffentlichung (Demo)",
+                      "validFrom": "2026-11-30T20:10:00.000Z",
+                      "capturedAt": "2026-11-30T20:10:05.000Z",
+                      "sha": "3f9a0c",
+                      "url": "https://deutsche-boerse.goeslive.today/_archive/12/dbg-de/demo/geplante-veroeffentlichung"
+                    }
+                  ],
+                  "meta": {
+                    "source": "Archive of the published pages",
+                    "asOf": "2026-11-30T16:30:00.000Z",
+                    "delayMinutes": null,
+                    "mock": false,
+                    "tookMs": 42
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          }
+        }
+      }
+    },
+    "/api/changes": {
+      "get": {
+        "operationId": "getChanges",
+        "tags": [
+          "content"
+        ],
+        "summary": "Publish event feed: pages published or unpublished, newest first",
+        "description": "From the admin logs of both brand sites. One entry per publish or unpublish of a page; previews, sheets, media and non-public paths stay out, and nothing personal from the log is ever included. Poll with since= the newest `at` you have seen. At most 200 entries; `truncated` is true when there were more, or when since was more than 7 days back (then it starts 7 days back). Cached 60 s.",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-12-01T10:00:00Z",
+            "description": "only changes after this time (default: the last 24 hours, at most 7 days back)"
+          },
+          {
+            "name": "brand",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dbg",
+                "eurex"
+              ]
+            },
+            "example": "dbg"
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "de",
+                "en"
+              ]
+            },
+            "example": "de"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changes"
+                },
+                "example": {
+                  "since": "2026-12-01T10:00:00.000Z",
+                  "truncated": false,
+                  "items": [
+                    {
+                      "brand": "dbg",
+                      "action": "publish",
+                      "path": "/dbg-de/demo/geplante-veroeffentlichung",
+                      "url": "https://deutsche-boerse.goeslive.today/dbg-de/demo/geplante-veroeffentlichung",
+                      "lang": "de",
+                      "at": "2026-12-01T16:31:02.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "source": "Admin logs of the brand sites (publish and unpublish)",
+                    "asOf": "2026-11-30T16:30:00.000Z",
+                    "delayMinutes": null,
+                    "mock": false,
+                    "tookMs": 42
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/changes.atom": {
+      "get": {
+        "operationId": "getChangesAtom",
+        "tags": [
+          "content"
+        ],
+        "summary": "The same publish event feed as Atom 1.0",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-12-01T10:00:00Z"
+          },
+          {
+            "name": "brand",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dbg",
+                "eurex"
+              ]
+            },
+            "example": "dbg"
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "de",
+                "en"
+              ]
+            },
+            "example": "de"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Atom 1.0",
+            "content": {
+              "application/atom+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/status": {
+      "get": {
+        "operationId": "getStatus",
+        "tags": [
+          "status"
+        ],
+        "summary": "How the showcase works right now: its own probes of its upstreams, the last 24 hours",
+        "description": "Every 5 minutes the Worker probes both sites' pages, each news source, the Eurex quotes, the instrument database, the GraphQL engine and the dark-site copies, each with a short timeout. Per check: up now (null before its first run), uptime and latency (p50, p95) over 24 hours, the last failure with a short reason. `fresh` is false when no run happened for 15 minutes. Cached 30 s.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                },
+                "example": {
+                  "everyMinutes": 5,
+                  "windowHours": 24,
+                  "checkedAt": "2026-12-01T20:15:00.000Z",
+                  "fresh": true,
+                  "checks": [
+                    {
+                      "id": "news-eurex-circulars",
+                      "name": "News: Eurex circulars",
+                      "up": true,
+                      "uptime24h": 99.7,
+                      "runs24h": 288,
+                      "p50Ms": 412,
+                      "p95Ms": 1210,
+                      "lastRunAt": "2026-12-01T20:15:00.000Z",
+                      "lastFailure": {
+                        "at": "2026-12-01T09:40:00.000Z",
+                        "reason": "timeout after 5000 ms"
+                      }
+                    }
+                  ],
+                  "darksite": {
+                    "dbg": {
+                      "on": false
+                    },
+                    "eurex": {
+                      "on": false
+                    }
+                  },
+                  "meta": {
+                    "source": "Probes of the showcase Worker (every 5 minutes)",
+                    "asOf": "2026-11-30T16:30:00.000Z",
+                    "delayMinutes": null,
+                    "mock": false,
+                    "tookMs": 42
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/graphql": {
+      "get": {
+        "operationId": "getGraphql",
+        "tags": [
+          "graphql"
+        ],
+        "summary": "A GraphQL query as a GET address (cacheable)",
+        "description": "Schema: GET /api/graphql/schema. Limits, checked before anything runs: 8,000 characters, queries only, depth 6, 5 root fields, cost 500 (each root field 1 plus its `limit`; a page's `content`, only on `page(path:)`, 10 more). A page's content (`page(path:) { content { … } }`) is what /api/content answers, with each fragment as sanitized HTML and plain text and images as objects. Each request counts with its cost against the rate limit (also a query refused by the limits); the answer's `x-rate-limit` header shows it, over the limit 429.",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{ pages(limit: 1) { total } }",
+            "description": "the GraphQL query"
+          },
+          {
+            "name": "variables",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{\"n\":1}",
+            "description": "variables as JSON"
+          },
+          {
+            "name": "operationName",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "P"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphqlResult"
+                },
+                "example": {
+                  "data": {
+                    "pages": {
+                      "total": 368
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query (nothing ran)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphqlErrors"
+                },
+                "example": {
+                  "errors": [
+                    {
+                      "message": "Cannot query field \"nope\" on type \"Query\".",
+                      "locations": [
+                        {
+                          "line": 1,
+                          "column": 3
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postGraphql",
+        "tags": [
+          "graphql"
+        ],
+        "summary": "A GraphQL query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  },
+                  "variables": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "operationName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "query": "{ news(source: DBG_AD_HOC, lang: DE, limit: 3) { items { date title } } }"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphqlResult"
+                },
+                "example": {
+                  "data": {
+                    "news": {
+                      "items": [
+                        {
+                          "date": "2026-11-27",
+                          "title": "Deutsche Börse AG: Freigabe der Allfunds-Akquisition"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query (nothing ran)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphqlErrors"
+                },
+                "example": {
+                  "errors": [
+                    {
+                      "message": "The endpoint is read-only: mutation is not supported, only queries",
+                      "locations": [
+                        {
+                          "line": 1,
+                          "column": 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/api/graphql/schema": {
+      "get": {
+        "operationId": "getGraphqlSchema",
+        "tags": [
+          "graphql"
+        ],
+        "summary": "The GraphQL schema as SDL",
+        "responses": {
+          "200": {
+            "description": "SDL",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/api/darksite": {
+      "get": {
+        "operationId": "getDarksite",
+        "tags": [
+          "status"
+        ],
+        "summary": "Dark site state per brand and the stored copies (nothing secret)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Darksite"
+                },
+                "example": {
+                  "brands": {
+                    "dbg": {
+                      "on": false,
+                      "source": null,
+                      "message": ""
+                    },
+                    "eurex": {
+                      "on": true,
+                      "source": "sheet",
+                      "message": "Wartung",
+                      "since": "2026-12-01T16:30:00.000Z"
+                    }
+                  },
+                  "copies": [
+                    {
+                      "brand": "dbg",
+                      "lang": "de",
+                      "title": "Deutsche Börse Group",
+                      "source": "live",
+                      "fetchedAt": "2026-12-01T16:00:00.000Z",
+                      "bytes": 5120
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "operationId": "getOpenapi",
+        "tags": [
+          "status"
+        ],
+        "summary": "This description",
+        "responses": {
+          "200": {
+            "description": "OpenAPI 3.1",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Meta": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "asOf": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delayMinutes": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "mock": {
+            "type": "boolean"
+          },
+          "tookMs": {
+            "type": "integer"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "partial": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source",
+          "asOf",
+          "delayMinutes",
+          "mock"
+        ],
+        "additionalProperties": false
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "IndexSnapshot": {
+        "type": "object",
+        "properties": {
+          "isin": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "last": {
+            "type": "number"
+          },
+          "change": {
+            "type": "number"
+          },
+          "changePercent": {
+            "type": "number"
+          },
+          "dayHigh": {
+            "type": "number"
+          },
+          "dayLow": {
+            "type": "number"
+          },
+          "prevClose": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "isin",
+          "name",
+          "last",
+          "change",
+          "changePercent",
+          "dayHigh",
+          "dayLow",
+          "prevClose",
+          "currency",
+          "time",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "IndexIntraday": {
+        "type": "object",
+        "properties": {
+          "isin": {
+            "type": "string"
+          },
+          "resolution": {
+            "type": "integer"
+          },
+          "prevClose": {
+            "type": "number"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "t": {
+                  "type": "string"
+                },
+                "v": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "t",
+                "v"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "isin",
+          "resolution",
+          "prevClose",
+          "points",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "IndexConstituents": {
+        "type": "object",
+        "properties": {
+          "isin": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "isin": {
+                  "type": "string"
+                },
+                "wkn": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "last": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "change": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "changePercent": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "volume": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "turnover": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "time": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "isin",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "isin",
+          "items",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "Futures": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "underlying": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "expiries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "expiry": {
+                  "type": "string"
+                },
+                "bidSize": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "bid": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "ask": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "askSize": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "last": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "changePercent": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "volume": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "openInterest": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "change": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "settlement": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "expiry"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "product",
+          "name",
+          "currency",
+          "underlying",
+          "url",
+          "expiries",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "NewsItem": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "time": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "the item on www"
+          },
+          "showcaseUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "the showcase's own copy of the item on the brand host (an imported press release, a feed import), where the query index lists it; else null"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "source",
+          "title",
+          "tags"
+        ],
+        "additionalProperties": false
+      },
+      "NewsList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NewsItem"
+            }
+          },
+          "total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "how many entries the source has (www's count); null when unknown (a tag filter, the feed imports)"
+          },
+          "more": {
+            "type": "boolean",
+            "description": "entries exist beyond this answer: cut off by the limit, www's first page, the 3-year cap of the IR lists, the 12-month cap of the press lists or a source read only in part"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "items",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "Instrument": {
+        "type": "object",
+        "properties": {
+          "isin": {
+            "type": "string"
+          },
+          "wkn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "symbol": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "issuer": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "underlying": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "venue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maturity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "strike": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "segment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "testData": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "isin",
+          "name",
+          "testData"
+        ],
+        "additionalProperties": false
+      },
+      "InstrumentSearch": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "estimated": {
+            "type": "boolean"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Instrument"
+            }
+          },
+          "facets": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "total",
+          "offset",
+          "limit",
+          "items",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "SearchIndex": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "image": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "lastModified": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "lang": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "brand": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path",
+                "brand",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "items",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "Content": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "lang": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "metadata": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "content": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "block"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "variants": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "rows": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "structured": {
+                            "$ref": "#/components/schemas/Structured"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "name",
+                          "variants",
+                          "rows"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "default"
+                            ]
+                          },
+                          "html": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "html"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "metadata",
+                "content"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "path",
+          "url",
+          "lang",
+          "metadata",
+          "sections",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "Image": {
+        "type": "object",
+        "properties": {
+          "src": {
+            "type": "string",
+            "description": "absolute, on the brand host"
+          },
+          "alt": {
+            "type": "string"
+          },
+          "width": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "height": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "src",
+          "alt",
+          "width",
+          "height"
+        ],
+        "additionalProperties": false
+      },
+      "Link": {
+        "type": "object",
+        "properties": {
+          "href": {
+            "type": "string",
+            "description": "absolute http(s), or mailto: / tel:"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "href",
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "BlockEntry": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "plain text without the title and the call to action"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Image"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "video": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "a video slide's .mp4"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Link"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the title's link, else the call to action"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "a stage slide's options (blue, white, left, right)"
+          },
+          "level": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "form links: the list level, 0 at the top"
+          },
+          "current": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "form tabs: the current tab"
+          },
+          "row": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "column": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "text",
+          "image",
+          "video",
+          "link",
+          "links",
+          "options",
+          "level",
+          "current",
+          "row",
+          "column"
+        ],
+        "additionalProperties": false
+      },
+      "Structured": {
+        "type": "object",
+        "properties": {
+          "form": {
+            "type": "string",
+            "enum": [
+              "items",
+              "links",
+              "accordion",
+              "tabs",
+              "table",
+              "news-feed",
+              "video"
+            ],
+            "description": "items: cards, teaser, teaser-grid, stage, lightbox-image (an entry per row), further-information (one), columns (one per cell; quote: one per row); links: breadcrumb, sub-navigation; accordion: one item; tabs; table; news-feed; video"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockEntry"
+            }
+          },
+          "adopts": {
+            "type": "integer",
+            "description": "form accordion: how many of the following items of the section belong to the panel (default content and tables, up to the next accordion or any other block)"
+          },
+          "panels": {
+            "type": "boolean",
+            "description": "form tabs: the next sections are the panels, one per tab; else each tab is a link to its page"
+          },
+          "table": {
+            "type": "object",
+            "properties": {
+              "header": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "the first row when it is bold, else null; an empty first row is spacing and left out"
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "required": [
+              "header",
+              "rows"
+            ],
+            "additionalProperties": false
+          },
+          "feed": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "limit": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "tag": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "source",
+              "limit",
+              "tag",
+              "options"
+            ],
+            "additionalProperties": false
+          },
+          "video": {
+            "type": "object",
+            "properties": {
+              "src": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "poster": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Image"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "src",
+              "poster",
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "form"
+        ],
+        "additionalProperties": false
+      },
+      "ArchiveVersion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validFrom": {
+            "type": "string"
+          },
+          "capturedAt": {
+            "type": "string"
+          },
+          "sha": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "validFrom",
+          "capturedAt",
+          "sha",
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "ArchiveVersions": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArchiveVersion"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "path",
+          "items",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "ArchiveAt": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "version": {
+            "$ref": "#/components/schemas/ArchiveVersion"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "path",
+          "at",
+          "version",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "Darksite": {
+        "type": "object",
+        "properties": {
+          "brands": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "on": {
+                  "type": "boolean"
+                },
+                "source": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "message": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "since": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "on",
+                "source"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "copies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "brand": {
+                  "type": "string"
+                },
+                "lang": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source": {
+                  "type": "string"
+                },
+                "fetchedAt": {
+                  "type": "string"
+                },
+                "bytes": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "brand",
+                "lang",
+                "title",
+                "source",
+                "fetchedAt",
+                "bytes"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "brands",
+          "copies"
+        ],
+        "additionalProperties": false
+      },
+      "Change": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "type": "string",
+            "enum": [
+              "dbg",
+              "eurex"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "publish",
+              "unpublish"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "lang": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "brand",
+          "action",
+          "path",
+          "url",
+          "lang",
+          "at"
+        ],
+        "additionalProperties": false
+      },
+      "Changes": {
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "since",
+          "truncated",
+          "items",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "StatusCheck": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "up": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "uptime24h": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "runs24h": {
+            "type": "integer"
+          },
+          "p50Ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "p95Ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "lastRunAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastFailure": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "at",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "up",
+          "uptime24h",
+          "runs24h",
+          "p50Ms",
+          "p95Ms",
+          "lastRunAt",
+          "lastFailure"
+        ],
+        "additionalProperties": false
+      },
+      "Status": {
+        "type": "object",
+        "properties": {
+          "everyMinutes": {
+            "type": "integer"
+          },
+          "windowHours": {
+            "type": "integer"
+          },
+          "checkedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fresh": {
+            "type": "boolean"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusCheck"
+            }
+          },
+          "darksite": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "on": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "since": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "on"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "everyMinutes",
+          "windowHours",
+          "checkedAt",
+          "fresh",
+          "checks",
+          "darksite",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "GraphqlError": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "line": {
+                  "type": "integer"
+                },
+                "column": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "line",
+                "column"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "integer"
+              ]
+            }
+          },
+          "extensions": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "GraphqlResult": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GraphqlError"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "GraphqlErrors": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GraphqlError"
+            }
+          }
+        },
+        "required": [
+          "errors"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Bad request",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "unknown-source",
+              "message": "source must be one of eurex-circulars, …"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "not-found",
+              "message": "nothing at /dbg-de/x"
+            }
+          }
+        }
+      },
+      "Upstream": {
+        "description": "The upstream failed (the last good answer is served when there is one)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "upstream",
+              "message": "upstream did not answer within 4000 ms: www.eurex.com"
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "Not set up",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "unavailable",
+              "message": "the dark site is not set up"
+            }
+          }
+        }
+      },
+      "TooMany": {
+        "description": "Over the rate limit of this address and route group",
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer"
+            },
+            "description": "seconds (60)"
+          },
+          "x-rate-limit": {
+            "schema": {
+              "type": "string"
+            },
+            "description": "group; cost=<units>; over"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "rate-limited",
+              "message": "Too many graphql requests from your address: try again in 60 s"
+            }
+          }
+        }
+      }
+    }
+  }
+}

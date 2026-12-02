@@ -1,0 +1,17 @@
+{
+  "name": "dbg-api-types",
+  "private": true,
+  "description": "TypeScript types of the Deutsche Börse Group showcase's public API (order 121), generated from the Worker's OpenAPI description and GraphQL schema.",
+  "type": "module",
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "check": "node scripts/generate.mjs --check"
+  },
+  "devDependencies": {
+    "@graphql-codegen/cli": "8.0.0",
+    "@graphql-codegen/typescript": "7.0.1",
+    "graphql": "17.1.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

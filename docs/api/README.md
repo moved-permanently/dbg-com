@@ -34,6 +34,13 @@ whole per Cloudflare location: instrument searches (60 s, see Search) and the ne
 while refreshed, see News).
 Blocks that refresh poll at the interval given per endpoint, and only while the tab is visible.
 
+## TypeScript types
+
+Since order 121, `examples/types/` has TypeScript types for frontend teams: `api.d.ts` from the
+OpenAPI description, `graphql.d.ts` from the GraphQL schema, generated with pinned generators
+(`npm run types`) and checked for drift by `npm test` and the workflow "API types (drift
+check)". See [examples/types/README.md](../../examples/types/README.md).
+
 ## OpenAPI description
 
 Since order 99 the public read API is described in OpenAPI 3.1:

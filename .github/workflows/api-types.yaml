@@ -1,0 +1,45 @@
+name: API types (drift check)
+# The TypeScript types of the public API (order 121, examples/types/README.md): regenerates them
+# from the Worker's OpenAPI description and GraphQL schema with the pinned generators and fails
+# when the committed files differ, i.e. when openapi.js or graphql-sdl.js changed without
+# `npm run types`. (npm test checks the source hashes in the files' headers as well, in Build.)
+on:
+  push:
+    paths:
+      - 'tools/workers/dbg-edge/src/api/openapi.js'
+      - 'tools/workers/dbg-edge/src/api/graphql-sdl.js'
+      - 'examples/types/**'
+      - 'examples/nextjs-headless/lib/**'
+      - '.github/workflows/api-types.yaml'
+  pull_request:
+    paths:
+      - 'tools/workers/dbg-edge/src/api/openapi.js'
+      - 'tools/workers/dbg-edge/src/api/graphql-sdl.js'
+      - 'examples/types/**'
+      - 'examples/nextjs-headless/lib/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: examples/types
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - run: npm ci
+    - run: npm run check
+    - name: The types compile
+      run: npx tsc --noEmit --strict api.d.ts graphql.d.ts
+    - name: The headless example's data layer still fits the types
+      run: >-
+        npx tsc --noEmit --allowJs --checkJs --strict false --noImplicitAny false
+        --allowImportingTsExtensions --target es2022 --module nodenext --moduleResolution nodenext
+        ../nextjs-headless/lib/map.mjs

@@ -49,6 +49,10 @@ suits a simple fetch or a frontend that wants the page's HTML unchanged. `/api/c
 it is. The example keeps `contentView` (the mapping of the route's JSON, tested) next to
 `pageView` (the GraphQL one): both give the same view.
 
+Since order 121 the data layer (`lib/map.mjs`) names the API's answers with the generated types
+of `examples/types/` (JSDoc), and the workflow "API types (drift check)" runs `tsc --checkJs`
+over it, so an API change that breaks the example fails there.
+
 ## Run it locally
 
 (The same as the deploy does, without the deploy.)

@@ -8,6 +8,15 @@
  * HTML, scripts or frames, so the example never needs dangerouslySetInnerHTML.
  */
 
+/**
+ * The API's types (order 121, examples/types): the answers this module reads, as JSDoc types,
+ * so an editor and `tsc --checkJs` know their fields; they change with the API description and
+ * the schema (npm run types).
+ * @typedef {import('../../types/api.d.ts').components['schemas']['Content']} ContentJson
+ * @typedef {import('../../types/graphql.d.ts').Query} GraphqlQuery
+ * @typedef {{ data?: Partial<GraphqlQuery> | null, errors?: { message: string }[] }} GraphqlAnswer
+ */
+
 /** blocks the example renders from their cells (headings, text, images); all others are a named box */
 export const KNOWN_BLOCKS = ['teaser', 'cards', 'columns', 'lightbox-image'];
 
@@ -92,7 +101,10 @@ export function htmlToNodes(html) {
 
 const langFrom = (path) => /^\/[a-z]+-(de|en)(\/|$)/.exec(path || '')?.[1] ?? null;
 
-/** a page of /api/content/<path>: { path, url, title, description, lang, sections } */
+/**
+ * a page of /api/content/<path>: { path, url, title, description, lang, sections }
+ * @param {ContentJson & { error?: string, message?: string }} json
+ */
 export function contentView(json) {
   if (!json || json.error) throw new Error(json?.message || 'no page');
   return {
@@ -148,7 +160,10 @@ const entryView = (e) => {
   };
 };
 
-/** a page from GraphQL page(path:) { content }: the same view as contentView */
+/**
+ * a page from GraphQL page(path:) { content }: the same view as contentView
+ * @param {GraphqlAnswer} body
+ */
 export function pageView(body) {
   failOn(body);
   const page = body.data?.page;
@@ -193,6 +208,7 @@ export const pressQuery = (lang) => `{ news(source: DBG_PRESS, lang: ${lang === 
  * the press list: { items: [{ date, title, url, showcase }], source, asOf, stale, total, more };
  * url is the showcase's own copy where the API names one (showcase: true, order 111), else www
  */
+/** @param {GraphqlAnswer} body */
 export function pressList(body) {
   failOn(body);
   const news = body.data?.news;
@@ -216,7 +232,10 @@ export const INSTRUMENT_QUERY = 'query ($isin: String) { instrument(isin: $isin)
 
 const FACTS = [['ISIN', 'isin'], ['WKN', 'wkn'], ['Symbol', 'symbol'], ['Type', 'type'], ['Issuer', 'issuer'], ['Underlying', 'underlying'], ['Currency', 'currency'], ['Venue', 'venue'], ['Maturity', 'maturity'], ['Strike', 'strike'], ['Segment', 'segment']];
 
-/** one instrument: { isin, name, testData, facts: [[label, value]] } or null */
+/**
+ * one instrument: { isin, name, testData, facts: [[label, value]] } or null
+ * @param {GraphqlAnswer} body
+ */
 export function instrumentView(body) {
   failOn(body);
   const i = body.data?.instrument;
