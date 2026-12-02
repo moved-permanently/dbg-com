@@ -807,3 +807,38 @@ export function bodySearchVerdict(body, { path, word }) {
   if (bodyPages < pages) return { status: 'WARN', detail: `"${word}" does not find ${path} yet: the backfill is running (${filled})` };
   return { status: 'FAIL', detail: `"${word}" does not find ${path} (${body.total} results; ${filled})` };
 }
+
+/** order 158: the ad-hoc list's floor when the check cannot read www (www showed 43 and 40) */
+export const AD_HOC_FLOOR = 40;
+
+/**
+ * order 158: the German ad-hoc list in /api/news holds at least what www's list shows (read at
+ * check time), or the floor when www did not answer; WARN when www lists more than the 300 the
+ * API holds (then the list is no longer read whole)
+ */
+export function adHocDepthVerdict({ items, wwwTotal = null, wwwStatus = null }) {
+  if (Number.isInteger(wwwTotal)) {
+    if (wwwTotal > 300) return { status: 'WARN', detail: `www shows ${wwwTotal}, more than the 300 /api/news holds: read with the 3-year cut` };
+    if (items >= wwwTotal) return { status: 'OK', detail: `${items} entries, www shows ${wwwTotal}` };
+    return { status: 'FAIL', detail: `${items} entries, www shows ${wwwTotal}` };
+  }
+  const why = `www not read${wwwStatus ? ` (HTTP ${wwwStatus})` : ''}: floor ${AD_HOC_FLOOR}`;
+  return items >= AD_HOC_FLOOR
+    ? { status: 'OK', detail: `${items} entries; ${why}` }
+    : { status: 'FAIL', detail: `${items} entries; ${why}` };
+}
+
+/**
+ * order 158: the site search block asks for 20 a page; two pages of 20 must be the first 40 of
+ * one page of 50, in the same order, with the same total
+ */
+export function searchPagingVerdict(fifty, first, second) {
+  if (![fifty, first, second].every((b) => b && Array.isArray(b.items))) return { status: 'FAIL', detail: '/api/search did not answer as JSON' };
+  if (first.items.length !== Math.min(20, first.total)) return { status: 'FAIL', detail: `limit 20 answered ${first.items.length} items` };
+  if (new Set([fifty.total, first.total, second.total]).size !== 1) return { status: 'FAIL', detail: `totals differ: ${fifty.total}, ${first.total}, ${second.total}` };
+  const paged = [...first.items, ...second.items].map((i) => i.path);
+  const whole = fifty.items.slice(0, paged.length).map((i) => i.path);
+  const at = paged.findIndex((p, i) => p !== whole[i]);
+  if (at !== -1) return { status: 'FAIL', detail: `result ${at + 1} differs: ${paged[at]} paged, ${whole[at]} at once` };
+  return { status: 'OK', detail: `${fifty.total} results; offsets 0 and 20 by 20 equal the first ${paged.length} of 50` };
+}

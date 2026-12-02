@@ -1,7 +1,7 @@
 import { fetchApi, sourceLine } from '../../scripts/api.js';
 import {
   BRANDS, TYPES, DATES, prepare, search, highlight, readState, writeState, resultUrl,
-  languageView, twinMap, apiQuery, entryFromHit, markWords,
+  languageView, twinMap, apiQuery, entryFromHit, markWords, apiPageSize, nextApiPage,
 } from './search.js';
 
 /*
@@ -192,8 +192,8 @@ export default async function decorate(block) {
     );
   }
 
-  // a page of API results: 50 at once (the most /api/search answers), shown `step` at a time
-  const API_PAGE = 50;
+  // order 158: the API answers one shown page at a time (apiPageSize), the next when the visitor
+  // asks for more (nextApiPage); until then 50 at once, 35 KB for a broad word
   let controller;
   async function fetchPage(path) {
     controller?.abort();
@@ -204,9 +204,16 @@ export default async function decorate(block) {
   }
 
   async function renderMore() {
-    if (shown >= current.items.length && current.api && current.items.length < current.total) {
-      const { body } = await fetchPage(apiQuery(state, lang, current.items.length, API_PAGE));
-      current.items.push(...(body.items || []).map((hit) => ({ entry: entryFromHit(hit) })));
+    for (let next = current.api && nextApiPage({
+      loaded: current.items.length, total: current.total, shown, step,
+    }); next; next = nextApiPage({
+        loaded: current.items.length, total: current.total, shown, step,
+      })) {
+      // eslint-disable-next-line no-await-in-loop
+      const { body } = await fetchPage(apiQuery(state, lang, next.offset, next.limit));
+      const got = (body.items || []).map((hit) => ({ entry: entryFromHit(hit) }));
+      if (!got.length) break;
+      current.items.push(...got);
     }
     const next = current.items.slice(shown, shown + step);
     list.append(...next.map(renderItem));
@@ -250,7 +257,7 @@ export default async function decorate(block) {
   }
 
   async function run() {
-    const path = apiQuery(state, lang, 0, API_PAGE);
+    const path = apiQuery(state, lang, 0, apiPageSize(step, 0));
     if (path) {
       try {
         const { body, ms } = await fetchPage(path);

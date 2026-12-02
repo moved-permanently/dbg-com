@@ -21,7 +21,7 @@ const days = (n, fromDaysAgo = 0, stepDays = 7) => Array.from({ length: n }, (_,
 
 test('the bounds: 50 a page, at most 300 items, 3 years, 6 pages; limit up to 300 for the IR lists (and since order 114 the press lists)', () => {
   assert.deepEqual({ ...IR_PAGING, budgetMs: undefined }, {
-    perPage: 50, maxItems: 300, years: 3, maxPages: 6, budgetMs: undefined,
+    perPage: 50, maxItems: 300, years: 3, maxPages: 6, budgetMs: undefined, whole: true,
   });
   assert.ok(IR_PAGING.budgetMs > 0);
   ['dbg-ad-hoc', 'dbg-voting-rights', 'dbg-regulatory'].forEach((s) => assert.equal(maxLimit(s), 300, s));

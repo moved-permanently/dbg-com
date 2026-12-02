@@ -393,7 +393,11 @@ left out of the hash). GraphQL: `search(q, brand, lang, limit, offset)` with the
 plus the limit. Tests: `test/api-search.test.mjs` (the same results as the block for 20 queries of
 both brands, German and English; the set in `test/fixtures/search-queries.mjs`).
 
-The site search block uses it since order 128 for every query of 2 letters or more. Measured on
+The site search block uses it since order 128 for every query of 2 letters or more. Since
+order 158 it asks for one shown page at a time, 20 results (`limit=20`), and asks for the next 20
+when the visitor clicks "More results". At offset 500, the API's last, it asks for 50, so a
+visitor still reaches result 550 as with 50 at once. The order and the total are the same
+(tests: `test/site-search-paging.test.mjs`). Measured on
 a phone profile (Slow 4G: 150 ms, 1.6 Mbit/s; CPU 4x slower; cache off; median of 3), landing on the
 search page with a query: German 1,642 ms to the first result instead of 2,184 ms, English 1,721
 instead of 2,182; 1.2 / 0.8 KB instead of 42 KB (the 38 KB index and the 3.9 KB language map). While
@@ -467,8 +471,27 @@ these three lists: after the first page (which names the list's search action) p
 www's list search (`…!search?query=&hitsPerPage=50&pageNum=N`; 100 falls back to 10), one at a
 time with the usual timeouts and the 10-minute upstream cache, until a page is short, an item is
 older than 3 years, 300 items are read, 6 pages are read or 6 s are used up; never fewer than the
-first page's 10 newest, whatever their age (the ad-hoc lists reach back to 2023). So `limit` goes up to
-300 for these three sources (50 for all others) and the answer keeps its shape. When the paging
+first page's 10 newest, whatever their age. So `limit` goes up to 300 for these three sources (50
+for all others) and the answer keeps its shape.
+
+**Whole lists (since order 158).** A list whose total www names and that fits those bounds (300
+items, 6 pages of 50) is read whole, as www shows it, whatever the age of its entries. The
+3-year cut applies only to a longer list, or one whose total www does not name. The press lists
+keep their 12 months (order 114). Before this the 3-year cut held the ad-hoc lists at the first
+page's 10, as their tenth entry is from April 2023. Counted on 2 Dec 2026 (www, read one page at a
+time 2.6 s apart; `/api/news` and our live page before → after):
+
+| List | www | before | after |
+|---|---|---|---|
+| Ad-hoc DE / EN | 43 / 40 (since 2003) | 10 / 10 | 43 / 40 |
+| Voting rights DE / EN | 285 / 285 (since 2014) | 109 / 109 | 285 / 285 |
+| Other regulatory DE / EN | 156 / 190 (since 2011 / 2007) | 92 / 93 | 156 / 190 |
+| Media releases DE / EN | 3,572 / 3,528 | 91 / 90 | 91 / 90 (12 months) |
+
+Requests to www per refresh of one list and language, with 50 a page after the list page: ad-hoc
+2, voting rights 7, other regulatory 5, at most once every 5 minutes per Cloudflare location (the
+news cache). A refresh while a visitor waits has 6 s and may end `partial`, which is then fresh
+for 1 minute only. A refresh in the background has 20 s and completes it. When the paging
 ends early (a failed page, the time budget) the answer has what was read and `meta.partial: true`;
 the news cache keeps such an answer fresh for 1 minute instead of 5, so the next refresh completes
 it. Since order 121 a refresh in the background (after a stale answer was sent) reads the
@@ -1361,7 +1384,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 107 checks against the two brand hosts, the headless example and the size-S demo site. The
+the time it took, what it saw), then a summary: 109 checks against the two brand hosts, the headless example and the size-S demo site. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
@@ -1383,6 +1406,12 @@ count on; how to make them reliable is Ben's decision.
   last quote of the session counts; older quotes are `WARN`), the DAX snapshot, news from every
   source, RSS as valid RSS 2.0, the archive of `/dbg-de/demo/geplante-veroeffentlichung`, content
   as JSON, and the query index of each site (at least 150 group and 25 Eurex pages).
+- Since order 158, IR depth: `/api/news?source=dbg-ad-hoc&lang=de&limit=300` holds at least as
+  many entries as www's German ad-hoc list shows at check time (one request to www with a
+  browser's agent). If www does not answer or refuses, the floor is 40. WARN when www lists more
+  than 300.
+- Since order 158, search paging: two pages of 20 of `/api/search?q=clearing&lang=de` equal the
+  first 40 of one page of 50, with the same total.
 - Since order 154, the site search over the page text: `/api/search?q=PricewaterhouseCoopers&lang=en`
   finds `/dbg-en/investor-relations/corporate-governance/auditor` (the word is only in its text)
   with a snippet; WARN while the backfill has not reached every page, FAIL without any page text.

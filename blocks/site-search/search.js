@@ -421,6 +421,31 @@ export function apiQuery(state = {}, lang = 'de', offset = 0, limit = 20) {
   return `/api/search?${params}`;
 }
 
+/** the last offset /api/search takes, and the most it answers at once (SEARCH_LIMITS there) */
+export const API_MAX_OFFSET = 500;
+const API_MAX_LIMIT = 50;
+
+/**
+ * how many results the block asks /api/search for (order 158): one shown page (the step, 20 to
+ * 50), so a broad word answers a small page; at the last offset the most, so the block reaches
+ * as far as it did asking for 50 at once (result 550)
+ */
+export function apiPageSize(step, offset) {
+  if (offset >= API_MAX_OFFSET) return API_MAX_LIMIT;
+  return Math.min(API_MAX_LIMIT, Math.max(20, Number(step) || 20));
+}
+
+/**
+ * the next request when the next shown page needs results not loaded yet: { offset, limit }, or
+ * null (enough loaded, all loaded, or past the API's last offset)
+ */
+export function nextApiPage({
+  loaded, total, shown, step,
+}) {
+  if (loaded >= total || loaded >= shown + step || loaded > API_MAX_OFFSET) return null;
+  return { offset: loaded, limit: apiPageSize(step, loaded) };
+}
+
 /** an /api/search hit as the entry the block renders (as prepare() and languageView() make it) */
 export function entryFromHit(hit = {}) {
   const item = {

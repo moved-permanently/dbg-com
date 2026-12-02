@@ -184,7 +184,7 @@ export const OPENAPI = {
           query('source', { type: 'string', enum: NEWS_SOURCES, default: 'all' }, 'dbg-press'),
           query('limit', {
             type: 'integer', minimum: 1, maximum: 300, default: 10,
-          }, 5, 'at most 50 for all and feeds; up to 300 for the lists read across www\'s pages: the IR lists (dbg-ad-hoc, dbg-voting-rights, dbg-regulatory, the last 3 years) and the press lists (dbg-press, eurex-circulars, eurex-news, the last 12 months, read beyond www\'s first page only when more than 10 are asked)'),
+          }, 5, 'at most 50 for all and feeds; up to 300 for the lists read across www\'s pages: the IR lists (dbg-ad-hoc, dbg-voting-rights, dbg-regulatory: since order 158 the whole list when www\'s total fits 300 items, else the last 3 years) and the press lists (dbg-press, eurex-circulars, eurex-news, the last 12 months, read beyond www\'s first page only when more than 10 are asked)'),
           query('lang', { type: 'string', enum: ['de', 'en'], default: 'en' }, 'en', '`de` or `en`, en without it; another value is 400. The page language: the German or English press and IR lists and, since order 147, Eurex circulars (`eurex-circulars` with `de` is www\'s German list, with German titles); the Eurex news (`eurex-news`) are English in both'),
           query('tag', str, 'Focus', 'only items with this tag (case-insensitive)'),
         ],

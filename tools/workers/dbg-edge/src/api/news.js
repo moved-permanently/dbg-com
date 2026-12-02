@@ -111,10 +111,18 @@ export function parseNews(source, html) {
  * timeouts and the 10-minute upstream cache, until a page is short, an item is older than 3
  * years, 300 items are read or the time budget is used up. A page that fails keeps what was read.
  * Never fewer than the first page's 10 newest, whatever their age.
+ * Since order 158 (`whole`): a list whose total www names and that fits the bounds (300 items, 6
+ * pages of 50) is read whole, as www shows it, whatever the age of its entries (www's ad-hoc list
+ * goes back to 2003: 43 entries, 8 of them newer than 3 years); the 3-year cut applies only to a
+ * longer list, or one whose total www does not name.
  */
 export const IR_PAGING = {
-  perPage: 50, maxItems: 300, years: 3, maxPages: 6, budgetMs: 6000,
+  perPage: 50, maxItems: 300, years: 3, maxPages: 6, budgetMs: 6000, whole: true,
 };
+
+/** whether a list is read whole (order 158): a known total within the bounds of `paging.whole` */
+export const wholeList = (total, paging) => Boolean(paging?.whole) && Number.isInteger(total)
+  && total <= paging.maxItems && total <= paging.perPage * paging.maxPages;
 const WWW_DBG = 'https://www.deutsche-boerse.com';
 
 /**
@@ -197,7 +205,9 @@ export async function readPagedList(source, lang, {
     };
   }
   const backDays = paging.years ? paging.years * 365.25 : (paging.months / 12) * 365.25;
-  const cutoff = new Date(now - backDays * 86400000).toISOString().slice(0, 10);
+  // a list read whole (order 158) has no date cut
+  const cutoff = wholeList(listTotal(first), paging) ? ''
+    : new Date(now - backDays * 86400000).toISOString().slice(0, 10);
   const seen = new Set();
   const items = [];
   let pages = 1;

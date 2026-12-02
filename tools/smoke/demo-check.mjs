@@ -35,10 +35,12 @@ import {
   newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, openapiProblems, changesProblems, statusProblems, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
   nextjsProblems, pageContentProblems, changesCacheVerdict, changesAge, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems, eurexPair, serviceStatusProblems, versionVerdict, eurexGermanProblems, eurexGermanIndexProblems,
-  bodySearchVerdict,
+  bodySearchVerdict, adHocDepthVerdict, searchPagingVerdict,
   eurexProductsProblems,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
+// www's own count of a list ("43 Ergebnisse"), as the Worker reads it
+import { listTotal } from '../workers/dbg-edge/src/api/news.js';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -512,6 +514,38 @@ add('Search: a word only in a page\'s text finds that page, with a snippet (Pric
   if (v.status === 'FAIL') return fail(v.detail);
   if (v.status === 'WARN') return warn(v.detail);
   return ok(v.detail);
+});
+
+// order 158: the IR ad-hoc list whole, as www shows it (one request to www, a browser's agent;
+// a 403, 429 or no answer: the floor)
+add('IR depth: /api/news holds the whole German ad-hoc list (at least www\'s count)', async () => {
+  const { res, body } = await getJson(`${G}/api/news?source=dbg-ad-hoc&lang=de&limit=300`);
+  if (res.status !== 200 || !Array.isArray(body?.items)) return fail(`HTTP ${res.status}`);
+  await sleep(GAP);
+  let wwwTotal = null;
+  let wwwStatus = null;
+  try {
+    const www = await get('https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/ad-hoc-meldungen', {
+      headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', accept: 'text/html' },
+    });
+    wwwStatus = www.status;
+    if (www.ok) wwwTotal = listTotal(await www.text());
+  } catch { /* the floor */ }
+  const v = adHocDepthVerdict({ items: body.items.length, wwwTotal, wwwStatus });
+  if (v.status === 'FAIL') return fail(v.detail);
+  return v.status === 'WARN' ? warn(v.detail) : ok(v.detail);
+});
+
+// order 158: the site search block asks for 20 a page; the pages continue each other
+add('Search: pages of 20 equal one page of 50 (clearing, German), the same total', async () => {
+  const q = `${G}/api/search?q=clearing&lang=de`;
+  const fifty = await getJson(`${q}&limit=50`);
+  await sleep(GAP);
+  const first = await getJson(`${q}&limit=20`);
+  await sleep(GAP);
+  const second = await getJson(`${q}&limit=20&offset=20`);
+  const v = searchPagingVerdict(fifty.body, first.body, second.body);
+  return v.status === 'OK' ? ok(v.detail) : fail(v.detail);
 });
 
 /* ---------- since order 125: the public copies of the documentation, the types and the example ---------- */
