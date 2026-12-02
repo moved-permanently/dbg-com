@@ -1770,6 +1770,14 @@ body.eurex main .teaser-grid.results .teaser-grid-body p {
   line-height: 20px;
 }
 
+/* a line that is one link (the phone number, the e-mail address of a contact result) is a 24 px
+   target: the lines were 16 px apart by 4 px (Lighthouse and axe target-size, Addresses) */
+body.eurex main .teaser-grid.results .teaser-grid-body p > a:only-child {
+  display: inline-block;
+  padding-block: 2px;
+  line-height: 20px;
+}
+
 body.eurex main .teaser-grid.results .teaser-grid-body > p:first-child,
 body.eurex main .teaser-grid.results .teaser-grid-body > .prosemirror-editor:first-child p {
   margin-bottom: 4px;
@@ -2105,33 +2113,40 @@ body.eurex footer .nav-footer a:any-link {
 /* ---------- section styles (Section Metadata style; the importer sets them from www) ---------- */
 
 /* picture-beside-text: a paragraph that is only a picture floats left of the text that follows,
-   as www floats its rich-text pictures (F7 vendors' logos, Reference data API); from 769 px, a
-   picture above its text below; each heading starts below the picture before it. The editor twin
-   (.prosemirror-editor, the DA quick-edit canvas) floats the same way */
-@media (width >= 769px) {
-  body.eurex main .section.picture-beside-text .default-content-wrapper {
-    display: flow-root;
-  }
+   as www floats its rich-text pictures (F7 vendors' logos, Reference data API), at its own size:
+   up to 40% of the column on phones (so a 300 px source picture is not blown up, Lighthouse
+   image-size-responsive), up to 45% or 500 px from 769 px; each heading starts below the picture
+   before it. The editor twin (.prosemirror-editor, the DA quick-edit canvas) floats the same way */
+body.eurex main .section.picture-beside-text .default-content-wrapper {
+  display: flow-root;
+}
 
+body.eurex main .section.picture-beside-text .default-content-wrapper > p:has(> picture:only-child),
+body.eurex main .section.picture-beside-text .default-content-wrapper > .prosemirror-editor p:has(> picture:only-child),
+body.eurex main .section.picture-beside-text .default-content-wrapper > .prosemirror-editor:has(p > picture:only-child) {
+  float: left;
+  clear: left;
+  max-width: 40%;
+  margin: 4px 20px 12px 0;
+}
+
+body.eurex main .section.picture-beside-text .default-content-wrapper p:has(> picture:only-child) img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+}
+
+body.eurex main .section.picture-beside-text .default-content-wrapper > :is(h2, h3, h4),
+body.eurex main .section.picture-beside-text .default-content-wrapper > .prosemirror-editor:has(> :is(h2, h3, h4)) {
+  clear: both;
+}
+
+@media (width >= 769px) {
   body.eurex main .section.picture-beside-text .default-content-wrapper > p:has(> picture:only-child),
   body.eurex main .section.picture-beside-text .default-content-wrapper > .prosemirror-editor p:has(> picture:only-child),
   body.eurex main .section.picture-beside-text .default-content-wrapper > .prosemirror-editor:has(p > picture:only-child) {
-    float: left;
-    clear: left;
     max-width: min(45%, 500px);
     margin: 4px 32px 16px 0;
-  }
-
-  /* the picture at its own size (www's logos, 165 to 484 px), never wider than its float */
-  body.eurex main .section.picture-beside-text .default-content-wrapper p:has(> picture:only-child) img {
-    width: auto;
-    max-width: 100%;
-    height: auto;
-  }
-
-  body.eurex main .section.picture-beside-text .default-content-wrapper > :is(h2, h3, h4),
-  body.eurex main .section.picture-beside-text .default-content-wrapper > .prosemirror-editor:has(> :is(h2, h3, h4)) {
-    clear: both;
   }
 }
 
