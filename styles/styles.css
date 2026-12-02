@@ -410,6 +410,32 @@ body.article main .default-content-wrapper .prosemirror-editor:not(:last-child) 
   margin: 1em 0;
 }
 
+/* legal pages (template legal, order 152): www titles their parts with p.p--heading-1 paragraphs
+   at h1 size (30/34, 36/40 from 769 px) with a paragraph's 1em margin, and a p--heading-2 label
+   under them (our h3) at h2 size (28/32, 30/40); none of these pages has a real subheadline, so the
+   label right under the title (Imprint: Deutsche Börse AG) is one of them. Measured live
+   meta/imprint and meta/privacy-notice at 1280 / 390 */
+body.legal main .default-content-wrapper h2,
+body.legal main .default-content-wrapper h2.page-subheadline {
+  margin: 1em 0;
+  padding-bottom: 0;
+  font-family: var(--ff-bold);
+  font-size: 30px;
+  line-height: 34px;
+}
+
+/* the label right under the title keeps the title box's bottom padding above it, as on www */
+body.legal main .default-content-wrapper h2.page-subheadline {
+  padding-top: 10px;
+}
+
+body.legal main .default-content-wrapper h3 {
+  margin: 1em 0;
+  color: var(--primary-color);
+  font-size: 28px;
+  line-height: 32px;
+}
+
 /* h4: www's p--heading-2 label (order 106), bold blue 17/32, 17/40 from 769 px; group pages only
    (Eurex h4 keep their own look) */
 body:not(.eurex) main .default-content-wrapper h4 {
@@ -482,6 +508,21 @@ main .default-content-wrapper li:has(> a:only-child) {
   }
 
   body:not(.eurex) main .default-content-wrapper h4 {
+    line-height: 40px;
+  }
+
+  body.legal main .default-content-wrapper h2,
+  body.legal main .default-content-wrapper h2.page-subheadline {
+    font-size: 36px;
+    line-height: 40px;
+  }
+
+  body.legal main .default-content-wrapper h2.page-subheadline {
+    padding-top: 20px;
+  }
+
+  body.legal main .default-content-wrapper h3 {
+    font-size: 30px;
     line-height: 40px;
   }
 

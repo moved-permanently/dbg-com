@@ -181,11 +181,12 @@ export function flow(root, document, { headings = true } = {}) {
         if (tag === 'P' && asHeading && headings) {
           // p--heading-1 is an <h2>; a p--heading-2 label takes its level from its context
           // (lib/labels.js, order 123): h4 in accordion items and in-page tab panels, h3 on
-          // page-tab pages, h2 in plain content
+          // page-tab pages and legal pages (order 152), h2 in plain content
           const tabs = el.closest('[data-module="pe14-tabs"]');
           const n = level === '2' ? labelLevel(labelContext({
             accordion: !!el.closest('details, .accordion-navigation-container, .accordion-content'),
             panel: !!tabs && !tabs.querySelector('[data-tab-url]'),
+            legal: document.body.hasAttribute('data-dbg-legal'),
             pageTabs: document.body.hasAttribute('data-dbg-pagetabs'),
           })) : 2;
           const h = document.createElement(`h${n}`);

@@ -30,4 +30,17 @@ export function articleTemplate(path) {
   return /^\/dbg-(de|en)\/media\/news-stories\/(explainers|news-stories-insights)\/.+/.test(String(path || '')) ? 'article' : '';
 }
 
+/** the six legal pages (order 148 / 152), German and English */
+const LEGAL = /^\/dbg-(de|en)\/meta\/(impressum|datenschutz|urheberrechte|imprint|privacy-notice|intellectual-property-rights-and-rights-of-use)$/;
+
+/**
+ * The template of a legal page (order 152): its p--heading-1 labels take www's h1 size and a
+ * paragraph's 1em margin; '' for every other page.
+ * @param {string} path the page path
+ * @returns {'legal'|''}
+ */
+export function legalTemplate(path) {
+  return LEGAL.test(String(path || '')) ? 'legal' : '';
+}
+
 export default pageMeta;

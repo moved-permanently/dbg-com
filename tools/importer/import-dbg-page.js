@@ -21,7 +21,7 @@ import { blankLine } from './lib/cell-lines.js';
 import { headingLevels, titleFirst } from './lib/headings.js';
 import { breakAfterAccordion, nextKind } from './lib/accordion-end.js';
 import { GROUP_END } from './parsers/accordion.js';
-import { pageMeta, articleTemplate } from './lib/pagemeta.js';
+import { pageMeta, articleTemplate, legalTemplate } from './lib/pagemeta.js';
 import { shareImage } from './lib/shareimage.js';
 import { listFor } from './lib/lists.js';
 import { resultPages, mergeHits } from './lib/glossary.js';
@@ -105,6 +105,10 @@ function metadataBlock(document, path, features, { content, url } = {}) {
   else Object.assign(meta, page?.meta || {});
   // explainers and insights: the template article (lib/pagemeta.js, order 148)
   if (!meta.Template && articleTemplate(path)) meta.Template = articleTemplate(path);
+  // the legal pages: the template legal next to their own (lib/pagemeta.js, order 152)
+  if (legalTemplate(path) && !String(meta.Template || '').includes(legalTemplate(path))) {
+    meta.Template = meta.Template ? `${meta.Template}, ${legalTemplate(path)}` : legalTemplate(path);
+  }
   return WebImporter.Blocks.getMetadataBlock(document, meta);
 }
 
@@ -187,6 +191,8 @@ export default {
     main.setAttribute('data-dbg-path', path);
     // page tabs (each tab a page of its own): the labels in its panel are h3 (lib/labels.js)
     if (document.querySelector('[data-module="pe14-tabs"] [data-tab-url]')) main.setAttribute('data-dbg-pagetabs', '');
+    // a legal page: its p--heading-2 labels sit under the p--heading-1 parts (lib/labels.js, order 152)
+    if (legalTemplate(path)) main.setAttribute('data-dbg-legal', '');
     // the four IR announcement lists wait for their live sources (lib/lists.js): no frozen entries, also
     // not the year-by-year accordions some of them carry (managers' transactions)
     if (listFor(path).pending) document.querySelectorAll('.accordion-navigation-container').forEach((n) => n.remove());
