@@ -203,8 +203,7 @@ main > .section.stage-container {
   transition: opacity 0.5s;
 }
 
-.stage:hover .stage-arrows button,
-.stage .stage-arrows button:focus-visible {
+.stage:hover .stage-arrows button {
   opacity: 1;
 }
 
