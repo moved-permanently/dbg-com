@@ -8,6 +8,7 @@
 import { text } from './utils.js';
 import { listBlock, ctas } from './news-list.js';
 import defaultParse, { flow } from './default.js';
+import { isGroupEnd } from './accordion.js';
 import { profileBlock } from './profile.js';
 import { furtherBlock } from './further-information.js';
 import teaserGridParse from './teaser-grid.js';
@@ -115,7 +116,8 @@ export default function parse(element, { document }) {
     if (vertical && labels[i] && text(first) !== labels[i]) { const h = document.createElement('h3'); h.textContent = labels[i]; out.push(h); }
     const lists = [...panel.querySelectorAll('.outerList')];
     if (lists.length) lists.forEach((l) => out.push(listBlock(l, document)));
-    else out.push(...flow(panel, document));
+    // an accordion in an in-page panel does not end the panel's section
+    else out.push(...flow(panel, document).filter((n) => !isGroupEnd(n)));
     out.push(...ctas(panel, document));
   });
   element.replaceWith(...out);

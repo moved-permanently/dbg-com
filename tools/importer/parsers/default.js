@@ -21,6 +21,7 @@ import { contactGridBlock } from './contact-grid.js';
 import tabsParse from './tabs.js';
 import { chartRows, chartVariant } from '../lib/chart.js';
 import { labelContext, labelLevel } from '../lib/labels.js';
+import { allBold, needsStrong } from '../lib/subhead.js';
 
 const CLEAN_ATTRS = ['class', 'style', 'id', 'width', 'height', 'align', 'valign', 'border', 'cellpadding', 'cellspacing'];
 function clean(node) {
@@ -155,7 +156,7 @@ export function flow(root, document, { headings = true } = {}) {
       if (/^(P|H[1-6]|UL|OL|BLOCKQUOTE)$/.test(tag)) {
         if (!text(el) && !el.querySelector('img')) return;
         const level = (/\bp--heading-(\d)\b/.exec(el.className || '') || [])[1];
-        // p--heading-1/2 are headings; p--heading-3 stays a paragraph, as on the German pages
+        // p--heading-1/2 are headings; p--heading-3 stays a paragraph (made bold below)
         const asHeading = level === '1' || level === '2';
         if (tag === 'P' && asHeading && headings) {
           // p--heading-1 is an <h2>; a p--heading-2 label takes its level from its context
@@ -170,6 +171,10 @@ export function flow(root, document, { headings = true } = {}) {
           const h = document.createElement(`h${n}`);
           h.append(...[...clean(el).childNodes]);
           out.push(h);
+        } else if (tag === 'P' && needsStrong({ className: el.className, text: text(el), boldTexts: [...el.querySelectorAll('strong, b')].map(text) })) {
+          // p--heading-3 stays a paragraph, bold as www draws it (lib/subhead.js, order 127)
+          const p = document.createElement('p'); const s = document.createElement('strong');
+          s.append(...[...clean(el).childNodes]); p.append(s); out.push(p);
         } else out.push(clean(el));
         return;
       }
@@ -223,7 +228,7 @@ export function leadNodes(row, document) {
   if (hl) return [highlight(hl, document)];
   const ps = [...row.querySelectorAll('p')].filter((p) => text(p));
   // a single lead paragraph that is a heading-3 or all bold (Fortune 500)
-  const bold = (p) => p.matches('.p--heading-3') || [...p.querySelectorAll('strong, b')].map(text).join(' ') === text(p);
+  const bold = (p) => p.matches('.p--heading-3') || allBold(text(p), [...p.querySelectorAll('strong, b')].map(text));
   if (isArticle(document) && ps.length === 1 && bold(ps[0])) {
     const p = document.createElement('p'); const s = document.createElement('strong'); s.textContent = text(ps[0]); p.append(s);
     const cell = document.createElement('div'); cell.append(p);

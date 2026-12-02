@@ -18,6 +18,8 @@ import { sanitizePath, localPath, WWW } from './lib/paths.js';
 import { fixDeadLink } from './lib/dead-links.js';
 import { decodeEntities } from './lib/text.js';
 import { headingLevels } from './lib/headings.js';
+import { breakAfterAccordion, nextKind } from './lib/accordion-end.js';
+import { GROUP_END } from './parsers/accordion.js';
 import { pageMeta } from './lib/pagemeta.js';
 import { shareImage } from './lib/shareimage.js';
 import { listFor } from './lib/lists.js';
@@ -211,6 +213,18 @@ export default {
     sections.forEach((s, i) => {
       if (i) result.append(document.createElement('hr'));
       result.append(...s.childNodes);
+    });
+    // where an accordion group ends (order 127): a section break when page text follows it in its
+    // section (on www it stands outside the items; the block would adopt it), else nothing
+    result.querySelectorAll(`hr[${GROUP_END}]`).forEach((m) => {
+      const after = [];
+      for (let n = m.nextElementSibling; n && !(n.tagName === 'HR' && !n.hasAttribute(GROUP_END)); n = n.nextElementSibling) after.push(n);
+      const isAccordion = (n) => n.tagName === 'TABLE' && /^accordion\b/i.test((n.querySelector('tr > th, tr > td')?.textContent || '').trim());
+      const next = nextKind(after.map((n) => ({
+        text: n.textContent, accordion: isAccordion(n), block: n.tagName === 'TABLE', heading: /^H[12]$/.test(n.tagName),
+      })));
+      if (m.parentElement === result && breakAfterAccordion({ next })) m.removeAttribute(GROUP_END);
+      else m.remove();
     });
     // no skipped heading level (Lighthouse heading-order): an h3 right after the h1 becomes an h2
     const heads = [...result.querySelectorAll('h1, h2, h3, h4, h5, h6')];
