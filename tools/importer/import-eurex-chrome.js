@@ -29,7 +29,9 @@ const CHROME = {
   en: {
     home: '/ex-en',
     meta: ['/ex-en/find/contact-us', 'Contact us'],
-    langs: [['/ex-en', 'EN'], ['https://www.eurex.com/ex-de', 'DE']],
+    // the English nav keeps its DE link to www as it was (order 137: /ex-en content unchanged; the
+    // header's switch points it at the German twin from the language map)
+    langs: [['/ex-en', 'EN'], ['https://www.eurex.com/ex-de', 'DE', true]],
     search: 'Search',
     searchPage: '/ex-en/find/search',
     top: {
@@ -43,6 +45,8 @@ const CHROME = {
     },
     nav: '/nav',
     footer: '/footer',
+    group: 'https://deutsche-boerse.goeslive.today/dbg-en',
+    news: '/ex-en/find/news-center',
   },
   de: {
     home: '/ex-de',
@@ -61,12 +65,23 @@ const CHROME = {
     },
     nav: '/ex-de/nav',
     footer: '/ex-de/footer',
+    group: 'https://deutsche-boerse.goeslive.today/dbg-de',
+    news: '/ex-de/ressourcen/news',
   },
 };
 
-function a(document, href, text) {
+/**
+ * the Deutsche Börse Group logo of the footer, already in DA media (the English footer's): the
+ * German footer reads the same logo from www, and no image may come from www
+ */
+const GROUP_LOGO = 'https://content.da.live/moved-permanently/dbg-eurex/ex-en/media/eurex-dbg-logo.png';
+
+/** www's German footer links its News item to an error page (/error/nocontext/…): our news page */
+const footerHref = (href, c) => (/\/error\/nocontext\//.test(href || '') ? c.news : href);
+
+function a(document, href, text, raw = false) {
   const el = document.createElement('a');
-  el.href = rewriteHref(href);
+  el.href = raw ? href : rewriteHref(href);
   el.textContent = text;
   return el;
 }
@@ -98,7 +113,7 @@ function buildNav(document, c = CHROME.en) {
   const meta = document.createElement('ul');
   meta.append(li(document, a(document, c.meta[0], c.meta[1])));
   const lang = document.createElement('ul');
-  lang.append(...c.langs.map(([href, label]) => li(document, a(document, href, label))));
+  lang.append(...c.langs.map(([href, label, raw]) => li(document, a(document, href, label, raw))));
   sections.push([meta, lang]);
 
   // tools: search (site search + product search, as in the source's search overlay)
@@ -158,7 +173,7 @@ function buildNav(document, c = CHROME.en) {
   return root;
 }
 
-function buildFooter(document) {
+function buildFooter(document, c = CHROME.en) {
   const root = document.createElement('div');
   const sections = [];
 
@@ -167,7 +182,7 @@ function buildFooter(document) {
     const h = document.createElement('h3');
     h.textContent = txt(b.querySelector('h2, .dbx-footer-main__list-title'));
     const ul = document.createElement('ul');
-    b.querySelectorAll('li a').forEach((l) => ul.append(li(document, a(document, l.getAttribute('href'), txt(l)))));
+    b.querySelectorAll('li a').forEach((l) => ul.append(li(document, a(document, footerHref(l.getAttribute('href'), c), txt(l)))));
     cols.push(h, ul);
   });
   sections.push(cols);
@@ -185,12 +200,12 @@ function buildFooter(document) {
   const logo = member && member.querySelector('img');
   if (logo) {
     const img = document.createElement('img');
-    img.src = imageSrc(new URL(logo.getAttribute('src'), SOURCE).href);
+    img.src = c === CHROME.en ? imageSrc(new URL(logo.getAttribute('src'), SOURCE).href) : GROUP_LOGO;
     img.alt = 'Deutsche Börse Group';
     const link = document.createElement('a');
     // the group page is on the showcase (the other host): order 61, the readiness check FAILs on
     // www links to pages the showcase has
-    link.href = 'https://deutsche-boerse.goeslive.today/dbg-en';
+    link.href = c.group;
     link.append(img);
     brands.push(p(document, link));
   }
@@ -211,7 +226,7 @@ export default {
   transform: ({ document, url, params }) => {
     const c = CHROME[importLang(params.originalURL || url)];
     const nav = buildNav(document, c);
-    const footer = buildFooter(document);
+    const footer = buildFooter(document, c);
     [nav, footer].forEach((el) => WebImporter.rules.adjustImageUrls(el, url, params.originalURL));
     return [
       { element: nav, path: c.nav, report: { title: 'nav' } },
