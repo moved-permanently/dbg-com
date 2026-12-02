@@ -31,3 +31,12 @@ test('regionLabel: nothing to name it by', () => {
   assert.equal(regionLabel({}), 'Table, scrolls sideways');
   assert.equal(regionLabel({ lang: 'de-DE' }), 'Tabelle, seitlich scrollbar');
 });
+
+test('uniqueLabel: a second table under the same heading gets a number (Forum agenda days)', async () => {
+  const { uniqueLabel } = await import('../scripts/eurex-tables.js');
+  const a = 'Agenda – table, scrolls sideways';
+  assert.equal(uniqueLabel(a, []), a);
+  assert.equal(uniqueLabel(a, [a]), 'Agenda – table, scrolls sideways (2)');
+  assert.equal(uniqueLabel(a, [a, `${a} (2)`]), 'Agenda – table, scrolls sideways (3)');
+  assert.equal(uniqueLabel(a, ['Other – table, scrolls sideways']), a);
+});
