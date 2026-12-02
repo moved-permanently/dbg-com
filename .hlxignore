@@ -29,3 +29,5 @@ examples/*
 tools/sbom/*
 # the failure alerts of the scheduled checks (order 135): run in GitHub Actions only
 tools/alerts/*
+# the pair list tool (order 141): run from the repository, never served
+tools/eurex-de/*

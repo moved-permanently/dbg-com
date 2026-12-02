@@ -1,0 +1,1475 @@
+{
+  "made": "2026-12-02T08:15:59.314Z",
+  "source": "www.eurex.com: hreflang=\"de\" or the language switch of each English page; the German main navigation of www.eurex.com/ex-de/",
+  "rule": "exDe and exEn by the Eurex importer's path rule (tools/eurex-de/pairs-core.mjs eurexSitePath)",
+  "counts": {
+    "pages": 168,
+    "withGerman": 86,
+    "withoutGerman": 81,
+    "noWwwSource": 1,
+    "navGerman": 144,
+    "germanOnlyNav": 70
+  },
+  "problems": [],
+  "nonAscii": [],
+  "pages": [
+    {
+      "exEn": "/ex-en",
+      "wwwEn": "https://www.eurex.com/ex-en/",
+      "wwwDe": "https://www.eurex.com/ex-de",
+      "exDe": "/ex-de",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/data",
+      "wwwEn": "https://www.eurex.com/ex-en/data",
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten",
+      "exDe": "/ex-de/marktdaten",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/data/deutsche-boerse-mds",
+      "wwwEn": "https://www.eurex.com/ex-en/data/deutsche-boerse-mds",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/data/free-reference-data-api",
+      "wwwEn": "https://www.eurex.com/ex-en/data/free-reference-data-api",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/data/statistics",
+      "wwwEn": "https://www.eurex.com/ex-en/data/statistics",
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/statistik",
+      "exDe": "/ex-de/marktdaten/statistik",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/demo/shared-content",
+      "wwwEn": null,
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/find",
+      "wwwEn": "https://www.eurex.com/ex-en/find",
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen",
+      "exDe": "/ex-de/ressourcen",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/find/about-us",
+      "wwwEn": "https://www.eurex.com/ex-en/find/about-us",
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/ueber-uns",
+      "exDe": "/ex-de/ressourcen/ueber-uns",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/find/about-us/eurex-clearing",
+      "wwwEn": "https://www.eurex.com/ex-en/find/about-us/eurex-clearing",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/find/about-us/eurex-repo",
+      "wwwEn": "https://www.eurex.com/ex-en/find/about-us/eurex-repo",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/find/about-us/important-warning",
+      "wwwEn": "https://www.eurex.com/ex-en/find/about-us/important-warning",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/find/about-us/management-boards",
+      "wwwEn": "https://www.eurex.com/ex-en/find/about-us/management-boards",
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/ueber-uns/das-unternehmen/eurex-gesellschaften",
+      "exDe": "/ex-de/ressourcen/ueber-uns/das-unternehmen/eurex-gesellschaften",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/find/about-us/sustainability",
+      "wwwEn": "https://www.eurex.com/ex-en/find/about-us/sustainability",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/find/about-us/the-market-place",
+      "wwwEn": "https://www.eurex.com/ex-en/find/about-us/the-market-place",
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/ueber-uns/der-handelsplatz",
+      "exDe": "/ex-de/ressourcen/ueber-uns/der-handelsplatz",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/find/asia-markets-hub",
+      "wwwEn": "https://www.eurex.com/ex-en/find/asia-markets-hub",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/handelszeiten/verlaengerte-handelszeiten",
+      "exDe": "/ex-de/handel/handelszeiten/verlaengerte-handelszeiten",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/find/circulars",
+      "wwwEn": "https://www.eurex.com/ex-en/find/circulars",
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/rundschreiben",
+      "exDe": "/ex-de/ressourcen/rundschreiben",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/find/circulars/circular-5789576",
+      "wwwEn": "https://www.eurex.com/ex-en/find/circulars/circular-5789576",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/find/contact-us",
+      "wwwEn": "https://www.eurex.com/ex-en/find/contact-us",
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/kontakte-de",
+      "exDe": "/ex-de/ressourcen/kontakte-de",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/find/contact-us/addresses",
+      "wwwEn": "https://www.eurex.com/ex-en/find/contact-us/addresses",
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/kontakte-de/adressen",
+      "exDe": "/ex-de/ressourcen/kontakte-de/adressen",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/find/contact-us/complaints",
+      "wwwEn": "https://www.eurex.com/ex-en/find/contact-us/complaints",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/find/contact-us/hotlines",
+      "wwwEn": "https://www.eurex.com/ex-en/find/contact-us/hotlines",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/find/contact-us/whistleblowers",
+      "wwwEn": "https://www.eurex.com/ex-en/find/contact-us/whistleblowers",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/find/forum",
+      "wwwEn": "https://www.eurex.com/ex-en/find/forum",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/find/forum/derivatives-insights-asia",
+      "wwwEn": "https://www.eurex.com/ex-en/find/forum/derivatives-insights-asia",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/find/forum/derivatives-insights-us-2026",
+      "wwwEn": "https://www.eurex.com/ex-en/find/forum/derivatives-insights-us-2026",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/find/forum/paris-26",
+      "wwwEn": "https://www.eurex.com/ex-en/find/forum/paris-26",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/find/news-center",
+      "wwwEn": "https://www.eurex.com/ex-en/find/news-center",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/find/news-center/eurex-podcast",
+      "wwwEn": "https://www.eurex.com/ex-en/find/news-center/eurex-podcast",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/find/news-center/events",
+      "wwwEn": "https://www.eurex.com/ex-en/find/news-center/events",
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/veranstaltungen",
+      "exDe": "/ex-de/ressourcen/veranstaltungen",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/find/news-center/forms",
+      "wwwEn": "https://www.eurex.com/ex-en/find/news-center/forms",
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/formulare",
+      "exDe": "/ex-de/ressourcen/formulare",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/find/news-center/media",
+      "wwwEn": "https://www.eurex.com/ex-en/find/news-center/media",
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/Media",
+      "exDe": "/ex-de/ressourcen/media",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/find/news-center/news",
+      "wwwEn": "https://www.eurex.com/ex-en/find/news-center/news",
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/news",
+      "exDe": "/ex-de/ressourcen/news",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/find/news-center/webcast-replays",
+      "wwwEn": "https://www.eurex.com/ex-en/find/news-center/webcast-replays",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/find/search",
+      "wwwEn": "https://www.eurex.com/ex-en/search/2432!search",
+      "wwwDe": "https://www.eurex.com/ex-de/suche",
+      "exDe": "/ex-de/suche",
+      "via": "switch"
+    },
+    {
+      "exEn": "/ex-en/find/us-markets-hub",
+      "wwwEn": "https://www.eurex.com/ex-en/find/us-markets-hub",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets",
+      "wwwEn": "https://www.eurex.com/ex-en/markets",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte",
+      "exDe": "/ex-de/maerkte",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/com",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/com",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/com",
+      "exDe": "/ex-de/maerkte/com",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/com/cdx",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/com/cdx",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/com/cdx",
+      "exDe": "/ex-de/maerkte/com/cdx",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/crypto",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/crypto",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/crypto/ftse-bitcoin-ethereum",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/crypto/ftse-bitcoin-ethereum",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/did",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/did",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/did",
+      "exDe": "/ex-de/maerkte/did",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/did/eqt-idx-div-fut",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/did/eqt-idx-div-fut",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/did/exd",
+      "exDe": "/ex-de/maerkte/did/exd",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/did/eqt-idx-div-opt",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/did/eqt-idx-div-opt",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/equ",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/equ",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/equ",
+      "exDe": "/ex-de/maerkte/equ",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/equ/equ-opt",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/equ/equ-opt",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/equ/equity-trf",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/equ/equity-trf",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/etf-etc",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/etf-etc",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/etf-etc",
+      "exDe": "/ex-de/maerkte/etf-etc",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/etf-etc/eqt-idx-etfs",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/etf-etc/eqt-idx-etfs",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/etf-etc/eqt-idx-etfs",
+      "exDe": "/ex-de/maerkte/etf-etc/eqt-idx-etfs",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/etf-etc/etc",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/etf-etc/etc",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/etf-etc/etc",
+      "exDe": "/ex-de/maerkte/etf-etc/etc",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/etf-etc/fixed-income-etfs",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/etf-etc/fixed-income-etfs",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/etf-etc/fixed-income-etfs",
+      "exDe": "/ex-de/maerkte/etf-etc/fixed-income-etfs",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/eurex-repo",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/eurex-repo",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/eurex-repo/buyside-services",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/eurex-repo/buyside-services",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/eurex-repo/etriparty",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/eurex-repo/etriparty",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/eurex-repo/gc-pooling",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/eurex-repo/gc-pooling",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/eurex-repo/hqlax",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/eurex-repo/hqlax",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/eurex-repo/indices",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/eurex-repo/indices",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/eurex-repo/special-and-gc-repo",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/eurex-repo/special-and-gc-repo",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/fx",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/fx",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/fx",
+      "exDe": "/ex-de/maerkte/fx",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/fx/currency-pairs",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/fx/currency-pairs",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/fx/fx",
+      "exDe": "/ex-de/maerkte/fx/fx",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/idx",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/idx",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/idx",
+      "exDe": "/ex-de/maerkte/idx",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/idx/country",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/idx/country",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/idx/daily-opt",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/idx/daily-opt",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/idx/dax",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/idx/dax",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/idx/dax",
+      "exDe": "/ex-de/maerkte/idx/dax",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/idx/dax/dax-futures-139902",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/idx/dax/DAX-Futures-139902",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/idx/dax/DAX-Futures-141170",
+      "exDe": "/ex-de/maerkte/idx/dax/dax-futures-141170",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/idx/dax/dax-options-139884",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/idx/dax/DAX-Options-139884",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/idx/dax/DAX-Optionen-141164",
+      "exDe": "/ex-de/maerkte/idx/dax/dax-optionen-141164",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/idx/equity-index-esg",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/idx/equity-index-esg",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/idx/esg",
+      "exDe": "/ex-de/maerkte/idx/esg",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/idx/ftse",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/idx/ftse",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/idx/micro-product-suite",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/idx/micro-product-suite",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/idx/mini-dax",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/idx/mini-dax",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/idx/mini-dax",
+      "exDe": "/ex-de/maerkte/idx/mini-dax",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/idx/msci",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/idx/msci",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/idx/msc",
+      "exDe": "/ex-de/maerkte/idx/msc",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/idx/qis-index-futures",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/idx/qis-index-futures",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/idx/stx",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/idx/stx",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/idx/stx",
+      "exDe": "/ex-de/maerkte/idx/stx",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/idx/stx/euro-stoxx-50-derivatives",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/idx/stx/euro-stoxx-50-derivatives",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/idx/stx/euro-stoxx-50-derivatives/products/euro-stoxx-50-index-futures-160088",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/idx/stx/euro-stoxx-50-derivatives/products/EURO-STOXX-50-Index-Futures-160088",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/idx/stx/blc/EURO-STOXX-50-Index-Futures-950202",
+      "exDe": "/ex-de/maerkte/idx/stx/blc/euro-stoxx-50-index-futures-950202",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/idx/trf",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/idx/trf",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/int",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/int",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/int",
+      "exDe": "/ex-de/maerkte/int",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/int/credit-index-futures",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/int/credit-index-futures",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/int/long-term-interest-rates",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/int/long-term-interest-rates",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/int/long-term-interest-rates/fix/government-bonds/euro-bund-futures-137298",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/int/long-term-interest-rates/fix/government-bonds/Euro-Bund-Futures-137298",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/int/fix/staatsanleihen/Euro-Bund-Futures-138488",
+      "exDe": "/ex-de/maerkte/int/fix/staatsanleihen/euro-bund-futures-138488",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/int/long-term-interest-rates/fix/government-bonds/euro-eu-bond-futures-4663136",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/int/long-term-interest-rates/fix/government-bonds/Euro-EU-Bond-Futures-4663136",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/int/mon",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/int/mon",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/int/mon",
+      "exDe": "/ex-de/maerkte/int/mon",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/int/mon/3m-euro-str-futures",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/int/mon/3m-euro-str-futures",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/markets/productsearch",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/productSearch",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/produktueberblick",
+      "exDe": "/ex-de/maerkte/produktueberblick",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/vol",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/vol",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/vol",
+      "exDe": "/ex-de/maerkte/vol",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/vol/variance-futures",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/vol/variance-futures",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/vol/varianz-futures",
+      "exDe": "/ex-de/maerkte/vol/varianz-futures",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/markets/vol/vstoxx",
+      "wwwEn": "https://www.eurex.com/ex-en/markets/vol/vstoxx",
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/vol/vstoxx",
+      "exDe": "/ex-de/maerkte/vol/vstoxx",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/rules-regs",
+      "wwwEn": "https://www.eurex.com/ex-en/rules-regs",
+      "wwwDe": "https://www.eurex.com/ex-de/rules-regs-de",
+      "exDe": "/ex-de/rules-regs-de",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/rules-regs/corporate-actions",
+      "wwwEn": "https://www.eurex.com/ex-en/rules-regs/corporate-actions",
+      "wwwDe": "https://www.eurex.com/ex-de/rules-regs-de/kapitalmassnahmen",
+      "exDe": "/ex-de/rules-regs-de/kapitalmassnahmen",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/rules-regs/corporate-actions/corporate-actions-procedures",
+      "wwwEn": "https://www.eurex.com/ex-en/rules-regs/corporate-actions/corporate-actions-procedures",
+      "wwwDe": "https://www.eurex.com/ex-de/rules-regs-de/kapitalmassnahmen/verfahren-bei-kapitalmassnahmen",
+      "exDe": "/ex-de/rules-regs-de/kapitalmassnahmen/verfahren-bei-kapitalmassnahmen",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/rules-regs/eurex-derivatives-us",
+      "wwwEn": "https://www.eurex.com/ex-en/rules-regs/eurex-derivatives-us",
+      "wwwDe": "https://www.eurex.com/ex-de/rules-regs-de/eurex-derivate-in-den-usa",
+      "exDe": "/ex-de/rules-regs-de/eurex-derivate-in-den-usa",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/rules-regs/eurex-derivatives-us/direct-market-access-from-the-us",
+      "wwwEn": "https://www.eurex.com/ex-en/rules-regs/eurex-derivatives-us/direct-market-access-from-the-us",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/rules-regs/eurex-derivatives-us/eligible-foreign-security-futures-products-under-2009-sec-order-and-commodity-exchange-act",
+      "wwwEn": "https://www.eurex.com/ex-en/rules-regs/eurex-derivatives-us/Eligible-foreign-security-futures-products-under-2009-SEC-Order-and-Commodity-Exchange-Act",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/rules-regs/eurex-derivatives-us/eurex-options-in-the-us-for-eligible-customers",
+      "wwwEn": "https://www.eurex.com/ex-en/rules-regs/eurex-derivatives-us/eurex-options-in-the-us-for-eligible-customers",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/rules-regs/eurex-derivatives-us/us-introducing-broker-direct-eurex-access",
+      "wwwEn": "https://www.eurex.com/ex-en/rules-regs/eurex-derivatives-us/us-introducing-broker-direct-eurex-access",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/rules-regs/eurex-repo-rules-regulations",
+      "wwwEn": "https://www.eurex.com/ex-en/rules-regs/eurex-repo-rules-regulations",
+      "wwwDe": "https://www.eurex.com/ex-de/rules-regs-de/eurex-repo-rules-regulations",
+      "exDe": "/ex-de/rules-regs-de/eurex-repo-rules-regulations",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/rules-regs/eurex-rules-regulations",
+      "wwwEn": "https://www.eurex.com/ex-en/rules-regs/eurex-rules-regulations",
+      "wwwDe": "https://www.eurex.com/ex-de/rules-regs-de/eurex-regelwerke",
+      "exDe": "/ex-de/rules-regs-de/eurex-regelwerke",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/rules-regs/regulations",
+      "wwwEn": "https://www.eurex.com/ex-en/rules-regs/regulations",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/rules-regs/regulations/excessive-system-usage-fee",
+      "wwwEn": "https://www.eurex.com/ex-en/rules-regs/regulations/excessive-system-usage-fee",
+      "wwwDe": "https://www.eurex.com/ex-de/rules-regs-de/excessive-system-usage-fee",
+      "exDe": "/ex-de/rules-regs-de/excessive-system-usage-fee",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/rules-regs/regulations/ibor-reform",
+      "wwwEn": "https://www.eurex.com/ex-en/rules-regs/regulations/ibor-reform",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/rules-regs/regulations/mifid-mifir",
+      "wwwEn": "https://www.eurex.com/ex-en/rules-regs/regulations/mifid-mifir",
+      "wwwDe": "https://www.eurex.com/ex-de/rules-regs-de/mifid-mifir",
+      "exDe": "/ex-de/rules-regs-de/mifid-mifir",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/rules-regs/regulations/order-to-trade-ratio",
+      "wwwEn": "https://www.eurex.com/ex-en/rules-regs/regulations/order-to-trade-ratio",
+      "wwwDe": "https://www.eurex.com/ex-de/rules-regs-de/order-to-trade-ratio",
+      "exDe": "/ex-de/rules-regs-de/order-to-trade-ratio",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/rules-regs/regulations/priips-kids",
+      "wwwEn": "https://www.eurex.com/ex-en/rules-regs/regulations/priips-kids",
+      "wwwDe": "https://www.eurex.com/ex-de/rules-regs-de/priips-kids",
+      "exDe": "/ex-de/rules-regs-de/priips-kids",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/rules-regs/sanctions",
+      "wwwEn": "https://www.eurex.com/ex-en/rules-regs/sanctions",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support",
+      "wwwEn": "https://www.eurex.com/ex-en/support",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/compliance",
+      "wwwEn": "https://www.eurex.com/ex-en/support/compliance",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/emergencies-and-safeguards",
+      "wwwEn": "https://www.eurex.com/ex-en/support/emergencies-and-safeguards",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/emergencies-and-safeguards/volatility-interruption-functionality",
+      "wwwEn": "https://www.eurex.com/ex-en/support/emergencies-and-safeguards/volatility-interruption-functionality",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/f7",
+      "wwwEn": "https://www.eurex.com/ex-en/support/f7",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/f7/connectivity",
+      "wwwEn": "https://www.eurex.com/ex-en/support/f7/connectivity",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/f7/faq",
+      "wwwEn": "https://www.eurex.com/ex-en/support/f7/faq",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/f7/mifid-faq",
+      "wwwEn": "https://www.eurex.com/ex-en/support/f7/mifid-faq",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/f7/vendors",
+      "wwwEn": "https://www.eurex.com/ex-en/support/f7/vendors",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/information-channels",
+      "wwwEn": "https://www.eurex.com/ex-en/support/information-channels",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/information-channels/circulars-newsflashes",
+      "wwwEn": "https://www.eurex.com/ex-en/support/information-channels/circulars-newsflashes",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/initiatives",
+      "wwwEn": "https://www.eurex.com/ex-en/support/initiatives",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/initiatives/archive",
+      "wwwEn": "https://www.eurex.com/ex-en/support/initiatives/archive",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/initiatives/member-section-releases",
+      "wwwEn": "https://www.eurex.com/ex-en/support/initiatives/member-section-releases",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/initiatives/product-readiness",
+      "wwwEn": "https://www.eurex.com/ex-en/support/initiatives/product-readiness",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/initiatives/project-readiness",
+      "wwwEn": "https://www.eurex.com/ex-en/support/initiatives/project-readiness",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/initiatives/t7release15-1",
+      "wwwEn": "https://www.eurex.com/ex-en/support/initiatives/t7release15-1",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/onboarding",
+      "wwwEn": "https://www.eurex.com/ex-en/support/onboarding",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/technology",
+      "wwwEn": "https://www.eurex.com/ex-en/support/technology",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/technology/common-report-engine",
+      "wwwEn": "https://www.eurex.com/ex-en/support/technology/common-report-engine",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/technology/connectivity",
+      "wwwEn": "https://www.eurex.com/ex-en/support/technology/connectivity",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/technology/isv-service-provider",
+      "wwwEn": "https://www.eurex.com/ex-en/support/technology/isv-service-provider",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/technology/t7",
+      "wwwEn": "https://www.eurex.com/ex-en/support/technology/t7",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/technology/t7-cloud-simulation",
+      "wwwEn": "https://www.eurex.com/ex-en/support/technology/t7-cloud-simulation",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/support/trading-activity",
+      "wwwEn": "https://www.eurex.com/ex-en/support/trading-activity",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/trade",
+      "wwwEn": "https://www.eurex.com/ex-en/trade",
+      "wwwDe": "https://www.eurex.com/ex-de/handel",
+      "exDe": "/ex-de/handel",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/eurex-t7-entry-services",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/eurex-t7-entry-services",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/eurex-t7-entry-services",
+      "exDe": "/ex-de/handel/eurex-t7-entry-services",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/eurex-t7-entry-services/block-trades",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/eurex-t7-entry-services/block-trades",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/eurex-t7-entry-services/block-trades",
+      "exDe": "/ex-de/handel/eurex-t7-entry-services/block-trades",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/eurex-t7-entry-services/delta-tam",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/eurex-t7-entry-services/delta-tam",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/trade/eurex-t7-entry-services/exchange-for-physicals",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/eurex-t7-entry-services/exchange-for-physicals",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/eurex-t7-entry-services/exchange-for-physicals",
+      "exDe": "/ex-de/handel/eurex-t7-entry-services/exchange-for-physicals",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/eurex-t7-entry-services/exchange-for-swaps",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/eurex-t7-entry-services/exchange-for-swaps",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/eurex-t7-entry-services/exchange-for-swaps",
+      "exDe": "/ex-de/handel/eurex-t7-entry-services/exchange-for-swaps",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/eurex-t7-entry-services/flex-trades",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/eurex-t7-entry-services/flex-trades",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/eurex-t7-entry-services/zusaetzliche-kontraktvarianten",
+      "exDe": "/ex-de/handel/eurex-t7-entry-services/zusaetzliche-kontraktvarianten",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/eurex-t7-entry-services/multilateral-brokerage-functionality",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/eurex-t7-entry-services/multilateral-brokerage-functionality",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/eurex-t7-entry-services/multilaterale-brokerage-funktionalitaet",
+      "exDe": "/ex-de/handel/eurex-t7-entry-services/multilaterale-brokerage-funktionalitaet",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/eurex-t7-entry-services/non-disclosure-facility",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/eurex-t7-entry-services/non-disclosure-facility",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/eurex-t7-entry-services/nichtanzeige-funktionalitaet",
+      "exDe": "/ex-de/handel/eurex-t7-entry-services/nichtanzeige-funktionalitaet",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/eurex-t7-entry-services/trade-at-index-close",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/eurex-t7-entry-services/trade-at-index-close",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/eurex-t7-entry-services/trade-at-index-close",
+      "exDe": "/ex-de/handel/eurex-t7-entry-services/trade-at-index-close",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/eurex-t7-entry-services/vola-trades",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/eurex-t7-entry-services/vola-trades",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/eurex-t7-entry-services/vola-trades",
+      "exDe": "/ex-de/handel/eurex-t7-entry-services/vola-trades",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/exchange-membership",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/exchange-membership",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/boersenmitgliedschaft",
+      "exDe": "/ex-de/handel/boersenmitgliedschaft",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/exchange-membership/admission-requirements",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/exchange-membership/admission-requirements",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/boersenmitgliedschaft/non-clearing-mitgliedschaft",
+      "exDe": "/ex-de/handel/boersenmitgliedschaft/non-clearing-mitgliedschaft",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/exchange-membership/clearing-licenses",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/exchange-membership/clearing-licenses",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/boersenmitgliedschaft/clearing-lizenzen",
+      "exDe": "/ex-de/handel/boersenmitgliedschaft/clearing-lizenzen",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/exchange-membership/trader-admission",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/exchange-membership/trader-admission",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/haendlerzulassung",
+      "exDe": "/ex-de/handel/haendlerzulassung",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/margin-calculators",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/margin-calculators",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/margin-calculators",
+      "exDe": "/ex-de/handel/margin-calculators",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/margin-calculators/risk-based-margincalculator",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/margin-calculators/risk-based-margincalculator",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/margin-calculators/risk-based-margincalculator",
+      "exDe": "/ex-de/handel/margin-calculators/risk-based-margincalculator",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/market-making-and-liquidity-provisioning",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/market-making-and-liquidity-provisioning",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/trade/market-models",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/market-models",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/trade/market-models/eurex-enlight",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/market-models/eurex-enlight",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/trade/market-models/eurex-improve",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/market-models/eurex-improve",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/trade/market-models/eurex-plp",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/market-models/eurex-plp",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/trade/order-book-trading",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/order-book-trading",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/orderbuch-handel",
+      "exDe": "/ex-de/handel/orderbuch-handel",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/order-book-trading/account-structure",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/order-book-trading/account-structure",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/orderbuch-handel/kontenstruktur",
+      "exDe": "/ex-de/handel/orderbuch-handel/kontenstruktur",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/order-book-trading/matching-principles",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/order-book-trading/matching-principles",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/orderbuch-handel/matching-prinzipien",
+      "exDe": "/ex-de/handel/orderbuch-handel/matching-prinzipien",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/order-book-trading/order-handling",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/order-book-trading/order-handling",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/orderbuch-handel/orderverarbeitung",
+      "exDe": "/ex-de/handel/orderbuch-handel/orderverarbeitung",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/order-book-trading/order-types",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/order-book-trading/order-types",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/orderbuch-handel/orderarten",
+      "exDe": "/ex-de/handel/orderbuch-handel/orderarten",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/order-book-trading/trading-in-complex-instruments",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/order-book-trading/trading-in-complex-instruments",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/orderbuch-handel/strategy-trading",
+      "exDe": "/ex-de/handel/orderbuch-handel/strategy-trading",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/participant-lists",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/participant-lists",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/teilnehmerlisten",
+      "exDe": "/ex-de/handel/teilnehmerlisten",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/participant-lists/3rd-party-information-provider",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/participant-lists/3rd-party-information-provider",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/teilnehmerlisten/3rd-party-information-provider",
+      "exDe": "/ex-de/handel/teilnehmerlisten/3rd-party-information-provider",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/participant-lists/brokers",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/participant-lists/brokers",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/teilnehmerlisten/brokers",
+      "exDe": "/ex-de/handel/teilnehmerlisten/brokers",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/participant-lists/independent-software-vendors",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/participant-lists/independent-software-vendors",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/teilnehmerlisten/isv-and-service-provider",
+      "exDe": "/ex-de/handel/teilnehmerlisten/isv-and-service-provider",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/participant-lists/market-maker-futures",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/participant-lists/market-maker-futures",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/teilnehmerlisten/market-making-futures",
+      "exDe": "/ex-de/handel/teilnehmerlisten/market-making-futures",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/participant-lists/market-maker-options",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/participant-lists/market-maker-options",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/teilnehmerlisten/market-making-optionen",
+      "exDe": "/ex-de/handel/teilnehmerlisten/market-making-optionen",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/sponsored-access",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/sponsored-access",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/trade/trading-calendar/holiday-regulations",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/trading-calendar/holiday-regulations",
+      "wwwDe": null,
+      "exDe": null,
+      "via": null
+    },
+    {
+      "exEn": "/ex-en/trade/trading-hours",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/trading-hours",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/handelszeiten",
+      "exDe": "/ex-de/handel/handelszeiten",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/trading-hours/trading-phases",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/trading-hours/trading-phases",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/handelszeiten/handelsphasen",
+      "exDe": "/ex-de/handel/handelszeiten/handelsphasen",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/trading-tools",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/trading-tools",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/handelsprogramme",
+      "exDe": "/ex-de/handel/handelsprogramme",
+      "via": "hreflang"
+    },
+    {
+      "exEn": "/ex-en/trade/transaction-fees",
+      "wwwEn": "https://www.eurex.com/ex-en/trade/transaction-fees",
+      "wwwDe": "https://www.eurex.com/ex-de/handel/transaktionsentgelte",
+      "exDe": "/ex-de/handel/transaktionsentgelte",
+      "via": "hreflang"
+    }
+  ],
+  "germanOnlyNav": [
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/support",
+      "exDe": "/ex-de/support"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/int/fix",
+      "exDe": "/ex-de/maerkte/int/fix"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/int/fix-opt",
+      "exDe": "/ex-de/maerkte/int/fix-opt"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/int/Financing-of-Futures-CTDs",
+      "exDe": "/ex-de/maerkte/int/financing-of-futures-ctds"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/int/bond",
+      "exDe": "/ex-de/maerkte/int/bond"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/int/SARON-Futures",
+      "exDe": "/ex-de/maerkte/int/saron-futures"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/int/packs-bundles",
+      "exDe": "/ex-de/maerkte/int/packs-bundles"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/equ/opt",
+      "exDe": "/ex-de/maerkte/equ/opt"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/equ/fut",
+      "exDe": "/ex-de/maerkte/equ/fut"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/equ/aktien-trf",
+      "exDe": "/ex-de/maerkte/equ/aktien-trf"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/idx/trf",
+      "exDe": "/ex-de/maerkte/idx/trf"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/idx/six",
+      "exDe": "/ex-de/maerkte/idx/six"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/idx/hex",
+      "exDe": "/ex-de/maerkte/idx/hex"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/idx/moc",
+      "exDe": "/ex-de/maerkte/idx/moc"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/idx/vse",
+      "exDe": "/ex-de/maerkte/idx/vse"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/did/edf",
+      "exDe": "/ex-de/maerkte/did/edf"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/crypto",
+      "exDe": "/ex-de/maerkte/crypto"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/maerkte/Eurex-Repo",
+      "exDe": "/ex-de/maerkte/eurex-repo"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/handel/handelskalender",
+      "exDe": "/ex-de/handel/handelskalender"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/handel/handelskalender/handelskalender-archiv",
+      "exDe": "/ex-de/handel/handelskalender/handelskalender-archiv"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/handel/production-newsboard",
+      "exDe": "/ex-de/handel/production-newsboard"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/handel/teilnehmerlisten/boersenmitglieder",
+      "exDe": "/ex-de/handel/teilnehmerlisten/boersenmitglieder"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/handel/teilnehmerlisten/datenanbieter",
+      "exDe": "/ex-de/handel/teilnehmerlisten/datenanbieter"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/handel/handelsprogramme/strategy-master",
+      "exDe": "/ex-de/handel/handelsprogramme/strategy-master"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/handel/handelsprogramme/variancecalculator",
+      "exDe": "/ex-de/handel/handelsprogramme/variancecalculator"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/handel/margin-calculators/eurexotc-clear-prisma-margin-calculator",
+      "exDe": "/ex-de/handel/margin-calculators/eurexotc-clear-prisma-margin-calculator"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/statistik/online-marktstatistiken",
+      "exDe": "/ex-de/marktdaten/statistik/online-marktstatistiken"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/statistik/tagesstatistiken",
+      "exDe": "/ex-de/marktdaten/statistik/tagesstatistiken"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/statistik/monatsstatistiken",
+      "exDe": "/ex-de/marktdaten/statistik/monatsstatistiken"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/statistik/handelsstatistik",
+      "exDe": "/ex-de/marktdaten/statistik/handelsstatistik"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/statistik/snapshot-summary-reports",
+      "exDe": "/ex-de/marktdaten/statistik/snapshot-summary-reports"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/handels-files",
+      "exDe": "/ex-de/marktdaten/handels-files"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/handels-files/produktparameter-files",
+      "exDe": "/ex-de/marktdaten/handels-files/produktparameter-files"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/handels-files/t7-entry-service-parameter",
+      "exDe": "/ex-de/marktdaten/handels-files/t7-entry-service-parameter"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/handels-files/efs",
+      "exDe": "/ex-de/marktdaten/handels-files/efs"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/handels-files/efpf",
+      "exDe": "/ex-de/marktdaten/handels-files/efpf"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/handels-files/efpi",
+      "exDe": "/ex-de/marktdaten/handels-files/efpi"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/handels-files/com-instrumente",
+      "exDe": "/ex-de/marktdaten/handels-files/com-instrumente"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/handels-files/total-return-futures-conversion-parameter",
+      "exDe": "/ex-de/marktdaten/handels-files/total-return-futures-conversion-parameter"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/handels-files/produkt-und-preis-report",
+      "exDe": "/ex-de/marktdaten/handels-files/produkt-und-preis-report"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/handels-files/variance-futures-conversion-parameter",
+      "exDe": "/ex-de/marktdaten/handels-files/variance-futures-conversion-parameter"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/handels-files/suspension-reports",
+      "exDe": "/ex-de/marktdaten/handels-files/suspension-reports"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/handels-files/positionslimite",
+      "exDe": "/ex-de/marktdaten/handels-files/positionslimite"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/handels-files/cfi-codes",
+      "exDe": "/ex-de/marktdaten/handels-files/cfi-codes"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/handels-files/file-service-agreement",
+      "exDe": "/ex-de/marktdaten/handels-files/file-service-agreement"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/clearing-files",
+      "exDe": "/ex-de/marktdaten/clearing-files"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/clearing-files/notifizierte-lieferbare-anleihen-konvertierungsfaktoren",
+      "exDe": "/ex-de/marktdaten/clearing-files/notifizierte-lieferbare-anleihen-konvertierungsfaktoren"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/clearing-files/risikoparameter",
+      "exDe": "/ex-de/marktdaten/clearing-files/risikoparameter"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/clearing-files/wertpapiere-margin-gruppen-und-klassen",
+      "exDe": "/ex-de/marktdaten/clearing-files/wertpapiere-margin-gruppen-und-klassen"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/clearing-files/haircut-und-bereinigter-wechselkurs",
+      "exDe": "/ex-de/marktdaten/clearing-files/haircut-und-bereinigter-wechselkurs"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/automatic-download",
+      "exDe": "/ex-de/marktdaten/automatic-download"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/real-time-daten",
+      "exDe": "/ex-de/marktdaten/real-time-daten"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/historical-data",
+      "exDe": "/ex-de/marktdaten/historical-data"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/marktdaten/analytische-daten",
+      "exDe": "/ex-de/marktdaten/analytische-daten"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/rules-regs-de/kapitalmassnahmen/kapitalmassnahme-informationen",
+      "exDe": "/ex-de/rules-regs-de/kapitalmassnahmen/kapitalmassnahme-informationen"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/rules-regs-de/kapitalmarktunion",
+      "exDe": "/ex-de/rules-regs-de/kapitalmarktunion"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/rules-regs-de/mifid-mifir/dea-dma",
+      "exDe": "/ex-de/rules-regs-de/mifid-mifir/dea-dma"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/rules-regs-de/mifid-mifir/nachhandelstransparenz",
+      "exDe": "/ex-de/rules-regs-de/mifid-mifir/nachhandelstransparenz"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/rules-regs-de/bekanntmachung-von-sanktionsverfahren",
+      "exDe": "/ex-de/rules-regs-de/bekanntmachung-von-sanktionsverfahren"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/subskriptionen",
+      "exDe": "/ex-de/ressourcen/subskriptionen"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/rundschreiben-newsflashes-abonnieren",
+      "exDe": "/ex-de/ressourcen/rundschreiben-newsflashes-abonnieren"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/publikationen",
+      "exDe": "/ex-de/ressourcen/publikationen"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/webcast-replays",
+      "exDe": "/ex-de/ressourcen/webcast-replays"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/forums",
+      "exDe": "/ex-de/ressourcen/forums"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/kontakte-de/regionale-sales-kontakte",
+      "exDe": "/ex-de/ressourcen/kontakte-de/regionale-sales-kontakte"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/training",
+      "exDe": "/ex-de/ressourcen/training"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/training/e-vorlesungen",
+      "exDe": "/ex-de/ressourcen/training/e-vorlesungen"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/training/ifm-screencasts",
+      "exDe": "/ex-de/ressourcen/training/ifm-screencasts"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/ueber-uns/kernkompetenzen",
+      "exDe": "/ex-de/ressourcen/ueber-uns/kernkompetenzen"
+    },
+    {
+      "wwwDe": "https://www.eurex.com/ex-de/ressourcen/ueber-uns/das-unternehmen",
+      "exDe": "/ex-de/ressourcen/ueber-uns/das-unternehmen"
+    }
+  ]
+}

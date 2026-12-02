@@ -14,7 +14,7 @@ test('eurexSitePath: the importer\'s rule (trailing slash and .html off, its ali
   assert.equal(eurexSitePath(`${W}/ex-en/markets/idx/dax/DAX-Futures-139902`), '/ex-en/markets/idx/dax/dax-futures-139902');
   assert.equal(eurexSitePath(`${W}/ex-en/search/2432!search`), '/ex-en/find/search', 'the importer\'s alias');
   assert.equal(eurexSitePath(`${W}/ex-de/maerkte/int/Financing-of-Futures-CTDs`), '/ex-de/maerkte/int/financing-of-futures-ctds');
-  assert.equal(eurexSitePath(`${W}/ex-de/handel/Märkte.html`), '/ex-de/handel/m-rkte', 'the same slug as for English: other characters to dashes');
+  assert.equal(eurexSitePath(`${W}/ex-de/handel/Teilnehmer_Listen.html`), '/ex-de/handel/teilnehmer-listen', 'the same slug as for English: other characters to dashes');
   assert.equal(eurexSitePath(`${W}/ex-de`), '/ex-de');
   assert.equal(eurexSitePath('/ex-de/support/'), '/ex-de/support', 'a path on its own');
   assert.equal(eurexSitePath('not a url at all'), null);
@@ -83,5 +83,7 @@ test('pairs.json: one entry per live /ex-en page, our paths by the rule, the cou
     else assert.equal(p.exDe, null);
   });
   assert.equal(data.germanOnlyNav.length, data.counts.germanOnlyNav);
+  // a non-ASCII www path would be percent-encoded before the slug rule: none may slip through unnoticed
+  assert.deepEqual(data.nonAscii, data.pages.flatMap((p) => [p.wwwEn, p.wwwDe]).concat(data.germanOnlyNav.map((g) => g.wwwDe)).filter((u) => u && /%[0-9a-f]{2}|[^\x00-\x7f]/i.test(u)));
   assert.ok(data.germanOnlyNav.every((g) => g.exDe === eurexSitePath(g.wwwDe)));
 });
