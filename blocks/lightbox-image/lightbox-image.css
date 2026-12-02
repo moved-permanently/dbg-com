@@ -96,6 +96,14 @@ main .section > .lightbox-image-wrapper:has(> .lightbox-image.small) {
   width: min(346px, calc(100% - 20px));
 }
 
+/* in a page-tab panel the wrapper carries the panel's 40 px indent (order 131: Kultur's
+   Photography Foundation picture was 306 px): the picture itself keeps www's 346 */
+@media (width >= 769px) {
+  body:not(.eurex) main .section > .lightbox-image-wrapper:has(> .lightbox-image.small) {
+    box-sizing: content-box;
+  }
+}
+
 /* www shows its 5:3 crop of the picture (346 x 209, 308 x 186 on phones); the DA file is 16:9 */
 .lightbox-image.small .lightbox-trigger img {
   width: 100%;

@@ -137,3 +137,14 @@ main .accordion-wrapper.accordion-untitled {
   padding: 0;
   content-visibility: hidden;
 }
+
+/* page text after an accordion section (order 131): on www it stands 40 px below the last item
+   (39 on phones; Horizontale Dossiers, the Hotlines footnote), our two section paddings and the
+   paragraph margin made 67 / 56; headings and blocks after an accordion section already match www */
+body:not(.eurex) main .section.accordion-container:has(+ .section > .default-content-wrapper:first-child > p:first-child) {
+  padding-bottom: 0;
+}
+
+body:not(.eurex) main .section.accordion-container + .section:has(> .default-content-wrapper:first-child > p:first-child) {
+  padding-top: 23px;
+}
