@@ -438,7 +438,7 @@ main > .section:has(+ .section .teaser-grid.media) > .default-content-wrapper:la
   flex-wrap: wrap; /* a long album name (Mediathek) puts the link under it, not off the screen */
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0 12px; /* under the name, the link keeps only its 8 px margin, as on www (order 143) */
 }
 
 /* in the DA editor the heading and the link sit in .prosemirror-editor boxes, which are then the
@@ -702,5 +702,46 @@ body:not(.eurex) main .teaser-grid.cols-1 {
 @media (width >= 769px) {
   body:not(.eurex) main .teaser-grid.cols-1 {
     max-width: calc((var(--inner-width) - 11 * var(--gutter)) / 12 * 10 + 9 * var(--gutter));
+  }
+}
+
+/* variant media, albums in a row (order 143): www's media library draws them as bands, white and
+   light grey (#f5f5f5) by turns, the cards then white on grey; 10 px of white between bands, the
+   album heading 50 / 20 px under the band's top, the band ending 55 / 50 px under the cards (the
+   page dashes sit in that space on www; here they take 44 px of it). Measured live
+   media/mediathek/mediathek at 1280 / 390. The classes come from ./bands.js; a single album
+   (Audio, Video) is not in a row and stays as it is. */
+:where(body:not(.eurex)) main > .section.media-album-grey {
+  background-color: #f5f5f5;
+}
+
+:where(body:not(.eurex)) main > .section.media-album-grey .teaser-grid.media > .teaser-grid-card {
+  background-color: #fff;
+}
+
+:where(body:not(.eurex)) main > .section.media-album-follows:has(+ .section .teaser-grid.media) {
+  margin-top: 10px;
+  padding-top: 20px;
+}
+
+:where(body:not(.eurex)) main > .section.media-album-followed:has(.teaser-grid.media) {
+  padding-bottom: 50px;
+}
+
+:where(body:not(.eurex)) main > .section.media-album-followed:has(.teaser-grid-carousel-controls:not([hidden])) {
+  padding-bottom: 6px;
+}
+
+@media (width >= 769px) {
+  :where(body:not(.eurex)) main > .section.media-album-follows:has(+ .section .teaser-grid.media) {
+    padding-top: 25px;
+  }
+
+  :where(body:not(.eurex)) main > .section.media-album-followed:has(.teaser-grid.media) {
+    padding-bottom: 55px;
+  }
+
+  :where(body:not(.eurex)) main > .section.media-album-followed:has(.teaser-grid-carousel-controls:not([hidden])) {
+    padding-bottom: 11px;
   }
 }

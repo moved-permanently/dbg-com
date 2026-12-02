@@ -9,6 +9,7 @@
  */
 import { addLinkContext } from '../../scripts/link-context.js';
 import { carousel } from './carousel.js';
+import { albumBands } from './bands.js';
 
 /**
  * variant `person` (added by cluster-static): tag the contact lines of a person card so CSS can
@@ -35,6 +36,27 @@ function markPerson(body) {
     titleBlock = titleBlock && el.classList.contains('person-dept');
     afterName = afterName && !kind && !a;
   });
+}
+
+/**
+ * variant media: the album's band (./bands.js) on its section and on its header section before
+ * it (media-album-white / -grey); media-album-follows on the header of an album right after
+ * another, media-album-followed on the section of an album another one comes right after
+ * @param {Element} block the album block
+ */
+function markAlbum(block) {
+  const section = block.closest('.section');
+  const main = section && section.parentElement;
+  if (!main) return;
+  const sections = [...main.children].filter((s) => s.classList.contains('section'));
+  const kinds = sections.map((s) => (s.querySelector('.teaser-grid.media') ? 'album' : 'other'));
+  const i = sections.indexOf(section);
+  const band = albumBands(kinds)[i];
+  if (!band) return;
+  const header = kinds[i - 1] === 'other' ? sections[i - 1] : null;
+  [header, section].forEach((s) => s && s.classList.add(`media-album-${band.band}`));
+  if (band.follows && header) header.classList.add('media-album-follows');
+  if (band.followed) section.classList.add('media-album-followed');
 }
 
 export default function decorate(block) {
@@ -66,6 +88,7 @@ export default function decorate(block) {
     return card;
   });
   block.replaceChildren(...cards);
+  if (block.classList.contains('media')) markAlbum(block);
   // variant carousel: a media library album, three cards in view from 769 px (./carousel.js)
   if (block.classList.contains('carousel')) carousel(block);
 }
