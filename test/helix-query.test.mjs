@@ -93,6 +93,10 @@ test('lang comes from the language folder of the path', () => {
   assert.equal(valueFor('lang', '/ex-en/find/circulars/circular-5789404'), 'en');
   assert.equal(valueFor('lang', '/dbg-en/about-us/deutsche-boerse-group/25db1'), 'en');
   assert.equal(valueFor('lang', '/dbg-den'), '');
+  // order 137: the German Eurex pages index as de from their folder, no index change needed
+  assert.equal(valueFor('lang', '/ex-de'), 'de');
+  assert.equal(valueFor('lang', '/ex-de/maerkte/idx/dax/dax-futures-141170'), 'de');
+  assert.equal(valueFor('type', '/ex-de/ressourcen/rundschreiben/rundschreiben-5789406'), 'page');
 });
 
 test('title, description, image and lastModified come from the head and headers', () => {

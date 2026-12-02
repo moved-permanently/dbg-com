@@ -10,7 +10,10 @@ test('chromePath: nav and footer follow the page language folder; metadata wins'
   assert.equal(chromePath('footer', { path: '/dbg-en/media/news-stories/press-releases/x-1' }), '/dbg-en/footer');
   assert.equal(chromePath('nav', { path: '/dbg-de/media' }), '/nav');
   assert.equal(chromePath('footer', { path: '/' }), '/footer');
-  assert.equal(chromePath('nav', { path: '/ex-en/markets' }), '/nav', 'Eurex keeps its own /nav');
+  assert.equal(chromePath('nav', { path: '/ex-en/markets' }), '/nav', 'Eurex English keeps its own /nav');
+  assert.equal(chromePath('nav', { path: '/ex-de/maerkte' }), '/ex-de/nav', 'Eurex German: /ex-de/nav (order 137)');
+  assert.equal(chromePath('footer', { path: '/ex-de' }), '/ex-de/footer');
+  assert.equal(chromePath('nav', { path: '/ex-dex' }), '/nav');
   assert.equal(chromePath('nav', { path: '/dbg-english' }), '/nav');
   assert.equal(chromePath('nav', { meta: '/fragments/nav-test', path: '/dbg-en' }), '/fragments/nav-test');
   assert.equal(chromePath('footer', { meta: 'https://main--dbg-com--moved-permanently.aem.page/dbg-en/footer', path: '/dbg-de' }), '/dbg-en/footer');
@@ -50,8 +53,7 @@ test('languageTargets: without a counterpart the other language goes to its home
   assert.deepEqual(languageTargets(undefined, '/dbg-de/x'), { de: '/dbg-de/x', en: '/dbg-en' });
 });
 
-test('languageTargets: pages outside the group site get nothing (their links stay as authored)', () => {
-  assert.equal(languageTargets(ROWS, '/ex-en/markets'), null);
+test('languageTargets: pages outside the language folders get nothing (their links stay as authored)', () => {
   assert.equal(languageTargets(ROWS, '/migration-status/import-center'), null);
   assert.equal(languageTargets(ROWS, '/'), null);
 });
@@ -64,14 +66,15 @@ test('activeIndex: the item of the page language is current', () => {
   assert.equal(activeIndex(['DE', 'EN'], 'fr'), 0, 'unknown language: the first stays current');
 });
 
-test('needsLanguageMap: only group-site pages fetch /language-map (Eurex and status pages do not)', async () => {
+test('needsLanguageMap: pages in a language folder fetch /language-map (group and, since order 137, Eurex; status pages do not)', async () => {
   const { needsLanguageMap } = await import('../blocks/header/lang-switch.js');
   assert.equal(needsLanguageMap('/dbg-de'), true);
   assert.equal(needsLanguageMap('/dbg-de/media/'), true);
   assert.equal(needsLanguageMap('/dbg-en/search'), true);
   assert.equal(needsLanguageMap('/DBG-EN/About-Us.html'), true);
-  assert.equal(needsLanguageMap('/ex-en'), false);
-  assert.equal(needsLanguageMap('/ex-en/markets'), false);
+  assert.equal(needsLanguageMap('/ex-en'), true);
+  assert.equal(needsLanguageMap('/ex-de/maerkte'), true);
+  assert.equal(needsLanguageMap('/ex-english'), false);
   assert.equal(needsLanguageMap('/migration-status/import-center'), false);
   assert.equal(needsLanguageMap('/dbg-depot'), false);
   assert.equal(needsLanguageMap('/'), false);
