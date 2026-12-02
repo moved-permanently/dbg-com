@@ -15,6 +15,7 @@
  * keeps a 24 px target (WCAG 2.5.8).
  * @variants block: (none) — table-styling-1 look; w-<n>-<n>… column widths; col-blue-<n>
  */
+import { isLayoutTable } from './layout.js';
 /**
  * true when a cell of the row holds two link paragraphs one after the other (Impressum: the
  * social media links); cells: per cell, for each paragraph, whether it is a link paragraph.
@@ -31,8 +32,13 @@ const isLinkParagraph = (p) => {
 };
 
 export default function decorate(block) {
-  block.setAttribute('role', 'table');
   const rows = [...block.children];
+  // a layout table (label beside text: the company history's timeline) is no data table for
+  // assistive technology: no table roles, the look unchanged (layout.js, order 143); group only
+  const layout = !document.body.classList.contains('eurex') && isLayoutTable(rows.map((r) => [...r.children].map((cell) => ({
+    text: cell.textContent.replace(/\u200b/g, ''), link: !!cell.querySelector('a'), media: !!cell.querySelector('img, picture'),
+  }))));
+  if (layout) block.classList.add('table-layout'); else block.setAttribute('role', 'table');
   const cols = Math.max(1, ...rows.map((r) => r.children.length));
   block.style.setProperty('--table-cols', cols);
   const wClass = [...block.classList].find((c) => /^w(-\d+)+$/.test(c));
@@ -40,10 +46,10 @@ export default function decorate(block) {
   const blueCols = [...block.classList].filter((c) => /^col-blue-\d+$/.test(c))
     .map((c) => Number(c.split('-')[2]) - 1);
   rows.forEach((row, i) => {
-    row.setAttribute('role', 'row');
+    if (!layout) row.setAttribute('role', 'row');
     row.classList.add('table-row', i % 2 ? 'table-row-even' : 'table-row-odd');
     [...row.children].forEach((cell, c) => {
-      cell.setAttribute('role', 'cell');
+      if (!layout) cell.setAttribute('role', 'cell');
       cell.classList.add('table-cell');
       if (widths[c]) cell.style.width = `${widths[c]}%`;
       if (blueCols.includes(c)) cell.classList.add('table-cell-blue');
