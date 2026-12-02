@@ -54,11 +54,12 @@ export default async function render(block, ctx) {
     return h(
       'div',
       { className: 'instrument-compare-picker' },
-      h('h3', null, title),
+      h('h3', { id: `${inputId}-title` }, title),
       h(
         'form',
         {
           role: 'search',
+          'aria-labelledby': `${inputId}-title`,
           onSubmit: (e) => { e.preventDefault(); run(query, false); },
         },
         h('label', { htmlFor: inputId }, labels.search),

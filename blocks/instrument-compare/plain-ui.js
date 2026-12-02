@@ -97,7 +97,9 @@ export default function render(block, ctx) {
 
     const form = el(
       'form',
-      { role: 'search', onSubmit: (e) => { e.preventDefault(); run(input.value, false); } },
+      // each picker's search landmark named by its heading (two unnamed search regions: axe
+      // landmark-unique, order 133)
+      { role: 'search', 'aria-labelledby': `${inputId}-title`, onSubmit: (e) => { e.preventDefault(); run(input.value, false); } },
       el('label', { for: inputId }, labels.search),
       el(
         'div',
@@ -107,7 +109,7 @@ export default function render(block, ctx) {
       ),
     );
     if (preset) run(preset, true);
-    return el('div', { className: 'instrument-compare-picker' }, el('h3', {}, title), form, message, list);
+    return el('div', { className: 'instrument-compare-picker' }, el('h3', { id: `${inputId}-title` }, title), form, message, list);
   }
 
   const filter = el('input', {
