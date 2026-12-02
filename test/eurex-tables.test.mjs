@@ -40,3 +40,20 @@ test('uniqueLabel: a second table under the same heading gets a number (Forum ag
   assert.equal(uniqueLabel(a, [a, `${a} (2)`]), 'Agenda – table, scrolls sideways (3)');
   assert.equal(uniqueLabel(a, ['Other – table, scrolls sideways']), a);
 });
+
+test('isHeaderRow: a bold first row is the header (www th, imported as bold), as is a coloured head row', async () => {
+  const { isHeaderRow } = await import('../scripts/eurex-tables.js');
+  const c = (text, bold) => ({ text, bold });
+  assert.equal(isHeaderRow([c('Product', true), c('Last price', true), c('Time', true)]), true);
+  assert.equal(isHeaderRow([c('Account codes', true), c('', false), c('Activity', true)]), true, 'an empty spacer cell does not count');
+  assert.equal(isHeaderRow([c('Min. Price Change', false), c('Product ID', false)], { tone: true }), true, 'head-navy / head-green');
+});
+
+test('isHeaderRow: a plain first row, a half-bold one or an empty one is data', async () => {
+  const { isHeaderRow } = await import('../scripts/eurex-tables.js');
+  const c = (text, bold) => ({ text, bold });
+  assert.equal(isHeaderRow([c('Min. Price Change', false), c('Product ID', false)]), false);
+  assert.equal(isHeaderRow([c('Tobias Ehinger', true), c('Sales', false)]), false);
+  assert.equal(isHeaderRow([c('', false), c('', false)]), false);
+  assert.equal(isHeaderRow([]), false);
+});
