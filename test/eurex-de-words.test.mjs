@@ -28,3 +28,21 @@ test('snapshotLine: the note under a static price snapshot, in the page language
   assert.equal(snapshotLine('en', d), 'Snapshot of www.eurex.com prices, 01 Dec 2026, 20:39 CET (not updated).');
   assert.equal(snapshotLine('de', d), 'Momentaufnahme der Kurse auf www.eurex.com, 01.12.2026, 20:39 MEZ (nicht aktualisiert).');
 });
+
+test('listKind: the search app\'s page by its www path, English and German (order 137)', async () => {
+  const { listKind } = await import('../tools/importer/parsers/eurex-data-placeholders.js');
+  assert.equal(listKind('/ex-en/search/2432!search'), 'search');
+  assert.equal(listKind('/ex-de/suche/2404!search'), 'search');
+  assert.equal(listKind('/ex-de/suche'), 'search');
+  assert.equal(listKind('/ex-en/find/news-center/news'), 'news');
+  assert.equal(listKind('/ex-de/ressourcen/news/'), 'news');
+  assert.equal(listKind('/ex-en/find/circulars'), 'circulars');
+  assert.equal(listKind('/ex-de/ressourcen/rundschreiben'), 'circulars');
+  assert.equal(listKind('/ex-en/rules-regs/eurex-rules-regulations'), '');
+  assert.equal(listKind('/ex-de/ressourcen/news/eine-meldung-1234'), '');
+});
+
+test('hasOrderBook: a German product page\'s order book counts too (Euro-Bund-Futures DE)', async () => {
+  const { hasOrderBook } = await import('../tools/importer/parsers/eurex-utils.js');
+  assert.equal(hasOrderBook('<iframe src="/ex-de/maerkte/int/fix/staatsanleihen/34656!fullOrderBook?rif=1"></iframe>'), true);
+});
