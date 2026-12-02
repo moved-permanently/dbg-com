@@ -24,7 +24,8 @@ test('contentSecurityPolicy: scripts from the site and the hashed inline scripts
   assert.ok(!csp.includes("script-src 'self' 'unsafe-inline'") && !directives['script-src'].includes("'unsafe-eval'"));
   assert.deepEqual(directives['style-src'], ["'self'", "'unsafe-inline'"], 'the inline style and the 404 page\'s style attributes');
   assert.deepEqual(directives['img-src'], ["'self'", 'https://deutsche-boerse.goeslive.today', 'https://eurex.goeslive.today', 'data:']);
-  assert.deepEqual(directives['connect-src'], ["'self'", 'https://cloudflareinsights.com'], 'the RSC payloads of client navigation, the beacon\'s reports');
+  // the search page asks the API from the browser (order 128)
+  assert.deepEqual(directives['connect-src'], ["'self'", 'https://deutsche-boerse.goeslive.today', 'https://cloudflareinsights.com'], 'the RSC payloads, /api/search, the beacon\'s reports');
   assert.deepEqual(directives['object-src'], ["'none'"]);
   assert.deepEqual(directives['base-uri'], ["'self'"]);
   assert.deepEqual(directives['form-action'], ["'self'"]);

@@ -15,8 +15,8 @@ const get = (path, headers = {}) => worker.fetch(new Request(`https://deutsche-b
 test('EXAMPLE_FILES: the files that show how the example is built (data layer, pages, build, deploy, tests); no lockfile', () => {
   assert.deepEqual(EXAMPLE_FILES, [
     'lib/api.mjs', 'lib/map.mjs', 'lib/headers.mjs',
-    'app/layout.js', 'app/page.js', 'app/press/[lang]/page.js', 'app/instrument/[isin]/page.js', 'app/page-json/page.js', 'app/robots.js',
-    'components/Nodes.js', 'next.config.mjs', 'scripts/headers.mjs', 'package.json', 'wrangler.toml',
+    'app/layout.js', 'app/page.js', 'app/press/[lang]/page.js', 'app/instrument/[isin]/page.js', 'app/page-json/page.js', 'app/search/page.js', 'app/robots.js',
+    'components/Nodes.js', 'components/SearchClient.js', 'next.config.mjs', 'scripts/headers.mjs', 'package.json', 'wrangler.toml',
     'test/map.test.mjs', 'test/headers.test.mjs',
     '.github/workflows/headless-example.yaml',
   ]);

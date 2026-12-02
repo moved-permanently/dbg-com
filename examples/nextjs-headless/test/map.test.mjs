@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   htmlToNodes, contentView, pageView, PAGE_QUERY, pressList, instrumentView, pressQuery, INSTRUMENT_QUERY, KNOWN_BLOCKS, CARD_BLOCKS,
+  searchUrl, searchView, PUBLIC_API,
 } from '../lib/map.mjs';
 
 const HOST = 'https://deutsche-boerse.goeslive.today';
@@ -219,4 +220,30 @@ test('instrumentView: one instrument by ISIN as facts; null when GraphQL finds n
   });
   assert.equal(instrumentView({ data: { instrument: null } }), null);
   assert.match(INSTRUMENT_QUERY, /query \(\$isin: String\)/);
+});
+
+test('searchUrl and searchView: the browser asks /api/search (order 128) and shows its answer', () => {
+  assert.equal(PUBLIC_API, 'https://deutsche-boerse.goeslive.today');
+  assert.equal(searchUrl({ q: '  eurex   repo ', lang: 'en' }), 'https://deutsche-boerse.goeslive.today/api/search?q=eurex+repo&lang=en&limit=20');
+  assert.equal(searchUrl({ q: 'dax', lang: 'de', brand: 'eurex', offset: 20 }), 'https://deutsche-boerse.goeslive.today/api/search?q=dax&lang=de&limit=20&brand=eurex&offset=20');
+  assert.equal(searchUrl({ q: 'a', lang: 'de' }), null, 'one letter: nothing asked (the API would answer 400)');
+  assert.equal(searchUrl({ q: '', lang: 'de' }), null);
+  const view = searchView({
+    total: 2,
+    items: [
+      { path: '/ex-en/markets/idx/dax', url: 'https://eurex.goeslive.today/ex-en/markets/idx/dax', title: 'DAX', description: 'The index', brand: 'eurex', type: 'page', date: '2026-11-30T21:00:00.000Z', other: false },
+      { path: '/x', url: 'javascript:alert(1)', title: null, description: null, brand: 'dbg', type: 'news', date: null, other: true },
+    ],
+    index: { asOf: '2026-12-02T03:45:00.000Z', pages: 538 },
+  });
+  assert.deepEqual(view, {
+    total: 2,
+    asOf: '2026-12-02T03:45:00.000Z',
+    pages: 538,
+    items: [
+      { key: '/ex-en/markets/idx/dax', href: 'https://eurex.goeslive.today/ex-en/markets/idx/dax', title: 'DAX', description: 'The index', brand: 'Eurex', type: 'page', date: '2026-11-30', other: false },
+      { key: '/x', href: null, title: '/x', description: '', brand: 'Deutsche Börse Group', type: 'news', date: null, other: true },
+    ],
+  });
+  assert.throws(() => searchView({ error: 'bad-request', message: 'q needs at least 2 letters or digits' }), /at least 2 letters/);
 });
