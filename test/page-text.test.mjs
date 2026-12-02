@@ -230,3 +230,17 @@ test('GET /api/search: a body-only word finds its page with a snippet; title mat
   assert.equal(bare.total, 0, 'no D1: title, description and path only');
   assert.equal(bare.index.bodyPages, 0);
 });
+
+test('bodySearchVerdict (readiness): a word only in a page\'s text finds that page with a snippet; WARN while the backfill runs', async () => {
+  const { bodySearchVerdict } = await import('../tools/smoke/checks.mjs');
+  const want = { path: '/dbg-en/ir/auditor', word: 'pricewaterhousecoopers' };
+  const hit = { path: '/dbg-en/ir/auditor', snippet: { text: '…PricewaterhouseCoopers GmbH…', marks: [[1, 23]] } };
+  const full = { pages: 694, bodyPages: 694 };
+  assert.equal(bodySearchVerdict({ total: 1, items: [hit], index: full }, want).status, 'OK');
+  assert.match(bodySearchVerdict({ total: 1, items: [hit], index: full }, want).detail, /694 of 694 pages/);
+  assert.equal(bodySearchVerdict({ total: 1, items: [{ ...hit, snippet: null }], index: full }, want).status, 'FAIL', 'found, but not from the text');
+  assert.equal(bodySearchVerdict({ total: 0, items: [], index: full }, want).status, 'FAIL');
+  assert.equal(bodySearchVerdict({ total: 0, items: [], index: { pages: 694, bodyPages: 120 } }, want).status, 'WARN', 'the backfill is still running');
+  assert.equal(bodySearchVerdict({ total: 0, items: [], index: { pages: 694, bodyPages: 0 } }, want).status, 'FAIL', 'no text at all: the cron does not fill the table');
+  assert.equal(bodySearchVerdict(null, want).status, 'FAIL');
+});
