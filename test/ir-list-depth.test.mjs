@@ -2,26 +2,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  IR_PAGING, PRESS_PAGING, readIrList, readPagedList, wholeList,
+  IR_PAGING, PRESS_PAGING, readIrList, readPagedList, wholeList, newsSourceUrl,
 } from '../tools/workers/dbg-edge/src/api/news.js';
 
 const NOW = Date.parse('2026-12-02T12:00:00Z');
-const ACTION = '/dbg-de/investor-relations/mitteilungen-und-services/ad-hoc-meldungen/3384620!search';
 const fmt = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-const page = (dates, total = null) => `<html><body>${total === null ? '' : `<span class="hits-sl-result-count">${total.toLocaleString('de-DE')} Ergebnisse</span>`}
-  <form class="hits-sl-header" action="${ACTION}" data-module="m03-search-site-functions"></form>
+const page = (dates, total, action) => `<html><body>${total === null ? '' : `<span class="hits-sl-result-count">${total.toLocaleString('de-DE')} Ergebnisse</span>`}
+  <form class="hits-sl-header" action="${action}" data-module="m03-search-site-functions"></form>
   <div class="search-result-hits">${dates.map((d, i) => `<div class="search-result-hit"><p class="search-hit-teaser-date">${fmt(d)}</p>
   <a class="search-hit-download-title" href="/dbg-de/ir/a-${d.getTime()}-${i}">Meldung ${fmt(d)}</a></div>`).join('')}</div></body></html>`;
 /** n dates, one every stepDays back from NOW */
 const dates = (n, stepDays, fromDaysAgo = 0) => Array.from({ length: n }, (_, i) => new Date(NOW - (fromDaysAgo + i * stepDays) * 86400000));
 
-function www(all, total) {
+/** fake www for one list: its page (the first 10) and its search pages of 50 */
+function www(all, total, source = 'dbg-ad-hoc', lang = 'de') {
+  const action = `${new URL(newsSourceUrl(source, lang)).pathname}/3384620!search`;
   const calls = [];
   const fetchPage = async (url) => {
     calls.push(url);
-    if (!url.includes('!search')) return page(all.slice(0, 10), total);
+    if (!url.includes('!search')) return page(all.slice(0, 10), total, action);
     const n = Number(new URL(url).searchParams.get('pageNum'));
-    return page(all.slice(n * 50, n * 50 + 50), total);
+    return page(all.slice(n * 50, n * 50 + 50), total, action);
   };
   return { calls, fetchPage };
 }
@@ -48,16 +49,16 @@ test('readIrList: the ad-hoc list (43 entries from 2003 on) is read whole, 2 req
 });
 
 test('readIrList: voting rights (285 from 2014) whole in 7 requests; other regulatory (190) in 5', async () => {
-  const vr = www(dates(285, 15), 285);
+  const vr = www(dates(285, 15), 285, 'dbg-voting-rights', 'de');
   const r = await readIrList('dbg-voting-rights', 'de', { now: NOW, fetchPage: vr.fetchPage });
   assert.deepEqual([r.items.length, vr.calls.length], [285, 7]);
-  const reg = www(dates(190, 33), 190);
+  const reg = www(dates(190, 33), 190, 'dbg-regulatory', 'en');
   const g = await readIrList('dbg-regulatory', 'en', { now: NOW, fetchPage: reg.fetchPage });
   assert.deepEqual([g.items.length, reg.calls.length], [190, 5]);
 });
 
 test('readIrList: a list longer than 300, or without a total, keeps the 3-year cut (and the first 10 whatever their age)', async () => {
-  const long = www(dates(400, 10), 400);
+  const long = www(dates(400, 10), 400, 'dbg-voting-rights', 'de');
   const r = await readIrList('dbg-voting-rights', 'de', { now: NOW, fetchPage: long.fetchPage });
   assert.ok(r.items.every((i) => i.date >= '2023-12-02'));
   assert.equal(r.items.length, 110);
@@ -67,7 +68,7 @@ test('readIrList: a list longer than 300, or without a total, keeps the 3-year c
 });
 
 test('readPagedList: a press list with a small total still stops at 12 months', async () => {
-  const f = www(dates(60, 30), 60);
+  const f = www(dates(60, 30), 60, 'dbg-press', 'de');
   const r = await readPagedList('dbg-press', 'de', { now: NOW, fetchPage: f.fetchPage });
   assert.ok(r.items.every((i) => i.date >= '2025-12-02'));
 });
