@@ -252,7 +252,11 @@ the hits, between 2,000 and 10,000), the facet counts, and `total` when filters 
 estimated from the first test-data hits in id order (the rows were generated in random order);
 real instruments among the hits always count exactly. Such answers carry `"estimated": true`
 (show "ca."); the items stay exact. Sorting by `name` or `maturity` needs at most 250,000 hits,
-otherwise the answer is 400 `too-broad`.
+otherwise the answer is 400 `too-broad`. A sort reads and sorts every hit, because there is no index
+on name or maturity (EXPLAIN QUERY PLAN: `USE TEMP B-TREE FOR ORDER BY`). Since order 139 a sorted
+search with words sends the counts and the page in one D1 batch, as an unsorted one does: the
+250,000-hit guard is a constant condition of the page query (the full-text count), which SQLite
+checks once before reading anything. A sort by filters only still counts first.
 
 Word and filter searches are cached for 60 s per Cloudflare location (`x-search-cache: hit`,
 `miss`, `shared` or `bypass`; `Server-Timing: cache;desc=…`): the key is the normalized search
@@ -1177,7 +1181,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 99 checks against the two brand hosts and the headless example. The
+the time it took, what it saw), then a summary: 102 checks against the two brand hosts, the headless example and the size-S demo site. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
@@ -1193,6 +1197,9 @@ lines, and a `FAIL` fails the job.
   last quote of the session counts; older quotes are `WARN`), the DAX snapshot, news from every
   source, RSS as valid RSS 2.0, the archive of `/dbg-de/demo/geplante-veroeffentlichung`, content
   as JSON, and the query index of each site (at least 150 group and 25 Eurex pages).
+- Since order 139, the size-S demo site dbg-s-demo (`--s-demo`, default
+  https://main--dbg-s-demo--moved-permanently.aem.live): its home, `/landing` and `/article` answer
+  200 with `<main>` and noindex (header or meta). Only read, never changed.
 - Since order 138, the Eurex alternates: the first `/ex-de` pair of the Eurex language map carries
   `hreflang` de, en and x-default (the English page) on both pages; skipped (`OK`, "skipped: no
   /ex-de pair …") while the map has none.

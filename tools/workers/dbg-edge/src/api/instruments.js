@@ -21,7 +21,8 @@
  * walked all hits and fetched rows from all over the table (200-450 ms of D1 time for a broad
  * word not read before). The one-minute cron runs two frequent words in turn (warmWords), so the
  * table pages a first search reads are mostly in D1's memory. Sorting by name or maturity
- * refuses more than INSTRUMENTS_SORT_MAX hits.
+ * refuses more than INSTRUMENTS_SORT_MAX hits; with words in the same batch as the counts (the
+ * guard is part of the page query, order 139), by filters only after the count.
  */
 import { ApiError } from './http.js';
 
@@ -174,6 +175,28 @@ function statsSql(list, sample) {
   return `${cte}SELECT ${hits} AS hits, ${weight} AS weight, (${total}) AS total, ${facets.join(',\n')}`;
 }
 
+/**
+ * The items statement (without LIMIT): with words and the relevance order, the FTS list in rowid
+ * order (it stops after the page); else the matching rows in the asked order. A sort with words
+ * reads and sorts every hit (EXPLAIN QUERY PLAN: the FTS list, a rowid lookup per hit, USE TEMP
+ * B-TREE FOR ORDER BY), so since order 139 it carries the size guard itself: a constant condition
+ * (the FTS count, which reads the index only) that SQLite checks once before the loop, so the
+ * count and the page go to D1 in one batch and nothing is read over the limit.
+ */
+export function itemsSql(list, sort, { sortMax = null } = {}) {
+  const words = list.find((c) => c.words);
+  if (words?.fts && sort === 'relevance') {
+    return `SELECT ${ITEM.split(', ').map((c) => `i.${c} AS ${c}`).join(', ')}
+      FROM instruments_fts JOIN instruments i ON i.id = instruments_fts.rowid
+      ${where([{ sql: `instruments_fts MATCH ${words.ph}` }, ...list.filter((c) => !c.words)])}
+      ORDER BY instruments_fts.rowid`;
+  }
+  const guard = words?.fts && sortMax !== null
+    ? [{ sql: `(SELECT COUNT(*) FROM instruments_fts WHERE instruments_fts MATCH ${words.ph}) <= ${Number(sortMax)}` }]
+    : [];
+  return `SELECT ${ITEM} FROM instruments ${where([...list, ...guard])} ORDER BY ${ORDER[sort]}`;
+}
+
 export async function instruments(url, env) {
   const db = env.INSTRUMENTS;
   if (!db) throw new ApiError(503, 'unavailable', 'the instrument database is not bound');
@@ -192,26 +215,34 @@ export async function instruments(url, env) {
   };
   const timing = [];
   const clock = () => Date.now();
-  // in rowid order the FTS table hands over hits one by one, so the first page stops early
-  const itemsSql = words?.fts && sort === 'relevance'
-    ? `SELECT ${ITEM.split(', ').map((c) => `i.${c} AS ${c}`).join(', ')}
-      FROM instruments_fts JOIN instruments i ON i.id = instruments_fts.rowid
-      ${where([{ sql: `instruments_fts MATCH ${words.ph}` }, ...list.filter((c) => !c.words)])}
-      ORDER BY instruments_fts.rowid`
-    : `SELECT ${ITEM} FROM instruments ${where(list)} ORDER BY ${ORDER[sort]}`;
-  const itemsStatement = db.prepare(`${itemsSql} LIMIT ${limit} OFFSET ${offset}`).bind(...args);
+  const sortMax = Number(env.INSTRUMENTS_SORT_MAX) || SORT_MAX;
+  const page = (sql) => db.prepare(`${sql} LIMIT ${limit} OFFSET ${offset}`).bind(...args);
+  // a sort with words: the guard in the page query, so the count and the page share one batch
+  const guarded = sort !== 'relevance' && Boolean(words?.fts);
+  const itemsStatement = page(itemsSql(list, sort, guarded ? { sortMax } : {}));
   const statsStatement = db.prepare(statsSql(list, sample)).bind(...args);
   let rows;
   let stats;
   const start = clock();
-  if (sort === 'relevance') {
+  if (sort === 'relevance' || guarded) {
     [rows, stats] = await db.batch([itemsStatement, statsStatement]);
     timing.push({ name: 'batch', dur: clock() - start });
+    if (guarded) {
+      const found = stats.results[0]?.total ?? 0;
+      if (found > sortMax) {
+        throw new ApiError(400, 'too-broad', `sorting needs at most ${sortMax} hits, found ${found}: filter or add words`);
+      }
+      // the words alone have more hits than the guard allows, the filters fewer: again, unguarded
+      if ((stats.results[0]?.hits ?? 0) > sortMax) {
+        const again = clock();
+        rows = await page(itemsSql(list, sort)).all();
+        timing.push({ name: 'items', dur: clock() - again });
+      }
+    }
   } else {
-    // a sort reads every hit: count first, refuse what would overload the database
+    // a sort by filters only reads every match: count first, refuse what would overload D1
     stats = await statsStatement.all();
     timing.push({ name: 'stats', dur: clock() - start });
-    const sortMax = Number(env.INSTRUMENTS_SORT_MAX) || SORT_MAX;
     const found = stats.results[0]?.total ?? 0;
     if (found > sortMax) {
       throw new ApiError(400, 'too-broad', `sorting needs at most ${sortMax} hits, found ${found}: filter or add words`);

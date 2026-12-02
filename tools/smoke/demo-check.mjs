@@ -48,6 +48,8 @@ const G = opt('group', 'https://deutsche-boerse.goeslive.today').replace(/\/$/, 
 const E = opt('eurex', 'https://eurex.goeslive.today').replace(/\/$/, '');
 // the headless example (order 108), its own Worker
 const N = opt('nextjs', 'https://dbg-nextjs.goeslive.today').replace(/\/$/, '');
+// the size-S demo site (order 139): only read, never changed
+const S = opt('s-demo', 'https://main--dbg-s-demo--moved-permanently.aem.live').replace(/\/$/, '');
 const GAP = Number(opt('gap', 400));
 const TIMEOUT = Number(opt('timeout', 10000));
 const IMPORT_TOKEN = process.env.DEMO_CHECK_IMPORT_TOKEN || '';
@@ -74,6 +76,12 @@ const EUREX_PAGES = [
   ['Eurex news center', '/ex-en/find/news-center'],
 ];
 const DEMO_LINK_PAGES = ['/dbg-de/demo/ab-test', '/dbg-de/demo/zielgruppen'];
+/** the size-S demo site dbg-s-demo (order 139): its home and the two page types the demo shows */
+const S_DEMO_PAGES = [
+  ['size-S demo home', '/'],
+  ['size-S demo landing', '/landing'],
+  ['size-S demo article', '/article'],
+];
 const ARCHIVED_PAGE = '/dbg-de/demo/geplante-veroeffentlichung';
 const MIN_INDEX = { group: 150, eurex: 25 };
 
@@ -106,6 +114,7 @@ async function page(base, path) {
 }
 GROUP_PAGES.forEach(([name, path]) => add(`Page: ${name} ${path}`, () => page(G, path)));
 EUREX_PAGES.forEach(([name, path]) => add(`Page: ${name} ${new URL(E).host}${path}`, () => page(E, path)));
+S_DEMO_PAGES.forEach(([name, path]) => add(`Page: ${name} dbg-s-demo${path}`, () => page(S, path)));
 
 add('Search: word "siemens" has hits', async () => {
   const { res, body } = await getJson(`${G}/api/instruments/search?q=siemens&limit=5`);
