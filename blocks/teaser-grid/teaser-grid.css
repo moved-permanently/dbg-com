@@ -101,6 +101,12 @@
   line-height: 36px;
 }
 
+/* the label already is the bold face: a bold label (www's p--heading-3, imported as <strong>,
+   order 127: Besucherzentrum "Kontakt") stays it, without a synthesised weight on top */
+body:not(.eurex) .teaser-grid.contact:not(.person) :where(.teaser-grid-body > p:first-child, .teaser-grid-body > .prosemirror-editor:first-child p) > strong:only-child {
+  font-weight: 400;
+}
+
 @media (width >= 769px) {
   .teaser-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
