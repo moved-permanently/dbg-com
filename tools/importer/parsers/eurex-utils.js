@@ -242,6 +242,16 @@ export function breaksAsSpaces(html) {
   return String(html || '').replace(/\s*<br\s*\/?>\s*/gi, ' ');
 }
 
+/**
+ * Columns of a dbx row that each hold a card group of one card (TRF Focus Day: video cards two per
+ * row) form one teaser row of that many columns; otherwise 0 and each group stays as it is
+ * (order 160)
+ */
+export function cardGroupColumns(cardsPerColumn) {
+  const n = (cardsPerColumn || []).length;
+  return n >= 2 && n <= 4 && cardsPerColumn.every((c) => c === 1) ? n : 0;
+}
+
 export function cardCells(document, card) {
   const img = card.querySelector('img') || bgImage(document, card);
   const body = document.createElement('div');
