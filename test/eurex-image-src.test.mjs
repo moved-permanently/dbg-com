@@ -18,6 +18,22 @@ test('imageSrc: a source image with a DA media copy comes from DA media', () => 
   );
 });
 
+test('imageSrc: the images of the German Eurex pages come from DA media too (order 137)', () => {
+  // the home's ESG teaser, a German diagram, and the largest PNG (4000 px wide at the source)
+  assert.equal(
+    imageSrc('https://www.eurex.com/resource/blob/2244562/a9bf1bd17c65d40ea480113c2852d442/data/ESG-Hand.jpg'),
+    `${DA}/eurex-esg-hand.jpg`,
+  );
+  assert.equal(
+    imageSrc('https://www.eurex.com/resource/blob/2259926/03bb61f391e08f73089da4f688d1bc98/data/W177_trading-phases_de.png'),
+    `${DA}/eurex-w177-trading-phases-de.png`,
+  );
+  assert.equal(
+    imageSrc('https://www.eurex.com/resource/blob/3857988/ec47826ca3e3db1456c906f0d29cc88d/data/Subscription-Graphic-DE-Sign-up.png'),
+    `${DA}/eurex-subscription-graphic-de-sign-up.png`,
+  );
+});
+
 test('imageSrc: other www.eurex.com images keep their address, with a filename the preview accepts', () => {
   assert.equal(
     imageSrc('https://www.eurex.com/resource/blob/1/abc/data/My Image (1).JPG'),
