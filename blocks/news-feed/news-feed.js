@@ -8,6 +8,7 @@ import {
 } from './feed.js';
 import {
   searchOption, listState, listSearch, filterItems, pageSlice, pagerItems, countLabel, listLabels,
+  sortItems, PER_PAGE,
 } from './list.js';
 
 /*
@@ -87,7 +88,7 @@ function renderItem(item, config, locale, t, headingTag) {
 /** option search: the field, the count and the pages over the feed's items, state in the URL */
 function searchList(block, list, { mode, size, lang }, render) {
   const l = listLabels(lang);
-  const state = listState(window.location.search);
+  const state = listState(window.location.search, size);
   let items = [];
   let total = null;
   const count = el('p', 'news-feed-count');
@@ -96,8 +97,32 @@ function searchList(block, list, { mode, size, lang }, render) {
   count.tabIndex = -1;
   const pager = el('nav', 'news-feed-pager');
   pager.setAttribute('aria-label', l.pages);
+  // the pages again under the list, as on www (order 155; the only pager on phones)
+  const pagerEnd = el('nav', 'news-feed-pager news-feed-pager-end');
+  pagerEnd.setAttribute('aria-label', l.pagesEnd);
+  // www's choices beside the count (order 155): entries per page and the sort order
+  const choice = (name, label, options, value) => {
+    const wrap = el('div', `news-feed-choice news-feed-${name}`);
+    const id = `news-feed-${name}-${Math.random().toString(36).slice(2, 7)}`;
+    const lab = el('label', 'news-feed-choice-label', label);
+    lab.htmlFor = id;
+    const select = el('select', 'news-feed-select');
+    select.id = id;
+    options.forEach(([v, text]) => {
+      const o = el('option', '', text);
+      o.value = String(v);
+      o.selected = String(v) === String(value);
+      select.append(o);
+    });
+    wrap.append(lab, select);
+    return { wrap, select };
+  };
+  const per = choice('per', l.perPage, [...new Set([size, ...PER_PAGE])].sort((a, b) => a - b).map((n) => [n, String(n)]), state.per);
+  const sort = choice('sort', l.sortBy, ['date-asc', 'date-desc', 'title-asc', 'title-desc'].map((k) => [k, l.sorts[k]]), state.sort);
+  const choices = el('div', 'news-feed-choices');
+  choices.append(per.wrap, sort.wrap);
   const head = el('div', 'news-feed-head');
-  head.append(count, pager);
+  head.append(count, choices, pager);
   const parts = [head];
   let input;
   if (mode === 'on') {
@@ -141,6 +166,7 @@ function searchList(block, list, { mode, size, lang }, render) {
     });
   }
   block.prepend(...parts);
+  list.after(pagerEnd);
 
   const pageButton = (text, page, attrs = {}) => {
     const b = el('button', 'news-feed-page', text);
@@ -156,28 +182,46 @@ function searchList(block, list, { mode, size, lang }, render) {
   };
 
   function show() {
-    const found = filterItems(items, state.q);
-    const slice = pageSlice(found.length, state.page, size);
+    const found = sortItems(filterItems(items, state.q), state.sort);
+    const slice = pageSlice(found.length, state.page, state.per);
     state.page = slice.page;
     render(found.slice(slice.start, slice.end), found.length ? '' : l.none);
     // without a search term, the www total beside the items the list holds (order 117)
     count.textContent = countLabel(found.length, lang, state.q ? null : total);
-    const nav = [];
-    if (slice.pages > 1) {
+    // the page for screen readers, read with the count after a page change (order 155)
+    if (slice.pages > 1) count.append(el('span', 'news-feed-sr', ` – ${l.page(slice.page)} ${l.of} ${slice.pages}`));
+    const navItems = () => {
+      const nav = [];
+      if (slice.pages <= 1) return nav;
       if (slice.page > 1) nav.push(pageButton('‹', slice.page - 1, { 'aria-label': l.previous }));
       pagerItems(slice.page, slice.pages).forEach((n) => {
         if (n === '…') nav.push(el('span', 'news-feed-page-gap', '…'));
         else nav.push(pageButton(String(n), n, n === slice.page ? { 'aria-current': 'page', 'aria-label': l.page(n) } : { 'aria-label': l.page(n) }));
       });
       if (slice.page < slice.pages) nav.push(pageButton('›', slice.page + 1, { 'aria-label': l.next }));
-    }
-    pager.replaceChildren(...nav);
-    pager.hidden = !nav.length;
-    const search = listSearch(state, window.location.search);
+      return nav;
+    };
+    [pager, pagerEnd].forEach((p) => {
+      const nav = navItems();
+      p.replaceChildren(...nav);
+      p.hidden = !nav.length;
+    });
+    const search = listSearch(state, window.location.search, size);
     if (search !== window.location.search) {
       window.history.replaceState(window.history.state, '', `${window.location.pathname}${search}${window.location.hash}`);
     }
   }
+
+  per.select.addEventListener('change', () => {
+    state.per = Number(per.select.value);
+    state.page = 1;
+    show();
+  });
+  sort.select.addEventListener('change', () => {
+    state.sort = sort.select.value;
+    state.page = 1;
+    show();
+  });
 
   return (next, all) => {
     items = next;

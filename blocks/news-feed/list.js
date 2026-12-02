@@ -14,20 +14,40 @@ export function searchOption(value) {
   return '';
 }
 
-/** { q, page } from the address' search part */
-export function listState(search) {
+/** www's choices above the pager (order 155): entries per page, sort order; first = default */
+export const PER_PAGE = [10, 25, 50];
+export const SORTS = ['date-desc', 'date-asc', 'title-asc', 'title-desc'];
+
+/**
+ * { q, page, per, sort } from the address' search part; per and sort only from www's choices, else
+ * the list's own size (its limit row) and date descending
+ */
+export function listState(search, size = PER_PAGE[0]) {
   const params = new URLSearchParams(String(search || ''));
   const page = parseInt(params.get('page'), 10);
-  return { q: (params.get('q') || '').trim(), page: Number.isNaN(page) || page < 1 ? 1 : page };
+  const per = parseInt(params.get('per'), 10);
+  const sort = params.get('sort');
+  return {
+    q: (params.get('q') || '').trim(),
+    page: Number.isNaN(page) || page < 1 ? 1 : page,
+    per: PER_PAGE.includes(per) ? per : size,
+    sort: SORTS.includes(sort) ? sort : SORTS[0],
+  };
 }
 
-/** the address' search part for a state: q and page set (page 1 and an empty q left out) */
-export function listSearch({ q, page }, search) {
+/**
+ * the address' search part for a state: q, page, per and sort set (page 1, an empty q, the list's
+ * own size and date descending left out)
+ */
+export function listSearch({
+  q, page, per, sort,
+}, search, size = PER_PAGE[0]) {
   const params = new URLSearchParams(String(search || ''));
-  params.delete('q');
-  params.delete('page');
+  ['q', 'page', 'per', 'sort'].forEach((k) => params.delete(k));
   if (String(q || '').trim()) params.set('q', String(q).trim());
   if (page > 1) params.set('page', String(page));
+  if (per && per !== size) params.set('per', String(per));
+  if (sort && sort !== SORTS[0]) params.set('sort', sort);
   const s = params.toString();
   return s ? `?${s}` : '';
 }
@@ -43,6 +63,25 @@ export function filterItems(items, q) {
     const text = fold([item.title, ...(item.tags || [])].join(' '));
     return words.every((w) => text.includes(w));
   });
+}
+
+const stamp = (item) => String(item.time || item.date || '');
+
+/**
+ * the items in a sort order (a copy): by date (time first, then date; the feed's order where items
+ * have none) or by title (case and accents folded); equal keys keep the feed's order
+ */
+export function sortItems(items, sort) {
+  const list = (Array.isArray(items) ? items : []).map((item, i) => ({ item, i }));
+  const title = (a, b) => fold(a.item.title).localeCompare(fold(b.item.title), 'de');
+  const date = (a, b) => stamp(a.item).localeCompare(stamp(b.item));
+  const key = {
+    'date-desc': (a, b) => date(b, a),
+    'date-asc': date,
+    'title-asc': title,
+    'title-desc': (a, b) => title(b, a),
+  }[sort] || (() => 0);
+  return list.sort((a, b) => key(a, b) || a.i - b.i).map((x) => x.item);
 }
 
 /** the page (kept within 1…pages) and its item range for a number of items */
@@ -69,6 +108,7 @@ const LABELS = {
     search: 'Suchen',
     reset: 'Reset',
     pages: 'Seiten',
+    pagesEnd: 'Seiten, Ende der Liste',
     previous: 'Vorherige Seite',
     next: 'Nächste Seite',
     page: (n) => `Seite ${n}`,
@@ -77,6 +117,14 @@ const LABELS = {
     many: 'Ergebnisse',
     of: 'von',
     manyOf: 'Ergebnissen',
+    perPage: 'Ergebnisse pro Seite',
+    sortBy: 'Sortieren',
+    sorts: {
+      'date-asc': 'Datum aufsteigend',
+      'date-desc': 'Datum absteigend',
+      'title-asc': 'Titel aufsteigend',
+      'title-desc': 'Titel absteigend',
+    },
   },
   en: {
     field: 'Search the announcements',
@@ -84,6 +132,7 @@ const LABELS = {
     search: 'Search',
     reset: 'Reset',
     pages: 'Pages',
+    pagesEnd: 'Pages, end of list',
     previous: 'Previous page',
     next: 'Next page',
     page: (n) => `Page ${n}`,
@@ -92,6 +141,14 @@ const LABELS = {
     many: 'results',
     of: 'of',
     manyOf: 'results',
+    perPage: 'Results per page',
+    sortBy: 'Sort',
+    sorts: {
+      'date-asc': 'Date ascending',
+      'date-desc': 'Date descending',
+      'title-asc': 'Title ascending',
+      'title-desc': 'Title descending',
+    },
   },
 };
 

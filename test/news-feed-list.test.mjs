@@ -21,10 +21,12 @@ test('searchOption: on (field, count, pages), pages (count and pages only), else
 });
 
 test('listState / listSearch: ?q= and page= in the address, other parameters kept, defaults left out', () => {
-  assert.deepEqual(listState('?q=allfunds&page=2'), { q: 'allfunds', page: 2 });
-  assert.deepEqual(listState('?page=0&x=1'), { q: '', page: 1 });
-  assert.deepEqual(listState(''), { q: '', page: 1 });
-  assert.deepEqual(listState('?page=abc'), { q: '', page: 1 });
+  // q and page (order 101); per and sort came in order 155 (test/news-feed-sort.test.mjs)
+  const qp = (search) => { const { q, page } = listState(search); return { q, page }; };
+  assert.deepEqual(qp('?q=allfunds&page=2'), { q: 'allfunds', page: 2 });
+  assert.deepEqual(qp('?page=0&x=1'), { q: '', page: 1 });
+  assert.deepEqual(qp(''), { q: '', page: 1 });
+  assert.deepEqual(qp('?page=abc'), { q: '', page: 1 });
   assert.equal(listSearch({ q: 'börse ag', page: 3 }, '?utm=x'), '?utm=x&q=b%C3%B6rse+ag&page=3');
   assert.equal(listSearch({ q: '', page: 1 }, '?q=old&page=4&utm=x'), '?utm=x');
   assert.equal(listSearch({ q: '  ', page: 1 }, ''), '');

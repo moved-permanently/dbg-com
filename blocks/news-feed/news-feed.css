@@ -221,7 +221,8 @@
   background: var(--grey-light);
 }
 
-.news-feed .news-feed-search-label {
+.news-feed .news-feed-search-label,
+.news-feed .news-feed-sr {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -327,15 +328,18 @@
   font-size: 17px;
 }
 
+/* www's 40 px boxes with a 1 px #bdbdbd border, side by side (order 155) */
 .news-feed .news-feed-page {
-  border: 0;
-  background: none;
+  margin-left: -1px;
+  border: 1px solid #bdbdbd;
+  background: #fff;
   font-family: inherit;
   color: var(--font-color);
   cursor: pointer;
 }
 
 .news-feed .news-feed-page[aria-current="page"] {
+  border-color: var(--primary-color);
   background: var(--primary-color);
   color: #fff;
 }
@@ -349,5 +353,105 @@
   .news-feed .news-feed-count {
     font-size: 36px;
     line-height: 40px;
+  }
+}
+
+/* www's list head (order 155, measured live stimmrechtsmitteilungen and sonstige-regulatorische-
+   meldungen at 1280 / 390): from 769 px the count on the left, "Ergebnisse pro Seite" and
+   "Sortieren" on the right (demi 17/22 grey labels, bold 17 choices), the pages on a row of their
+   own under them (40 px boxes, 1 px #bdbdbd border), 10 px above the first entry; the pages again
+   under the list. On phones www shows neither the choices nor the upper pages, only the lower ones */
+.news-feed .news-feed-choices,
+.news-feed .news-feed-head .news-feed-pager {
+  display: none;
+}
+
+.news-feed .news-feed-pager-end {
+  justify-content: flex-end;
+  margin: 14px 0 24px;
+}
+
+.news-feed .news-feed-choice {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.news-feed .news-feed-choice-label {
+  color: #696969;
+  font-family: var(--ff-demi);
+  font-size: 17px;
+  line-height: 22px;
+}
+
+.news-feed .news-feed-select {
+  height: 30px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--font-color);
+  font-family: var(--ff-bold);
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.news-feed .news-feed-select:focus-visible {
+  outline: 2px solid var(--secondary-color);
+  outline-offset: 2px;
+}
+
+@media (width >= 769px) {
+  .news-feed .news-feed-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 19px 24px;
+    margin-bottom: 10px;
+  }
+
+  .news-feed .news-feed-choices {
+    display: flex;
+    gap: 0 24px;
+    align-items: center;
+  }
+
+  .news-feed .news-feed-sort {
+    padding-left: 24px;
+    border-left: 1px solid #bdbdbd;
+  }
+
+  .news-feed .news-feed-head .news-feed-pager:not([hidden]) {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+
+  /* the voting-rights lists: the date in a 190 px column of its own, the topic, title and teaser
+     beside it (www's .indexCol / .contentCol, only on these lists) */
+  .news-feed.results[data-source="dbg-voting-rights"] .news-feed-item {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: 0;
+    align-items: start;
+  }
+
+  .news-feed.results[data-source="dbg-voting-rights"] .news-feed-meta {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+  }
+
+  .news-feed.results[data-source="dbg-voting-rights"] :is(.news-feed-topic, .news-feed-tags) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .news-feed.results[data-source="dbg-voting-rights"] .news-feed-title {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .news-feed.results[data-source="dbg-voting-rights"] .news-feed-teaser {
+    grid-column: 2;
+    grid-row: 3;
+    margin-top: 6px;
   }
 }

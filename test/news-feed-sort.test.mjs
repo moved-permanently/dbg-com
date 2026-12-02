@@ -20,16 +20,30 @@ test('PER_PAGE and SORTS: www\'s choices, date descending first', () => {
 });
 
 test('listState: per and sort from the address, else the list\'s own size and date descending', () => {
-  assert.deepEqual(listState('?per=25&sort=title-asc', 10), { q: '', page: 1, per: 25, sort: 'title-asc' });
-  assert.deepEqual(listState('', 10), { q: '', page: 1, per: 10, sort: 'date-desc' });
-  assert.deepEqual(listState('?per=7&sort=random', 10), { q: '', page: 1, per: 10, sort: 'date-desc' });
-  assert.deepEqual(listState('?q=bond&page=3'), { q: 'bond', page: 3, per: 10, sort: 'date-desc' });
+  assert.deepEqual(listState('?per=25&sort=title-asc', 10), {
+    q: '', page: 1, per: 25, sort: 'title-asc',
+  });
+  assert.deepEqual(listState('', 10), {
+    q: '', page: 1, per: 10, sort: 'date-desc',
+  });
+  assert.deepEqual(listState('?per=7&sort=random', 10), {
+    q: '', page: 1, per: 10, sort: 'date-desc',
+  });
+  assert.deepEqual(listState('?q=bond&page=3'), {
+    q: 'bond', page: 3, per: 10, sort: 'date-desc',
+  });
 });
 
 test('listSearch: per and sort only when they differ from the list\'s defaults', () => {
-  assert.equal(listSearch({ q: '', page: 1, per: 10, sort: 'date-desc' }, '', 10), '');
-  assert.equal(listSearch({ q: '', page: 2, per: 25, sort: 'title-asc' }, '?x=1', 10), '?x=1&page=2&per=25&sort=title-asc');
-  assert.equal(listSearch({ q: 'eqs', page: 1, per: 10, sort: 'date-asc' }, '?per=50&sort=title-desc', 10), '?q=eqs&sort=date-asc');
+  assert.equal(listSearch({
+    q: '', page: 1, per: 10, sort: 'date-desc',
+  }, '', 10), '');
+  assert.equal(listSearch({
+    q: '', page: 2, per: 25, sort: 'title-asc',
+  }, '?x=1', 10), '?x=1&page=2&per=25&sort=title-asc');
+  assert.equal(listSearch({
+    q: 'eqs', page: 1, per: 10, sort: 'date-asc',
+  }, '?per=50&sort=title-desc', 10), '?q=eqs&sort=date-asc');
   // the order-101 call without per and sort still works
   assert.equal(listSearch({ q: 'eqs', page: 2 }, ''), '?q=eqs&page=2');
 });
