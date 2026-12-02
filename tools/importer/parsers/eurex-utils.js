@@ -121,23 +121,78 @@ export function tableWidths(classes) {
   return new Set(nums).size > 1 ? `w-${nums.join('-')}` : '';
 }
 
+/**
+ * Where each row's cells go when cells span rows (rowspan, given per cell; missing or below 1
+ * counts as 1): per row, the source cell index for every column, -1 where a cell from a row
+ * above still covers the column (the table block has no rowspan: that slot stays empty).
+ */
+export function spanSlots(spans) {
+  const covered = []; // per column: the rows below still covered by a cell above
+  return spans.map((row) => {
+    const out = [];
+    let col = 0;
+    const skipCovered = () => {
+      while ((covered[col] || 0) > 0) {
+        covered[col] -= 1;
+        out.push(-1);
+        col += 1;
+      }
+    };
+    row.forEach((span, i) => {
+      skipCovered();
+      covered[col] = Math.max(1, Math.floor(Number(span)) || 1) - 1;
+      out.push(i);
+      col += 1;
+    });
+    // columns after the row's last cell that a cell above still covers
+    const last = covered.reduce((a, c, i) => (c > 0 && i >= col ? i : a), -1);
+    for (; col <= last; col += 1) {
+      if (covered[col] > 0) covered[col] -= 1;
+      out.push(-1);
+    }
+    return out;
+  });
+}
+
 export function tableBlock(document, table, variant = '') {
+  // www's online market statistics: the first column holds the expand toggles (a background arrow
+  // and ">", a hidden input on the total rows); it goes once the rows are aligned below. The table
+  // shows every row anyway
+  const toggleColumn = !!table.querySelector('.toggleIndicator');
+  if (toggleColumn) {
+    // a row under a toggle that spans two rows carries one more (hidden) toggle cell: www does not
+    // place it, nor do we
+    let covered = 0;
+    [...table.querySelectorAll('tr')].forEach((tr) => {
+      const first = tr.firstElementChild;
+      if (covered > 0 && first && first.classList.contains('toggleIndicator')) first.remove();
+      else if (first && first.classList.contains('toggleIndicator')) covered = Math.max(1, +(first.getAttribute('rowspan') || 1));
+      covered -= 1;
+    });
+  }
   const tone = tableTone([...table.querySelectorAll('tr')].map((tr) => [...tr.children].map((td) => ({
     cls: td.className || '', text: !!(txt(td) || td.querySelector('img, a')),
   }))));
-  const rows = [...table.querySelectorAll('tr')].map((tr) => [...tr.children].map((td) => {
-    const cell = document.createElement('div');
-    const isHead = td.tagName === 'TH';
-    const content = [...td.childNodes];
-    if (isHead) {
-      const strong = document.createElement('strong');
-      strong.textContent = txt(td);
-      cell.append(strong);
-    } else {
-      content.forEach((n) => cell.append(n));
-    }
-    return cell;
-  }));
+  const slots = spanSlots([...table.querySelectorAll('tr')]
+    .map((tr) => [...tr.children].map((td) => +(td.getAttribute('rowspan') || 1))));
+  const rows = [...table.querySelectorAll('tr')].map((tr, r) => {
+    const cells = [...tr.children].map((td) => {
+      const cell = document.createElement('div');
+      const isHead = td.tagName === 'TH';
+      const content = [...td.childNodes];
+      if (isHead) {
+        const strong = document.createElement('strong');
+        strong.textContent = txt(td);
+        cell.append(strong);
+      } else {
+        content.forEach((n) => cell.append(n));
+      }
+      return cell;
+    });
+    // a column a cell above still spans stays empty in this row
+    const row = slots[r].map((i) => (i < 0 ? '' : cells[i]));
+    return toggleColumn ? row.slice(1) : row;
+  });
   if (!rows.length) return null;
   const width = Math.max(...rows.map((r) => r.length));
   rows.forEach((r) => { while (r.length < width) r.push(''); });

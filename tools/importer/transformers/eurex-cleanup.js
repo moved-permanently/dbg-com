@@ -645,6 +645,32 @@ const IMAGE_OVERRIDES = {
   1468924: `${DA_MEDIA}/eurex-2018-isv-simcorp.jpg`,
   3638366: `${DA_MEDIA}/eurex-2023-isv-onixs.jpg`,
   3675128: `${DA_MEDIA}/eurex-2023-br.jpg`,
+  // order 137: every image of the German Eurex pages (/ex-de) without a copy yet; baseline JPEG
+  // q85 or non-interlaced PNG, at most 1920 px wide (the sign-up graphic is 4000 px at the source)
+  19022: `${DA_MEDIA}/eurex-asset-classes-main-picture-de.png`,
+  44472: `${DA_MEDIA}/eurex-screen-20151002-c7-user-entitlement-maintenance.png`,
+  56468: `${DA_MEDIA}/eurex-screen-20150731-c7-clearing-fixml-interface.jpg`,
+  73344: `${DA_MEDIA}/eurex-screen-20151028-derivatives-clearing-gui-position-exercise.jpg`,
+  73384: `${DA_MEDIA}/eurex-screen-20151028-derivatives-clearing-gui-transaction-management.jpg`,
+  121300: `${DA_MEDIA}/eurex-346px-desk2-bl-dbg-0813-mside.jpg`,
+  131584: `${DA_MEDIA}/eurex-jeffrey-tessler-76x106.jpg`,
+  134682: `${DA_MEDIA}/eurex-exchange22-1-deliverable-bonds-conversion-factors-de-712px.png`,
+  134684: `${DA_MEDIA}/eurex-exchange22-2-deliverable-bonds-conversion-factors-de-712px.png`,
+  134690: `${DA_MEDIA}/eurex-exchange22-3-deliverable-bonds-conversion-factors-de-712px.png`,
+  2244562: `${DA_MEDIA}/eurex-esg-hand.jpg`,
+  2244584: `${DA_MEDIA}/eurex-derivatives-forum-rock-in-clouds.jpg`,
+  2244600: `${DA_MEDIA}/eurex-global-communication-usasge-white-bridge-visual.jpg`,
+  2259926: `${DA_MEDIA}/eurex-w177-trading-phases-de.png`,
+  2260714: `${DA_MEDIA}/eurex-w202-mini-dax-vol-development.png`,
+  2262814: `${DA_MEDIA}/eurex-w277-otc-vol-de.png`,
+  2262850: `${DA_MEDIA}/eurex-packs-bundles-strategy-euribor.jpg`,
+  2262998: `${DA_MEDIA}/eurex-rainbow-eye.jpg`,
+  2264564: `${DA_MEDIA}/eurex-w154-margin-simulation-service.png`,
+  2269106: `${DA_MEDIA}/eurex-semroch-variance.png`,
+  2747268: `${DA_MEDIA}/eurex-msci-brazil.jpg`,
+  3227466: `${DA_MEDIA}/eurex-03e-msci-contracts-sgx.jpg`,
+  3857988: `${DA_MEDIA}/eurex-subscription-graphic-de-sign-up.png`,
+  4859942: `${DA_MEDIA}/eurex-w66-esu-limit-parameters-de.png`,
 };
 
 /** the source id of a www.eurex.com image: /resource/blob/<id>/… and cropped /resource/image/<id>/… */
