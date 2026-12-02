@@ -221,6 +221,12 @@ test('GET /api/search: a body-only word finds its page with a snippet; title mat
   assert.match(div.items[0].snippet.text, /Dividende von 4,00 Euro/);
   assert.equal(div.items[0].snippet.text.slice(...div.items[0].snippet.marks[0]).toLowerCase(), 'dividend');
   assert.equal(div.index.bodyPages, 3);
+  const empty = d1();
+  upstream(INDEX, { pages: { '/dbg-de/ir/bericht': PAGES['/dbg-de/ir/bericht'] } });
+  await syncPageText({ ORIGINS, IMPORTS: empty }, T0, { perRun: 10, sleep: async () => {} });
+  const read = await (await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/search?q=Nachhaltigkeit&lang=de'), { ORIGINS, IMPORTS: empty }, { waitUntil: () => {} })).json();
+  assert.equal(read.index.bodyPages, 3, 'pages read, also the two that answered 404 (no text): full equals the index');
+  upstream(INDEX);
   const clearing = await get('q=Clearing&lang=de');
   assert.equal(clearing.items[0].path, '/ex-de/handel/clearing');
   assert.equal(clearing.items[0].snippet, null, 'a title match has no snippet');
