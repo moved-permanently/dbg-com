@@ -27,7 +27,9 @@ import tabsAsideParser from './parsers/eurex-tabs-aside.js';
 import contactGridParser from './parsers/eurex-contact-grid.js';
 import linkListPairParser from './parsers/eurex-linklist-pair.js';
 import accordionPairParser from './parsers/eurex-accordion-pair.js';
-import { block as blockTable, hasOrderBook, pictureSide } from './parsers/eurex-utils.js';
+import {
+  block as blockTable, hasOrderBook, importLang, pictureSide, snapshotLine,
+} from './parsers/eurex-utils.js';
 import {
   accordions, newsList, linkList, picture, topline,
 } from './parsers/eurex-misc.js';
@@ -156,15 +158,6 @@ function markPageTargets(payload) {
   params.targets = { blocks, template: { ...PAGE_TEMPLATE, sections } };
 }
 
-/** the import moment, shown under static snapshots of live prices */
-function pricesAsOf() {
-  const d = new Date();
-  const when = d.toLocaleString('en-GB', {
-    timeZone: 'Europe/Berlin', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
-  });
-  return `Snapshot of www.eurex.com prices, ${when} CET (not updated).`;
-}
-
 /** page metadata: the default rule (title, description, image) plus Theme: eurex */
 /**
  * Theme eurex on every page; Template search-results on the pages whose list comes from the
@@ -197,7 +190,9 @@ export default {
     const main = document.body;
     params.fragments = [];
     params.searchResults = false;
-    params.pricesAsOf = pricesAsOf();
+    // the page language by its www folder (order 137: /ex-de German): the importer's own words
+    params.lang = importLang(params.originalURL || url);
+    params.pricesAsOf = snapshotLine(params.lang);
     if (params.orderBook === undefined) params.orderBook = hasOrderBook(document.documentElement.innerHTML);
 
     if (!params.targets) markPageTargets(payload);

@@ -11,7 +11,7 @@
  *   any other type                                        -> table (compact)
  * The numbers stay authorable in the block's rows (English page: "." decimals, "," thousands).
  */
-import { block, link, p } from './eurex-utils.js';
+import { block, importWords, link, p } from './eurex-utils.js';
 
 /**
  * the chart rows of a chartbox answer: column-line charts send one list with every row, stacked
@@ -52,7 +52,8 @@ function chartHeading(element) {
   return h ? h.textContent.replace(/\s+/g, ' ').trim() : '';
 }
 
-export default function parse(element, { document }) {
+export default function parse(element, { document, params = {} }) {
+  const words = importWords(params.lang);
   const path = element.getAttribute('data-js-chart-path');
   let data = null;
   if (path) {
@@ -65,14 +66,14 @@ export default function parse(element, { document }) {
   }
   const { keys, rows } = chartRows(data);
   if (!rows.length) {
-    element.replaceWith(p(document, link(document, 'https://www.eurex.com', 'Chart on www.eurex.com')));
+    element.replaceWith(p(document, link(document, 'https://www.eurex.com', words.chartOnWww)));
     return;
   }
   // as many decimals as the source sends (up to six: 3.02858 stays 3.02858)
   const fmt = (v) => (typeof v === 'number' ? v.toLocaleString('en-US', { maximumFractionDigits: 6 }) : String(v ?? '').trim());
   const head = keys.map((k, i) => {
     const s = document.createElement('strong');
-    s.textContent = i === 0 && /^(year|month)$/i.test(k) ? 'Month' : k;
+    s.textContent = i === 0 && /^(year|month)$/i.test(k) ? words.month : k;
     return s;
   });
   const body = rows.map((r) => keys.map((k) => fmt(r[k])));
@@ -81,7 +82,7 @@ export default function parse(element, { document }) {
   if (type === 'simple-column' && name !== 'Table (compact)') {
     // the data source's keys are amCharts' defaults (country, visits): the category column is
     // the month, the one series is named after the chart's heading
-    head[0].textContent = 'Month';
+    head[0].textContent = words.month;
     head[1].textContent = chartHeading(element) || 'Value';
   }
   // a donut is rows of label and value, without a header row

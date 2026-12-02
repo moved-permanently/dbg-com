@@ -14,19 +14,54 @@
  * Bundle: aem-import-bundle.sh --importjs tools/importer/import-eurex-chrome.js
  */
 import { imageSrc, rewriteHref } from './transformers/eurex-cleanup.js';
+import { importLang } from './parsers/eurex-utils.js';
 
 const SOURCE = 'https://www.eurex.com';
 const txt = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
 
-/** top items without an own page on the source (buttons) get their section's overview page */
-const TOP_HREF = {
-  Markets: '/ex-en/markets',
-  Trade: '/ex-en/trade',
-  Clear: '/ex-en/clear',
-  Data: '/ex-en/data',
-  Support: '/ex-en/support',
-  'Rules & Regs': '/ex-en/rules-regs',
-  Find: '/ex-en/find',
+/**
+ * per language (order 137: German Eurex from a German page, urls-eurex-chrome-de.txt): the home,
+ * the meta link, the language links (the header's EN/DE switch points them at the twin), the
+ * search label and page, the overview page of top items without an own page on the source
+ * (buttons), and the document paths
+ */
+const CHROME = {
+  en: {
+    home: '/ex-en',
+    meta: ['/ex-en/find/contact-us', 'Contact us'],
+    langs: [['/ex-en', 'EN'], ['https://www.eurex.com/ex-de', 'DE']],
+    search: 'Search',
+    searchPage: '/ex-en/find/search',
+    top: {
+      Markets: '/ex-en/markets',
+      Trade: '/ex-en/trade',
+      Clear: '/ex-en/clear',
+      Data: '/ex-en/data',
+      Support: '/ex-en/support',
+      'Rules & Regs': '/ex-en/rules-regs',
+      Find: '/ex-en/find',
+    },
+    nav: '/nav',
+    footer: '/footer',
+  },
+  de: {
+    home: '/ex-de',
+    meta: ['/ex-de/ressourcen/kontakte-de', 'Kontakt'],
+    langs: [['/ex-en', 'EN'], ['/ex-de', 'DE']],
+    search: 'Suche',
+    searchPage: '/ex-de/suche',
+    top: {
+      Märkte: '/ex-de/maerkte',
+      Handel: '/ex-de/handel',
+      Clear: 'https://www.eurex.com/ex-en/clear',
+      Daten: '/ex-de/marktdaten',
+      Support: '/ex-de/support',
+      'Rules & Regs': '/ex-de/rules-regs-de',
+      Find: '/ex-de/ressourcen',
+    },
+    nav: '/ex-de/nav',
+    footer: '/ex-de/footer',
+  },
 };
 
 function a(document, href, text) {
@@ -54,16 +89,16 @@ function section(document, nodes) {
   return div;
 }
 
-function buildNav(document) {
+function buildNav(document, c = CHROME.en) {
   const root = document.createElement('div');
   const sections = [];
 
-  sections.push([p(document, a(document, '/ex-en', 'Eurex'))]);
+  sections.push([p(document, a(document, c.home, 'Eurex'))]);
 
   const meta = document.createElement('ul');
-  meta.append(li(document, a(document, '/ex-en/find/contact-us', 'Contact us')));
+  meta.append(li(document, a(document, c.meta[0], c.meta[1])));
   const lang = document.createElement('ul');
-  lang.append(li(document, a(document, '/ex-en', 'EN')), li(document, a(document, 'https://www.eurex.com/ex-de', 'DE')));
+  lang.append(...c.langs.map(([href, label]) => li(document, a(document, href, label))));
   sections.push([meta, lang]);
 
   // tools: search (site search + product search, as in the source's search overlay)
@@ -78,14 +113,14 @@ function buildNav(document) {
     seen.add(action);
     const target = rewriteHref(action);
     // our search page (site-search block) reads ?q=, the source's search reads ?query=
-    const name = target === '/ex-en/find/search' ? 'q' : (input.getAttribute('name') || 'query');
+    const name = target === c.searchPage ? 'q' : (input.getAttribute('name') || 'query');
     const href = `${target}?${name}=`;
     const link = document.createElement('a');
     link.href = href;
-    link.textContent = input.getAttribute('placeholder') || 'Search';
+    link.textContent = input.getAttribute('placeholder') || c.search;
     searches.append(li(document, link));
   });
-  const search = li(document, p(document, document.createTextNode('Search')));
+  const search = li(document, p(document, document.createTextNode(c.search)));
   search.append(searches);
   tools.append(search);
   sections.push([tools]);
@@ -95,7 +130,7 @@ function buildNav(document) {
   document.querySelectorAll('.main-navigation-header-points-container > .main-navigation-point').forEach((pt) => {
     const label = txt(pt);
     const id = pt.getAttribute('data-main-navigation-point');
-    const href = pt.getAttribute('href') || TOP_HREF[label] || '#';
+    const href = pt.getAttribute('href') || c.top[label] || '#';
     const top = li(document, p(document, a(document, href, label)));
     const fly = id && document.querySelector(`.fly-out-outer-container[data-sub-navigation-points="${id}"]`);
     if (fly) {
@@ -174,12 +209,13 @@ function buildFooter(document) {
 
 export default {
   transform: ({ document, url, params }) => {
-    const nav = buildNav(document);
+    const c = CHROME[importLang(params.originalURL || url)];
+    const nav = buildNav(document, c);
     const footer = buildFooter(document);
     [nav, footer].forEach((el) => WebImporter.rules.adjustImageUrls(el, url, params.originalURL));
     return [
-      { element: nav, path: '/nav', report: { title: 'nav' } },
-      { element: footer, path: '/footer', report: { title: 'footer' } },
+      { element: nav, path: c.nav, report: { title: 'nav' } },
+      { element: footer, path: c.footer, report: { title: 'footer' } },
     ];
   },
 };

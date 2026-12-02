@@ -246,8 +246,8 @@ export function accordion(document, el) {
 }
 
 /** the React quotes app on a futures product page -> futures-prices placeholder (data block) */
-export function futuresPrices(document, product) {
-  return [heading(document, 2, 'Quotes'), dataBlock(document, 'Futures-prices', [['product', product]])];
+export function futuresPrices(document, product, lang = 'en') {
+  return [heading(document, 2, importWords(lang).quotes), dataBlock(document, 'Futures-prices', [['product', product]])];
 }
 
 /** convert Eurex components nested inside a container (tabs panels) in place */
@@ -307,4 +307,36 @@ export function isLinkListPanel(parts) {
  */
 export function hasOrderBook(html) {
   return /\/ex-en\/[^"'\s<>]+!fullOrderBook/.test(String(html || ''));
+}
+
+/* ---------- the importer's own words in the page language (order 137: German Eurex) ---------- */
+
+/** the language of a www.eurex.com page by its folder: 'de' for /ex-de, else 'en' */
+export function importLang(url) {
+  let path = '';
+  try { path = new URL(String(url || ''), 'https://www.eurex.com').pathname; } catch (e) { path = ''; }
+  return /^\/ex-de(\/|$)/.test(path) ? 'de' : 'en';
+}
+
+const WORDS = {
+  en: {
+    quotes: 'Quotes', onWww: (label) => `${label} on www.eurex.com`, chartOnWww: 'Chart on www.eurex.com', month: 'Month',
+  },
+  de: {
+    quotes: 'Kurse', onWww: (label) => `${label} auf www.eurex.com`, chartOnWww: 'Chart auf www.eurex.com', month: 'Monat',
+  },
+};
+
+/** the importer's labels for a language (unknown: English) */
+export const importWords = (lang) => WORDS[lang] || WORDS.en;
+
+/** the note under a static snapshot of www's prices, at the import moment d */
+export function snapshotLine(lang, d = new Date()) {
+  const de = lang === 'de';
+  const when = d.toLocaleString(de ? 'de-DE' : 'en-GB', {
+    timeZone: 'Europe/Berlin', day: '2-digit', month: de ? '2-digit' : 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+  return de
+    ? `Momentaufnahme der Kurse auf www.eurex.com, ${when} MEZ (nicht aktualisiert).`
+    : `Snapshot of www.eurex.com prices, ${when} CET (not updated).`;
 }

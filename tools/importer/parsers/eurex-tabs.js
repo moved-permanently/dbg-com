@@ -7,7 +7,7 @@
  * `futures-prices` placeholder; panels the source fills by script ("loading...") link to the source.
  */
 import {
-  block, convertInner, frag, futuresPrices, hasOrderBook, heading, hr, isLinkListPanel, link, p, txt,
+  block, convertInner, frag, futuresPrices, hasOrderBook, heading, hr, importWords, isLinkListPanel, link, p, txt,
 } from './eurex-utils.js';
 
 /** a converted panel's text parts in order (isLinkListPanel): headings, lists, other text */
@@ -64,11 +64,11 @@ export default function parse(element, { document, params }) {
       // block, whatever its code: the Worker's products sheet (/data/eurex-products) says which
       // codes answer (order 126); options and other pages keep a link to the source's live quotes
       const sourceLink = () => {
-        const a = link(document, source, `${labels[i]} on www.eurex.com`);
+        const a = link(document, source, importWords(params.lang).onWww(labels[i]));
         a.setAttribute('data-eurex-source', '');
         return p(document, a);
       };
-      if (params.orderBook) out.push(...futuresPrices(document, product));
+      if (params.orderBook) out.push(...futuresPrices(document, product, params.lang));
       else out.push(sourceLink());
       return;
     }
@@ -79,7 +79,7 @@ export default function parse(element, { document, params }) {
       content.querySelectorAll('.dbx-chart').forEach((c) => {
         const list = c.closest('ul, ol');
         if (list) list.after(c);
-        chartParser(c, { document });
+        chartParser(c, { document, params });
       });
     }
     // card rows in a panel (Special & GC Repo: GC Baskets, Specials) become teaser-grids, as
@@ -95,7 +95,7 @@ export default function parse(element, { document, params }) {
     if (!app) convertInner(document, content, { asOf: params.pricesAsOf });
     const t = txt(content).replace(/loading\.\.\./gi, '').trim();
     if (!t || app) {
-      const a = link(document, source, `${labels[i]} on www.eurex.com`);
+      const a = link(document, source, importWords(params.lang).onWww(labels[i]));
       a.setAttribute('data-eurex-source', ''); // keep the source URL (cleanup rewrites imported paths)
       out.push(p(document, a));
       return;
