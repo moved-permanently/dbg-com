@@ -1,7 +1,8 @@
 /*
  * www's p--heading-3 sub-headings (order 127): www draws them bold 17/24 grey (16/22 on phones),
  * as a paragraph. The importer keeps them paragraphs (not headings) and makes them bold
- * (<p><strong>), unless www's markup already is all bold.
+ * (<p><strong>), unless www's markup already is all bold, or the paragraph is only a link (Edge
+ * Delivery makes a paragraph of only a bold link a button).
  * Unit tests: test/importer-subhead.test.mjs.
  */
 
@@ -18,12 +19,14 @@ export function allBold(text, boldTexts) {
 }
 
 /**
- * true for a www p--heading-3 paragraph with text that is not all bold yet
- * @param {{className?: string, text?: string, boldTexts?: string[]}} p
+ * true for a www p--heading-3 paragraph with text that is not all bold yet and not only a link
+ * @param {{className?: string, text?: string, boldTexts?: string[], linkOnly?: boolean}} p
  */
 export function needsStrong(p) {
-  const { className, text, boldTexts } = p || {};
-  return /(^|\s)p--heading-3(\s|$)/.test(className || '') && !!norm(text) && !allBold(text, boldTexts);
+  const {
+    className, text, boldTexts, linkOnly,
+  } = p || {};
+  return /(^|\s)p--heading-3(\s|$)/.test(className || '') && !linkOnly && !!norm(text) && !allBold(text, boldTexts);
 }
 
 export default needsStrong;

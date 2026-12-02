@@ -171,7 +171,12 @@ export function flow(root, document, { headings = true } = {}) {
           const h = document.createElement(`h${n}`);
           h.append(...[...clean(el).childNodes]);
           out.push(h);
-        } else if (tag === 'P' && needsStrong({ className: el.className, text: text(el), boldTexts: [...el.querySelectorAll('strong, b')].map(text) })) {
+        } else if (tag === 'P' && needsStrong({
+          className: el.className,
+          text: text(el),
+          boldTexts: [...el.querySelectorAll('strong, b')].map(text),
+          linkOnly: [...el.querySelectorAll('a[href]')].map(text).join(' ') === text(el),
+        })) {
           // p--heading-3 stays a paragraph, bold as www draws it (lib/subhead.js, order 127)
           const p = document.createElement('p'); const s = document.createElement('strong');
           s.append(...[...clean(el).childNodes]); p.append(s); out.push(p);
