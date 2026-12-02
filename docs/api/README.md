@@ -39,7 +39,8 @@ Blocks that refresh poll at the interval given per endpoint, and only while the 
 Since order 122 every 200 JSON, Atom and RSS answer of a GET or HEAD has a weak `ETag`, and a
 request whose `If-None-Match` names it gets `304 Not Modified` without a body, with the same
 `ETag`, `Cache-Control` and CORS headers. The ETag is a SHA-256 of the body without the time it
-was read (`meta.asOf`, `meta.tookMs`, an RSS `<lastBuildDate>`, an Atom feed's own `<updated>`), so
+was read (`meta.asOf`, `meta.tookMs`, the changes feed's `since`, which is "24 hours ago" without the
+parameter, an RSS `<lastBuildDate>`, an Atom feed's own `<updated>`), so
 the same data read a minute later keeps its ETag, while a different `limit`, a stale or a partial
 answer gets its own. It is computed last, on the answer as it goes out, so it works the same for
 computed answers and those from the news cache, the search cache and the last good answer. Not for

@@ -2,7 +2,8 @@
  * Conditional requests (order 122): every 200 JSON, Atom or RSS answer of a GET or HEAD gets a
  * weak ETag, and a request whose If-None-Match names it gets 304 without a body (ETag,
  * Cache-Control and CORS kept). Weak, because the hash leaves out when the data was read
- * (`meta.asOf`, `meta.tookMs`, an RSS `<lastBuildDate>`, an Atom feed's own `<updated>`, which is
+ * (`meta.asOf`, `meta.tookMs`, the changes feed's `since`, an RSS `<lastBuildDate>`, an Atom
+ * feed's own `<updated>`, which is
  * the newest entry's time or, without entries, the time of reading): the same data read later
  * is the same representation for a client's cache. Applied last, on the answer as it goes out,
  * so it works the same for computed answers and those from the news cache, the search cache and the
@@ -21,11 +22,14 @@ function canonical(text, type) {
   if (/json/i.test(type)) {
     try {
       const body = JSON.parse(text);
-      if (body && typeof body === 'object' && body.meta && typeof body.meta === 'object') {
-        const { asOf, tookMs, ...meta } = body.meta;
-        return JSON.stringify({ ...body, meta });
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return text;
+      // the default window of /api/changes (24 hours ago) moves every second; its items count
+      const { since, ...rest } = body;
+      if (rest.meta && typeof rest.meta === 'object') {
+        const { asOf, tookMs, ...meta } = rest.meta;
+        return JSON.stringify({ ...rest, meta });
       }
-      return text;
+      return JSON.stringify(rest);
     } catch {
       return text;
     }
