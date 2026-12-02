@@ -31,7 +31,7 @@ type Query {
     limit: Int = 10 @max(value: 50)
     offset: Int = 0 @max(value: 500)
   ): SearchResult
-  """One page by its path (also a published page the query index does not list). Its content costs 10 more."""
+  """One page by its path (also a published page the query index does not list). A trailing slash names the folder's index page (/x/), without one the page /x. Its content costs 10 more."""
   page(path: String!): Page
   """The latest items of a news source (as /api/news)."""
   news(

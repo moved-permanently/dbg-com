@@ -45,3 +45,16 @@ export function stableInternalPath(path) {
     return false;
   }
 }
+
+/**
+ * a page path as /api/content and GraphQL page(path:) take it (order 135): safePagePath, keeping
+ * one trailing slash, which names the folder's index page (a DA document named index, served at
+ * /x/ next to a page /x); null for what safePagePath refuses and for more than one trailing slash
+ */
+export function contentPagePath(value) {
+  const base = safePagePath(value);
+  if (!base || base === '/') return base;
+  const decoded = decodeURIComponent(value);
+  if (/\/\/$/.test(decoded)) return null;
+  return decoded.endsWith('/') ? `${base}/` : base;
+}

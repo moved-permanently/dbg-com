@@ -10,7 +10,7 @@
 import { buildSchema } from 'graphql';
 import { SCHEMA_SDL } from './graphql-sdl.js';
 import { contentFor } from './page-content.js';
-import { safePagePath } from '../paths.js';
+import { contentPagePath } from '../paths.js';
 
 // the SDL lives in graphql-sdl.js (order 95), so the schema route needs no graphql-js
 export { SCHEMA_SDL };
@@ -62,7 +62,7 @@ const pageOf = (row) => ({
  * a published page's path as /api/content takes it, or null: normalised once (paths.js), so an
  * encoded traversal (%2e%2e) cannot climb out of /api/content (order 118)
  */
-const contentPath = (path) => safePagePath(String(path || ''));
+const contentPath = (path) => contentPagePath(String(path || ''));
 
 /**
  * the content field of a page (order 111): fetched only when a query asks for it, once; the

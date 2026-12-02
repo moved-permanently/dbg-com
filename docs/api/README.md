@@ -460,6 +460,15 @@ since order 108, its language folder: `/dbg-de/…` de, `/dbg-en/…` and `/ex-e
 for paths without one (`/`, `/library/…`). Example:
 `test/fixtures/api/content-dbg-de-investor-relations-live.json`
 
+**Index pages (since order 135).** A trailing slash names the folder's index page: a DA document
+named `index`, which Edge Delivery serves at `/x/`, next to a page `/x`. For example,
+`/api/content/dbg-de/maerkte-services/ims/` is the page titled "Index" and
+`/api/content/dbg-de/maerkte-services/ims` is "Investment Management Solutions". Each answer has its
+own `path`, `url` and `alternates`. A trailing slash where the folder has no index page
+(`/api/content/dbg-de/ueber-uns/`) is 404; before order 135 it answered the page without the
+slash. GraphQL `page(path:)` takes paths the same way. On 2 Dec 2026 the only index pages are
+the two IMS folders (DE and EN).
+
 The same content is in GraphQL since order 111 (`page(path:) { content { … } }`, below), with each
 fragment as sanitized HTML and as plain text and images as objects. This route stays as it is.
 
@@ -512,7 +521,9 @@ three places:
   ```
   - The URLs are absolute on the brand host, and x-default is the German page, because `/` leads
     there. The canonical is left as it is.
-  - Index pages (`/x/`) take the rows written as such.
+  - Index pages (`/x/`) take the rows written as such. Since order 135 `/api/content` and GraphQL
+    `page(path:)` keep the trailing slash too, so they answer the page the path names, with its own
+    alternates; see [Content as JSON](#content-as-json-headless).
   - Nothing is added to a page without a twin, a page with hreflang links of its own, a 404, a HEAD
     request, JSON or code. Eurex is English only and never gets alternates.
 - **In the sitemap.** On the brand host, `/sitemap.xml` gets `xhtml:link` for de, en and x-default

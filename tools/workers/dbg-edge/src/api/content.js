@@ -10,7 +10,7 @@ import { ApiError, upstream } from './http.js';
 import { decode, textOf } from './text.js';
 import { originFor } from '../origins.js';
 import { structuredBlocks } from './block-data.js';
-import { safePagePath } from '../paths.js';
+import { contentPagePath } from '../paths.js';
 
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 const CLOSED = ['/migration-status', '/drafts/', '/_dbg-auth', '/api/'];
@@ -124,7 +124,8 @@ export function pageLanguage(htmlLang, path) {
 export async function content(match, url, env, ctx) {
   // an encoded slash (%2F, as OpenAPI viewers send a path parameter) is a slash (order 99); one
   // normalised page path: no (encoded) dot segments, odd characters or other hosts (order 118)
-  const path = safePagePath(`/${match[1].replace(/%2f/gi, '/')}`.replace(/\/{2,}/g, '/'));
+  // order 135: a trailing slash names the folder's index page (/x/), not its sibling /x
+  const path = contentPagePath(`/${match[1].replace(/%2f/gi, '/')}`.replace(/\/{2,}/g, '/'));
   if (!path || CLOSED.some((p) => `${path}/`.startsWith(p) || path.startsWith(p))) {
     throw new ApiError(404, 'not-found', `no content at ${path || 'this path'}`);
   }

@@ -40,7 +40,7 @@ const ROUTES = [
   [/^\/api\/search-index\.json$/, (m, url, env) => searchIndex(url, env), '/api/search-index.json'],
   // order 128: the site search as an API (the block's own ranking)
   [/^\/api\/search$/, (m, url, env) => siteSearch(url, env), '/api/search'],
-  [/^\/api\/content\/(.+)$/, (m, url, env) => content(m, url, env), '/api/content/{path}'],
+  [/^\/api\/content\/(.+)$/, (m, url, env, ctx) => content(m, url, env, ctx), '/api/content/{path}'],
   [/^\/api\/instruments\/search$/, (m, url, env) => instruments(url, env), '/api/instruments/search'],
   [/^\/api\/archive$/, (m, url, env) => archiveApi(url, env), '/api/archive'],
   [/^\/api\/changes$/, (m, url, env, ctx) => changes(url, env, ctx), '/api/changes'],
