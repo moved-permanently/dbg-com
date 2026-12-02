@@ -322,6 +322,10 @@ async function loadLazy(doc) {
   loadFonts();
   // the plugin's simulation panel (AEM Sidekick, preview hosts only), on experiment pages only
   if (experimentation) experimentation.plugin.loadLazy(doc, experimentation.config).catch(() => {});
+  // showcase notice ("keine offizielle Website"), or the demo badge once acknowledged: as soon
+  // as the page has rendered (order 144). Opened 1.5 s into the delayed phase, its text was the
+  // largest paint of short pages (the IR lists: LCP about 3.6 s instead of the list's 1.6 s).
+  import('./showcase-notice.js').then(({ default: showShowcaseNotice }) => showShowcaseNotice()).catch(() => {});
 }
 
 /**
@@ -331,10 +335,6 @@ async function loadLazy(doc) {
 function loadDelayed() {
   import('./consent-check.js');
   // load anything that can be postponed to the latest here
-  // showcase notice ("keine offizielle Website"), or the demo badge once acknowledged
-  window.setTimeout(() => {
-    import('./showcase-notice.js').then(({ default: showShowcaseNotice }) => showShowcaseNotice());
-  }, 1500);
 }
 
 async function loadPage() {
