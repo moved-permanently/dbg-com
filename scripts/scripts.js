@@ -305,9 +305,11 @@ async function loadLazy(doc) {
 
   const main = doc.querySelector('main');
   await loadSections(main);
-  // Eurex pages: wide tables scroll sideways in their own box, reachable by keyboard
-  if (document.body.classList.contains('eurex')) {
-    import('./eurex-tables.js').then(({ default: decorateWideTables }) => decorateWideTables(main)).catch(() => {});
+  // wide tables scroll sideways in their own box, reachable by keyboard (every page); Eurex pages
+  // also get their header cells marked
+  if (main.querySelector('.table-wrapper')) {
+    const eurex = document.body.classList.contains('eurex');
+    import('./eurex-tables.js').then(({ default: decorateWideTables }) => decorateWideTables(main, { headers: eurex })).catch(() => {});
   }
 
   const { hash } = window.location;

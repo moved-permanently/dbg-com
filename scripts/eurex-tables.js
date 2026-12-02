@@ -101,8 +101,13 @@ function markHeaders(table) {
   cells.forEach((c) => c.setAttribute('role', 'columnheader'));
 }
 
-export default function decorateWideTables(main) {
-  main.querySelectorAll('.table.block[role="table"]').forEach(markHeaders);
+/**
+ * main: the page's main; headers: the Eurex header-cell rule too (Eurex pages). The scrolling
+ * part runs on every page (order 133: the group's scrolling tables were not reachable by
+ * keyboard either, axe scrollable-region-focusable)
+ */
+export default function decorateWideTables(main, { headers = true } = {}) {
+  if (headers) main.querySelectorAll('.table.block[role="table"]').forEach(markHeaders);
   const wrappers = [...main.querySelectorAll('.table-wrapper')].filter((w) => w.querySelector(':scope > .table'));
   if (!wrappers.length) return;
   // the box (rotation, a panel opening) and the table (fonts arriving) can each change size
