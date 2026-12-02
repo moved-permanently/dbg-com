@@ -36,7 +36,7 @@ function d1() {
 test('the checks, every 5 minutes on the existing cron', () => {
   assert.equal(EVERY_MINUTES, 5);
   assert.deepEqual(CHECKS.map((c) => c.id), [
-    'pages-dbg', 'pages-eurex', 'news-eurex-circulars', 'news-eurex-news', 'news-dbg-press', 'news-dbg-ad-hoc',
+    'pages-dbg', 'pages-eurex', 'pages-eurex-de', 'news-eurex-circulars', 'news-eurex-circulars-de', 'news-eurex-news', 'news-dbg-press', 'news-dbg-ad-hoc',
     'news-dbg-voting-rights', 'news-dbg-regulatory', 'quotes-eurex', 'database', 'graphql', 'darksite-copies',
   ]);
   CHECKS.forEach((c) => assert.ok(c.name && !/https?:|token|key/i.test(c.name), c.id));
@@ -87,6 +87,7 @@ function upstreams({ down = [] } = {}) {
     if (down.some((d) => url.includes(d))) return new Response('', { status: 503 });
     if (host.endsWith('aem.live')) return new Response('', { status: 200 });
     if (url.includes('/find/circulars')) return new Response(fixture('eurex-circulars.html'));
+    if (url.includes('/ressourcen/rundschreiben')) return new Response(fixture('eurex-circulars-de.html'));
     if (url.includes('/news-center/news')) return new Response(fixture('eurex-news.html'));
     if (url.includes('media-releases') || url.includes('press-releases')) return new Response(fixture('dbg-press-en.html'));
     if (url.includes('ad-hoc')) return new Response(fixture('dbg-ad-hoc-en.html'));
@@ -119,6 +120,10 @@ test('runStatusProbes: every check once, its result and latency; one batched wri
   assert.equal(by['news-dbg-voting-rights'].ok, false);
   assert.equal(by['news-dbg-voting-rights'].reason, 'HTTP 503');
   assert.equal(by['news-eurex-circulars'].ok, true, 'the list parses');
+  assert.equal(by['news-eurex-circulars-de'].ok, true, 'the German list parses (order 151)');
+  assert.equal(by['pages-eurex-de'].ok, true);
+  assert.ok(calls.some((c) => c.method === 'HEAD' && c.url.endsWith('dbg-eurex--moved-permanently.aem.live/ex-de')), 'the German Eurex home by HEAD');
+  assert.ok(calls.some((c) => c.url === 'https://www.eurex.com/ex-de/ressourcen/rundschreiben'), 'www\'s German circulars list');
   assert.equal(by['quotes-eurex'].ok, true);
   assert.equal(by.graphql.ok, true);
   assert.equal(by.database.ok, true);
@@ -129,7 +134,7 @@ test('runStatusProbes: every check once, its result and latency; one batched wri
   assert.equal(writes.filter((c) => c.startsWith('batch')).length, 1, 'one batch for insert and prune');
   const pages = calls.filter((c) => c.url.includes('aem.live'));
   assert.ok(pages.every((c) => c.method === 'HEAD'));
-  assert.ok(calls.length <= 13, `${calls.length} subrequests to upstreams`);
+  assert.ok(calls.length <= 14, `${calls.length} subrequests to upstreams (15 with the D1 write)`);
 });
 
 test('runStatusProbes: a check that hangs ends at its timeout and counts as down', async () => {

@@ -41,7 +41,7 @@ test('the pages, thresholds and the pinned Lighthouse version', () => {
   assert.match(LIGHTHOUSE_VERSION, /^\d+\.\d+\.\d+$/);
   assert.deepEqual(THRESHOLDS, { performance: 85, accessibility: 95, 'best-practices': 90 });
   assert.equal(PAGES.filter((p) => p.site === 'dbg-com').length, 4);
-  assert.equal(PAGES.filter((p) => p.site === 'dbg-eurex').length, 4);
+  assert.equal(PAGES.filter((p) => p.site === 'dbg-eurex').length, 8, '4 English and 4 German (order 151)');
   PAGES.forEach((p) => assert.match(p.url, /^https:\/\/main--dbg-(com|eurex)--moved-permanently\.aem\.live\//));
   assert.equal(EXCEPTIONS.length, 1, 'one named exception, not a lower bar');
   assert.deepEqual([EXCEPTIONS[0].path, EXCEPTIONS[0].category, EXCEPTIONS[0].audit], ['/dbg-de/investor-relations', 'best-practices', 'deprecations']);

@@ -13,9 +13,9 @@ const v = (id, impact, nodes = 1) => ({
 test('pinned versions; the Lighthouse pages plus four', () => {
   assert.match(AXE_VERSION, /^\d+\.\d+\.\d+$/);
   assert.match(PUPPETEER_VERSION, /^\d+\.\d+\.\d+$/);
-  assert.equal(PAGES.length, 12);
-  assert.deepEqual(PAGES.slice(0, 8).map((p) => p.url), LIGHTHOUSE_PAGES.map((p) => p.url));
-  const extra = PAGES.slice(8).map((p) => new URL(p.url).pathname);
+  assert.equal(PAGES.length, 16);
+  assert.deepEqual(PAGES.slice(0, 12).map((p) => p.url), LIGHTHOUSE_PAGES.map((p) => p.url));
+  const extra = PAGES.slice(12).map((p) => new URL(p.url).pathname);
   assert.deepEqual(extra, [
     '/dbg-de/investor-relations/mitteilungen-und-services/ad-hoc-meldungen',
     '/dbg-de/demo/graphql',
