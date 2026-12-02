@@ -7,7 +7,7 @@ import {
   apiQuery, entryFromHit, prepare, languageView, twinMap, search,
 } from '../blocks/site-search/search.js';
 import worker from '../tools/workers/dbg-edge/src/index.js';
-import { QUERIES } from './api-search.test.mjs';
+import { QUERIES } from './fixtures/search-queries.mjs';
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/api/${name}`, import.meta.url), 'utf8'));
 const INDEX = fixture('search-index-live.json');

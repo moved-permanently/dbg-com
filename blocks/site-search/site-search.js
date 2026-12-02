@@ -1,7 +1,7 @@
 import { fetchApi, sourceLine } from '../../scripts/api.js';
 import {
   BRANDS, TYPES, DATES, prepare, search, highlight, readState, writeState, resultUrl,
-  languageView, twinMap,
+  languageView, twinMap, apiQuery, entryFromHit, terms,
 } from './search.js';
 
 /*
@@ -10,6 +10,9 @@ import {
  * browser (search.js): results as you type, highlighted matches, brand and type filters with
  * counts, a date range and the sort order. The query and filters live in the page URL
  * (?q=…&brand=…&type=…&date=…&sort=…), so the header search form can land here.
+ * Since order 128 a query of 2 letters or more goes to /api/search (the same ranking, run on the
+ * server: on a phone the first result about 500 ms sooner, 1 KB instead of the 42 KB index); the
+ * index is still read for browsing without a query, a single letter, and when the API fails.
  * Optional authored rows (key | value): "limit | 20" results per step; "brand | eurex" (or dbg)
  * pre-sets the brand filter when the address names no brand (the Eurex search page).
  */
@@ -30,6 +33,7 @@ const LABELS = {
     },
     count: (n, ms) => `${n} Treffer in ${ms} ms`,
     loaded: (n, ms, server) => `Index mit ${n} Seiten geladen in ${ms} ms${server ? ` (Server ${server} ms)` : ''}`,
+    api: (ms, pages) => `Such-API: Antwort in ${ms} ms (Index mit ${pages} Seiten)`,
     none: (q) => (q ? `Keine Treffer für „${q}“.` : 'Keine Treffer.'),
     loading: 'Suchindex wird geladen …',
     error: 'Die Suche ist gerade nicht verfügbar.',
@@ -53,6 +57,7 @@ const LABELS = {
     },
     count: (n, ms) => `${n} ${n === '1' ? 'result' : 'results'} in ${ms} ms`,
     loaded: (n, ms, server) => `Index of ${n} pages loaded in ${ms} ms${server ? ` (server ${server} ms)` : ''}`,
+    api: (ms, pages) => `Search API: answer in ${ms} ms (index of ${pages} pages)`,
     none: (q) => (q ? `No results for “${q}”.` : 'No results.'),
     loading: 'Loading the search index …',
     error: 'Search is not available right now.',
@@ -185,11 +190,26 @@ export default async function decorate(block) {
     );
   }
 
-  function renderMore() {
+  // a page of API results: 50 at once (the most /api/search answers), shown `step` at a time
+  const API_PAGE = 50;
+  let controller;
+  async function fetchPage(path) {
+    controller?.abort();
+    controller = new AbortController();
+    const start = performance.now();
+    const body = await fetchApi(path, { signal: controller.signal });
+    return { body, ms: Math.round(performance.now() - start) };
+  }
+
+  async function renderMore() {
+    if (shown >= current.items.length && current.api && current.items.length < current.total) {
+      const { body } = await fetchPage(apiQuery(state, lang, current.items.length, API_PAGE));
+      current.items.push(...(body.items || []).map((hit) => ({ entry: entryFromHit(hit) })));
+    }
     const next = current.items.slice(shown, shown + step);
     list.append(...next.map(renderItem));
     shown += next.length;
-    more.hidden = shown >= current.items.length;
+    more.hidden = shown >= current.total;
   }
 
   function syncControls() {
@@ -200,11 +220,8 @@ export default async function decorate(block) {
     sort.input.value = state.sort;
   }
 
-  function run() {
-    if (!index) return;
-    const start = performance.now();
-    current = search(index.entries, state);
-    const ms = performance.now() - start;
+  function show(result, ms) {
+    current = result;
     [[brands, 'brand'], [types, 'type']].forEach(([group, facet]) => group.boxes.forEach((b) => {
       b.count.textContent = `(${num(current.facets[facet][b.value] || 0)})`;
     }));
@@ -217,6 +234,43 @@ export default async function decorate(block) {
     block.dataset.searchMs = ms.toFixed(2);
   }
 
+  async function useIndex() {
+    if (!index) {
+      index = await loadIndex(lang);
+      const notes = (index.meta.missing || []).map((b) => t.missing(BRAND_NAMES[b] || b));
+      timing.textContent = [t.loaded(num(index.entries.length), num(index.ms), index.meta.tookMs), ...notes].join(' · ');
+      source.textContent = sourceLine(index.meta, locale);
+    }
+    const start = performance.now();
+    const result = search(index.entries, state);
+    show({ ...result, api: false }, performance.now() - start);
+    block.dataset.searchVia = 'index';
+  }
+
+  async function run() {
+    const path = apiQuery(state, lang, 0, API_PAGE);
+    if (path) {
+      try {
+        const { body, ms } = await fetchPage(path);
+        show({
+          items: (body.items || []).map((hit) => ({ entry: entryFromHit(hit) })),
+          total: body.total,
+          facets: body.facets,
+          words: terms(state.q),
+          api: true,
+        }, ms);
+        timing.textContent = t.api(num(ms), num(body.index?.pages || 0));
+        source.textContent = sourceLine(body.meta || {}, locale);
+        block.dataset.searchVia = 'api';
+        return;
+      } catch (e) {
+        if (e?.name === 'AbortError') return; // a newer query is on its way
+        // the API failed: the index answers instead
+      }
+    }
+    await useIndex();
+  }
+
   function update() {
     state = {
       q: input.value,
@@ -227,7 +281,10 @@ export default async function decorate(block) {
     };
     const { pathname, hash } = window.location;
     window.history.replaceState(null, '', `${pathname}${writeState({ ...state, q: state.q.trim() })}${hash}`);
-    run();
+    run().catch((e) => {
+      block.classList.add('site-search-failed');
+      status.textContent = `${t.error} (${e.message})`;
+    });
   }
 
   let timer;
@@ -246,20 +303,19 @@ export default async function decorate(block) {
     syncControls();
     update();
   });
-  more.addEventListener('click', renderMore);
+  more.addEventListener('click', () => { renderMore().catch(() => {}); });
   window.addEventListener('popstate', () => {
     state = readState(window.location.search, defaults);
     syncControls();
-    run();
+    run().catch((e) => {
+      block.classList.add('site-search-failed');
+      status.textContent = `${t.error} (${e.message})`;
+    });
   });
 
   syncControls();
   try {
-    index = await loadIndex(lang);
-    const notes = (index.meta.missing || []).map((b) => t.missing(BRAND_NAMES[b] || b));
-    timing.textContent = [t.loaded(num(index.entries.length), num(index.ms), index.meta.tookMs), ...notes].join(' · ');
-    source.textContent = sourceLine(index.meta, locale);
-    run();
+    await run();
   } catch (e) {
     block.classList.add('site-search-failed');
     status.textContent = `${t.error} (${e.message})`;

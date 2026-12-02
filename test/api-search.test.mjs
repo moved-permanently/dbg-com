@@ -20,10 +20,7 @@ const MAP = fixture('language-map-live.json');
 const ORIGINS = 'deutsche-boerse.goeslive.today=main--dbg-com--moved-permanently.aem.live,eurex.goeslive.today=main--dbg-eurex--moved-permanently.aem.live';
 const HOST = 'https://deutsche-boerse.goeslive.today';
 
-/** 20 queries of both brands and languages (order 128): the API must rank them as the block does */
-export const QUERIES = ['hauptversammlung', 'dividende', 'aktie', 'nachhaltigkeit', 'karriere', 'medienmitteilungen',
-  'investor relations', 'annual report', 'sustainability', 'careers', 'clearing', 'xetra', 'dax', 'futures', 'circular',
-  'eurex repo', 'options', 'börse frankfurt', 'stimmrechtsmitteilungen', 'deutsche boerse'];
+import { QUERIES } from './fixtures/search-queries.mjs';
 
 function fakeOrigins() {
   const calls = [];

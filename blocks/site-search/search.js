@@ -222,3 +222,45 @@ export function resultUrl(item = {}) {
   if (/^https:\/\/[^/]+\.goeslive\.today\//i.test(item.url || '')) return item.url;
   return `${HOSTS[item.brand] || HOSTS.dbg}${item.path || '/'}`;
 }
+
+const INVISIBLE = /[\p{Cc}\p{Cf}]/u;
+
+/**
+ * the /api/search address for a state (order 128: the block asks the API for a query of 2
+ * letters or more, the same ranking on the server), or null when the state is for the local
+ * index: an empty or one-letter query (browsing), or one the API refuses (long, odd characters)
+ */
+export function apiQuery(state = {}, lang = 'de', offset = 0, limit = 20) {
+  const q = String(state.q || '').trim().replace(/\s+/g, ' ');
+  if (!q || q.length > 100 || INVISIBLE.test(q)) return null;
+  if ((q.match(/[\p{L}\p{N}]/gu) || []).length < 2 || terms(q).length > 8) return null;
+  const params = new URLSearchParams({
+    q, lang: String(lang).startsWith('de') ? 'de' : 'en', limit: String(limit), offset: String(offset),
+  });
+  const brands = (state.brands || []).filter((b) => BRANDS.includes(b));
+  if (brands.length === 1) params.set('brand', brands[0]);
+  (state.types || []).forEach((t) => params.append('type', t));
+  if (state.date) params.set('date', state.date);
+  if (state.sort && state.sort !== 'relevance') params.set('sort', state.sort);
+  return `/api/search?${params}`;
+}
+
+/** an /api/search hit as the entry the block renders (as prepare() and languageView() make it) */
+export function entryFromHit(hit = {}) {
+  const item = {
+    path: hit.path,
+    url: hit.url,
+    title: hit.title,
+    description: hit.description,
+    brand: hit.brand,
+    lang: hit.lang,
+    type: hit.type,
+  };
+  return {
+    item,
+    brand: hit.brand || 'dbg',
+    type: TYPES.includes(hit.type) ? hit.type : 'page',
+    date: hit.date ? Date.parse(hit.date) / 1000 : 0,
+    other: Boolean(hit.other),
+  };
+}
