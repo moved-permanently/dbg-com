@@ -72,3 +72,30 @@ test('readPagedList: a press list with a small total still stops at 12 months', 
   const r = await readPagedList('dbg-press', 'de', { now: NOW, fetchPage: f.fetchPage });
   assert.ok(r.items.every((i) => i.date >= '2025-12-02'));
 });
+
+test('cachedNews: a partial answer on a miss starts the background read at once, which completes the entry for the next visitor', async () => {
+  const { cachedNews } = await import('../tools/workers/dbg-edge/src/api/news-cache.js');
+  const store = new Map();
+  const NEWS_CACHE = {
+    match: async (req) => store.get(typeof req === 'string' ? req : req.url)?.clone(),
+    put: async (req, res) => { store.set(typeof req === 'string' ? req : req.url, res.clone()); },
+  };
+  const now = Date.parse('2026-12-02T12:00:00Z');
+  const env = { NEWS_CACHE, NEWS_CLOCK: () => now };
+  const calls = [];
+  const body = (n, partial) => JSON.stringify({ items: Array.from({ length: n }, (_, i) => ({ url: `/x${i}` })), total: 285, meta: { ...(partial ? { partial: true } : {}) } });
+  const compute = async ({ background = false } = {}) => {
+    calls.push(background);
+    return new Response(background ? body(285, false) : body(150, true), { headers: { 'content-type': 'application/json' } });
+  };
+  const waits = [];
+  const ctx = { waitUntil: (p) => waits.push(p) };
+  const url = new URL('https://deutsche-boerse.goeslive.today/api/news?source=dbg-voting-rights&lang=de&limit=300');
+  const first = await (await cachedNews(url, env, compute, ctx)).json();
+  assert.equal(first.items.length, 150, 'the visitor gets what was read in time');
+  assert.deepEqual(calls, [false, true], 'and the background read starts at once');
+  await Promise.all(waits);
+  const second = await (await cachedNews(url, env, compute, ctx)).json();
+  assert.equal(second.items.length, 285, 'the next visitor gets the whole list');
+  assert.deepEqual(calls, [false, true], 'from the cache');
+});
