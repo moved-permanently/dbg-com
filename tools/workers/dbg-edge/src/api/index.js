@@ -75,8 +75,13 @@ async function docs(url) {
   const { DOCS_HTML, DOCS_MARKDOWN, TYPES } = await import('./docs-bundle.js');
   const headers = { 'cache-control': 'public, max-age=300', 'x-robots-tag': 'noindex, nofollow', ...CORS };
   if (DOC_TYPES[url.pathname]) {
-    const body = url.pathname === '/api/docs' ? DOCS_HTML : DOCS_MARKDOWN;
-    return new Response(body, { headers: { ...headers, 'content-type': DOC_TYPES[url.pathname] } });
+    const html = url.pathname === '/api/docs';
+    // no-transform for the HTML: Cloudflare removes the ETag of HTML it changes on the way (the
+    // zone's analytics beacon, email obfuscation); left unchanged, the ETag reaches the client
+    const own = html ? { 'cache-control': 'public, max-age=300, no-transform' } : {};
+    return new Response(html ? DOCS_HTML : DOCS_MARKDOWN, {
+      headers: { ...headers, ...own, 'content-type': DOC_TYPES[url.pathname] },
+    });
   }
   const file = url.pathname.slice('/api/types/'.length);
   if (!Object.hasOwn(TYPES, file)) return json(errorBody('not-found', `no type file ${file}: api.d.ts or graphql.d.ts`), { status: 404 });
