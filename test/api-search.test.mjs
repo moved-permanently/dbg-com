@@ -71,7 +71,7 @@ test('GET /api/search: the same results as the site search block for 20 queries,
     const block = languageView(prepare(INDEX.items), lang, twins);
     for (const q of QUERIES) {
       /* eslint-disable no-await-in-loop */
-      const want = search(block, { q });
+      const want = search(block, { q, lang }); // the block passes its page language (order 153)
       const res = await get(`/api/search?q=${encodeURIComponent(q)}&lang=${lang}&limit=50`);
       assert.equal(res.status, 200, `${q} ${lang}`);
       const body = await res.json();

@@ -111,7 +111,13 @@ export async function siteSearch(url, env) {
   const prepared = prepare(items);
   const entries = query.lang ? languageView(prepared, query.lang, twinMap(rows)) : prepared;
   const result = search(entries, {
-    q: query.q, brands: query.brands, types: query.types, date: query.date, sort: query.sort,
+    q: query.q,
+    brands: query.brands,
+    types: query.types,
+    date: query.date,
+    sort: query.sort,
+    // the German forms (order 153) for a German search; English as before
+    lang: query.lang,
   });
   return {
     body: {

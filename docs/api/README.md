@@ -315,6 +315,20 @@ whose twin (the brand's `/language-map.json`) is in it left out; for Eurex, sinc
 German page never in an English search and an English page in a German one unless its German twin
 is indexed (see "Language alternates").
 
+**German forms (since order 153, `lang=de` only; English unchanged).** What is searched: each
+page's title, description and path from the query indexes, not its body text, and every match is
+counted (no cap). A German query word also matches as its stem with an inflection: one ending of
+`-en`, `-er`, `-es`, `-e` or `-s` off, at least 4 letters left, then any of `-e`, `-en`, `-n`,
+`-er`, `-ern`, `-es`, `-s`, `-ens`, `-em`. So "Hauptversammlungen" finds "Hauptversammlung" and
+"Anleihe" finds "Anleihen", scored a little below the word itself (an exact title word first). A
+word that no page has, and that is 8 letters or longer, is split into words the pages have, the
+longest first part first (a linking `s` allowed). The last part must match, because it names the
+thing: a Terminkontrakt is a Kontrakt. A first part only adds to the score, and a last part under
+4 letters is not searched alone, so "Kapitalmarkttag" finds the Kapitalmarkt pages. The other
+direction needs nothing new: "Kapitalmarkt" finds "Kapitalmarkttag" as a word prefix, and "Börse"
+finds "Wertpapierbörse" inside the word. The site search block passes its page language, so the
+block and the API still rank alike. Tests: `test/site-search-german.test.mjs`.
+
 | Parameter | |
 |---|---|
 | `q` (required) | the words: 2 to 100 characters with at least 2 letters or digits, at most 8 words, no control or invisible characters |

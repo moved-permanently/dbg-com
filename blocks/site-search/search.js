@@ -7,6 +7,16 @@
  * from three letters, inside a word (1, German compounds: "börse" in "Wertpapierbörse").
  * Field weights: title 5, description 2, path 1. Accents fold ("börse" = "borse"), ß = ss,
  * and ae/oe/ue in a query also match ä/ö/ü ("boerse" finds "Börse").
+ *
+ * German (order 153, a search with lang de only; English stays as above): each query word also
+ * matches as its stem (one ending of -en, -er, -es, -e, -s off, at least 4 letters left) followed
+ * by an inflection ("Hauptversammlungen" finds "Hauptversammlung", "Anleihe" finds "Anleihen"),
+ * scored a little below the word itself; and a word no page has is split into known words
+ * ("Kapitalmarkttag": the Kapitalmarkt pages, as "tag" is too short to search alone;
+ * "Terminkontrakt": pages with Kontrakt, those with Termin too first): the last part must match
+ * (at half), a first part adds a quarter. A word inside a longer
+ * one already matched ("Kapitalmarkt" finds "Kapitalmarkttag"). The index has title, description
+ * and path, no body text.
  */
 
 export const BRANDS = ['dbg', 'eurex'];
@@ -31,6 +41,77 @@ export function terms(q) {
 }
 
 const isWord = (ch) => ch !== undefined && WORD.test(ch);
+
+const SUFFIXES = ['en', 'er', 'es', 'e', 's'];
+const INFLECTIONS = new Set(['', 'e', 'en', 'n', 'er', 'ern', 'es', 's', 'ens', 'em']);
+const isGerman = (lang) => String(lang || '').toLowerCase().startsWith('de');
+
+/** a folded German word without one inflection ending (the stem keeps 4 letters or more) */
+export function germanStem(word) {
+  const w = String(word || '');
+  if (w.length < 5) return w;
+  const end = SUFFIXES.find((x) => w.endsWith(x) && w.length - x.length >= 4);
+  return end ? w.slice(0, -end.length) : w;
+}
+
+const vocabularies = new WeakMap();
+
+/** every word of the entries' fields (for compound splitting; kept per entries list) */
+export function vocabulary(entries = []) {
+  if (vocabularies.has(entries)) return vocabularies.get(entries);
+  const words = new Set();
+  entries.forEach((e) => ['title', 'desc', 'path'].forEach((field) => {
+    String(e[field] || '').split(/[^\p{L}\p{N}]+/u).forEach((w) => { if (w) words.add(w); });
+  }));
+  vocabularies.set(entries, words);
+  return words;
+}
+
+const knownForm = (x, vocab) => [...INFLECTIONS].some((end) => vocab.has(x + end));
+
+/**
+ * the parts of a compound no page has, as known words: the longest known head (a linking s
+ * allowed) and the rest when it is known too (a rest under 4 letters is not searched alone);
+ * [] when a page has the word or no split is found
+ */
+export function compoundParts(word, vocab) {
+  const w = String(word || '');
+  if (w.length < 8) return [];
+  const stem = germanStem(w);
+  if ([...vocab].some((v) => v.includes(stem))) return [];
+  for (let i = w.length - 3; i >= 4; i -= 1) {
+    const head = w.slice(0, i);
+    const tail = w.slice(i);
+    let h = null;
+    if (knownForm(head, vocab)) h = head;
+    else if (head.endsWith('s') && head.length > 4 && knownForm(head.slice(0, -1), vocab)) h = head.slice(0, -1);
+    if (h) {
+      if (tail.length < 4) return [h];
+      if (knownForm(tail, vocab) || knownForm(germanStem(tail), vocab)) return [h, tail];
+    }
+  }
+  return [];
+}
+
+/** 2.5 the stem with an inflection as a whole word, 1.5 a word prefix, 0.75 inside (5+), 0 none */
+function stemQuality(text, base) {
+  let best = 0;
+  let at = text.indexOf(base);
+  while (at !== -1 && best < 2.5) {
+    if (!isWord(text[at - 1])) {
+      let end = at + base.length;
+      while (isWord(text[end])) end += 1;
+      best = Math.max(best, INFLECTIONS.has(text.slice(at + base.length, end)) ? 2.5 : 1.5);
+    } else if (base.length >= 5) best = Math.max(best, 0.75);
+    at = text.indexOf(base, at + 1);
+  }
+  return best;
+}
+
+/** the words to mark in a result: the spellings and, for a German search, their stems */
+export function markWords(q, lang) {
+  return terms(q).map((w) => (isGerman(lang) ? [...new Set([...w, ...w.map(germanStem)])] : w));
+}
 
 /** 3 whole word, 2 word prefix, 1 inside a word (three letters or more), 0 no match */
 function quality(text, term) {
@@ -97,7 +178,17 @@ export function languageView(entries, lang, twins = new Map()) {
   });
 }
 
-function score(entry, words, phrase) {
+/** the best weighted stem quality of a base over the fields */
+function stemScore(entry, base) {
+  let best = 0;
+  WEIGHTS.forEach(([field, weight]) => {
+    const text = entry[field];
+    if (text && text.includes(base)) best = Math.max(best, weight * stemQuality(text, base));
+  });
+  return best;
+}
+
+function score(entry, words, phrase, forms = []) {
   let total = 0;
   for (let i = 0; i < words.length; i += 1) {
     let best = 0;
@@ -107,6 +198,17 @@ function score(entry, words, phrase) {
         if (text && text.includes(term)) best = Math.max(best, weight * quality(text, term));
       });
     });
+    const form = forms[i];
+    if (form) {
+      form.stems.forEach((base) => { best = Math.max(best, stemScore(entry, base)); });
+      if (form.parts.length) {
+        // the last part names the thing (a Terminkontrakt is a Kontrakt): it must match, at
+        // half; a first part adds a quarter
+        const last = stemScore(entry, germanStem(form.parts[form.parts.length - 1]));
+        const first = form.parts.length > 1 ? stemScore(entry, germanStem(form.parts[0])) : 0;
+        if (last) best = Math.max(best, 0.5 * last + 0.25 * first);
+      }
+    }
     if (!best) return 0;
     total += best;
   }
@@ -115,14 +217,34 @@ function score(entry, words, phrase) {
 }
 
 /**
- * Results and facet counts for a state { q, brands, types, date, sort }. Facet counts
- * apply the query, the date and the other facet, not their own.
+ * the German forms of each query word: its stems and, when no entry has the word or a stem, the
+ * parts of the compound (from the entries' words)
+ */
+function germanForms(entries, words) {
+  let vocab = null;
+  return words.map((w) => {
+    const stems = [...new Set(w.map(germanStem))].filter((x) => !w.includes(x));
+    const all = [...w, ...stems];
+    const found = entries.some((e) => all.some((t) => e.title.includes(t)
+      || e.desc.includes(t) || e.path.includes(t)));
+    // only a long word can be a compound of two known words
+    if (found || w[w.length - 1].length < 8) return { stems, parts: [] };
+    vocab = vocab || vocabulary(entries);
+    return { stems, parts: compoundParts(w[w.length - 1], vocab) };
+  });
+}
+
+/**
+ * Results and facet counts for a state { q, brands, types, date, sort, lang }. Facet counts
+ * apply the query, the date and the other facet, not their own. lang de adds the German forms.
  */
 export function search(entries, state = {}, now = Date.now()) {
   const {
-    q = '', brands = [], types = [], date = '', sort = 'relevance',
+    q = '', brands = [], types = [], date = '', sort = 'relevance', lang = '',
   } = state;
-  const words = terms(q);
+  const plain = terms(q);
+  const forms = isGerman(lang) && plain.length ? germanForms(entries, plain) : [];
+  const words = plain;
   const phrase = words.map((w) => w[0]).join(' ');
   const cutoff = DATES[date] ? now / 1000 - DATES[date] * 86400 : 0;
   const facets = {
@@ -131,7 +253,7 @@ export function search(entries, state = {}, now = Date.now()) {
   };
   const items = [];
   entries.forEach((entry) => {
-    const s = words.length ? score(entry, words, phrase) : 0;
+    const s = words.length ? score(entry, words, phrase, forms) : 0;
     if (words.length && !s) return;
     if (cutoff && !(entry.date >= cutoff)) return;
     const inBrand = !brands.length || brands.includes(entry.brand);
@@ -147,7 +269,11 @@ export function search(entries, state = {}, now = Date.now()) {
     ? b.entry.date - a.entry.date || b.score - a.score
     : b.score - a.score || b.entry.date - a.entry.date));
   return {
-    items, total: items.length, facets, words,
+    items,
+    total: items.length,
+    facets,
+    // the words to mark: with the German stems and parts
+    words: forms.length ? words.map((w, i) => [...w, ...forms[i].stems, ...forms[i].parts]) : words,
   };
 }
 

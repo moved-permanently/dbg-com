@@ -1,7 +1,7 @@
 import { fetchApi, sourceLine } from '../../scripts/api.js';
 import {
   BRANDS, TYPES, DATES, prepare, search, highlight, readState, writeState, resultUrl,
-  languageView, twinMap, apiQuery, entryFromHit, terms,
+  languageView, twinMap, apiQuery, entryFromHit, markWords,
 } from './search.js';
 
 /*
@@ -242,7 +242,7 @@ export default async function decorate(block) {
       source.textContent = sourceLine(index.meta, locale);
     }
     const start = performance.now();
-    const result = search(index.entries, state);
+    const result = search(index.entries, { ...state, lang });
     show({ ...result, api: false }, performance.now() - start);
     block.dataset.searchVia = 'index';
   }
@@ -256,7 +256,7 @@ export default async function decorate(block) {
           items: (body.items || []).map((hit) => ({ entry: entryFromHit(hit) })),
           total: body.total,
           facets: body.facets,
-          words: terms(state.q),
+          words: markWords(state.q, lang),
           api: true,
         }, ms);
         timing.textContent = t.api(num(ms), num(body.index?.pages || 0));
