@@ -130,6 +130,24 @@ body:not(.eurex) main > .section > .table-wrapper:has(> .table:not(.spaced)):has
   margin-bottom: 60px;
 }
 
+/* the voting rights notice's tables (variant auto, order 148): on www each numbered label stands
+   right above its table (no paragraph margin between, a <br> and the label's line after it), so
+   the table takes back the label's bottom margin and the next label follows 83 px below the
+   table at every width; measured live stimmrechtsmitteilungen/massachusetts-… at 1280 / 390 */
+body:not(.eurex) main > .section > .table-wrapper:has(> .table.wide.auto) {
+  margin-top: -16px;
+}
+
+body:not(.eurex) main > .section > .table-wrapper:has(> .table.spaced.wide.auto):not(:last-child) {
+  margin-bottom: 83px;
+}
+
+@media (width >= 769px) {
+  body:not(.eurex) main > .section > .table-wrapper:has(> .table.wide.auto) {
+    margin-top: -17px;
+  }
+}
+
 /* variant wide (added by residual-b): a table that keeps a desktop width below 769 px and
    scrolls sideways in its wrapper instead of wrapping its cells — the source's imported
    announcements nest their tables in a 728 px outer table, and its ckEditor tables carry fixed
