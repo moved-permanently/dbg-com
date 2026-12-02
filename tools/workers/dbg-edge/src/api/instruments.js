@@ -294,10 +294,16 @@ export function warmWords(now) {
   return [WARM_WORDS[(2 * minute) % n], WARM_WORDS[(2 * minute + 1) % n]];
 }
 
+/** the most hits a warm word's sorted page reads (order 139); broader words skip it (the guard) */
+export const WARM_SORT_MAX = 50000;
+
 /**
  * Cron: runs the search of the two warm words one after the other (never together: D1 answers
  * 'overloaded' to heavy queries in a row), so the FTS lists and the table pages a first search
- * reads stay in D1's memory. A busy database just skips the turn.
+ * reads stay in D1's memory. Since order 139 also each word's name-sorted first page: a sort reads
+ * every hit row (the unsorted search reads only the first ones), so without it the first sorted
+ * search of a word read them from storage (2.5 s of D1 time for "siemens", 106 ms when in memory).
+ * Guarded at WARM_SORT_MAX hits. A busy database just skips the turn.
  */
 export async function warmInstruments(env, now = new Date()) {
   if (!env.INSTRUMENTS) return;
@@ -306,5 +312,14 @@ export async function warmInstruments(env, now = new Date()) {
     // eslint-disable-next-line no-await-in-loop
     await instruments(new URL(`https://warm.invalid/api/instruments/search?q=${encodeURIComponent(word)}`), env)
       .catch(() => {});
+    const fts = ftsQuery(word);
+    if (fts) {
+      const words = {
+        words: true, fts, ph: '?1', sql: `id IN (${ftsRows('?1')})`,
+      };
+      // eslint-disable-next-line no-await-in-loop
+      await env.INSTRUMENTS.prepare(`${itemsSql([words], 'name', { sortMax: WARM_SORT_MAX })} LIMIT 20`).bind(fts).all()
+        .catch(() => {});
+    }
   }
 }

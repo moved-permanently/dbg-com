@@ -256,7 +256,11 @@ otherwise the answer is 400 `too-broad`. A sort reads and sorts every hit, becau
 on name or maturity (EXPLAIN QUERY PLAN: `USE TEMP B-TREE FOR ORDER BY`). Since order 139 a sorted
 search with words sends the counts and the page in one D1 batch, as an unsorted one does: the
 250,000-hit guard is a constant condition of the page query (the full-text count), which SQLite
-checks once before reading anything. A sort by filters only still counts first.
+checks once before reading anything. A sort by filters only still counts first. The one-minute
+cron also runs the name-sorted first page of each warm word with at most 50,000 hits (`siemens`,
+`allianz`, `sap`, `bitcoin` and the like; broader words read nothing), so the rows a sort reads stay
+in D1's memory. Without that, the first sorted `siemens` of the day took 2.5 s of D1 time; in memory
+it takes about 106 ms.
 
 Word and filter searches are cached for 60 s per Cloudflare location (`x-search-cache: hit`,
 `miss`, `shared` or `bypass`; `Server-Timing: cache;desc=…`): the key is the normalized search
