@@ -82,7 +82,7 @@ test('unzip: stored and deflated entries, names, CRC checked; folders skipped; a
   const files = await unzip(zip([{ name: 'a.csv', text: 'x;y\n1;2\n' }, { name: 'dir/b.csv', text: 'Testdaten', method: 0 }, { name: 'dir/', text: '', method: 0 }]));
   assert.deepEqual(files.map((f) => [f.name, new TextDecoder().decode(f.bytes)]), [['a.csv', 'x;y\n1;2\n'], ['dir/b.csv', 'Testdaten']]);
   const bad = zip([{ name: 'a.csv', text: 'x;y\n1;2\n', method: 0 }]);
-  bad[32] ^= 0xff; // a byte of the data: the CRC no longer fits
+  bad[36] ^= 0xff; // a byte of the data (30-byte header, 5-byte name): the CRC no longer fits
   await assert.rejects(unzip(bad), (e) => e.status === 400 && /CRC/.test(e.message));
   await assert.rejects(unzip(utf8('no zip at all')), (e) => e.status === 400 && /not a ZIP/.test(e.message));
   assert.ok(ZIP_LIMITS.files >= 50 && ZIP_LIMITS.bytes >= 20e6);
