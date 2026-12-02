@@ -384,7 +384,8 @@ main .default-content-wrapper .prosemirror-editor:has(h1) + .prosemirror-editor 
 /* a subheadline further down the page (section style subheadline, order 146): www's h2.subheadline
    in a headline container without a title, roman 18/24 (24/28 from 769 px) as the one under the
    page title; measured live strategic-event-formats/team at 1280 / 390 */
-:where(body:not(.eurex)) main > .section.subheadline > .default-content-wrapper > h2:first-child {
+:where(body:not(.eurex)) main > .section.subheadline > .default-content-wrapper > h2:first-child,
+:where(body:not(.eurex)) main > .section.subheadline > .default-content-wrapper > .prosemirror-editor:first-child h2 {
   margin: 0.83em 0 0;
   padding-bottom: 10px; /* the headline container's bottom padding, as under the page title */
   font-family: var(--ff-roman);
@@ -463,7 +464,8 @@ main .default-content-wrapper li:has(> a:only-child) {
     line-height: 28px;
   }
 
-  :where(body:not(.eurex)) main > .section.subheadline > .default-content-wrapper > h2:first-child {
+  :where(body:not(.eurex)) main > .section.subheadline > .default-content-wrapper > h2:first-child,
+  :where(body:not(.eurex)) main > .section.subheadline > .default-content-wrapper > .prosemirror-editor:first-child h2 {
     padding-bottom: 20px;
     font-size: 24px;
     line-height: 28px;
