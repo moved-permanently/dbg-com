@@ -752,3 +752,39 @@ export function versionVerdict(body, { expected = null, finishedAt = null } = {}
   }
   return { status: 'FAIL', detail: `serving ${short} (deployed ${body.deployedAt || '?'}), not ${expected.slice(0, 7)} of this deploy: it did not go out` };
 }
+
+/**
+ * order 149: German Eurex live. The Eurex language map has rows, and the first pair's German
+ * page answers /api/content with lang de and its English alternate. The problems.
+ */
+export function eurexGermanProblems({ rows, content }) {
+  const pair = eurexPair({ data: rows || [] });
+  if (!pair) return ['the Eurex language map has no rows'];
+  if (!content) return [`/api/content${pair.de} did not answer`];
+  const problems = [];
+  if (content.lang !== 'de') problems.push(`${pair.de} answers lang ${content.lang}, want de`);
+  if (!(content.alternates || []).some((a) => a.lang === 'en' && a.path === pair.en)) problems.push(`${pair.de} has no English alternate ${pair.en}`);
+  return problems;
+}
+
+/**
+ * order 149: the /ex-de pages in the dbg-eurex query index (at least minPages, all lang de), every
+ * pair of the map in the sitemap with its alternates (the German page names its English twin),
+ * no nav or footer fragments in the sitemap. { problems, pages }
+ */
+export function eurexGermanIndexProblems({
+  index, sitemap, rows, minPages = 50,
+}) {
+  const problems = [];
+  const de = (index || []).filter((r) => /^\/ex-de(\/|$)/.test(r.path || ''));
+  if (de.length < minPages) problems.push(`${de.length} /ex-de pages in the index, want at least ${minPages}`);
+  const wrong = de.filter((r) => r.lang !== 'de').length;
+  if (wrong) problems.push(`${wrong} /ex-de pages with another lang than de`);
+  const blocks = String(sitemap || '').split('<url>').slice(1);
+  const missing = (rows || []).filter((r) => /^\/ex-de/.test(r.de || '')).filter((r) => !blocks.some((b) => b.includes(`${r.de}</loc>`)
+    && new RegExp(`hreflang="en" href="[^"]*${r.en.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}"`).test(b)));
+  if (missing.length) problems.push(`${missing.length} map pairs without alternates in the sitemap (${missing.slice(0, 3).map((r) => r.de).join(', ')})`);
+  const fragments = blocks.map((b) => /<loc>https?:\/\/[^/]+([^<]*)<\/loc>/.exec(b)?.[1]).filter((p) => p && /(^|\/)(nav|footer)$/.test(p));
+  if (fragments.length) problems.push(`the sitemap lists fragments: ${fragments.join(', ')}`);
+  return { problems, pages: de.length };
+}

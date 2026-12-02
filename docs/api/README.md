@@ -544,7 +544,10 @@ three places:
     alternates; see [Content as JSON](#content-as-json-headless).
   - Nothing is added to a page without a twin, a page with hreflang links of its own, a 404, a HEAD
     request, JSON or code. Eurex: see below.
-- **In the sitemap.** On the brand host, `/sitemap.xml` gets `xhtml:link` for de, en and x-default
+- **In the sitemap.** Since order 149, `/sitemap.xml` on both brand hosts lists pages only. The
+  Worker drops the paths the query index leaves out (helix-query.yaml): the Eurex sitemap had
+  `/nav`, `/footer`, `/ex-de/nav` and `/ex-de/footer`, while the group's has none. On the brand host,
+  `/sitemap.xml` gets `xhtml:link` for de, en and x-default
   on both twins of a pair. A pair is only included when both of its pages are in that sitemap, so
   an alternate never points to a page that isn't published and indexed. Edge Delivery's own
   sitemap settings can only add alternates by a path rule (`/dbg-en/{path}`), and the German and
@@ -1272,7 +1275,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 104 checks against the two brand hosts, the headless example and the size-S demo site. The
+the time it took, what it saw), then a summary: 106 checks against the two brand hosts, the headless example and the size-S demo site. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
@@ -1294,6 +1297,11 @@ count on; how to make them reliable is Ben's decision.
   last quote of the session counts; older quotes are `WARN`), the DAX snapshot, news from every
   source, RSS as valid RSS 2.0, the archive of `/dbg-de/demo/geplante-veroeffentlichung`, content
   as JSON, and the query index of each site (at least 150 group and 25 Eurex pages).
+- Since order 149, German Eurex:
+  - the Eurex language map has rows;
+  - its first `/ex-de` page answers `/api/content` with lang de and its English alternate;
+  - the query index has at least 50 `/ex-de` pages, all lang de;
+  - the sitemap lists every pair with its alternates and no nav or footer fragments.
 - Since order 145, the version: `/api/version` names the commit that is serving. After a deploy,
   the workflow passes that deploy's commit (`DEMO_CHECK_EXPECT_COMMIT`) and its end
   (`DEMO_CHECK_DEPLOY_FINISHED`):

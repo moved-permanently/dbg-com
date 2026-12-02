@@ -21,6 +21,7 @@
 import { languagePair, normalizePath, indexPath } from '../../../../blocks/header/lang-switch.js';
 /* eslint-enable import/no-relative-packages */
 import { outbound } from './outbound.js';
+import { isPublicPage } from './changes-log.js';
 import { brands } from './origins.js';
 
 const KEEP_MS = 300000;
@@ -221,6 +222,24 @@ export function sitemapAlternates(xml, rows, host, brand = 'dbg') {
   return out;
 }
 
+/**
+ * a sitemap without the paths the query index leaves out (helix-query.yaml: nav and footer
+ * fragments, library, drafts, variants …, the same test as the change feed's). The Eurex sitemap
+ * listed /nav, /footer, /ex-de/nav and /ex-de/footer (order 149); the group's lists none.
+ */
+export function sitemapPagesOnly(xml) {
+  const text = String(xml);
+  if (!/<urlset\b/.test(text)) return text;
+  return text.replace(/[ \t]*<url>[\s\S]*?<\/url>\n?/g, (block) => {
+    const loc = /<loc>\s*([^<]+?)\s*<\/loc>/.exec(block)?.[1];
+    let path = null;
+    try {
+      path = loc ? new URL(loc).pathname : null;
+    } catch { /* not a URL: kept */ }
+    return path && !isPublicPage(path.replace(/\/$/, '') || '/') ? '' : block;
+  });
+}
+
 /** the brand of a host with language folders: { brand, host, prefix, xDefault } or null */
 const brandHost = (env, hostname) => {
   const site = brands(env).find((b) => b.host === String(hostname).toLowerCase() && SITES[b.brand]);
@@ -252,13 +271,15 @@ export async function withAlternates(request, resp, env, ctx, rowsPromise) {
   const pageReq = /^text\/html/i.test(type) && folderOf(site.prefix).test(url.pathname);
   if (!sitemap && !pageReq) return resp;
   const rows = await (rowsPromise || languageRows(env, ctx, budgetOf(env), site.brand));
-  if (!rows?.length) return resp;
   if (sitemap) {
-    const xml = await resp.text();
-    const out = new Response(sitemapAlternates(xml, rows, site.host, site.brand), resp);
+    // pages only (order 149), then the alternates where the map has rows
+    const pages = sitemapPagesOnly(await resp.text());
+    const xml = rows?.length ? sitemapAlternates(pages, rows, site.host, site.brand) : pages;
+    const out = new Response(xml, resp);
     out.headers.delete('content-length');
     return out;
   }
+  if (!rows?.length) return resp;
   const pair = pairOf(site.brand, rows, url.pathname);
   const markup = headLinks(alternatesOf(pair, site.host), site.xDefault);
   if (!markup) return resp;

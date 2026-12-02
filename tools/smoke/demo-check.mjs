@@ -34,7 +34,7 @@ import {
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
   newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, openapiProblems, changesProblems, statusProblems, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
-  nextjsProblems, pageContentProblems, changesCacheVerdict, changesAge, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems, eurexPair, serviceStatusProblems, versionVerdict,
+  nextjsProblems, pageContentProblems, changesCacheVerdict, changesAge, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems, eurexPair, serviceStatusProblems, versionVerdict, eurexGermanProblems, eurexGermanIndexProblems,
   eurexProductsProblems,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
@@ -603,6 +603,28 @@ add('Service Status: /api/service-status answers Reports, Systems and Interfaces
   const tables = body.tabs.flatMap((t) => t.sections.flatMap((s) => s.groups)).filter((g) => g.rows.length).length;
   const note = body.meta.partial ? ' (one tab did not answer)' : '';
   return (body.meta.partial ? warn : ok)(`${tables} tables, ${body.tabs.map((t) => t.name).join(', ')}${note}`);
+});
+
+// order 149: German Eurex is live (ema-adobe's batches): the map, the German pages' lang and
+// alternates, the query index and the sitemap
+add('Eurex German: the language map has rows, its first /ex-de page answers lang de with its English alternate', async () => {
+  const mapRes = await getJson(`${E}/language-map.json`);
+  const rows = mapRes.body?.data || [];
+  const pair = eurexPair({ data: rows });
+  await sleep(GAP);
+  const content = pair ? (await getJson(`${E}/api/content${pair.de}`)).body : null;
+  const problems = eurexGermanProblems({ rows, content });
+  return problems.length ? fail(problems.join('; ')) : ok(`${rows.length} pairs; ${pair.de} lang de, English alternate ${pair.en}`);
+});
+
+add('Eurex German: the /ex-de pages in the query index with lang de, every pair in the sitemap with its alternates, no fragments', async () => {
+  const { body: index } = await getJson(`${E}/api/search-index.json?brand=eurex`);
+  await sleep(GAP);
+  const { body: map } = await getJson(`${E}/language-map.json`);
+  await sleep(GAP);
+  const sitemap = await (await get(`${E}/sitemap.xml`)).text();
+  const { problems, pages } = eurexGermanIndexProblems({ index: index?.items || [], sitemap, rows: map?.data || [] });
+  return problems.length ? fail(problems.join('; ')) : ok(`${pages} /ex-de pages in the index, ${(map?.data || []).length} pairs with alternates in the sitemap`);
 });
 
 add('SBOM: /api/sbom lists the three files, nextjs-headless.json is CycloneDX with components, both with an ETag', async () => {

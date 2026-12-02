@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import worker from '../tools/workers/dbg-edge/src/index.js';
 import { languagePair, languageTargets } from '../blocks/header/lang-switch.js';
 import {
-  alternatesOf, headLinks, injectIntoHead, sitemapAlternates, resetLanguageMap,
+  alternatesOf, headLinks, injectIntoHead, sitemapAlternates, resetLanguageMap, sitemapPagesOnly,
 } from '../tools/workers/dbg-edge/src/alternates.js';
 import { OPENAPI } from '../tools/workers/dbg-edge/src/api/openapi.js';
 import { SCHEMA_SDL } from '../tools/workers/dbg-edge/src/api/graphql-sdl.js';
@@ -215,17 +215,18 @@ test('sitemapAlternates: xhtml:link for de, en and x-default on both twins, only
   assert.equal(sitemapAlternates('not xml', ROWS, 'h'), 'not xml');
 });
 
-test('GET /sitemap.xml on the brand host carries them; the Eurex sitemap and a failed map leave it as it is', async () => {
+test('GET /sitemap.xml on the brand host carries them; the Eurex sitemap and a failed map leave it as it is, pages only (order 149: /migration-status, which the query index leaves out, is dropped)', async () => {
   resetLanguageMap();
   origins({ sitemap: SITEMAP });
   const res = await get('/sitemap.xml');
   assert.equal(res.status, 200);
   assert.match(res.headers.get('content-type'), /^application\/xml/);
   assert.equal((await res.text()).match(/<xhtml:link /g).length, 6);
-  assert.equal(await (await get('/sitemap.xml', { host: 'https://eurex.goeslive.today' })).text(), SITEMAP);
+  assert.equal(await (await get('/sitemap.xml', { host: 'https://eurex.goeslive.today' })).text(), sitemapPagesOnly(SITEMAP));
+  assert.doesNotMatch(sitemapPagesOnly(SITEMAP), /migration-status/);
   resetLanguageMap();
   origins({ sitemap: SITEMAP, map: async () => new Response('', { status: 503 }) });
-  assert.equal(await (await get('/sitemap.xml')).text(), SITEMAP);
+  assert.equal(await (await get('/sitemap.xml')).text(), sitemapPagesOnly(SITEMAP));
 });
 
 test('GET /api/content/{path} has alternates (lang, path, url) from the same map; none without a twin and on Eurex', async () => {
