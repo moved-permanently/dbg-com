@@ -26,6 +26,13 @@ test('etagFor: a weak ETag of the body; the time of reading (meta.asOf, meta.too
   assert.equal(await etagFor('not json', 'application/json').then((e) => e.startsWith('W/"')), true, 'a body that is not JSON is hashed as it is');
 });
 
+test('etagFor: the default window of /api/changes (since: 24 hours ago, moving every second) does not count; its items do', async () => {
+  const body = (since, items) => JSON.stringify({ since, truncated: false, items, meta: { source: 's', asOf: since, tookMs: 3 } });
+  const one = await etagFor(body('2026-12-01T01:39:07.120Z', [{ path: '/a' }]), 'application/json');
+  assert.equal(one, await etagFor(body('2026-12-01T01:39:10.554Z', [{ path: '/a' }]), 'application/json'), 'found live: two requests 3 s apart had two ETags');
+  assert.notEqual(one, await etagFor(body('2026-12-01T01:39:10.554Z', [{ path: '/a' }, { path: '/b' }]), 'application/json'));
+});
+
 test('matchesEtag: If-None-Match with weak comparison, lists and *', () => {
   const e = 'W/"abc"';
   assert.equal(matchesEtag('W/"abc"', e), true);
