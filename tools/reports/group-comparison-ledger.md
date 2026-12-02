@@ -1,4 +1,4 @@
-# Group site comparison ledger (order 152)
+# Group site comparison ledger (order 152, updated in order 155)
 
 All 348 pages of the Deutsche Börse Group showcase (dbg-de, dbg-en) against www.deutsche-boerse.com, page height in px at 1280 and 390 px viewport width, ours / www in percent.
 
@@ -7,21 +7,22 @@ All 348 pages of the Deutsche Börse Group showcase (dbg-de, dbg-en) against www
 - **decided**: left as it is by decision.
 - **ours and open**: outside 10 % with no www cause; still to look at.
 
-Ours: the local documents with the code on main, measured in order 152. www: measured in order 152 with a normal browser user agent, one page at a time, at least 2.5 s apart; where the source says an earlier order, the capture of that order (www does not change with our edits).
+Ours: the local documents with the code on main, measured in order 152. www: measured in order 152 with a normal browser user agent, one page at a time, at least 2.5 s apart; where the source says an earlier order, the capture of that order (www does not change with our edits). Order 155 re-measured the eight IR announcement lists and the Aktienrückkauf section on both sides, ours only once the list entries had loaded (in order 152 ours was read before they arrived from the API, which made the lists look short).
+
+**ours and open: 0 pages** (order 155).
 
 | Class | Pages |
 |---|---|
 | decided | 6 |
-| from www | 24 |
-| matches | 309 |
-| ours and open | 9 |
+| from www | 26 |
+| matches | 316 |
 
 | Page | ours 1280 | www 1280 | % | ours 390 | www 390 | % | www source | class | note |
 |---|---|---|---|---|---|---|---|---|---|
 | /dbg-de/group-careers | 5194 | 5308 | 98 | 9271 | 9481 | 98 | order 146 | matches |  |
 | /dbg-de/investor-relations | 4722 | 4559 | 104 | 6846 | 6693 | 102 | order 152 | matches |  |
 | /dbg-de/investor-relations/aktie-und-anleihen | 3831 | 3853 | 99 | 4348 | 4396 | 99 | order 152 | matches |  |
-| /dbg-de/investor-relations/aktie-und-anleihen/aktienrueckkauf | 5674 | 5653 | 100 | 8024 | 6894 | 116 | order 152 | ours and open | www opens /dbg-de/investor-relations/aktie-und-anleihen/aktienrueckkauf/aktienrueckkauf |
+| /dbg-de/investor-relations/aktie-und-anleihen/aktienrueckkauf | 5698 | 5653 | 101 | 6836 | 6894 | 99 | order 152 | matches | www opens /dbg-de/investor-relations/aktie-und-anleihen/aktienrueckkauf/aktienrueckkauf |
 | /dbg-de/investor-relations/aktie-und-anleihen/aktienrueckkauf/aktienrueckkauf | 5713 | 5551 | 103 | 6870 | 6832 | 101 | order 146 | matches |  |
 | /dbg-de/investor-relations/aktie-und-anleihen/aktionaersstruktur | 2718 | 2766 | 98 | 3391 | 3498 | 97 | order 152 | matches | www opens /dbg-de/investor-relations/aktie-und-anleihen/aktionaersstruktur/aktionaers-stru |
 | /dbg-de/investor-relations/aktie-und-anleihen/aktionaersstruktur-archiv | 2237 | 2255 | 99 | 2871 | 2891 | 99 | order 152 | matches |  |
@@ -62,12 +63,12 @@ Ours: the local documents with the code on main, measured in order 152. www: mea
 | /dbg-de/investor-relations/hauptversammlung-2026/hv-archiv/hauptversammlung-2008-160210 | 5400 | 5389 | 100 | 8611 | 8763 | 98 | order 146 | matches |  |
 | /dbg-de/investor-relations/kontakt | 2483 | 2493 | 100 | 4220 | 4244 | 99 | order 152 | matches |  |
 | /dbg-de/investor-relations/mitteilungen-und-services | 3536 | 3570 | 99 | 5314 | 5438 | 98 | order 152 | matches |  |
-| /dbg-de/investor-relations/mitteilungen-und-services/ad-hoc-meldungen | 3328 | 4390 | 76 | 6403 | 6718 | 95 | order 152 | ours and open | IR announcement list: entries and paging differ (the list speed was decided in order 144, the height is not) |
+| /dbg-de/investor-relations/mitteilungen-und-services/ad-hoc-meldungen | 4104 | 4390 | 93 | 6403 | 6718 | 95 | order 152 | matches |  |
 | /dbg-de/investor-relations/mitteilungen-und-services/eigengeschaefte-von-fuehrungskraeften | 2627 | 2625 | 100 | 3358 | 3384 | 99 | order 152 | matches |  |
-| /dbg-de/investor-relations/mitteilungen-und-services/media-releases | 3328 | 3729 | 89 | 4065 | 5303 | 77 | order 152 | ours and open | IR announcement list: entries and paging differ (the list speed was decided in order 144, the height is not) |
+| /dbg-de/investor-relations/mitteilungen-und-services/media-releases | 3631 | 3729 | 97 | 5013 | 5303 | 95 | order 152 | matches |  |
 | /dbg-de/investor-relations/mitteilungen-und-services/sign-up-service | 1466 | 3202 | 46 | 1935 | 4170 | 46 | order 152 | decided | the sign-up form runs on www, the page links to it (order 74) |
-| /dbg-de/investor-relations/mitteilungen-und-services/sonstige-regulatorische-meldungen | 3146 | 4157 | 76 | 7341 | 7410 | 99 | order 127 | ours and open | IR announcement list: entries and paging differ (the list speed was decided in order 144, the height is not) |
-| /dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen | 3852 | 4662 | 83 | 5213 | 12970 | 40 | order 152 | ours and open | IR announcement list: entries and paging differ (the list speed was decided in order 144, the height is not) |
+| /dbg-de/investor-relations/mitteilungen-und-services/sonstige-regulatorische-meldungen | 4049 | 4157 | 97 | 7357 | 7410 | 99 | order 152 | matches |  |
+| /dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen | 4585 | 4662 | 98 | 8027 | 12970 | 62 | order 152 | from www | www keeps its 190 px date column on phones, the entries 98 px wide (order 155); matches at 1280 |
 | /dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen/massachusetts-financial-services-company-boston-massachusetts-vereinigte-staaten-von-amerika-5761366 | 9007 | 9378 | 96 | 10304 | 10707 | 96 | order 146 | matches |  |
 | /dbg-de/investor-relations/praesentationen | 9947 | 9986 | 100 | 16296 | 16360 | 100 | order 152 | matches |  |
 | /dbg-de/investor-relations/statistiken | 2805 | 2803 | 100 | 3721 | 3747 | 99 | order 152 | matches |  |
@@ -237,12 +238,12 @@ Ours: the local documents with the code on main, measured in order 152. www: mea
 | /dbg-en/group-careers | 5127 | 5308 | 97 | 9191 | 9501 | 97 | order 152 | matches |  |
 | /dbg-en/investor-relations | 4906 | 4779 | 103 | 6984 | 7047 | 99 | order 152 | matches |  |
 | /dbg-en/investor-relations/announcements-and-services | 3752 | 3706 | 101 | 4863 | 4959 | 98 | order 152 | matches |  |
-| /dbg-en/investor-relations/announcements-and-services/ad-hoc-announcements | 3328 | 4304 | 77 | 6405 | 6874 | 93 | order 152 | ours and open | IR announcement list: entries and paging differ (the list speed was decided in order 144, the height is not) |
+| /dbg-en/investor-relations/announcements-and-services/ad-hoc-announcements | 4104 | 4304 | 95 | 6405 | 6874 | 93 | order 152 | matches |  |
 | /dbg-en/investor-relations/announcements-and-services/allfunds | 4821 | 4965 | 97 | 9966 | 10255 | 97 | order 127 | matches |  |
 | /dbg-en/investor-relations/announcements-and-services/managers-transactions | 2627 | 2625 | 100 | 3360 | 3406 | 99 | order 152 | matches |  |
-| /dbg-en/investor-relations/announcements-and-services/notifications-of-major-holdings | 3869 | 4679 | 83 | 8007 | 12592 | 64 | order 127 | ours and open | IR announcement list: entries and paging differ (the list speed was decided in order 144, the height is not) |
-| /dbg-en/investor-relations/announcements-and-services/other-regulatory-announcements | 3146 | 4133 | 76 | 7275 | 7410 | 98 | order 127 | ours and open | IR announcement list: entries and paging differ (the list speed was decided in order 144, the height is not) |
-| /dbg-en/investor-relations/announcements-and-services/press-releases | 3328 | 3729 | 89 | 4965 | 5379 | 92 | order 152 | ours and open | IR announcement list: entries and paging differ (the list speed was decided in order 144, the height is not) |
+| /dbg-en/investor-relations/announcements-and-services/notifications-of-major-holdings | 4602 | 4679 | 98 | 8023 | 12592 | 64 | order 152 | from www | www keeps its 190 px date column on phones, the entries 98 px wide (order 155); matches at 1280 |
+| /dbg-en/investor-relations/announcements-and-services/other-regulatory-announcements | 4049 | 4133 | 98 | 7291 | 7410 | 98 | order 152 | matches |  |
+| /dbg-en/investor-relations/announcements-and-services/press-releases | 3631 | 3729 | 97 | 4981 | 5379 | 93 | order 152 | matches |  |
 | /dbg-en/investor-relations/announcements-and-services/sign-up-service | 1442 | 3178 | 45 | 1867 | 4008 | 47 | order 152 | decided | the sign-up form runs on www, the page links to it (order 74) |
 | /dbg-en/investor-relations/annual-general-meeting-2020 | 6087 | 6131 | 99 | 9419 | 9606 | 98 | order 146 | matches |  |
 | /dbg-en/investor-relations/annual-general-meeting-2025 | 5571 | 5670 | 98 | 8946 | 9202 | 97 | order 152 | matches |  |
