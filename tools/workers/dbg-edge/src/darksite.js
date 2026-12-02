@@ -200,12 +200,13 @@ async function readSheet(env) {
 export async function darkState(env) {
   if (!enabled(env)) return { dbg: { on: false }, eurex: { on: false } };
   if (cached && clock(env) - cached.at < CACHE_MS) return cached.state;
-  const sheet = await readSheet(env);
-  let switches = [];
-  try {
-    await tables(env);
-    switches = (await env.IMPORTS.prepare('SELECT brand, on_since, by, note FROM darksite_switch').bind().all()).results || [];
-  } catch (e) { /* no table yet: off */ }
+  // the sheet and the switches at once (order 129); a read never sets up tables (the switch and
+  // the cron do): a missing table is "off"
+  const [sheet, switches] = await Promise.all([
+    readSheet(env),
+    env.IMPORTS.prepare('SELECT brand, on_since, by, note FROM darksite_switch').bind().all()
+      .then((r) => r.results || [], () => []),
+  ]);
   const state = {};
   Object.keys(BRANDS).forEach((brand) => {
     const sw = switches.find((s) => s.brand === brand);
@@ -221,7 +222,6 @@ export async function darkState(env) {
 
 async function copyOf(env, brand, lang) {
   try {
-    await tables(env);
     return await env.IMPORTS.prepare('SELECT * FROM darksite_copies WHERE brand = ? AND lang = ?').bind(brand, lang).first();
   } catch (e) {
     return null;
@@ -319,31 +319,42 @@ const tokenOk = async (request, env) => {
   return (await bearerOk(request, want)) || sameSecret(request.headers.get('cf-webhook-auth') || '', want);
 };
 
-const reply = (body, status = 200) => new Response(JSON.stringify(body), {
+const reply = (body, status = 200, maxAge = 0) => new Response(JSON.stringify(body), {
   status,
-  headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' },
+  headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': maxAge ? `public, max-age=${maxAge}` : 'no-store', 'x-robots-tag': 'noindex, nofollow' },
 });
+
+/** the GET answer's cache (order 129): 30 s, as the state itself; per Cloudflare location */
+const API_MAX_AGE = 30;
+// eslint-disable-next-line no-restricted-globals
+const apiCacheOf = (env) => env.DARKSITE_API_CACHE || (typeof caches === 'undefined' ? null : caches.default);
 
 /** /api/darksite (GET: state and copies) and /api/darksite/switch (POST, token: on or off) */
 export async function darksiteApi(request, env) {
   if (!enabled(env)) return reply({ error: 'unavailable', message: 'the dark site is not set up' }, 503);
   const url = new URL(request.url);
   if (url.pathname === '/api/darksite' && ['GET', 'HEAD'].includes(request.method)) {
-    const state = await darkState(env);
-    let copies = [];
-    try {
-      await tables(env);
-      copies = ((await env.IMPORTS.prepare('SELECT brand, lang, title, source, fetched_at, length(body) AS bytes FROM darksite_copies ORDER BY brand, lang').bind().all()).results || [])
-        .map((c) => ({
+    // the answer is kept 30 s in the location's cache (order 129: 644 ms when every request read
+    // the sheet and D1 one after the other); the switch clears it
+    const cache = apiCacheOf(env);
+    const cacheKey = `${url.origin}/__darksite-api`;
+    const hit = cache ? await cache.match(cacheKey).catch(() => null) : null;
+    if (hit) return hit;
+    const [state, copies] = await Promise.all([
+      darkState(env),
+      env.IMPORTS.prepare('SELECT brand, lang, title, source, fetched_at, length(body) AS bytes FROM darksite_copies ORDER BY brand, lang').bind().all()
+        .then((r) => (r.results || []).map((c) => ({
           brand: c.brand,
           lang: c.lang,
           title: c.title,
           source: c.source,
           fetchedAt: c.fetched_at,
           bytes: c.bytes,
-        }));
-    } catch (e) { /* none yet */ }
-    return reply({ brands: state, copies });
+        })), () => []),
+    ]);
+    const answer = reply({ brands: state, copies }, 200, API_MAX_AGE);
+    if (cache) await cache.put(cacheKey, answer.clone()).catch(() => {});
+    return answer;
   }
   if (url.pathname === '/api/darksite/switch') {
     if (request.method !== 'POST') return reply({ error: 'method-not-allowed', message: 'only POST' }, 405);
@@ -361,6 +372,7 @@ export async function darksiteApi(request, env) {
         .bind(brand, new Date(clock(env)).toISOString(), request.headers.get('cf-webhook-auth') ? 'cloudflare-notification' : 'webhook', note).run()
       : env.IMPORTS.prepare('DELETE FROM darksite_switch WHERE brand = ?').bind(brand).run())), Promise.resolve());
     cached = null;
+    await apiCacheOf(env)?.delete(`${url.origin}/__darksite-api`).catch(() => {});
     return reply({ ok: true, state: on ? 'on' : 'off', brands: list });
   }
   return reply({ error: 'not-found', message: `no API at ${url.pathname}` }, 404);

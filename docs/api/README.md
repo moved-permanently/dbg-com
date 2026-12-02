@@ -979,6 +979,12 @@ A stripped-down crisis page that replaces a brand's public pages during an incid
 - Automatic switch: a page request that fails at aem.live, gets a 5xx or no answer within
   `ORIGIN_TIMEOUT_MS` (8 s) answers with the copy. Code and media then answer 502.
 
+Since order 129 `GET /api/darksite` reads the sheet and both D1 tables at once, without setting
+up the tables on a read (the switch and the cron do that), and keeps its answer 30 s in the
+location's Cache API (`Cache-Control: public, max-age=30`; the switch clears it). It had answered
+in 644 ms (median, round 14 of the tech guide, Frankfurt, right after a deploy): every request read
+the sheet, created the tables when an instance was new and queried D1, one step after the other.
+
 ### `GET /api/darksite`
 Public, nothing secret: `{ "brands": { "dbg": { "on", "source": "sheet"|"webhook"|null, "message",
 "since" }, "eurex": … }, "copies": [{ "brand", "lang", "title", "source": "live",
