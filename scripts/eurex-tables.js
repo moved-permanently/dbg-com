@@ -31,6 +31,17 @@ export function regionLabel({ heading, firstRow, lang } = {}) {
   return `${name} – ${what}`;
 }
 
+/**
+ * the label, numbered when another region of the page already has it (two scrolling tables under
+ * one heading: each landmark needs its own name, axe landmark-unique)
+ */
+export function uniqueLabel(label, taken) {
+  if (!taken.includes(label)) return label;
+  let n = 2;
+  while (taken.includes(`${label} (${n})`)) n += 1;
+  return `${label} (${n})`;
+}
+
 /** the nearest heading before the table in its section */
 function headingBefore(wrapper) {
   const section = wrapper.closest('.section') || wrapper.parentElement;
@@ -47,11 +58,13 @@ function update(wrapper) {
     if (wrapper.getAttribute('tabindex') === '0') return;
     wrapper.setAttribute('tabindex', '0');
     wrapper.setAttribute('role', 'region');
-    wrapper.setAttribute('aria-label', regionLabel({
+    const taken = [...document.querySelectorAll('[role="region"][aria-label]')]
+      .filter((r) => r !== wrapper).map((r) => r.getAttribute('aria-label'));
+    wrapper.setAttribute('aria-label', uniqueLabel(regionLabel({
       heading: headingBefore(wrapper),
       firstRow: table.firstElementChild?.textContent,
       lang: document.documentElement.lang,
-    }));
+    }), taken));
     wrapper.classList.add('table-scrolls');
   } else if (wrapper.hasAttribute('tabindex')) {
     ['tabindex', 'role', 'aria-label'].forEach((a) => wrapper.removeAttribute(a));
