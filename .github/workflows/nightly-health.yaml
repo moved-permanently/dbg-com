@@ -33,3 +33,23 @@ jobs:
         name: health-report
         path: health-report.json
         retention-days: 30
+
+  # order 125: every GET example of /api/openapi.json (as the API page /dbg-en/demo/api links them)
+  # and the page's GraphQL examples, one at a time 1.5 s apart, each checked for 200 and its
+  # documented shape (tools/health/api-smoke.mjs); the examples read the Worker's caches as they
+  # are, nothing forces a fresh www read. The table goes to the job summary; a failure fails the run.
+  api-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/health/api-smoke.mjs --report api-smoke-report.json
+    - uses: actions/upload-artifact@v7
+      if: always()
+      with:
+        name: api-smoke-report
+        path: api-smoke-report.json
+        retention-days: 30
