@@ -35,6 +35,35 @@ export const adoptableClasses = (eurex) => (eurex
 
 const adoptable = (node, classes) => !!node && classes.some((c) => node.classList.contains(c));
 
+/**
+ * where an item's panel ends in the run of wrappers it would adopt (order 119): an h2 that comes
+ * after the run's last table, chart or picture starts the page's own content again (on www the
+ * Hotlines' "Contact information of our business units" and the Reports pages' "Unsere
+ * Erklärungen" are outside the items); an h2 that a table follows belongs to the item
+ * (Aktienrückkauf's ISIN headings).
+ * @param {{kind: 'text'|'table'|'chart'|'image', tags?: string[]}[]} run the wrappers in order,
+ *   text wrappers with their children's tag names
+ * @returns {{wrappers: number, children: number}} adopt this many whole wrappers, then this many
+ *   children of the next one
+ */
+export function panelCut(run) {
+  const list = run || [];
+  let last = -1;
+  list.forEach((w, i) => { if (w.kind !== 'text') last = i; });
+  for (let i = last + 1; i < list.length; i += 1) {
+    const at = (list[i].tags || []).indexOf('H2');
+    if (at >= 0) return { wrappers: i, children: at };
+  }
+  return { wrappers: list.length, children: 0 };
+}
+
+const kindOf = (node) => {
+  if (node.classList.contains('default-content-wrapper')) return 'text';
+  if (node.classList.contains('chart-wrapper')) return 'chart';
+  if (node.classList.contains('lightbox-image-wrapper')) return 'image';
+  return 'table';
+};
+
 function collectNodes(block) {
   const out = [];
   block.querySelectorAll(':scope > div > div').forEach((cell) => {
@@ -90,11 +119,23 @@ export default function decorate(block) {
   // adopt the following siblings of this block's wrapper (capture next before moving)
   if (wrapper && wrapper.classList.contains('accordion-wrapper')) {
     const classes = adoptableClasses(document.body.classList.contains('eurex'));
+    const run = [];
     let next = wrapper.nextElementSibling;
     while (adoptable(next, classes)) {
-      const after = next.nextElementSibling;
-      panel.append(next);
-      next = after;
+      run.push(next);
+      next = next.nextElementSibling;
+    }
+    // an h2 after the item's last table, chart or picture stays page content (panelCut)
+    const cut = panelCut(run.map((n) => ({
+      kind: kindOf(n), tags: [...n.children].map((c) => c.tagName),
+    })));
+    run.slice(0, cut.wrappers).forEach((n) => panel.append(n));
+    const rest = run[cut.wrappers];
+    if (rest && cut.children > 0) {
+      const part = document.createElement('div');
+      part.className = rest.className;
+      part.append(...[...rest.children].slice(0, cut.children));
+      panel.append(part);
     }
     const prev = wrapper.previousElementSibling;
     const first = !prev || !prev.classList.contains('accordion-wrapper');
