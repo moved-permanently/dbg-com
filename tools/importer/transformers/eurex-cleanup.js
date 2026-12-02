@@ -375,7 +375,7 @@ export const IMPORTED = [
   '/ex-en/markets/int/mon/saron-futures',
   '/ex-en/markets/vol/vstoxx/vstoxx-focus',
   '/ex-en/rules-regs/corporate-actions/did-adjustments',
-  '/ex-en/support/initiatives/t7-weekend-maintenance-activity-overview',
+  '/ex-en/support/information-channels/t7-weekend-maintenance-activity-overview',
   '/ex-en/trade/margin-calculators/eurexotc-clear-prisma-margin-calculator',
   '/ex-en/trade/trading-tools/trf-calculator',
 ];
