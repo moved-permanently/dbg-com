@@ -675,6 +675,9 @@ const IMAGE_OVERRIDES = {
   3227466: `${DA_MEDIA}/eurex-03e-msci-contracts-sgx.jpg`,
   3857988: `${DA_MEDIA}/eurex-subscription-graphic-de-sign-up.png`,
   4859942: `${DA_MEDIA}/eurex-w66-esu-limit-parameters-de.png`,
+  // order 156: the video pictures of the light picture cards on Verlängerte Handelszeiten
+  1403920: `${DA_MEDIA}/eurex-20181116-eth-video.png`,
+  1417102: `${DA_MEDIA}/eurex-20181211-thx-video-london.jpg`,
 };
 
 /** the source id of a www.eurex.com image: /resource/blob/<id>/… and cropped /resource/image/<id>/… */
