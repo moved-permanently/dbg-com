@@ -35,6 +35,7 @@ import {
   newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, openapiProblems, changesProblems, statusProblems, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
   nextjsProblems, pageContentProblems, changesCacheVerdict, pressListProblems, rateCost, copyProblems,
+  eurexProductsProblems,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
 
@@ -463,6 +464,19 @@ add('News: a press list beyond its first page (50 items), total, more, showcaseU
   const problems = pressListProblems(body);
   if (problems.length) return fail(problems.join('; '));
   return ok(`${body.items.length} of ${fmtNum(body.total)}, more: true, ${body.items.filter((i) => i.showcaseUrl).length} with a showcase copy`);
+});
+
+/* ---------- since order 129: the Eurex product sheet (ema-adobe's order 126) ---------- */
+
+add('Eurex products: the sheet /data/eurex-products gives at least 4 valid products, FBEU answers with rows', async () => {
+  const sheet = await getJson('https://main--dbg-eurex--moved-permanently.aem.live/data/eurex-products.json');
+  await sleep(GAP);
+  const fbeu = await getJson(`${E}/api/market/eurex/futures/FBEU`);
+  const { problems, products } = eurexProductsProblems(sheet.res.ok ? sheet.body : null, fbeu.res.ok ? fbeu.body : null);
+  if (!sheet.res.ok) problems.unshift(`the sheet answered ${sheet.res.status}`);
+  if (!fbeu.res.ok) problems.unshift(`FBEU answered ${fbeu.res.status}`);
+  if (problems.length) return fail(problems.join('; '));
+  return ok(`${products.length} products (${products.join(', ')}); FBEU ${fbeu.body.expiries.length} expiries`);
 });
 
 /* ---------- since order 128: the search API ---------- */

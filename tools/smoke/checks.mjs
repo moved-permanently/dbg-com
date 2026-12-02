@@ -4,6 +4,7 @@
  */
 
 import { pageLanguage } from '../../scripts/lang.js';
+import { productRows } from '../workers/dbg-edge/src/api/eurex-products.js';
 
 /* ---------- Eurex quotes against trading hours ---------- */
 
@@ -635,4 +636,22 @@ export function copyProblems(status, headers, text, { type, etag = false, contai
   if (etag && !headers.get('etag')) problems.push('no ETag');
   if (contains && !String(text).includes(contains)) problems.push(`does not contain "${contains}"`);
   return problems;
+}
+
+/**
+ * order 129: the Eurex product sheet (DA dbg-eurex /data/eurex-products, ema-adobe's order 126)
+ * gives at least 4 valid products by the Worker's own check, and FBEU answers with rows.
+ * { problems, products (the valid codes) }
+ */
+export function eurexProductsProblems(sheet, fbeu) {
+  const problems = [];
+  let products = [];
+  if (!sheet || typeof sheet !== 'object') problems.push('the sheet did not answer as JSON');
+  else {
+    products = Object.keys(productRows(sheet).products);
+    if (products.length < 4) problems.push(`${products.length} valid products in the sheet, want at least 4`);
+  }
+  if (!fbeu || typeof fbeu !== 'object') problems.push('FBEU did not answer as JSON');
+  else if (!Array.isArray(fbeu.expiries) || !fbeu.expiries.length) problems.push('FBEU answered without rows');
+  return { problems, products };
 }
