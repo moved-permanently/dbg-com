@@ -73,13 +73,22 @@ export function parseNews(source, html) {
     const date = /<p class="search-hit-teaser-date">([\s\S]*?)<\/p>/.exec(hit);
     const link = /<a class="search-hit-download-title" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(hit);
     const tags = [...hit.matchAll(/<p class="tag-list__item__link"[^>]*>([\s\S]*?)<\/p>/g)].map(([, t]) => textOf(t));
-    return link && {
+    const item = link && {
       source,
       date: date ? isoDate(textOf(date[1])) : null,
       title: textOf(link[2]),
       url: absolute(link[1], 'https://www.deutsche-boerse.com/'),
       tags,
     };
+    // the IR cards' topic chip and teaser (order 124): voting rights name the topic in a
+    // categories line, ad-hoc and other regulatory announcements in their first tag chip
+    if (item && IR_PAGES[source]) {
+      const categories = /<div class="categories">([\s\S]*?)<\/div>/.exec(hit);
+      const subtitle = /<div class="search-hit-subtitle-container">([\s\S]*?)<\/div>\s*<\/div>/.exec(hit);
+      item.topic = (categories ? textOf(categories[1]) : tags[0]) || null;
+      item.teaser = (subtitle ? textOf(subtitle[1]) : '') || null;
+    }
+    return item;
   }).filter(Boolean);
 }
 

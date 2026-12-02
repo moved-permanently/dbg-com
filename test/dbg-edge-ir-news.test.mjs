@@ -53,8 +53,11 @@ test('parseNews reads the IR lists (same markup as the press releases): date, ti
     const source = name.replace(/-(de|en)$/, '');
     const items = parseNews(source, fixture(`${name}.html`));
     assert.equal(items.length, 10, name);
-    assert.deepEqual({ ...items[0], url: undefined }, {
-      source, date, title, url: undefined, tags,
+    // topic and teaser since order 124 (test/dbg-edge-ir-topic.test.mjs)
+    assert.deepEqual({
+      ...items[0], url: undefined, topic: undefined, teaser: undefined,
+    }, {
+      source, date, title, url: undefined, tags, topic: undefined, teaser: undefined,
     }, name);
     assert.ok(items.every((i) => i.url.startsWith(IR[source][name.slice(-2)])), `${name}: links under the list page`);
     assert.ok(items.every((i, k) => !k || items[k - 1].date >= i.date), `${name}: newest first`);

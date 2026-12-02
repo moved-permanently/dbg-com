@@ -142,6 +142,8 @@ export const resolvers = {
         title: i.title,
         url: i.url ?? null,
         showcaseUrl: i.showcaseUrl ?? null,
+        topic: i.topic ?? null,
+        teaser: i.teaser ?? null,
         tags: i.tags || [],
       })),
       total: r.body.total ?? null,

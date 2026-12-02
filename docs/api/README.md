@@ -205,6 +205,14 @@ and Eurex news lists), or by the IR lists' 3-year cap. So `limit=20` with 10 ite
 `"more": true` is "cut off", with `"more": false` it is "that is all". `meta.partial` (below) says a
 list was read only in part. The fields are new; nothing was removed or renamed.
 
+Since order 124 the items of the three IR lists also carry `topic` and `teaser`, as www's cards show
+them: `topic` is the topic chip ("Regulatory announcement" on the voting rights and other regulatory
+announcements, "Ad-hoc announcement" / "Ad-hoc-Meldung"), read from the card's categories line or
+else its first tag chip; `teaser` is the text under the title (the issuer, the kind of release), as
+plain text with the white space collapsed, up to about 290 characters (www shortens it; the English
+voting-rights list shows the German teaser of the EQS release, as www does). Both are `null` when
+www shows none; the other sources have neither field. Same caching, paging and limits.
+
 Since order 111 each item also has `showcaseUrl`: the showcase's own copy of the item on the brand
 host, where it has one (a press release imported into dbg-com, a Eurex circular imported into
 dbg-eurex), else `null`; `url` stays the www link. The item's www path is turned into the path

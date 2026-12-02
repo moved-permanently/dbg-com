@@ -209,6 +209,10 @@ type NewsItem {
   url: String
   """the showcase's own copy of the item on the brand host, where it has one (else null)"""
   showcaseUrl: String
+  """the IR lists: the topic chip of the item on www (Regulatory announcement, Ad-hoc-Meldung, …)"""
+  topic: String
+  """the IR lists: the teaser text under the title on www, plain text"""
+  teaser: String
   tags: [String!]!
 }
 

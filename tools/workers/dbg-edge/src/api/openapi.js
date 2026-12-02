@@ -521,6 +521,8 @@ export const OPENAPI = {
         title: str,
         url: { type: ['string', 'null'], description: 'the item on www' },
         showcaseUrl: { type: ['string', 'null'], description: 'the showcase\'s own copy of the item on the brand host (an imported press release, a feed import), where the query index lists it; else null' },
+        topic: { type: ['string', 'null'], description: 'the IR lists (since order 124): the topic chip of the item on www, e.g. "Regulatory announcement", "Ad-hoc-Meldung"; null when www shows none' },
+        teaser: { type: ['string', 'null'], description: 'the IR lists (since order 124): the teaser text under the title on www, plain text, trimmed (up to about 290 characters, as www shortens it)' },
         tags: arrayOf(str),
       }, ['source', 'title', 'tags']),
       NewsList: object({
