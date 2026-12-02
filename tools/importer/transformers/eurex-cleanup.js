@@ -710,6 +710,21 @@ const IMAGE_OVERRIDES = {
   // order 156: the video pictures of the light picture cards on Verlängerte Handelszeiten
   1403920: `${DA_MEDIA}/eurex-20181116-eth-video.png`,
   1417102: `${DA_MEDIA}/eurex-20181211-thx-video-london.jpg`,
+  // order 160: the images of the 30 new pages (photos as JPEG q85, diagrams as PNG, at most 1920 px)
+  2263006: `${DA_MEDIA}/eurex-lake-otc-clear-teaser.jpg`,
+  2282832: `${DA_MEDIA}/eurex-saron-futures-thumbnail.jpg`,
+  2298616: `${DA_MEDIA}/eurex-w337-moc.png`,
+  3021820: `${DA_MEDIA}/eurex-repo-volumes-oct25-oct26.png`,
+  3040002: `${DA_MEDIA}/eurex-repo-volume-indices-oct26.png`,
+  4742334: `${DA_MEDIA}/eurex-t7-release-14-0-timeline.png`,
+  4749562: `${DA_MEDIA}/eurex-trf-focus-day-thumbnail-part-1.jpg`,
+  4749570: `${DA_MEDIA}/eurex-trf-focus-day-thumbnail-part-2.jpg`,
+  4749576: `${DA_MEDIA}/eurex-trf-focus-day-thumbnail-part-3.jpg`,
+  4749582: `${DA_MEDIA}/eurex-trf-focus-day-thumbnail-part-4.jpg`,
+  4749588: `${DA_MEDIA}/eurex-trf-focus-day-thumbnail-part-5.jpg`,
+  4749594: `${DA_MEDIA}/eurex-trf-focus-day-thumbnail-part-6.jpg`,
+  4798298: `${DA_MEDIA}/eurex-t7-release-14-1-timeline.png`,
+  5105030: `${DA_MEDIA}/eurex-t7-release-15-0-timeline.png`,
 };
 
 /** the source id of a www.eurex.com image: /resource/blob/<id>/… and cropped /resource/image/<id>/… */
