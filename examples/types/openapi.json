@@ -1605,6 +1605,95 @@
         }
       }
     },
+    "/api/examples/nextjs": {
+      "get": {
+        "operationId": "getExampleSource",
+        "tags": [
+          "docs"
+        ],
+        "summary": "The headless example's source: an index of its files (order 125)",
+        "description": "The files of examples/nextjs-headless that show how the static Next.js example (https://dbg-nextjs.goeslive.today/) is built from this API: its data layer, pages, build, deploy and tests. Read-only, built into the Worker with each deploy.",
+        "responses": {
+          "200": {
+            "description": "The index page (no scripts)",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/api/examples/nextjs/{file}": {
+      "get": {
+        "operationId": "getExampleFile",
+        "tags": [
+          "docs"
+        ],
+        "summary": "One file of the headless example's source, as text",
+        "parameters": [
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "lib/api.mjs",
+                "lib/map.mjs",
+                "lib/headers.mjs",
+                "app/layout.js",
+                "app/page.js",
+                "app/press/[lang]/page.js",
+                "app/instrument/[isin]/page.js",
+                "app/page-json/page.js",
+                "app/robots.js",
+                "components/Nodes.js",
+                "next.config.mjs",
+                "scripts/headers.mjs",
+                "package.json",
+                "wrangler.toml",
+                "test/map.test.mjs",
+                "test/headers.test.mjs",
+                ".github/workflows/headless-example.yaml"
+              ]
+            },
+            "example": "lib/map.mjs",
+            "description": "the file, its path in examples/nextjs-headless (the workflow: from the repository root)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
     "/api/darksite": {
       "get": {
         "operationId": "getDarksite",

@@ -59,6 +59,21 @@ cache had told browsers `max-age=2100` (the time the cache keeps the entry, not 
 keeps the route's own `Cache-Control` (300 for the public lists) since then. Code:
 `tools/workers/dbg-edge/src/api/conditional.js`, tests `test/dbg-edge-etag.test.mjs`.
 
+## Nightly API smoke test
+
+Since order 125 the workflow "Nightly content health" (`.github/workflows/nightly-health.yaml`,
+02:30 CET, and by hand) has a second job, `api-smoke` (`tools/health/api-smoke.mjs`): it reads the
+live `/api/openapi.json`, calls every GET example address it documents (the same the API page
+`/dbg-en/demo/api` links: the operation's `x-example`, else its required parameters) and then the
+GraphQL examples of that page, one request at a time and 1.5 s apart, and fails the run when one
+answers other than 200 or its body is not as documented: JSON against the operation's response
+schema (the description's JSON Schema subset), RSS 2.0 with a channel, Atom with an id, an HTML
+page with a heading, a text that is not empty; GraphQL with data, no errors and no root field
+`null`. The table goes to the job summary, the report is the artifact `api-smoke-report`. It adds no
+request that forces a fresh www read: the news examples are the documented addresses as they
+are, answered from the Worker's news cache and the 10-minute upstream cache. About 25 requests a
+night.
+
 ## Public copies of this documentation and the types
 
 Since order 124 the Worker serves read-only copies, so nobody needs repository access to read them:
@@ -68,9 +83,11 @@ Since order 124 the Worker serves read-only copies, so nobody needs repository a
 | [/api/docs](https://deutsche-boerse.goeslive.today/api/docs) | this file as an HTML page (rendered at build time with marked 18.4.0; no scripts) |
 | [/api/docs.md](https://deutsche-boerse.goeslive.today/api/docs.md) | this file as Markdown (`text/markdown`) |
 | [/api/types/api.d.ts](https://deutsche-boerse.goeslive.today/api/types/api.d.ts), [/api/types/graphql.d.ts](https://deutsche-boerse.goeslive.today/api/types/graphql.d.ts) | the TypeScript types (`text/plain`) |
+| [/api/examples/nextjs](https://deutsche-boerse.goeslive.today/api/examples/nextjs) | since order 125: the headless example's source, an index page and 17 files as text (data layer, pages, build, `wrangler.toml`, the deploy workflow, its tests) |
 
 They come from `tools/workers/dbg-edge/src/api/docs-bundle.js`, which `npm run docs` builds from this
-file and `examples/types/` (`npm run types` runs it too); its header names the sources' SHA-256,
+file, `examples/types/` and the example's files (the list: `EXAMPLE_FILES` in
+`tools/workers/dbg-edge/scripts/docs-source.mjs`) (`npm run types` runs it too); its header names the sources' SHA-256,
 and `npm test` fails when the bundle is older than them, so every deploy serves the current text.
 Same headers as the other answers (`Cache-Control: public, max-age=300`, CORS, noindex), a weak ETag
 and 304. Links to other files of the repository go to GitHub (access needed). The bundle (260 KB of
@@ -979,7 +996,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 90 checks against the two brand hosts and the headless example. The
+the time it took, what it saw), then a summary: 94 checks against the two brand hosts and the headless example. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
@@ -995,6 +1012,9 @@ lines, and a `FAIL` fails the job.
   last quote of the session counts; older quotes are `WARN`), the DAX snapshot, news from every
   source, RSS as valid RSS 2.0, the archive of `/dbg-de/demo/geplante-veroeffentlichung`, content
   as JSON, and the query index of each site (at least 150 group and 25 Eurex pages).
+- Since order 125, the public copies: `/api/docs` (HTML with an ETag that answers 304),
+  `/api/docs.md`, `/api/types/api.d.ts` and `graphql.d.ts`, and `/api/examples/nextjs` with one of
+  its files.
 - Since order 116, tonight's additions: the headless example (`--nextjs`, default
   https://dbg-nextjs.goeslive.today) answers 200 with noindex and its security headers (CSP with
   script hashes, HSTS, frame-ancestors); GraphQL `page(path: "/dbg-en/about-us/deutsche-boerse-group")

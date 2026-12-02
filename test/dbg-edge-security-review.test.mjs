@@ -47,7 +47,8 @@ test('allowedUpstream: the intended upstreams only; the admin API only for dbg-c
 });
 
 test('every outbound fetch of the Worker goes through outbound()', () => {
-  const direct = sources().filter(([name]) => name !== 'outbound.js')
+  // docs-bundle.js is generated data (order 125: it holds the headless example's source as text)
+  const direct = sources().filter(([name]) => name !== 'outbound.js' && name !== 'api/docs-bundle.js')
     .flatMap(([name, text]) => code(text).split('\n').filter((l) => /(^|[^.\w])fetch\(/.test(l)).map((l) => `${name}: ${l.trim()}`));
   assert.deepEqual(direct, [], 'no direct fetch( outside outbound.js');
 });

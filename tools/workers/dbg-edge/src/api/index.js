@@ -60,12 +60,35 @@ export const PUBLIC_ROUTES = [
   'GET /api/docs',
   'GET /api/docs.md',
   'GET /api/types/{file}',
+  'GET /api/examples/nextjs',
+  'GET /api/examples/nextjs/{file}',
 ];
 
 const DOC_TYPES = {
   '/api/docs': 'text/html; charset=utf-8',
   '/api/docs.md': 'text/markdown; charset=utf-8',
 };
+
+/**
+ * the headless example's source (order 125): the index page, or one listed file as text (the
+ * name decoded once, looked up in the list: nothing else of the bundle or the Worker is reachable)
+ */
+async function exampleSource(url) {
+  const { EXAMPLE_HTML, EXAMPLE } = await import('./docs-bundle.js');
+  const headers = { 'cache-control': 'public, max-age=300', 'x-robots-tag': 'noindex, nofollow', ...CORS };
+  const rest = url.pathname.slice('/api/examples/nextjs'.length).replace(/^\/+/, '');
+  if (!rest) {
+    return new Response(EXAMPLE_HTML, {
+      headers: { ...headers, 'cache-control': 'public, max-age=300, no-transform', 'content-type': 'text/html; charset=utf-8' },
+    });
+  }
+  let file = rest;
+  try {
+    file = decodeURIComponent(rest);
+  } catch { /* not a listed name */ }
+  if (!Object.hasOwn(EXAMPLE, file)) return json(errorBody('not-found', `no example file ${file}`), { status: 404 });
+  return new Response(EXAMPLE[file], { headers: { ...headers, 'content-type': 'text/plain; charset=utf-8' } });
+}
 
 /**
  * the read-only copies of the README and the types (order 124), from the bundle built at deploy
@@ -83,6 +106,7 @@ async function docs(url) {
       headers: { ...headers, ...own, 'content-type': DOC_TYPES[url.pathname] },
     });
   }
+  if (url.pathname.startsWith('/api/examples/nextjs')) return exampleSource(url);
   const file = url.pathname.slice('/api/types/'.length);
   if (!Object.hasOwn(TYPES, file)) return json(errorBody('not-found', `no type file ${file}: api.d.ts or graphql.d.ts`), { status: 404 });
   return new Response(TYPES[file], { headers: { ...headers, 'content-type': 'text/plain; charset=utf-8' } });
@@ -207,7 +231,8 @@ export default async function api(request, env, ctx) {
   }
   // the OpenAPI description of the routes above (order 99)
   if (url.pathname === '/api/openapi.json') return json(OPENAPI, { maxAge: 300 });
-  if (DOC_TYPES[url.pathname] || url.pathname.startsWith('/api/types/')) return docs(url);
+  if (DOC_TYPES[url.pathname] || url.pathname.startsWith('/api/types/') || url.pathname === '/api/examples/nextjs'
+    || url.pathname.startsWith('/api/examples/nextjs/')) return docs(url);
   // the publish event feed as Atom (order 100); the JSON form is in ROUTES
   if (url.pathname === '/api/changes.atom') {
     try {

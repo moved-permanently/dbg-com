@@ -9,7 +9,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { marked } from 'marked';
-import { docsHash, rewriteLinks, docPage } from './docs-source.mjs';
+import {
+  docsHash, rewriteLinks, docPage, examplePage, EXAMPLE_FILES, exampleRepoPath,
+} from './docs-source.mjs';
 
 const root = new URL('../../../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
@@ -17,6 +19,7 @@ const sources = {
   readme: read('docs/api/README.md'),
   api: read('examples/types/api.d.ts'),
   graphql: read('examples/types/graphql.d.ts'),
+  example: Object.fromEntries(EXAMPLE_FILES.map((f) => [f, read(exampleRepoPath(f))])),
 };
 const version = createRequire(import.meta.url)('marked/package.json').version;
 
@@ -45,6 +48,9 @@ export const TYPES = {
   'api.d.ts': ${JSON.stringify(sources.api)},
   'graphql.d.ts': ${JSON.stringify(sources.graphql)},
 };
+/** /api/examples/nextjs (order 125): the headless example's source, an index page and the files */
+export const EXAMPLE_HTML = ${JSON.stringify(examplePage())};
+export const EXAMPLE = ${JSON.stringify(sources.example, null, 1)};
 `;
 
 const target = new URL('../src/api/docs-bundle.js', import.meta.url);

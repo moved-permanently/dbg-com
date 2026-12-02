@@ -14,9 +14,31 @@ const SERVED = {
   'docs/api/README.md': '/api/docs',
 };
 
-/** sha256 over the README and both type files (in that order, NUL-separated) */
-export const docsHash = ({ readme, api, graphql }) => createHash('sha256')
-  .update([readme, api, graphql].join('\0')).digest('hex');
+/**
+ * the headless example's files that show how it is built (order 125), served as text under
+ * /api/examples/nextjs/; paths in examples/nextjs-headless/, the workflow from the repository root
+ */
+export const EXAMPLE_FILES = [
+  'lib/api.mjs', 'lib/map.mjs', 'lib/headers.mjs',
+  'app/layout.js', 'app/page.js', 'app/press/[lang]/page.js', 'app/instrument/[isin]/page.js', 'app/page-json/page.js', 'app/robots.js',
+  'components/Nodes.js', 'next.config.mjs', 'scripts/headers.mjs', 'package.json', 'wrangler.toml',
+  'test/map.test.mjs', 'test/headers.test.mjs',
+  '.github/workflows/headless-example.yaml',
+];
+/** where an example file is in the repository */
+export const exampleRepoPath = (file) => (file.startsWith('.github/') ? file : `examples/nextjs-headless/${file}`);
+
+/** sha256 over the README, both type files and the example's files (NUL-separated, files by name) */
+export const docsHash = ({
+  readme, api, graphql, example = {},
+}) => createHash('sha256')
+  .update([readme, api, graphql, ...Object.keys(example).sort().map((k) => `${k}\0${example[k]}`)].join('\0'))
+  .digest('hex');
+
+const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
+}[c]));
+const exampleHref = (file) => `/api/examples/nextjs/${file.split('/').map(encodeURIComponent).join('/')}`;
 
 /** a relative link of the README (docs/api/) as a repository path */
 const repoPath = (href) => {
@@ -48,6 +70,35 @@ code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f5f5f
 pre{overflow-x:auto;padding:12px;background:#f5f5f5}pre code{padding:0}
 table{display:block;overflow-x:auto;border-collapse:collapse;margin:1em 0;font-size:14px}
 th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f3f9ff}`;
+
+/** the index page of the example's source (order 125) */
+export function examplePage(files = EXAMPLE_FILES) {
+  const items = files.map((f) => `<li><a href="${exampleHref(f)}">${escapeHtml(f)}</a></li>`).join('\n');
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>The headless example's source (read-only copy)</title>
+<style>${STYLE}</style>
+</head>
+<body>
+<main>
+<h1>The headless example's source</h1>
+<p class="note">A read-only copy of the files of examples/nextjs-headless that show how the
+<a href="https://dbg-nextjs.goeslive.today/">headless example</a> is built: a static Next.js site
+made from this API only (GraphQL, with the <a href="/api/types/graphql.d.ts">TypeScript types</a>),
+hosted as the Cloudflare Worker dbg-nextjs. Built into the API Worker with each deploy; each file
+as text. See also <a href="/api/docs">the API documentation</a>.</p>
+<ul>
+${items}
+</ul>
+</main>
+</body>
+</html>
+`;
+}
 
 /** the whole page around the rendered README */
 export function docPage(body) {
