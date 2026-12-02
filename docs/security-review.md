@@ -81,6 +81,16 @@ Worker checks its session, Cloudflare zone settings (WAF, analytics), the headle
   `{ "error": "too-long" }` before any work; GraphQL keeps its 8,000-character query rule within a
   32,768-character address.
 
+## Workflow token rights (order 142)
+
+Build (`main.yaml`) and Deploy dbg-edge (`deploy-dbg-edge.yaml`) declared no `permissions`, so
+their runs got the repository's default token rights. Every workflow now declares a top-level
+`permissions: contents: read`. Only the three report jobs of the scheduled checks get more, with
+`issues: write` on that job alone: Demo readiness check, Nightly content health and Status watch.
+`test/workflow-permissions.test.mjs` reads every file under `.github/workflows`. It fails when a
+workflow has no top-level permissions, has more than `contents: read` there, or has a job asking
+for more than `contents: read` that is not on its allow list.
+
 ## What is left
 
 - The allowlist is fixed in code: changing `ORIGINS` or `IMS_BASE` to another host needs the same

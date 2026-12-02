@@ -31,3 +31,5 @@ tools/sbom/*
 tools/alerts/*
 # the pair list tool (order 141): run from the repository, never served
 tools/eurex-de/*
+# the workflow permissions reader (order 142): tests only, never served
+tools/ci/*

@@ -12,6 +12,11 @@ concurrency:
   group: deploy-dbg-edge
   cancel-in-progress: false
 
+# order 142: the run's token only reads the repository (checkout); the deploy itself uses the
+# Cloudflare token of the secrets
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest

@@ -1,6 +1,10 @@
 name: Build
 on: [push]
 
+# order 142: the run's token only reads the repository (checkout); nothing here writes to GitHub
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
