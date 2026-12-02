@@ -43,6 +43,10 @@
     {
       "name": "status",
       "description": "Dark site state and this description"
+    },
+    {
+      "name": "docs",
+      "description": "Read-only copies of the API documentation and the TypeScript types, built into the Worker with each deploy"
     }
   ],
   "paths": {
@@ -1493,6 +1497,107 @@
                 }
               }
             }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/api/docs": {
+      "get": {
+        "operationId": "getDocs",
+        "tags": [
+          "docs"
+        ],
+        "summary": "The API documentation (docs/api/README.md) as an HTML page",
+        "description": "Rendered at build time (marked) into the Worker's bundle; links to other repository files go to GitHub and need access. Weak ETag and 304 as the JSON answers.",
+        "responses": {
+          "200": {
+            "description": "The page (no scripts)",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/api/docs.md": {
+      "get": {
+        "operationId": "getDocsMarkdown",
+        "tags": [
+          "docs"
+        ],
+        "summary": "The API documentation as Markdown (docs/api/README.md as it is)",
+        "responses": {
+          "200": {
+            "description": "Markdown",
+            "content": {
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/api/types/{file}": {
+      "get": {
+        "operationId": "getTypes",
+        "tags": [
+          "docs"
+        ],
+        "summary": "The TypeScript types of this API (examples/types: api.d.ts from this description, graphql.d.ts from the GraphQL schema)",
+        "parameters": [
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "api.d.ts",
+                "graphql.d.ts"
+              ]
+            },
+            "example": "api.d.ts",
+            "description": "the type file"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TypeScript declarations",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "429": {
             "$ref": "#/components/responses/TooMany"

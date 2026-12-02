@@ -81,6 +81,7 @@ export const OPENAPI = {
     { name: 'content', description: 'Published pages as JSON, and their archive' },
     { name: 'graphql', description: 'Read-only GraphQL over the routes above' },
     { name: 'status', description: 'Dark site state and this description' },
+    { name: 'docs', description: 'Read-only copies of the API documentation and the TypeScript types, built into the Worker with each deploy' },
   ],
   paths: {
     '/api/market/index/{isin}': {
@@ -444,6 +445,45 @@ export const OPENAPI = {
         summary: 'The GraphQL schema as SDL',
         responses: {
           200: { description: 'SDL', content: { 'text/plain': { schema: str } } },
+          429: { $ref: '#/components/responses/TooMany' },
+        },
+      },
+    },
+    '/api/docs': {
+      get: {
+        operationId: 'getDocs',
+        tags: ['docs'],
+        summary: 'The API documentation (docs/api/README.md) as an HTML page',
+        description: 'Rendered at build time (marked) into the Worker\'s bundle; links to other repository files go to GitHub and need access. Weak ETag and 304 as the JSON answers.',
+        responses: {
+          ...NOT_MODIFIED,
+          200: { description: 'The page (no scripts)', content: { 'text/html': { schema: str } } },
+          429: { $ref: '#/components/responses/TooMany' },
+        },
+      },
+    },
+    '/api/docs.md': {
+      get: {
+        operationId: 'getDocsMarkdown',
+        tags: ['docs'],
+        summary: 'The API documentation as Markdown (docs/api/README.md as it is)',
+        responses: {
+          ...NOT_MODIFIED,
+          200: { description: 'Markdown', content: { 'text/markdown': { schema: str } } },
+          429: { $ref: '#/components/responses/TooMany' },
+        },
+      },
+    },
+    '/api/types/{file}': {
+      get: {
+        operationId: 'getTypes',
+        tags: ['docs'],
+        summary: 'The TypeScript types of this API (examples/types: api.d.ts from this description, graphql.d.ts from the GraphQL schema)',
+        parameters: [pathParam('file', { type: 'string', enum: ['api.d.ts', 'graphql.d.ts'] }, 'api.d.ts', 'the type file')],
+        responses: {
+          ...NOT_MODIFIED,
+          200: { description: 'TypeScript declarations', content: { 'text/plain': { schema: str } } },
+          404: { $ref: '#/components/responses/NotFound' },
           429: { $ref: '#/components/responses/TooMany' },
         },
       },

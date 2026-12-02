@@ -59,6 +59,23 @@ cache had told browsers `max-age=2100` (the time the cache keeps the entry, not 
 keeps the route's own `Cache-Control` (300 for the public lists) since then. Code:
 `tools/workers/dbg-edge/src/api/conditional.js`, tests `test/dbg-edge-etag.test.mjs`.
 
+## Public copies of this documentation and the types
+
+Since order 124 the Worker serves read-only copies, so nobody needs repository access to read them:
+
+| Address | What |
+|---|---|
+| [/api/docs](https://deutsche-boerse.goeslive.today/api/docs) | this file as an HTML page (rendered at build time with marked 18.4.0; no scripts) |
+| [/api/docs.md](https://deutsche-boerse.goeslive.today/api/docs.md) | this file as Markdown (`text/markdown`) |
+| [/api/types/api.d.ts](https://deutsche-boerse.goeslive.today/api/types/api.d.ts), [/api/types/graphql.d.ts](https://deutsche-boerse.goeslive.today/api/types/graphql.d.ts) | the TypeScript types (`text/plain`) |
+
+They come from `tools/workers/dbg-edge/src/api/docs-bundle.js`, which `npm run docs` builds from this
+file and `examples/types/` (`npm run types` runs it too); its header names the sources' SHA-256,
+and `npm test` fails when the bundle is older than them, so every deploy serves the current text.
+Same headers as the other answers (`Cache-Control: public, max-age=300`, CORS, noindex), a weak ETag
+and 304. Links to other files of the repository go to GitHub (access needed). The bundle (260 KB of
+strings) is loaded only when one of these addresses is asked for.
+
 ## TypeScript types
 
 Since order 121, `examples/types/` has TypeScript types for frontend teams: `api.d.ts` from the

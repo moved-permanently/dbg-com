@@ -5,5 +5,8 @@
   "description": "The Cloudflare Worker of the showcase (deploy: npm ci, then npx wrangler deploy)",
   "dependencies": {
     "graphql": "17.1.0"
+  },
+  "devDependencies": {
+    "marked": "18.4.0"
   }
 }

@@ -11,7 +11,8 @@
  * test/dbg-edge-etag.test.mjs.
  */
 
-const TYPES = /^application\/(json|atom\+xml|rss\+xml)\b/i;
+// since order 124 also the text answers (/api/docs, /api/types/, /api/graphql/schema)
+const TYPES = /^(application\/(json|atom\+xml|rss\+xml)|text\/(html|markdown|plain))\b/i;
 /** what a browser on another origin may read of an answer */
 export const EXPOSED = 'etag, x-rate-limit, x-news-cache, retry-after';
 

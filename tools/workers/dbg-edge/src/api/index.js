@@ -57,7 +57,31 @@ export const PUBLIC_ROUTES = [
   'GET /api/graphql/schema',
   'GET /api/darksite',
   'GET /api/openapi.json',
+  'GET /api/docs',
+  'GET /api/docs.md',
+  'GET /api/types/{file}',
 ];
+
+const DOC_TYPES = {
+  '/api/docs': 'text/html; charset=utf-8',
+  '/api/docs.md': 'text/markdown; charset=utf-8',
+};
+
+/**
+ * the read-only copies of the README and the types (order 124), from the bundle built at deploy
+ * (docs-bundle.js, loaded on demand: 260 KB of strings no other route needs)
+ */
+async function docs(url) {
+  const { DOCS_HTML, DOCS_MARKDOWN, TYPES } = await import('./docs-bundle.js');
+  const headers = { 'cache-control': 'public, max-age=300', 'x-robots-tag': 'noindex, nofollow', ...CORS };
+  if (DOC_TYPES[url.pathname]) {
+    const body = url.pathname === '/api/docs' ? DOCS_HTML : DOCS_MARKDOWN;
+    return new Response(body, { headers: { ...headers, 'content-type': DOC_TYPES[url.pathname] } });
+  }
+  const file = url.pathname.slice('/api/types/'.length);
+  if (!Object.hasOwn(TYPES, file)) return json(errorBody('not-found', `no type file ${file}: api.d.ts or graphql.d.ts`), { status: 404 });
+  return new Response(TYPES[file], { headers: { ...headers, 'content-type': 'text/plain; charset=utf-8' } });
+}
 
 // ctx goes to the handler (order 113): a route that stores something after answering (changes.js
 // keeps its log reads 60 s) hands that write to ctx.waitUntil, else the runtime cancels it
@@ -178,6 +202,7 @@ export default async function api(request, env, ctx) {
   }
   // the OpenAPI description of the routes above (order 99)
   if (url.pathname === '/api/openapi.json') return json(OPENAPI, { maxAge: 300 });
+  if (DOC_TYPES[url.pathname] || url.pathname.startsWith('/api/types/')) return docs(url);
   // the publish event feed as Atom (order 100); the JSON form is in ROUTES
   if (url.pathname === '/api/changes.atom') {
     try {
