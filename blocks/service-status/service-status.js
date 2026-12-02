@@ -14,6 +14,9 @@ import { serviceStatusView, statusText } from './view.js';
  */
 
 const NEXT = ['ArrowRight', 'ArrowDown'];
+const RSS_LABEL = { en: 'RSS feed', de: 'RSS-Feed' };
+// the RSS sign (www shows one beside each tab, order 147)
+const RSS_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="3" cy="13" r="2" fill="currentColor"/><path d="M1 6.5a8.5 8.5 0 0 1 8.5 8.5M1 1.5A13.5 13.5 0 0 1 14.5 15" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 const PREVIOUS = ['ArrowLeft', 'ArrowUp'];
 
 function square(status, lang) {
@@ -71,8 +74,19 @@ function groupNode(group, lang) {
   return details;
 }
 
+/** www's RSS feed of a tab (www shows the sign beside each tab; here at the top of its panel, as
+ * a tablist may only hold tabs) */
+function rssLink(tab, lang) {
+  const link = el('a', 'service-status-rss');
+  link.href = tab.rss;
+  link.setAttribute('aria-label', `${RSS_LABEL[lang.startsWith('de') ? 'de' : 'en']}: ${tab.name}`);
+  link.innerHTML = `${RSS_ICON}<span aria-hidden="true">RSS</span>`;
+  return link;
+}
+
 function panel(tab, lang) {
   const node = el('div', 'service-status-panel');
+  if (tab.rss) node.append(rssLink(tab, lang));
   if (tab.error) {
     node.append(el('p', 'service-status-message', tab.error));
     return node;

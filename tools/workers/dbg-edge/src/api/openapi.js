@@ -460,6 +460,7 @@ export const OPENAPI = {
             tabs: [{
               id: 'systems',
               name: 'Systems',
+              rss: 'https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/service-status/3802!rssFeed',
               notes: ['Information on delays during the technical start-of-day or end-of-day process.'],
               sections: [{
                 heading: null,
@@ -948,6 +949,7 @@ export const OPENAPI = {
       ServiceStatusTab: object({
         id: { type: 'string', enum: ['reports', 'systems', 'interfaces'] },
         name: str,
+        rss: { type: 'string', description: 'www\'s own RSS feed of the tab (order 147)' },
         notes: arrayOf(str),
         sections: arrayOf(object({
           heading: strOrNull,
@@ -960,7 +962,7 @@ export const OPENAPI = {
           })),
         })),
         error: { type: 'string', description: 'the tab\'s fragment did not answer' },
-      }, ['id', 'name', 'notes', 'sections']),
+      }, ['id', 'name', 'rss', 'notes', 'sections']),
       Status: object({
         everyMinutes: int,
         windowHours: int,

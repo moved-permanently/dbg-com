@@ -1534,6 +1534,7 @@
                     {
                       "id": "systems",
                       "name": "Systems",
+                      "rss": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/service-status/3802!rssFeed",
                       "notes": [
                         "Information on delays during the technical start-of-day or end-of-day process."
                       ],
@@ -4022,6 +4023,10 @@
           "name": {
             "type": "string"
           },
+          "rss": {
+            "type": "string",
+            "description": "www's own RSS feed of the tab (order 147)"
+          },
           "notes": {
             "type": "array",
             "items": {
@@ -4128,6 +4133,7 @@
         "required": [
           "id",
           "name",
+          "rss",
           "notes",
           "sections"
         ],

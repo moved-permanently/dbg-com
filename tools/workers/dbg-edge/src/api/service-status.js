@@ -101,7 +101,8 @@ export async function serviceStatus(url) {
   const lang = url.searchParams.get('lang') || 'en';
   if (!PAGE[lang]) throw new ApiError(400, 'bad-request', 'lang must be de or en');
   const tabs = await Promise.all(STATUS_TABS.map(async (t) => {
-    const base = { id: t.id, name: t.name[lang] };
+    // www's own RSS feed of the tab, linked beside it as on www (order 147)
+    const base = { id: t.id, name: t.name[lang], rss: `${WWW}${PAGE[lang]}/${t.ids[lang]}!rssFeed` };
     try {
       const html = await upstream(`${WWW}${PAGE[lang]}/${t.ids[lang]}!market-status-news`, TTL, { accept: 'text/html' });
       return { ...base, ...parseStatusFragment(html) };
