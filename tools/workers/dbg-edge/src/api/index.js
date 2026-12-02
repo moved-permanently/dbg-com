@@ -65,6 +65,8 @@ export const PUBLIC_ROUTES = [
   'GET /api/types/{file}',
   'GET /api/examples/nextjs',
   'GET /api/examples/nextjs/{file}',
+  'GET /api/sbom',
+  'GET /api/sbom/{name}.json',
 ];
 
 const DOC_TYPES = {
@@ -113,6 +115,27 @@ async function docs(url) {
   const file = url.pathname.slice('/api/types/'.length);
   if (!Object.hasOwn(TYPES, file)) return json(errorBody('not-found', `no type file ${file}: api.d.ts or graphql.d.ts`), { status: 404 });
   return new Response(TYPES[file], { headers: { ...headers, 'content-type': 'text/plain; charset=utf-8' } });
+}
+
+/**
+ * the SBOMs (order 132): the index page, or one listed CycloneDX file as committed
+ * (sbom-bundle.js, built by tools/sbom/generate.mjs, loaded on demand). Only the names of the
+ * bundle are served, looked up as own keys: nothing else is reachable.
+ */
+async function sbom(url) {
+  const { SBOM_HTML, SBOM } = await import('./sbom-bundle.js');
+  const headers = { 'cache-control': 'public, max-age=300', 'x-robots-tag': 'noindex, nofollow', ...CORS };
+  const rest = url.pathname.slice('/api/sbom'.length);
+  if (rest === '' || rest === '/') {
+    return new Response(SBOM_HTML, {
+      headers: { ...headers, 'cache-control': 'public, max-age=300, no-transform', 'content-type': 'text/html; charset=utf-8' },
+    });
+  }
+  const name = /^\/([a-z0-9-]+)\.json$/.exec(rest)?.[1];
+  if (!name || !Object.hasOwn(SBOM, name)) {
+    return json(errorBody('not-found', `no SBOM ${rest.slice(1)}: ${Object.keys(SBOM).map((n) => `${n}.json`).join(', ')}`), { status: 404 });
+  }
+  return new Response(SBOM[name], { headers: { ...headers, 'content-type': 'application/vnd.cyclonedx+json; version=1.6' } });
 }
 
 // ctx goes to the handler (order 113): a route that stores something after answering (changes.js
@@ -236,6 +259,7 @@ export default async function api(request, env, ctx) {
   if (url.pathname === '/api/openapi.json') return json(OPENAPI, { maxAge: 300 });
   if (DOC_TYPES[url.pathname] || url.pathname.startsWith('/api/types/') || url.pathname === '/api/examples/nextjs'
     || url.pathname.startsWith('/api/examples/nextjs/')) return docs(url);
+  if (url.pathname === '/api/sbom' || url.pathname.startsWith('/api/sbom/')) return sbom(url);
   // the publish event feed as Atom (order 100); the JSON form is in ROUTES
   if (url.pathname === '/api/changes.atom') {
     try {

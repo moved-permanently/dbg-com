@@ -34,7 +34,7 @@ import {
   httpsRedirectOk, rssChannel, germanTitle, duplicateValidFrom, productSearchBand, blockCount,
   newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, openapiProblems, changesProblems, statusProblems, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
-  nextjsProblems, pageContentProblems, changesCacheVerdict, pressListProblems, rateCost, copyProblems,
+  nextjsProblems, pageContentProblems, changesCacheVerdict, pressListProblems, rateCost, copyProblems, sbomProblems,
   eurexProductsProblems,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
@@ -529,6 +529,16 @@ add('Example source: /api/examples/nextjs lists the files, lib/map.mjs answers a
   const problems = [...index.problems.map((p) => `index: ${p}`), ...file.problems.map((p) => `lib/map.mjs: ${p}`)];
   const files = (index.text.match(/<li><a href="\/api\/examples\/nextjs\//g) || []).length;
   return problems.length ? fail(problems.join('; ')) : ok(`${files} files listed, lib/map.mjs ${fmtNum(file.text.length)} characters`);
+});
+
+add('SBOM: /api/sbom lists the three files, nextjs-headless.json is CycloneDX with components, both with an ETag', async () => {
+  const index = await copy('/api/sbom', { type: 'text/html', etag: true, contains: 'href="/api/sbom/dbg-edge.json"' });
+  await sleep(GAP);
+  const file = await copy('/api/sbom/nextjs-headless.json', { type: 'application/vnd.cyclonedx+json', etag: true, contains: '"bomFormat": "CycloneDX"' });
+  const bom = sbomProblems(file.text);
+  const problems = [...index.problems.map((p) => `index: ${p}`), ...file.problems.map((p) => `nextjs-headless.json: ${p}`), ...bom.problems.map((p) => `nextjs-headless.json: ${p}`)];
+  const files = (index.text.match(/<a href="\/api\/sbom\/[a-z0-9-]+\.json">/g) || []).length;
+  return problems.length ? fail(problems.join('; ')) : ok(`${files} files listed, nextjs-headless.json ${bom.components} components`);
 });
 
 /* ---------- since order 99: the OpenAPI description ---------- */

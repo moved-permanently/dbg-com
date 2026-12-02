@@ -25,3 +25,5 @@ tools/new-site/*
 tools/workers/*
 # the headless example (order 107): built in CI, never served by the code bus
 examples/*
+# the SBOMs and their generator (order 132): served by the API Worker at /api/sbom, not by the code bus
+tools/sbom/*

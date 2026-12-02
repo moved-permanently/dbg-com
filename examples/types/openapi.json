@@ -46,7 +46,7 @@
     },
     {
       "name": "docs",
-      "description": "Read-only copies of the API documentation and the TypeScript types, built into the Worker with each deploy"
+      "description": "Read-only copies of the API documentation, the TypeScript types, the headless example's source and the SBOMs, built into the Worker with each deploy"
     }
   ],
   "paths": {
@@ -1880,6 +1880,124 @@
               "text/plain": {
                 "schema": {
                   "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/api/sbom": {
+      "get": {
+        "operationId": "getSbomIndex",
+        "tags": [
+          "docs"
+        ],
+        "summary": "The software bill of materials: an index page (order 132)",
+        "description": "CycloneDX 1.6 SBOMs of the three package folders the showcase ships (the site code, this Worker, the headless example), production dependencies only, made by tools/sbom from the lockfiles and built into the Worker with each deploy. The page lists every component with its version and licence, the licence summary with the copyleft, unknown and other licences (what each is for, how it comes in) and links to the three files. No scripts.",
+        "responses": {
+          "200": {
+            "description": "The index page (no scripts)",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/api/sbom/{name}.json": {
+      "get": {
+        "operationId": "getSbom",
+        "tags": [
+          "docs"
+        ],
+        "summary": "One SBOM as CycloneDX 1.6 JSON, as committed in tools/sbom/{name}.cdx.json",
+        "description": "Reproducible (no timestamp, no serial number); metadata.properties `dbg:source-sha256` names the hash of the production dependencies it was made from. Only the listed names are served.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "site",
+                "dbg-edge",
+                "nextjs-headless"
+              ]
+            },
+            "example": "nextjs-headless",
+            "description": "the package folder: site (the site code), dbg-edge (this Worker), nextjs-headless (the headless example)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The SBOM",
+            "content": {
+              "application/vnd.cyclonedx+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "bomFormat",
+                    "specVersion",
+                    "metadata",
+                    "components"
+                  ],
+                  "properties": {
+                    "bomFormat": {
+                      "type": "string",
+                      "enum": [
+                        "CycloneDX"
+                      ]
+                    },
+                    "specVersion": {
+                      "type": "string",
+                      "enum": [
+                        "1.6"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer"
+                    },
+                    "metadata": {
+                      "type": "object"
+                    },
+                    "components": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "version"
+                        ]
+                      }
+                    },
+                    "dependencies": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
                 }
               }
             }

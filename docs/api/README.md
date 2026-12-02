@@ -84,6 +84,7 @@ Since order 124 the Worker serves read-only copies, so nobody needs repository a
 | [/api/docs.md](https://deutsche-boerse.goeslive.today/api/docs.md) | this file as Markdown (`text/markdown`) |
 | [/api/types/api.d.ts](https://deutsche-boerse.goeslive.today/api/types/api.d.ts), [/api/types/graphql.d.ts](https://deutsche-boerse.goeslive.today/api/types/graphql.d.ts) | the TypeScript types (`text/plain`) |
 | [/api/examples/nextjs](https://deutsche-boerse.goeslive.today/api/examples/nextjs) | since order 125: the headless example's source, an index page and 17 files as text (data layer, pages, build, `wrangler.toml`, the deploy workflow, its tests) |
+| [/api/sbom](https://deutsche-boerse.goeslive.today/api/sbom), `/api/sbom/{site,dbg-edge,nextjs-headless}.json` | since order 132: the SBOMs (CycloneDX 1.6 JSON, `application/vnd.cyclonedx+json`) and an index page; see [SBOM and dependency audit](#sbom-and-dependency-audit) |
 
 They come from `tools/workers/dbg-edge/src/api/docs-bundle.js`, which `npm run docs` builds from this
 file, `examples/types/` and the example's files (the list: `EXAMPLE_FILES` in
@@ -99,6 +100,49 @@ Since order 121, `examples/types/` has TypeScript types for frontend teams: `api
 OpenAPI description, `graphql.d.ts` from the GraphQL schema, generated with pinned generators
 (`npm run types`) and checked for drift by `npm test` and the workflow "API types (drift
 check)". See [examples/types/README.md](../../examples/types/README.md).
+
+## SBOM and dependency audit
+
+Since order 132 there is supply-chain evidence for everything the showcase ships, public in the
+same read-only way as the documentation and the types. It covers three package folders:
+
+| Name | Folder | What it is | Production components (2 Dec 2026) |
+|---|---|---|---|
+| `site` | `.` | the site code Edge Delivery serves (blocks, scripts, styles) | 0: no production dependencies; `package.json` has only lint and test tooling |
+| `dbg-edge` | `tools/workers/dbg-edge` | this Worker | 1: graphql 17.1.0 (MIT) |
+| `nextjs-headless` | `examples/nextjs-headless` | the headless example (only its static export is deployed) | 54: next, react, react-dom and what they bring in |
+
+- **SBOM.** CycloneDX 1.6 JSON, production dependencies only (`--omit dev`), made from each
+  folder's `package-lock.json` by the pinned `@cyclonedx/cyclonedx-npm` 7.0.1 (`tools/sbom`).
+  `npm run sbom` writes `tools/sbom/{name}.cdx.json` and the Worker's bundle; the files are
+  reproducible (no timestamp, no serial number). Each records in `metadata.properties`
+  (`dbg:source-sha256`) the hash of what it was made from: package.json's production fields and the
+  lockfile's non-dev entries. `npm test` fails when a lockfile's production part changes without
+  `npm run sbom` (a dev-only update does not need it). The workflow "SBOM (drift check)"
+  (`.github/workflows/sbom.yaml`) regenerates them and fails when they differ.
+- **Served** at [/api/sbom](https://deutsche-boerse.goeslive.today/api/sbom): an index page without
+  scripts that lists every component with its version, licence and scope, the licence summary and
+  the three files. The files are at `/api/sbom/site.json`, `/api/sbom/dbg-edge.json` and
+  `/api/sbom/nextjs-headless.json`, byte for byte as committed. Only these names are served (404
+  otherwise). Headers are as for the other copies: `Cache-Control: public, max-age=300`, CORS and
+  noindex, with a weak ETag and 304.
+- **Licences** (2 Dec 2026, 55 components): MIT 20, Apache-2.0 16, LGPL-3.0-or-later 10,
+  Apache-2.0 AND LGPL-3.0-or-later 3, ISC 2, 0BSD 1, BSD-3-Clause 1,
+  Apache-2.0 AND LGPL-3.0-or-later AND MIT 1, CC-BY-4.0 1. Nothing has a strong copyleft licence
+  (GPL, AGPL), and no component lacks a licence. The page flags two cases:
+  - The 14 `@img/sharp-*` packages (LGPL-3.0-or-later, weak copyleft): the prebuilt libvips
+    binaries of sharp, which Next.js would load to optimise images on a Next server. They are
+    optional platform packages that come in via next, and npm installs only the one for the build
+    machine. None of them is in the static export (`output: 'export'`, `images: { unoptimized: true }`),
+    so dbg-nextjs serves none of their code.
+  - caniuse-lite (CC-BY-4.0, a data licence: attribution, not copyleft): the browser support data
+    Next.js reads at build time.
+
+  A new copyleft, unknown or other licence fails `npm test` until `NOTES` in
+  `tools/sbom/sbom-core.mjs` says what the package is for.
+- **Audit.** The Build workflow runs `npm audit --omit=dev --audit-level=high` for the three
+  folders and fails on a high or critical advisory. On 2 Dec 2026 all three had 0
+  vulnerabilities at every severity, so nothing needed an update.
 
 ## OpenAPI description
 
@@ -1061,7 +1105,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 96 checks against the two brand hosts and the headless example. The
+the time it took, what it saw), then a summary: 97 checks against the two brand hosts and the headless example. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
@@ -1077,6 +1121,8 @@ lines, and a `FAIL` fails the job.
   last quote of the session counts; older quotes are `WARN`), the DAX snapshot, news from every
   source, RSS as valid RSS 2.0, the archive of `/dbg-de/demo/geplante-veroeffentlichung`, content
   as JSON, and the query index of each site (at least 150 group and 25 Eurex pages).
+- Since order 132, the SBOMs: `/api/sbom` lists the three files (with an ETag), and
+  `/api/sbom/nextjs-headless.json` is CycloneDX JSON with components and its source hash.
 - Since order 129, the Eurex product sheet: `/data/eurex-products` on dbg-eurex gives at least 4
   valid products (the Worker's own row check), and `/api/market/eurex/futures/FBEU` answers with rows.
 - Since order 125, the public copies: `/api/docs` (HTML with an ETag that answers 304),

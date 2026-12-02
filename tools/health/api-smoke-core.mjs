@@ -47,7 +47,7 @@ export function schemaErrors(spec, schemaIn, value, at = '$') {
 }
 
 const KINDS = [
-  ['application/json', 'json'], ['application/rss+xml', 'rss'], ['application/atom+xml', 'atom'],
+  ['application/json', 'json'], ['application/vnd.cyclonedx+json', 'json'], ['application/rss+xml', 'rss'], ['application/atom+xml', 'atom'],
   ['text/html', 'html'], ['text/markdown', 'text'], ['text/plain', 'text'],
 ];
 
@@ -86,7 +86,8 @@ export function graphqlQueries(html) {
 /** the problems of an answer { status, type, text } for a plan entry; [] when it is as documented */
 export function answerProblems(spec, entry, { status, type, text }) {
   if (status !== 200) return [`HTTP ${status}`];
-  const want = { json: 'application/json', rss: 'application/rss+xml', atom: 'application/atom+xml', html: 'text/html' }[entry.kind];
+  // a JSON answer with its documented media type (application/json, or one like application/vnd.cyclonedx+json)
+  const want = entry.kind === 'json' ? entry.type || 'application/json' : { rss: 'application/rss+xml', atom: 'application/atom+xml', html: 'text/html' }[entry.kind];
   if (want && !String(type || '').startsWith(want)) return [`content-type ${type}, want ${want}`];
   if (entry.kind === 'json') {
     let body;

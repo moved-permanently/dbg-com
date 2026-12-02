@@ -100,7 +100,7 @@ test('licenceSummary: counts per licence and per folder; copyleft, unknown and o
   assert.deepEqual(Object.keys(flagged).sort(), ['@img/sharp-libvips-linux-x64', '@img/sharp-win32-x64', 'caniuse-lite', 'mystery']);
   assert.deepEqual([flagged['@img/sharp-libvips-linux-x64'].kind, flagged['@img/sharp-libvips-linux-x64'].scope, flagged['@img/sharp-libvips-linux-x64'].via], ['weak copyleft', 'optional', ['next']]);
   assert.match(flagged['@img/sharp-libvips-linux-x64'].usedFor, /libvips/);
-  assert.match(flagged['caniuse-lite'].usedFor, /browser/);
+  assert.match(flagged['caniuse-lite'].usedFor, /browser/i);
   assert.equal(flagged.mystery.kind, 'unknown');
   assert.equal(flagged.mystery.usedFor, null, 'no note: a human has to say what it is for');
   assert.equal(flagged.mystery.folder, 'nextjs-headless');

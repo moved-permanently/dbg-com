@@ -81,7 +81,7 @@ export const OPENAPI = {
     { name: 'content', description: 'Published pages as JSON, and their archive' },
     { name: 'graphql', description: 'Read-only GraphQL over the routes above' },
     { name: 'status', description: 'Dark site state and this description' },
-    { name: 'docs', description: 'Read-only copies of the API documentation and the TypeScript types, built into the Worker with each deploy' },
+    { name: 'docs', description: 'Read-only copies of the API documentation, the TypeScript types, the headless example\'s source and the SBOMs, built into the Worker with each deploy' },
   ],
   paths: {
     '/api/market/index/{isin}': {
@@ -562,6 +562,53 @@ export const OPENAPI = {
         responses: {
           ...NOT_MODIFIED,
           200: { description: 'The file', content: { 'text/plain': { schema: str } } },
+          404: { $ref: '#/components/responses/NotFound' },
+          429: { $ref: '#/components/responses/TooMany' },
+        },
+      },
+    },
+    '/api/sbom': {
+      get: {
+        operationId: 'getSbomIndex',
+        tags: ['docs'],
+        summary: 'The software bill of materials: an index page (order 132)',
+        description: 'CycloneDX 1.6 SBOMs of the three package folders the showcase ships (the site code, this Worker, the headless example), production dependencies only, made by tools/sbom from the lockfiles and built into the Worker with each deploy. The page lists every component with its version and licence, the licence summary with the copyleft, unknown and other licences (what each is for, how it comes in) and links to the three files. No scripts.',
+        responses: {
+          ...NOT_MODIFIED,
+          200: { description: 'The index page (no scripts)', content: { 'text/html': { schema: str } } },
+          429: { $ref: '#/components/responses/TooMany' },
+        },
+      },
+    },
+    '/api/sbom/{name}.json': {
+      get: {
+        operationId: 'getSbom',
+        tags: ['docs'],
+        summary: 'One SBOM as CycloneDX 1.6 JSON, as committed in tools/sbom/{name}.cdx.json',
+        description: 'Reproducible (no timestamp, no serial number); metadata.properties `dbg:source-sha256` names the hash of the production dependencies it was made from. Only the listed names are served.',
+        parameters: [pathParam('name', { type: 'string', enum: ['site', 'dbg-edge', 'nextjs-headless'] }, 'nextjs-headless', 'the package folder: site (the site code), dbg-edge (this Worker), nextjs-headless (the headless example)')],
+        responses: {
+          ...NOT_MODIFIED,
+          200: {
+            description: 'The SBOM',
+            content: {
+              'application/vnd.cyclonedx+json': {
+                // the parts a reader relies on; the rest is the CycloneDX 1.6 JSON schema (https://cyclonedx.org/schema/bom-1.6.schema.json)
+                schema: {
+                  type: 'object',
+                  required: ['bomFormat', 'specVersion', 'metadata', 'components'],
+                  properties: {
+                    bomFormat: { type: 'string', enum: ['CycloneDX'] },
+                    specVersion: { type: 'string', enum: ['1.6'] },
+                    version: int,
+                    metadata: { type: 'object' },
+                    components: { type: 'array', items: { type: 'object', required: ['name', 'version'] } },
+                    dependencies: { type: 'array', items: { type: 'object' } },
+                  },
+                },
+              },
+            },
+          },
           404: { $ref: '#/components/responses/NotFound' },
           429: { $ref: '#/components/responses/TooMany' },
         },

@@ -655,3 +655,22 @@ export function eurexProductsProblems(sheet, fbeu) {
   else if (!Array.isArray(fbeu.expiries) || !fbeu.expiries.length) problems.push('FBEU answered without rows');
   return { problems, products };
 }
+
+/**
+ * order 132: an SBOM at /api/sbom/{name}.json is CycloneDX JSON with components and the hash of
+ * what it was made from. { problems, components }
+ */
+export function sbomProblems(text) {
+  let bom;
+  try {
+    bom = JSON.parse(text);
+  } catch {
+    return { problems: ['not JSON'], components: 0 };
+  }
+  const problems = [];
+  if (bom?.bomFormat !== 'CycloneDX') problems.push(`bomFormat ${bom?.bomFormat}, want CycloneDX`);
+  const components = Array.isArray(bom?.components) ? bom.components.length : 0;
+  if (!components) problems.push('no components');
+  if (!bom?.metadata?.properties?.some((p) => p.name === 'dbg:source-sha256' && /^[0-9a-f]{64}$/.test(p.value))) problems.push('no source hash');
+  return { problems, components };
+}

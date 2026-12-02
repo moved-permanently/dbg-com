@@ -1,0 +1,38 @@
+name: SBOM (drift check)
+# The SBOMs of the three package folders we ship (order 132, tools/sbom): regenerates them from
+# the lockfiles with the pinned @cyclonedx/cyclonedx-npm and fails when the committed files or the
+# Worker's bundle (/api/sbom) differ, i.e. when a lockfile changed without `npm run sbom`.
+# (npm test checks the source hashes in the files as well, in Build.)
+on:
+  push:
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tools/workers/dbg-edge/package.json'
+      - 'tools/workers/dbg-edge/package-lock.json'
+      - 'tools/workers/dbg-edge/src/api/sbom-bundle.js'
+      - 'examples/nextjs-headless/package.json'
+      - 'examples/nextjs-headless/package-lock.json'
+      - 'tools/sbom/**'
+      - '.github/workflows/sbom.yaml'
+  pull_request:
+    paths:
+      - 'package-lock.json'
+      - 'tools/workers/dbg-edge/package-lock.json'
+      - 'examples/nextjs-headless/package-lock.json'
+      - 'tools/sbom/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - run: npm run sbom:check

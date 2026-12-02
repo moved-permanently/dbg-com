@@ -12,7 +12,9 @@
     "types": "npm ci --prefix examples/types && npm run generate --prefix examples/types && npm run docs",
     "docs": "node tools/workers/dbg-edge/scripts/docs-bundle.mjs",
     "docs:check": "node tools/workers/dbg-edge/scripts/docs-bundle.mjs --check",
-    "types:check": "npm ci --prefix examples/types && npm run check --prefix examples/types"
+    "types:check": "npm ci --prefix examples/types && npm run check --prefix examples/types",
+    "sbom": "npm ci --prefix tools/sbom && node tools/sbom/generate.mjs",
+    "sbom:check": "npm ci --prefix tools/sbom && node tools/sbom/generate.mjs --check"
   },
   "repository": {
     "type": "git",

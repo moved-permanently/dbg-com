@@ -15,3 +15,11 @@ jobs:
     - run: npm ci --prefix tools/workers/dbg-edge
     - run: npm run lint
     - run: npm test
+    # order 132: the production dependencies of the three package folders we ship (the site code,
+    # the Worker dbg-edge, the headless example), from their lockfiles; fails on high or critical
+    - name: npm audit, site code
+      run: npm audit --omit=dev --audit-level=high
+    - name: npm audit, Worker dbg-edge
+      run: npm audit --omit=dev --audit-level=high --prefix tools/workers/dbg-edge
+    - name: npm audit, headless example
+      run: npm audit --omit=dev --audit-level=high --prefix examples/nextjs-headless

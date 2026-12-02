@@ -1,0 +1,13 @@
+{
+  "name": "dbg-sbom",
+  "private": true,
+  "description": "SBOMs (CycloneDX JSON) of the three package folders the showcase ships (order 132): the root site code, tools/workers/dbg-edge and examples/nextjs-headless, production dependencies only.",
+  "type": "module",
+  "scripts": {
+    "generate": "node generate.mjs",
+    "check": "node generate.mjs --check"
+  },
+  "devDependencies": {
+    "@cyclonedx/cyclonedx-npm": "7.0.1"
+  }
+}
