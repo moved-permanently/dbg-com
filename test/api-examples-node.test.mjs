@@ -49,9 +49,11 @@ test('GET /api/examples/node: an index without scripts linking every file; each 
     assert.equal(await res.text(), read(nodeExampleRepoPath(f)), f);
     /* eslint-enable no-await-in-loop */
   }
-  ['test/fixtures/press-en.json', '../nextjs/lib/map.mjs', 'lib/../../../src/index.js', 'package-lock.json'].forEach(async (f) => {
-    assert.equal((await get(`/api/examples/node/${f}`)).status, 404, f);
-  });
+  // (a path with ../ is resolved by the URL parser before the Worker sees it: ../nextjs/x is the
+  // Next.js example's public file, so only names that stay under /api/examples/node/ are tried)
+  for (const f of ['test/fixtures/press-en.json', 'package-lock.json', 'lib%2F..%2F..%2Fsrc%2Findex.js', 'out/digest.html']) {
+    assert.equal((await get(`/api/examples/node/${f}`)).status, 404, f); // eslint-disable-line no-await-in-loop
+  }
   const etag = (await get(href('lib/digest.mjs'))).headers.get('etag');
   assert.equal((await get(href('lib/digest.mjs'), { 'if-none-match': etag })).status, 304);
 });

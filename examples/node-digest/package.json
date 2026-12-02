@@ -1,0 +1,14 @@
+{
+  "name": "dbg-node-digest",
+  "private": true,
+  "description": "A plain Node.js example for the Deutsche Börse Group showcase (order 136): a digest of press releases, an IR list and an instrument search from the public API, as CSV and static HTML. No dependencies.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "digest": "node digest.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:live": "DIGEST_LIVE=1 node --test test/live.test.mjs"
+  }
+}

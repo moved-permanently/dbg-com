@@ -1908,6 +1908,88 @@
         }
       }
     },
+    "/api/examples/node": {
+      "get": {
+        "operationId": "getNodeExampleSource",
+        "tags": [
+          "docs"
+        ],
+        "summary": "The plain Node.js example's source: an index of its files (order 136)",
+        "description": "examples/node-digest: a Node.js 24 script without dependencies that reads this API (press releases, an IR list, an instrument search) with an ETag cache (a second run gets 304s) and writes a CSV and a static HTML digest. Its script, library, README, tests and CI workflow; read-only, built into the Worker with each deploy.",
+        "responses": {
+          "200": {
+            "description": "The index page (no scripts)",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/api/examples/node/{file}": {
+      "get": {
+        "operationId": "getNodeExampleFile",
+        "tags": [
+          "docs"
+        ],
+        "summary": "One file of the Node.js example's source, as text",
+        "parameters": [
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "digest.mjs",
+                "lib/client.mjs",
+                "lib/digest.mjs",
+                "package.json",
+                "README.md",
+                "test/client.test.mjs",
+                "test/digest.test.mjs",
+                "test/cli.test.mjs",
+                "test/live.test.mjs",
+                ".github/workflows/node-digest.yaml"
+              ]
+            },
+            "example": "lib/client.mjs",
+            "description": "the file, its path in examples/node-digest (the workflow: from the repository root)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
     "/api/sbom": {
       "get": {
         "operationId": "getSbomIndex",

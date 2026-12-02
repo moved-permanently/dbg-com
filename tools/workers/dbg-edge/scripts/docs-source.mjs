@@ -28,17 +28,32 @@ export const EXAMPLE_FILES = [
 /** where an example file is in the repository */
 export const exampleRepoPath = (file) => (file.startsWith('.github/') ? file : `examples/nextjs-headless/${file}`);
 
-/** sha256 over the README, both type files and the example's files (NUL-separated, files by name) */
+/**
+ * the plain Node.js example's files (order 136), served as text under /api/examples/node/; paths
+ * in examples/node-digest/, the workflow from the repository root (no recorded answers: data)
+ */
+export const NODE_EXAMPLE_FILES = [
+  'digest.mjs', 'lib/client.mjs', 'lib/digest.mjs', 'package.json', 'README.md',
+  'test/client.test.mjs', 'test/digest.test.mjs', 'test/cli.test.mjs', 'test/live.test.mjs',
+  '.github/workflows/node-digest.yaml',
+];
+export const nodeExampleRepoPath = (file) => (file.startsWith('.github/') ? file : `examples/node-digest/${file}`);
+
+/**
+ * sha256 over the README, both type files and the examples' files (NUL-separated, files by name;
+ * the Node.js example's since order 136, prefixed node:)
+ */
 export const docsHash = ({
-  readme, api, graphql, example = {},
+  readme, api, graphql, example = {}, node = {},
 }) => createHash('sha256')
-  .update([readme, api, graphql, ...Object.keys(example).sort().map((k) => `${k}\0${example[k]}`)].join('\0'))
+  .update([readme, api, graphql, ...Object.keys(example).sort().map((k) => `${k}\0${example[k]}`),
+    ...Object.keys(node).sort().map((k) => `node:${k}\0${node[k]}`)].join('\0'))
   .digest('hex');
 
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
 }[c]));
-const exampleHref = (file) => `/api/examples/nextjs/${file.split('/').map(encodeURIComponent).join('/')}`;
+const exampleHref = (file, base = '/api/examples/nextjs') => `${base}/${file.split('/').map(encodeURIComponent).join('/')}`;
 
 /** a relative link of the README (docs/api/) as a repository path */
 const repoPath = (href) => {
@@ -91,6 +106,36 @@ export function examplePage(files = EXAMPLE_FILES) {
 made from this API only (GraphQL, with the <a href="/api/types/graphql.d.ts">TypeScript types</a>),
 hosted as the Cloudflare Worker dbg-nextjs. Built into the API Worker with each deploy; each file
 as text. See also <a href="/api/docs">the API documentation</a>.</p>
+<ul>
+${items}
+</ul>
+</main>
+</body>
+</html>
+`;
+}
+
+/** the index page of the Node.js example's source (order 136) */
+export function nodeExamplePage(files = NODE_EXAMPLE_FILES) {
+  const items = files.map((f) => `<li><a href="${exampleHref(f, '/api/examples/node')}">${escapeHtml(f)}</a></li>`).join('\n');
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>The Node.js example's source (read-only copy)</title>
+<style>${STYLE}</style>
+</head>
+<body>
+<main>
+<h1>The Node.js example's source</h1>
+<p class="note">A read-only copy of examples/node-digest: a plain Node.js 24 script without
+dependencies that reads this API (press releases, an IR list, an instrument search), keeps the
+answers' ETags so a second run gets 304s, and writes a CSV and a static HTML digest. Its JSDoc
+types come from <a href="/api/types/api.d.ts">api.d.ts</a>; start with README.md. Built into the
+API Worker with each deploy; each file as text. See also <a href="/api/examples/nextjs">the Next.js
+example's source</a> and <a href="/api/docs">the API documentation</a>.</p>
 <ul>
 ${items}
 </ul>

@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import { marked } from 'marked';
 import {
   docsHash, rewriteLinks, docPage, examplePage, EXAMPLE_FILES, exampleRepoPath,
+  NODE_EXAMPLE_FILES, nodeExampleRepoPath, nodeExamplePage,
 } from './docs-source.mjs';
 
 const root = new URL('../../../../', import.meta.url);
@@ -20,6 +21,7 @@ const sources = {
   api: read('examples/types/api.d.ts'),
   graphql: read('examples/types/graphql.d.ts'),
   example: Object.fromEntries(EXAMPLE_FILES.map((f) => [f, read(exampleRepoPath(f))])),
+  node: Object.fromEntries(NODE_EXAMPLE_FILES.map((f) => [f, read(nodeExampleRepoPath(f))])),
 };
 const version = createRequire(import.meta.url)('marked/package.json').version;
 
@@ -51,6 +53,9 @@ export const TYPES = {
 /** /api/examples/nextjs (order 125): the headless example's source, an index page and the files */
 export const EXAMPLE_HTML = ${JSON.stringify(examplePage())};
 export const EXAMPLE = ${JSON.stringify(sources.example, null, 1)};
+/** /api/examples/node (order 136): the plain Node.js example's source, an index page and the files */
+export const EXAMPLE_NODE_HTML = ${JSON.stringify(nodeExamplePage())};
+export const EXAMPLE_NODE = ${JSON.stringify(sources.node, null, 1)};
 `;
 
 const target = new URL('../src/api/docs-bundle.js', import.meta.url);

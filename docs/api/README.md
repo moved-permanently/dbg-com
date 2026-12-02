@@ -84,6 +84,7 @@ Since order 124 the Worker serves read-only copies, so nobody needs repository a
 | [/api/docs.md](https://deutsche-boerse.goeslive.today/api/docs.md) | this file as Markdown (`text/markdown`) |
 | [/api/types/api.d.ts](https://deutsche-boerse.goeslive.today/api/types/api.d.ts), [/api/types/graphql.d.ts](https://deutsche-boerse.goeslive.today/api/types/graphql.d.ts) | the TypeScript types (`text/plain`) |
 | [/api/examples/nextjs](https://deutsche-boerse.goeslive.today/api/examples/nextjs) | since order 125: the headless example's source, an index page and 17 files as text (data layer, pages, build, `wrangler.toml`, the deploy workflow, its tests) |
+| [/api/examples/node](https://deutsche-boerse.goeslive.today/api/examples/node) | since order 136: the plain Node.js example's source (examples/node-digest: a Node.js 24 script without dependencies that reads press releases, an IR list and an instrument search with an ETag cache and writes a CSV and a static HTML digest), an index page and 10 files as text |
 | [/api/sbom](https://deutsche-boerse.goeslive.today/api/sbom), `/api/sbom/{site,dbg-edge,nextjs-headless}.json` | since order 132: the SBOMs (CycloneDX 1.6 JSON, `application/vnd.cyclonedx+json`) and an index page; see [SBOM and dependency audit](#sbom-and-dependency-audit) |
 
 They come from `tools/workers/dbg-edge/src/api/docs-bundle.js`, which `npm run docs` builds from this

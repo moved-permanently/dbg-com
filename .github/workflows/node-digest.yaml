@@ -1,0 +1,31 @@
+name: Node.js example
+# The plain Node.js example (order 136, examples/node-digest): its tests (node --test) against the
+# recorded answers and a local server in the folder, never the live API; when the folder or this
+# workflow changes. No dependencies to install, nothing is published. Its JSDoc types are checked in
+# "API types (drift check)".
+on:
+  push:
+    paths:
+      - 'examples/node-digest/**'
+      - '.github/workflows/node-digest.yaml'
+  pull_request:
+    paths:
+      - 'examples/node-digest/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: examples/node-digest
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - run: npm test

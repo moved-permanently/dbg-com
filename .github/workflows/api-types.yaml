@@ -10,6 +10,7 @@ on:
       - 'tools/workers/dbg-edge/src/api/graphql-sdl.js'
       - 'examples/types/**'
       - 'examples/nextjs-headless/lib/**'
+      - 'examples/node-digest/lib/**'
       - '.github/workflows/api-types.yaml'
   pull_request:
     paths:
@@ -17,6 +18,7 @@ on:
       - 'tools/workers/dbg-edge/src/api/graphql-sdl.js'
       - 'examples/types/**'
       - 'examples/nextjs-headless/lib/**'
+      - 'examples/node-digest/lib/**'
   workflow_dispatch:
 
 permissions:
@@ -43,3 +45,8 @@ jobs:
         npx tsc --noEmit --allowJs --checkJs --strict false --noImplicitAny false
         --allowImportingTsExtensions --target es2022 --module nodenext --moduleResolution nodenext
         ../nextjs-headless/lib/map.mjs
+    - name: The Node.js example's library still fits the types (order 136)
+      run: >-
+        npx tsc --noEmit --allowJs --checkJs --strict false --noImplicitAny false
+        --allowImportingTsExtensions --target es2022 --module nodenext --moduleResolution nodenext
+        ../node-digest/lib/client.mjs ../node-digest/lib/digest.mjs

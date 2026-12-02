@@ -1,7 +1,8 @@
 name: Demo readiness check
 
-# tools/smoke/demo-check.mjs against the live hosts until the demo on 9 December: by hand, every
-# 6 hours, and 90 s after each successful "Deploy dbg-edge" (when the new Worker is live).
+# tools/smoke/demo-check.mjs against the live hosts until the demo, now in the
+# first week of January 2027: by hand, every 6 hours, and 90 s after each successful "Deploy
+# dbg-edge" (when the new Worker is live).
 # No secrets: the change-log line skips without the import token. A FAIL fails the job, a WARN
 # does not; every line goes into the job summary.
 on:

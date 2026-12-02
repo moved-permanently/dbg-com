@@ -571,6 +571,39 @@ export const OPENAPI = {
         },
       },
     },
+    '/api/examples/node': {
+      get: {
+        operationId: 'getNodeExampleSource',
+        tags: ['docs'],
+        summary: 'The plain Node.js example\'s source: an index of its files (order 136)',
+        description: 'examples/node-digest: a Node.js 24 script without dependencies that reads this API (press releases, an IR list, an instrument search) with an ETag cache (a second run gets 304s) and writes a CSV and a static HTML digest. Its script, library, README, tests and CI workflow; read-only, built into the Worker with each deploy.',
+        responses: {
+          ...NOT_MODIFIED,
+          200: { description: 'The index page (no scripts)', content: { 'text/html': { schema: str } } },
+          429: { $ref: '#/components/responses/TooMany' },
+        },
+      },
+    },
+    '/api/examples/node/{file}': {
+      get: {
+        operationId: 'getNodeExampleFile',
+        tags: ['docs'],
+        summary: 'One file of the Node.js example\'s source, as text',
+        parameters: [pathParam('file', {
+          type: 'string',
+          // the same list as NODE_EXAMPLE_FILES (tools/workers/dbg-edge/scripts/docs-source.mjs; a test compares them)
+          enum: ['digest.mjs', 'lib/client.mjs', 'lib/digest.mjs', 'package.json', 'README.md',
+            'test/client.test.mjs', 'test/digest.test.mjs', 'test/cli.test.mjs', 'test/live.test.mjs',
+            '.github/workflows/node-digest.yaml'],
+        }, 'lib/client.mjs', 'the file, its path in examples/node-digest (the workflow: from the repository root)')],
+        responses: {
+          ...NOT_MODIFIED,
+          200: { description: 'The file', content: { 'text/plain': { schema: str } } },
+          404: { $ref: '#/components/responses/NotFound' },
+          429: { $ref: '#/components/responses/TooMany' },
+        },
+      },
+    },
     '/api/sbom': {
       get: {
         operationId: 'getSbomIndex',

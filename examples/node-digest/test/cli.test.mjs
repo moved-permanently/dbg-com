@@ -14,7 +14,7 @@ import { promisify } from 'node:util';
 const run = promisify(execFile);
 const here = new URL('..', import.meta.url);
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
-const RECORDED = ['press-en', 'press-de', 'ir-voting-rights-en', 'instruments-sap'].map(fixture);
+const RECORDED = ['press-en', 'press-de', 'ir-voting-rights-en', 'ir-voting-rights-de', 'instruments-sap'].map(fixture);
 
 function recordedServer() {
   const seen = [];

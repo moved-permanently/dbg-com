@@ -1,0 +1,69 @@
+{
+  "path": "/api/news?source=dbg-voting-rights&lang=de&limit=5",
+  "recorded": "2026-12-02T06:39:35.418Z",
+  "status": 200,
+  "etag": "W/\"W6vldqrMn8lb6HJ2VUSTm7\"",
+  "body": {
+    "items": [
+      {
+        "source": "dbg-voting-rights",
+        "date": "2026-11-17",
+        "title": "Massachusetts Financial Services Company, Boston, Massachusetts, Vereinigte Staaten von Amerika",
+        "url": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen/Massachusetts-Financial-Services-Company-Boston-Massachusetts-Vereinigte-Staaten-von-Amerika-5761366",
+        "tags": [],
+        "topic": "Regulatorische Meldung",
+        "teaser": "Deutsche Börse AG Deutsche Börse AG: Veröffentlichung gemäß § 40 Abs. 1 WpHG mit dem Ziel der europaweiten Verbreitung 17.11.2026 / 14:59 CET/CEST Veröffentlichung einer Stimmrechtsmitteilung übermittelt",
+        "showcaseUrl": "https://deutsche-boerse.goeslive.today/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen/massachusetts-financial-services-company-boston-massachusetts-vereinigte-staaten-von-amerika-5761366"
+      },
+      {
+        "source": "dbg-voting-rights",
+        "date": "2026-10-15",
+        "title": "BlackRock, Inc., Wilmington, Delaware, United States of America (USA)",
+        "url": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen/BlackRock-Inc.-Wilmington-Delaware-United-States-of-America-USA--5634286",
+        "tags": [],
+        "topic": "Regulatorische Meldung",
+        "teaser": "Deutsche Börse AG Deutsche Börse AG: Release according to Article 40, Section 1 of the WpHG [the German Securities Trading Act] with the objective of Europe-wide distribution 15.10.2026 / 11:57 CET/CEST Dissemination of a Voting Rights Announcement transmitted by EQS News - a service",
+        "showcaseUrl": null
+      },
+      {
+        "source": "dbg-voting-rights",
+        "date": "2026-10-13",
+        "title": "Amundi S.A., Paris, Frankreich",
+        "url": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen/Amundi-S.A.-Paris-Frankreich-5625442",
+        "tags": [],
+        "topic": "Regulatorische Meldung",
+        "teaser": "Deutsche Börse AG Deutsche Börse AG: Korrektur einer Veröffentlichung vom 29.09.2026 gemäß § 40 Abs. 1 WpHG mit dem Ziel der europaweiten Verbreitung 13.10.2026 / 11:47 CET/CEST Veröffentlichung einer Stimmrechtsmitteilung übermittelt durch EQS News - ein Service der",
+        "showcaseUrl": null
+      },
+      {
+        "source": "dbg-voting-rights",
+        "date": "2026-10-13",
+        "title": "Amundi S.A., Paris, Frankreich",
+        "url": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen/Amundi-S.A.-Paris-Frankreich-5625444",
+        "tags": [],
+        "topic": "Regulatorische Meldung",
+        "teaser": "Deutsche Börse AG Deutsche Börse AG: Veröffentlichung gemäß § 40 Abs. 1 WpHG mit dem Ziel der europaweiten Verbreitung 13.10.2026 / 11:46 CET/CEST Veröffentlichung einer Stimmrechtsmitteilung übermittelt",
+        "showcaseUrl": null
+      },
+      {
+        "source": "dbg-voting-rights",
+        "date": "2026-10-13",
+        "title": "Amundi S.A., Paris, Frankreich",
+        "url": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen/Amundi-S.A.-Paris-Frankreich-5625446",
+        "tags": [],
+        "topic": "Regulatorische Meldung",
+        "teaser": "Deutsche Börse AG Deutsche Börse AG: Veröffentlichung gemäß § 40 Abs. 1 WpHG mit dem Ziel der europaweiten Verbreitung 13.10.2026 / 11:46 CET/CEST Veröffentlichung einer Stimmrechtsmitteilung übermittelt",
+        "showcaseUrl": null
+      }
+    ],
+    "total": 285,
+    "more": true,
+    "meta": {
+      "source": "Deutsche Börse notifications of major holdings",
+      "asOf": "2026-12-02T06:25:32.732Z",
+      "delayMinutes": null,
+      "mock": false,
+      "tookMs": 2780
+    }
+  }
+}
