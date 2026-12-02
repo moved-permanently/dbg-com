@@ -21,6 +21,9 @@ import { instruments as searchInstruments } from './api/instruments.js';
 import { writeAll, indexed } from './import/instruments.js';
 import { searchChanged } from './api/search-cache.js';
 import { outbound } from './outbound.js';
+import { connectorNames } from './import/connectors.js';
+import { targetNames } from './import/plan-targets.js';
+import { parseMapping } from './import/mapping.js';
 
 export const PLANS_SHEET = 'https://main--dbg-com--moved-permanently.aem.page/import-plans.json';
 const CASH = 'https://www.cashmarket.deutsche-boerse.com';
@@ -35,14 +38,86 @@ const YES = ['yes', 'ja', 'x', 'true', '1', 'on'];
 
 const key = (k) => k.toLowerCase().replace(/[\s_-]/g, '');
 
-/** Rows of the sheet: { plan, feed, every, everyMs, active, error }; empty rows are left out. */
+const everyOf = (text) => {
+  const m = /^(\d+)\s*([mhd])$/i.exec(text || '');
+  return m ? Number(m[1]) * UNITS[m[2].toLowerCase()] : null;
+};
+
+/** a source cell (order 161): 'drop', an https URL, or with a link the page linking the file */
+function sourceOf(row) {
+  const text = row.source || '';
+  if (text.toLowerCase() === 'drop') {
+    return row.link ? { error: 'a link needs a page URL as source, not drop' } : { source: { kind: 'drop' } };
+  }
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    return { error: 'source must be an https URL or drop' };
+  }
+  if (url.protocol !== 'https:') return { error: 'source must be an https URL or drop' };
+  return { source: row.link ? { kind: 'link', url: url.href, link: row.link } : { kind: 'url', url: url.href } };
+}
+
+/**
+ * A row with a connector (order 161): { plan, number, connector, target, mapping, source, feed:
+ * 'connector', every, everyMs, active, error }
+ */
+function connectorRow(row) {
+  const { source: from, error: sourceError } = sourceOf(row);
+  const everyMs = everyOf(row.every);
+  let mapping = [];
+  let error = null;
+  try {
+    mapping = parseMapping(row.columns);
+  } catch (e) {
+    error = e.message;
+  }
+  if (!row.plan) error = 'the plan needs a name';
+  else if (!/^\d{1,6}$/.test(row.number || '')) error = 'the plan number must be 1 to 6 digits';
+  else if (!connectorNames().includes(row.connector)) {
+    error = `unknown connector "${row.connector}" (known: ${connectorNames().join(', ')})`;
+  } else if (!targetNames().includes(row.target)) {
+    error = `unknown target "${row.target}" (known: ${targetNames().join(', ')})`;
+  } else if (sourceError) error = sourceError;
+  else if (from.kind !== 'drop' && !everyMs) error = 'every must be minutes, hours or days, like 30m, 6h or 1d';
+  else if (from.kind !== 'drop' && everyMs < MIN_EVERY) error = 'every must be at least 15m';
+  return {
+    plan: row.plan,
+    number: /^\d{1,6}$/.test(row.number || '') ? Number(row.number) : null,
+    connector: row.connector,
+    target: row.target,
+    mapping,
+    source: from || null,
+    feed: 'connector',
+    every: row.every || '',
+    everyMs: from?.kind === 'drop' ? null : everyMs,
+    active: YES.includes((row.active || '').toLowerCase()),
+    error,
+  };
+}
+
+/**
+ * Rows of the sheet; empty rows are left out. A row with a feed (xetra-instruments): { plan,
+ * feed, every, everyMs, active, error } as before; a row with a connector (order 161): see
+ * connectorRow. A plan number used twice is an error on the later row.
+ */
 export function planRows(sheet) {
+  const numbers = new Map();
   return (sheet?.data || [])
     .map((raw) => Object.fromEntries(Object.entries(raw).map(([k, v]) => [key(k), String(v ?? '').trim()])))
-    .filter((row) => row.plan || row.feed)
+    .filter((row) => row.plan || row.feed || row.connector)
     .map((row) => {
-      const m = /^(\d+)\s*([mhd])$/i.exec(row.every || '');
-      const everyMs = m ? Number(m[1]) * UNITS[m[2].toLowerCase()] : null;
+      if (row.connector) {
+        const plan = connectorRow(row);
+        if (!plan.error && numbers.has(plan.number)) {
+          plan.error = `plan number ${plan.number} is already used by "${numbers.get(plan.number)}"`;
+        } else if (plan.number !== null && !numbers.has(plan.number)) {
+          numbers.set(plan.number, plan.plan);
+        }
+        return plan;
+      }
+      const everyMs = everyOf(row.every);
       let error = null;
       if (!row.plan) error = 'the plan needs a name';
       else if (!FEEDS.includes(row.feed)) error = `unknown feed "${row.feed}" (known: ${FEEDS.join(', ')})`;
