@@ -315,9 +315,9 @@ whose twin (the brand's `/language-map.json`) is in it left out; for Eurex, sinc
 German page never in an English search and an English page in a German one unless its German twin
 is indexed (see "Language alternates").
 
-**German forms (since order 153, `lang=de` only; English unchanged).** What is searched: each
-page's title, description and path from the query indexes, not its body text, and every match is
-counted (no cap). A German query word also matches as its stem with an inflection: one ending of
+**German forms (since order 153, `lang=de` only; English unchanged).** What order 153 searched: each
+page's title, description and path from the query indexes (the page text since order 154, below),
+and every match is counted (no cap). A German query word also matches as its stem with an inflection: one ending of
 `-en`, `-er`, `-es`, `-e` or `-s` off, at least 4 letters left, then any of `-e`, `-en`, `-n`,
 `-er`, `-ern`, `-es`, `-s`, `-ens`, `-em`. So "Hauptversammlungen" finds "Hauptversammlung" and
 "Anleihe" finds "Anleihen", scored a little below the word itself (an exact title word first). A
@@ -329,6 +329,42 @@ direction needs nothing new: "Kapitalmarkt" finds "Kapitalmarkttag" as a word pr
 finds "Wertpapierbörse" inside the word. The site search block passes its page language, so the
 block and the API still rank alike. Tests: `test/site-search-german.test.mjs`.
 
+**Page text (since order 154).** Without any admin call: the Worker keeps the visible text of every
+page in both query indexes in D1 `IMPORTS` and searches it with FTS5, as the instrument search does.
+
+- **What is kept:** headings, paragraphs, list items and block cells from the page's published
+  `.plain.html` on aem.live (never www), one line each, at most 20,000 characters. Left out:
+  - the navigation blocks (breadcrumb, sub-navigation);
+  - the blocks whose rows are settings (product codes, ISINs, sources: every block that reads its
+    rows with `readRows` or `readBlockConfig`; the test checks the list against `blocks/`);
+  - fragments, metadata and images.
+- **Tables:** `page_text` (path, brand, lang, title, body as read, the index's `lastModified` and
+  the read time) and `page_text_fts` (FTS5: path, the body folded as the search folds a query;
+  `unicode61` without diacritics).
+- **Kept current by the cron, every minute:** it compares the merged query index with the rows and
+  with the change feed's D1 copy (order 142). Pages published again after they were read come
+  first, then pages whose `lastModified` is newer, then pages not read yet. That last group is the
+  backfill: resumable, since a run that stops leaves the rest for the next. A page that left the
+  index, or was unpublished after it was read, is dropped. A brand whose index did not answer keeps
+  its rows.
+- **Limits per run:** at most 20 pages, one at a time, at least 500 ms apart (2 a second). That is
+  at most 26 subrequests (2 indexes, the rows, the change copy, 20 pages, one write batch) and
+  about 1 ms of CPU per page (measured on 12 pages: mean 1.0 ms, at most 2.9 ms). The about 694
+  pages take about 35 runs, so about 35 minutes for the first fill. A page that answers 404 is kept
+  as an empty row until the index says it changed.
+- **In the search:** per query word one FTS5 query (all in one D1 batch with the count). Each
+  spelling and German stem is a word prefix (`"dividend"*`), a compound by its last part. A word
+  found only in the page text scores 1 (`BODY_SCORE`), below every title and description match
+  (1.5 or more). Every word must still match in some field. The text is matched as words and word
+  prefixes only, not inside a word, so "Börse" in the text does not find "Wertpapierbörse".
+- **Snippets:** a result found that way carries `snippet: { text, marks }`: about 160 characters
+  of the text around the first hit, … where cut, and `[start, end)` of each matched word. Other
+  results have `snippet: null`. The site search block shows the text under the description with
+  the words marked.
+- **Without D1, or before the first run:** the search is the order-153 one (`index.bodyPages` 0).
+
+Code: `src/page-text.js`; tests: `test/page-text.test.mjs`.
+
 | Parameter | |
 |---|---|
 | `q` (required) | the words: 2 to 100 characters with at least 2 letters or digits, at most 8 words, no control or invisible characters |
@@ -339,8 +375,10 @@ block and the API still rank alike. Tests: `test/site-search-german.test.mjs`.
 
 Answer: `{ q, total, offset, limit, items, facets, index, meta }`; each item `path`, `url` (on the
 brand host), `title`, `description`, `brand`, `lang`, `image` (absolute), `type`, `date` (ISO),
-`other` (a page in the other language without a twin, ranked after); `facets` the brand and type
-counts as the block shows them; `index` the time the query indexes were read and their page count.
+`other` (a page in the other language without a twin, ranked after), `snippet` (since order 154:
+`{ text, marks }` for a result found in the page text, else null); `facets` the brand and type
+counts as the block shows them; `index` the time the query indexes were read, their page count and
+`bodyPages`, the pages in the full-text table.
 Anything else answers 400 `{ "error": "bad-request", "message": "…" }`. It reads the same query
 indexes as `/api/search-index.json` through the Worker's fetch cache (30 s) and the language map (5
 min); no request to www. Rate-limit group `search` (600 a minute); ETag and 304 (the index time is

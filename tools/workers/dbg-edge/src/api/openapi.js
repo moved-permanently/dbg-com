@@ -262,7 +262,7 @@ export const OPENAPI = {
         'x-example': 'q=dax&lang=de&limit=5',
         tags: ['search'],
         summary: 'Full-text search over the pages of both brands, ranked as the site search (order 128)',
-        description: 'The site search block\'s own ranking (blocks/site-search/search.js): every word must match, as a whole word, a word prefix or (from three letters) inside a word, title before description before path; accents fold, ae/oe/ue match ä/ö/ü. With `lang`, pages in that language come first and a page whose twin is in it is left out. Reads the same query indexes as /api/search-index.json (no request to www). Short, empty, odd or long `q` and unknown values answer 400.',
+        description: 'The site search block\'s own ranking (blocks/site-search/search.js): every word must match, as a whole word, a word prefix or (from three letters) inside a word, title before description before path; accents fold, ae/oe/ue match ä/ö/ü. With `lang`, pages in that language come first and a page whose twin is in it is left out. Reads the same query indexes as /api/search-index.json (no request to www). Since order 154 a word also matches the page text (headings, paragraphs, list items, block cells of the published page, kept by the Worker in D1 and read from aem.live), as a word or word prefix; such a result ranks after every title and description match and carries `snippet`. Short, empty, odd or long `q` and unknown values answer 400.',
         parameters: [
           query('q', { type: 'string', minLength: 2, maxLength: 100 }, 'dax', 'the words to search for: at least 2 letters or digits, at most 100 characters and 8 words', true),
           query('brand', { type: 'string', enum: ['dbg', 'eurex', 'both'], default: 'both' }, 'both', 'one brand, or both'),
@@ -284,7 +284,7 @@ export const OPENAPI = {
             offset: 0,
             limit: 1,
             items: [{
-              path: '/ex-en/markets/idx/dax', url: 'https://eurex.goeslive.today/ex-en/markets/idx/dax', title: 'DAX® Derivatives', description: null, brand: 'eurex', lang: 'en', image: null, type: 'page', date: '2026-11-30T21:00:00.000Z', other: false,
+              path: '/ex-en/markets/idx/dax', url: 'https://eurex.goeslive.today/ex-en/markets/idx/dax', title: 'DAX® Derivatives', description: null, brand: 'eurex', lang: 'en', image: null, type: 'page', date: '2026-11-30T21:00:00.000Z', other: false, snippet: null,
             }],
             facets: {
               brand: { dbg: 6, eurex: 5 },
@@ -292,7 +292,7 @@ export const OPENAPI = {
                 page: 11, news: 0, 'press release': 0, circular: 0,
               },
             },
-            index: { asOf: '2026-12-02T03:30:00.000Z', pages: 538 },
+            index: { asOf: '2026-12-02T03:30:00.000Z', pages: 538, bodyPages: 538 },
             meta: META_EXAMPLE('Query indexes of the brand sites, ranked as the site search'),
           }),
           ...COMMON,
@@ -814,6 +814,19 @@ export const OPENAPI = {
         type: { type: 'string', enum: ['page', 'news', 'press release', 'circular'] },
         date: { type: ['string', 'null'], description: 'last modified, ISO 8601' },
         other: { type: 'boolean', description: 'a page in the other language without a twin in the asked one (ranked after)' },
+        snippet: {
+          oneOf: [object({
+            text: { type: 'string', description: 'about 160 characters of the page text around the first hit, … where cut' },
+            marks: {
+              type: 'array',
+              items: {
+                type: 'array', items: int, minItems: 2, maxItems: 2,
+              },
+              description: '[start, end) of each matched word in text',
+            },
+          }), { type: 'null' }],
+          description: 'since order 154: for a result found in the page text (a word in neither title, description nor path), the text around the first hit; null otherwise',
+        },
       }),
       SearchResult: object({
         q: str,
@@ -823,7 +836,10 @@ export const OPENAPI = {
         items: arrayOf(ref('SearchHit')),
         facets: object({ brand: mapOf(int), type: mapOf(int) }),
         index: object({
-          asOf: { type: ['string', 'null'], description: 'when the index was read' }, pages: int, missing: arrayOf(str),
+          asOf: { type: ['string', 'null'], description: 'when the index was read' },
+          pages: int,
+          bodyPages: { type: 'integer', description: 'since order 154: pages whose text is in the full-text table (0 before the first cron run or without D1)' },
+          missing: arrayOf(str),
         }, ['asOf', 'pages']),
         meta: ref('Meta'),
       }),

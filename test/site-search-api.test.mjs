@@ -37,8 +37,11 @@ test('entryFromHit: an API hit as the entry the block renders (the same fields a
     type: 'page',
     date: Date.parse('2026-11-30T21:00:00.000Z') / 1000,
     other: false,
+    snippet: null,
   });
   assert.equal(entryFromHit({ path: '/x', brand: 'dbg', type: 'page', date: null }).date, 0);
+  // order 154: a body hit's snippet text
+  assert.equal(entryFromHit({ path: '/x', snippet: { text: '…die Dividende…', marks: [[5, 13]] } }).snippet, '…die Dividende…');
 });
 
 const ORIGINS = 'deutsche-boerse.goeslive.today=main--dbg-com--moved-permanently.aem.live,eurex.goeslive.today=main--dbg-eurex--moved-permanently.aem.live';

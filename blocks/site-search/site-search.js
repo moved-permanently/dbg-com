@@ -186,6 +186,8 @@ export default async function decorate(block) {
       // h2: the results follow the page's h1 directly (heading order)
       el('h2', { class: 'site-search-result-title' }, el('a', { href }, marked(item.title || item.path, current.words))),
       item.description ? el('p', { class: 'site-search-result-description' }, marked(item.description, current.words)) : null,
+      // order 154: found in the page's text: the part around the first hit, the words marked
+      entry.snippet ? el('p', { class: 'site-search-result-snippet' }, marked(entry.snippet, current.words)) : null,
       el('p', { class: 'site-search-result-url' }, `${url.host}${url.pathname}`),
     );
   }

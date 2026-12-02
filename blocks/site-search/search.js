@@ -15,8 +15,12 @@
  * ("Kapitalmarkttag": the Kapitalmarkt pages, as "tag" is too short to search alone;
  * "Terminkontrakt": pages with Kontrakt, those with Termin too first): the last part must match
  * (at half), a first part adds a quarter. A word inside a longer
- * one already matched ("Kapitalmarkt" finds "Kapitalmarkttag"). The index has title, description
- * and path, no body text.
+ * one already matched ("Kapitalmarkt" finds "Kapitalmarkttag").
+ *
+ * Body text (order 154, the API only): `bodyHits` in the state, per query word the paths whose
+ * page text matches it (the Worker's full-text table in D1). A word found only there scores 1,
+ * below every title and description match; such a result is marked `body`, and snippet() cuts
+ * its text around the first hit. Without bodyHits (the block's own index) nothing changes.
  */
 
 export const BRANDS = ['dbg', 'eurex'];
@@ -188,8 +192,13 @@ function stemScore(entry, base) {
   return best;
 }
 
-function score(entry, words, phrase, forms = []) {
+/** what a word found only in the page text scores (below a description match, 1.5 or more) */
+export const BODY_SCORE = 1;
+
+/** { s, body }: the score (0: no match) and whether a word matched only in the body */
+function score(entry, words, phrase, forms = [], bodyHits = null) {
   let total = 0;
+  let body = false;
   for (let i = 0; i < words.length; i += 1) {
     let best = 0;
     words[i].forEach((term) => {
@@ -209,18 +218,22 @@ function score(entry, words, phrase, forms = []) {
         if (last) best = Math.max(best, 0.5 * last + 0.25 * first);
       }
     }
-    if (!best) return 0;
+    if (!best && bodyHits?.[i]?.has(entry.item.path)) {
+      best = BODY_SCORE;
+      body = true;
+    }
+    if (!best) return { s: 0, body: false };
     total += best;
   }
   if (words.length > 1 && entry.title.includes(phrase)) total += 4;
-  return total;
+  return { s: total, body };
 }
 
 /**
  * the German forms of each query word: its stems and, when no entry has the word or a stem, the
  * parts of the compound (from the entries' words)
  */
-function germanForms(entries, words) {
+export function germanForms(entries, words) {
   let vocab = null;
   return words.map((w) => {
     const stems = [...new Set(w.map(germanStem))].filter((x) => !w.includes(x));
@@ -238,12 +251,18 @@ function germanForms(entries, words) {
  * Results and facet counts for a state { q, brands, types, date, sort, lang }. Facet counts
  * apply the query, the date and the other facet, not their own. lang de adds the German forms.
  */
+/** the query's words (spellings) and, for German, each word's stems and compound parts */
+export function queryForms(entries, q, lang) {
+  const words = terms(q);
+  return { words, forms: isGerman(lang) && words.length ? germanForms(entries, words) : [] };
+}
+
 export function search(entries, state = {}, now = Date.now()) {
   const {
-    q = '', brands = [], types = [], date = '', sort = 'relevance', lang = '',
+    q = '', brands = [], types = [], date = '', sort = 'relevance', lang = '', bodyHits = null,
   } = state;
-  const plain = terms(q);
-  const forms = isGerman(lang) && plain.length ? germanForms(entries, plain) : [];
+  const { words: plain, forms } = state.forms
+    ? { words: terms(q), forms: state.forms } : queryForms(entries, q, lang);
   const words = plain;
   const phrase = words.map((w) => w[0]).join(' ');
   const cutoff = DATES[date] ? now / 1000 - DATES[date] * 86400 : 0;
@@ -253,14 +272,15 @@ export function search(entries, state = {}, now = Date.now()) {
   };
   const items = [];
   entries.forEach((entry) => {
-    const s = words.length ? score(entry, words, phrase, forms) : 0;
+    const { s, body } = words.length
+      ? score(entry, words, phrase, forms, bodyHits) : { s: 0, body: false };
     if (words.length && !s) return;
     if (cutoff && !(entry.date >= cutoff)) return;
     const inBrand = !brands.length || brands.includes(entry.brand);
     const inType = !types.length || types.includes(entry.type);
     if (inType) facets.brand[entry.brand] = (facets.brand[entry.brand] || 0) + 1;
     if (inBrand) facets.type[entry.type] = (facets.type[entry.type] || 0) + 1;
-    if (inBrand && inType) items.push({ entry, score: s });
+    if (inBrand && inType) items.push({ entry, score: s, ...(body ? { body: true } : {}) });
   });
   const byDate = !words.length || sort === 'date';
   // the page language first (languageView marks the other language), then score or date
@@ -314,6 +334,33 @@ export function highlight(text, words = []) {
   });
   if (pos < source.length) parts.push({ text: source.slice(pos), mark: false });
   return parts;
+}
+
+/**
+ * a short part of a page text around the first hit of the words (order 154): about 160
+ * characters, cut at words, … where cut; { text, marks: [[start, end]] } or null without a hit
+ */
+export function snippet(text, words = [], radius = 75) {
+  const source = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (!source) return null;
+  const parts = highlight(source, words);
+  let at = 0;
+  const first = parts.find((p) => { if (p.mark) return true; at += p.text.length; return false; });
+  if (!first) return null;
+  let start = Math.max(0, at - radius);
+  let end = Math.min(source.length, at + first.text.length + radius);
+  if (start > 0) start = source.indexOf(' ', start) + 1 || start;
+  if (end < source.length) end = Math.max(at + first.text.length, source.lastIndexOf(' ', end));
+  const core = source.slice(start, end).trim();
+  const lead = start > 0 ? '…' : '';
+  const out = `${lead}${core}${end < source.length ? '…' : ''}`;
+  const marks = [];
+  let pos = lead.length;
+  highlight(core, words).forEach((p) => {
+    if (p.mark) marks.push([pos, pos + p.text.length]);
+    pos += p.text.length;
+  });
+  return { text: out, marks };
 }
 
 /**
@@ -391,5 +438,7 @@ export function entryFromHit(hit = {}) {
     type: TYPES.includes(hit.type) ? hit.type : 'page',
     date: hit.date ? Date.parse(hit.date) / 1000 : 0,
     other: Boolean(hit.other),
+    // order 154: the text around the first body hit (the API's), or null
+    snippet: hit.snippet && typeof hit.snippet.text === 'string' ? hit.snippet.text : null,
   };
 }

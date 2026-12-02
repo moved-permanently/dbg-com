@@ -17,6 +17,7 @@ import { versionOf, versionHeader } from './version.js';
 import { gate, redirect, GATED_PREFIX } from './gate.js';
 import { limitRequest, routeGroup, tagged } from './ratelimit.js';
 import { runStatusProbes, shouldProbe } from './status.js';
+import { syncPageText } from './page-text.js';
 import api from './api/index.js';
 import { conditional } from './api/conditional.js';
 import { overlay, importApi } from './import/index.js';
@@ -137,10 +138,10 @@ const logged = (name, promise) => promise.catch((e) => {
   console.error(name, e);
 });
 
-/** Cron (every minute): scheduled publishing, page archive, import plans, search warm-up. */
+/** Cron (every minute): publishing, archive, plans, search warm-up, page text (order 154). */
 function scheduled(event, env, ctx) {
   const now = new Date(event.scheduledTime);
-  ctx.waitUntil(logged('schedule', runSchedule(env, now))
+  const chain = logged('schedule', runSchedule(env, now))
     .then(() => logged('archive', captureArchive(env, now)))
     .then(() => logged('plans', runPlans(env, now)))
     .then(() => logged('warm', warmInstruments(env, now)))
@@ -148,7 +149,10 @@ function scheduled(event, env, ctx) {
     // the publish event feed's ready copy (order 142, changes-copy.js)
     .then(() => logged('changes', refreshChangesCopy(env, now.getTime())))
     // every 5 minutes: the status probes (status.js, GET /api/status)
-    .then(() => (shouldProbe(now) ? logged('status', runStatusProbes(env, now)) : null)));
+    .then(() => (shouldProbe(now) ? logged('status', runStatusProbes(env, now)) : null));
+  // order 154: the pages' text for the site search, beside the chain (it waits 0.5 s per page)
+  const pageText = logged('pagetext', syncPageText(env, now.getTime()));
+  ctx.waitUntil(Promise.all([chain, pageText]));
 }
 
 /**

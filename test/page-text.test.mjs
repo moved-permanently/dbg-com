@@ -130,7 +130,9 @@ const ENTRIES = prepare([
 test('search with body hits: a page found only in its body comes after every title and description match; all words still needed', () => {
   const bodyHits = [new Set(['/dbg-de/ir/hauptversammlung', '/dbg-de/ir/bericht', '/dbg-de/ir/dividende'])];
   const r = search(ENTRIES, { q: 'Dividende', lang: 'de', bodyHits }, 0);
-  assert.deepEqual(r.items.map((x) => x.entry.item.path), ['/dbg-de/ir/dividende', '/dbg-de/ir/kennzahlen', '/dbg-de/ir/bericht', '/dbg-de/ir/hauptversammlung']);
+  const order = r.items.map((x) => x.entry.item.path);
+  assert.deepEqual(order.slice(0, 2), ['/dbg-de/ir/dividende', '/dbg-de/ir/kennzahlen'], 'title, then description');
+  assert.deepEqual(order.slice(2).sort(), ['/dbg-de/ir/bericht', '/dbg-de/ir/hauptversammlung'], 'then the body-only pages (equal score)');
   assert.deepEqual(r.items.map((x) => Boolean(x.body)), [false, false, true, true], 'marked when a word matched only in the body');
   const two = search(ENTRIES, { q: 'Hauptversammlung Dividende', lang: 'de', bodyHits: [new Set(), new Set(['/dbg-de/ir/hauptversammlung'])] }, 0);
   assert.deepEqual(two.items.map((x) => x.entry.item.path), ['/dbg-de/ir/hauptversammlung'], 'one word in the title, the other in the body');

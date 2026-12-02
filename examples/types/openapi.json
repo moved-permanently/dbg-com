@@ -810,7 +810,7 @@
           "search"
         ],
         "summary": "Full-text search over the pages of both brands, ranked as the site search (order 128)",
-        "description": "The site search block's own ranking (blocks/site-search/search.js): every word must match, as a whole word, a word prefix or (from three letters) inside a word, title before description before path; accents fold, ae/oe/ue match ä/ö/ü. With `lang`, pages in that language come first and a page whose twin is in it is left out. Reads the same query indexes as /api/search-index.json (no request to www). Short, empty, odd or long `q` and unknown values answer 400.",
+        "description": "The site search block's own ranking (blocks/site-search/search.js): every word must match, as a whole word, a word prefix or (from three letters) inside a word, title before description before path; accents fold, ae/oe/ue match ä/ö/ü. With `lang`, pages in that language come first and a page whose twin is in it is left out. Reads the same query indexes as /api/search-index.json (no request to www). Since order 154 a word also matches the page text (headings, paragraphs, list items, block cells of the published page, kept by the Worker in D1 and read from aem.live), as a word or word prefix; such a result ranks after every title and description match and carries `snippet`. Short, empty, odd or long `q` and unknown values answer 400.",
         "parameters": [
           {
             "name": "q",
@@ -953,7 +953,8 @@
                       "image": null,
                       "type": "page",
                       "date": "2026-11-30T21:00:00.000Z",
-                      "other": false
+                      "other": false,
+                      "snippet": null
                     }
                   ],
                   "facets": {
@@ -970,7 +971,8 @@
                   },
                   "index": {
                     "asOf": "2026-12-02T03:30:00.000Z",
-                    "pages": 538
+                    "pages": 538,
+                    "bodyPages": 538
                   },
                   "meta": {
                     "source": "Query indexes of the brand sites, ranked as the site search",
@@ -2971,6 +2973,40 @@
           "other": {
             "type": "boolean",
             "description": "a page in the other language without a twin in the asked one (ranked after)"
+          },
+          "snippet": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "description": "about 160 characters of the page text around the first hit, … where cut"
+                  },
+                  "marks": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "description": "[start, end) of each matched word in text"
+                  }
+                },
+                "required": [
+                  "text",
+                  "marks"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "since order 154: for a result found in the page text (a word in neither title, description nor path), the text around the first hit; null otherwise"
           }
         },
         "required": [
@@ -2983,7 +3019,8 @@
           "image",
           "type",
           "date",
-          "other"
+          "other",
+          "snippet"
         ],
         "additionalProperties": false
       },
@@ -3042,6 +3079,10 @@
               },
               "pages": {
                 "type": "integer"
+              },
+              "bodyPages": {
+                "type": "integer",
+                "description": "since order 154: pages whose text is in the full-text table (0 before the first cron run or without D1)"
               },
               "missing": {
                 "type": "array",

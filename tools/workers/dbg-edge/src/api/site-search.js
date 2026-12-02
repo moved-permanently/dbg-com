@@ -11,11 +11,13 @@
 /* eslint-disable import/no-relative-packages -- a relative path the bundler resolves (wrangler) */
 import {
   TYPES, DATES, SORTS, prepare, languageView, twinMap, search, entryLang, terms, resultUrl,
+  queryForms, snippet,
 } from '../../../../../blocks/site-search/search.js';
 /* eslint-enable import/no-relative-packages */
 import { ApiError } from './errors.js';
 import { isOwnKey } from './own-key.js';
 import searchIndex from './search-index.js';
+import { bodyHits, pageBodies } from '../page-text.js';
 import { outbound } from '../outbound.js';
 import { brands as brandsOf } from '../origins.js';
 
@@ -83,7 +85,7 @@ const absolute = (path, pageUrl) => {
   }
 };
 
-function hit(entry) {
+function hit(entry, snip = null) {
   const { item } = entry;
   const url = resultUrl(item);
   return {
@@ -97,6 +99,8 @@ function hit(entry) {
     type: entry.type,
     date: entry.date ? new Date(entry.date * 1000).toISOString() : null,
     other: Boolean(entry.other),
+    // order 154: the text around the first body hit, for a result found in the page's text
+    snippet: snip,
   };
 }
 
@@ -110,7 +114,12 @@ export async function siteSearch(url, env) {
   const items = index.body.items || [];
   const prepared = prepare(items);
   const entries = query.lang ? languageView(prepared, query.lang, twinMap(rows)) : prepared;
+  // order 154: the words in the pages' text (the Worker's full-text table), one D1 batch
+  const { words, forms } = queryForms(entries, query.q, query.lang);
+  const body = await bodyHits(env, words, forms);
   const result = search(entries, {
+    forms,
+    bodyHits: body.hits,
     q: query.q,
     brands: query.brands,
     types: query.types,
@@ -119,17 +128,24 @@ export async function siteSearch(url, env) {
     // the German forms (order 153) for a German search; English as before
     lang: query.lang,
   });
+  const shown = result.items.slice(query.offset, query.offset + query.limit);
+  const texts = await pageBodies(env, shown.filter((x) => x.body).map((x) => x.entry.item.path));
   return {
     body: {
       q: query.q,
       total: result.total,
       offset: query.offset,
       limit: query.limit,
-      items: result.items.slice(query.offset, query.offset + query.limit).map((x) => hit(x.entry)),
+      items: shown.map((x) => hit(
+        x.entry,
+        x.body ? snippet(texts[x.entry.item.path], result.words) : null,
+      )),
       facets: result.facets,
       index: {
         asOf: index.meta.asOf,
         pages: items.length,
+        // pages whose text is in the full-text table (order 154)
+        bodyPages: body.pages,
         ...(index.meta.missing ? { missing: index.meta.missing } : {}),
       },
     },

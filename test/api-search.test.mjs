@@ -88,7 +88,7 @@ test('GET /api/search: the answer (items with url on the brand host and image, f
   const body = await res.json();
   assert.deepEqual(Object.keys(body).sort(), ['facets', 'index', 'items', 'limit', 'meta', 'offset', 'q', 'total']);
   assert.equal(body.items.length, 3);
-  assert.deepEqual(Object.keys(body.items[0]).sort(), ['brand', 'date', 'description', 'image', 'lang', 'other', 'path', 'title', 'type', 'url']);
+  assert.deepEqual(Object.keys(body.items[0]).sort(), ['brand', 'date', 'description', 'image', 'lang', 'other', 'path', 'snippet', 'title', 'type', 'url']);
   const hit = body.items[0];
   assert.match(hit.url, /^https:\/\/(deutsche-boerse|eurex)\.goeslive\.today\//);
   assert.ok(hit.image === null || /^https:\/\/(deutsche-boerse|eurex)\.goeslive\.today\//.test(hit.image));
