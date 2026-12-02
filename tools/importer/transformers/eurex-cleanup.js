@@ -596,6 +596,18 @@ export default function transform(hookName, element, payload) {
       out.append(para);
       box.replaceWith(out);
     });
+    // a search-result contact entry's label ("Contact" above the address: Trading activity,
+    // Technology, Circulars & Newsflashes) is a small line on www, not a heading: it became a
+    // second "Contact" heading under the section's own. Its empty description goes
+    element.querySelectorAll('.teasable-search-result-container h2.search-result-tagline').forEach((h) => {
+      const para = document.createElement('p');
+      para.className = h.className;
+      para.append(...h.childNodes);
+      h.replaceWith(para);
+    });
+    element.querySelectorAll('.teasable-search-result-container h1.search-result-description').forEach((h) => {
+      if (!h.textContent.trim()) h.remove();
+    });
     // call-to-action links in rich text (a.btn-eurex-cta…: Buy-Side Services' green "Find out
     // more") are the authored button, a bold link; they were plain links
     element.querySelectorAll('a[class*="btn-eurex-cta"]').forEach((a) => {
