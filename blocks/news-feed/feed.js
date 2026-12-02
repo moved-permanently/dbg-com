@@ -88,3 +88,20 @@ export function titleTag(lastHeading) {
   const level = Number(String(lastHeading || '').replace(/^h/i, '')) || 1;
   return `h${Math.min(6, Math.max(2, level + 1))}`;
 }
+
+/**
+ * an IR list card's topic (variant results, order 127): an item's tags are www's chips; an item
+ * with only a topic (voting rights) gets www's plain categories line instead
+ * @returns {{chips: string[], line: string|null}}
+ */
+export function cardTopic(item) {
+  const chips = ((item && item.tags) || []).map((t) => String(t || '').trim()).filter(Boolean);
+  const topic = String((item && item.topic) || '').trim();
+  return { chips, line: !chips.length && topic ? topic : null };
+}
+
+/** an IR list card's teaser under the title (order 127): the text, or null when there is none */
+export function cardTeaser(item) {
+  const text = String((item && item.teaser) || '').replace(/\s+/g, ' ').trim();
+  return text || null;
+}

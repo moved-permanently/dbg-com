@@ -4,6 +4,7 @@ import {
 } from '../../scripts/market.js';
 import {
   feedConfig, newsPath, formatStamp, safeUrl, refreshMs, titleTag, rssPath, rssLabel, searchLimit,
+  cardTopic, cardTeaser,
 } from './feed.js';
 import {
   searchOption, listState, listSearch, filterItems, pageSlice, pagerItems, countLabel, listLabels,
@@ -68,12 +69,18 @@ function renderItem(item, config, locale, t, headingTag) {
     title.textContent = item.title || '';
   }
   li.append(title);
-  const tags = (item.tags || []).filter(Boolean);
-  if (tags.length) {
+  // variant results (the group's IR and release lists, order 127): www's topic and teaser — tags
+  // as chips, a topic without tags as a plain line (voting rights), the teaser under the title
+  const { chips, line } = config.results
+    ? cardTopic(item) : { chips: (item.tags || []).filter(Boolean), line: null };
+  if (chips.length) {
     const ul = el('ul', 'news-feed-tags');
-    tags.forEach((tag) => ul.append(el('li', 'news-feed-tag', tag)));
+    chips.forEach((tag) => ul.append(el('li', 'news-feed-tag', tag)));
     li.append(ul);
   }
+  if (line) li.append(el('p', 'news-feed-topic', line));
+  const teaser = config.results ? cardTeaser(item) : null;
+  if (teaser) li.append(el('p', 'news-feed-teaser', teaser));
   return li;
 }
 
@@ -181,7 +188,8 @@ function searchList(block, list, { mode, size, lang }, render) {
 
 export default function decorate(block) {
   const rows = readRows(block);
-  const config = feedConfig(rows);
+  // variant results: www's IR list cards with their topic and teaser (renderItem)
+  const config = { ...feedConfig(rows), results: block.classList.contains('results') };
   const mode = searchOption(rows.search);
   const lang = pageLang();
   const locale = localeFor(lang);

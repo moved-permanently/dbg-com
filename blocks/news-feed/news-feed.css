@@ -150,6 +150,27 @@
   line-height: 32px;
 }
 
+/* order 127: www's topic line where an item has no tags (voting rights: div.categories, plain
+   text beside the date) and the teaser under the title (17/24 grey, 16/22 on phones) */
+.news-feed.results .news-feed-topic {
+  order: 2;
+  margin: 0;
+  color: var(--font-color);
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.news-feed.results .news-feed-teaser {
+  order: 4;
+  flex-basis: 100%;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: break-word;
+  color: var(--font-color);
+  font-size: 16px;
+  line-height: 22px;
+}
+
 .news-feed.results .news-feed-item::after {
   position: absolute;
   right: 20px;
@@ -167,6 +188,11 @@
   }
 
   .news-feed.results .news-feed-meta {
+    font-size: 17px;
+    line-height: 24px;
+  }
+
+  .news-feed.results :is(.news-feed-topic, .news-feed-teaser) {
     font-size: 17px;
     line-height: 24px;
   }
