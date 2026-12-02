@@ -14,8 +14,12 @@ Variant `results` styles the list like www's list pages (grey cards, tag chips, 
 
 ## The search option
 
-- Searches and pages over the items the feed returns (up to 50; the IR lists give their 10 newest,
-  see docs/api/README.md), in the browser.
+- Searches and pages over the items the feed returns, in the browser: up to 300 from the IR lists
+  (dbg-ad-hoc, dbg-voting-rights, dbg-regulatory) and the press sources (dbg-press,
+  eurex-circulars, eurex-news: the last 12 months), up to 50 from the others (docs/api/README.md).
+- Without a search term the count shows www's total beside the items the list holds when the API
+  gives one ("91 von 3.571 Ergebnissen" / "91 of 3,571 results"), so the last 12 months are not
+  mistaken for the whole archive; with a search term it counts the matches.
 - The search and the page are in the address (`?q=…&page=2`), so a filtered view can be shared and
   the browser's back button leaves it; use the option once per page.
 - Labels follow the page language. The field has a label for screen readers; the result count is

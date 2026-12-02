@@ -75,6 +75,8 @@ const LABELS = {
     none: 'Keine Meldungen gefunden.',
     one: 'Ergebnis',
     many: 'Ergebnisse',
+    of: 'von',
+    manyOf: 'Ergebnissen',
   },
   en: {
     field: 'Search the announcements',
@@ -88,14 +90,21 @@ const LABELS = {
     none: 'No announcements found.',
     one: 'result',
     many: 'results',
+    of: 'of',
+    manyOf: 'results',
   },
 };
 
 /** the list's texts in the page language (German unless the page is English) */
 export const listLabels = (lang) => (isEnglish(lang) ? LABELS.en : LABELS.de);
 
-/** "43 Ergebnisse" / "1 result" */
-export function countLabel(n, lang) {
+/**
+ * "43 Ergebnisse" / "1 result"; with the API's total when the list holds fewer items (the last
+ * 12 months of the archive, order 117): "91 von 3.571 Ergebnissen" / "91 of 3,571 results"
+ */
+export function countLabel(n, lang, total) {
   const l = listLabels(lang);
-  return `${n} ${n === 1 ? l.one : l.many}`;
+  const num = (x) => new Intl.NumberFormat(isEnglish(lang) ? 'en-GB' : 'de-DE').format(x);
+  if (Number.isFinite(total) && total > n) return `${num(n)} ${l.of} ${num(total)} ${l.manyOf}`;
+  return `${num(n)} ${n === 1 ? l.one : l.many}`;
 }

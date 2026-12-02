@@ -30,10 +30,11 @@ export function feedConfig(rows = {}) {
 
 /**
  * how many items the search option asks for (order 105): the IR lists answer up to 300 (www's
- * further list pages, the last 3 years), every other source up to 50
+ * further list pages, the last 3 years), and since dbg-edge order 114 the press sources too (the
+ * last 12 months, at most 300; order 117); every other source up to 50
  */
-const IR_SOURCES = ['dbg-ad-hoc', 'dbg-voting-rights', 'dbg-regulatory'];
-export const searchLimit = (source) => (IR_SOURCES.includes(source) ? 300 : 50);
+const PAGED_SOURCES = ['dbg-ad-hoc', 'dbg-voting-rights', 'dbg-regulatory', 'dbg-press', 'eurex-circulars', 'eurex-news'];
+export const searchLimit = (source) => (PAGED_SOURCES.includes(source) ? 300 : 50);
 
 /** the /api/news path for a config in the page language (de or en) */
 export function newsPath({ source, limit, tag }, lang = 'de') {

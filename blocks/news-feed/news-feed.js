@@ -82,6 +82,7 @@ function searchList(block, list, { mode, size, lang }, render) {
   const l = listLabels(lang);
   const state = listState(window.location.search);
   let items = [];
+  let total = null;
   const count = el('p', 'news-feed-count');
   count.setAttribute('aria-live', 'polite');
   count.setAttribute('aria-atomic', 'true');
@@ -152,7 +153,8 @@ function searchList(block, list, { mode, size, lang }, render) {
     const slice = pageSlice(found.length, state.page, size);
     state.page = slice.page;
     render(found.slice(slice.start, slice.end), found.length ? '' : l.none);
-    count.textContent = countLabel(found.length, lang);
+    // without a search term, the www total beside the items the list holds (order 117)
+    count.textContent = countLabel(found.length, lang, state.q ? null : total);
     const nav = [];
     if (slice.pages > 1) {
       if (slice.page > 1) nav.push(pageButton('‹', slice.page - 1, { 'aria-label': l.previous }));
@@ -170,7 +172,11 @@ function searchList(block, list, { mode, size, lang }, render) {
     }
   }
 
-  return (next) => { items = next; show(); };
+  return (next, all) => {
+    items = next;
+    total = Number.isFinite(all) ? all : null;
+    show();
+  };
 }
 
 export default function decorate(block) {
@@ -208,7 +214,8 @@ export default function decorate(block) {
   const renderList = (items, empty) => list.replaceChildren(...(items.length
     ? items.map((item) => renderItem(item, config, locale, t, headingTag))
     : [el('li', 'news-feed-empty', empty || t.empty)]));
-  // option search: up to 50 items from the feed, limit of them per page
+  // option search: up to 300 items from the IR and press feeds (50 from others), limit of them
+  // per page
   const setItems = mode
     ? searchList(block, list, { mode, size: config.limit, lang }, renderList)
     : null;
@@ -217,7 +224,7 @@ export default function decorate(block) {
   async function load() {
     try {
       const body = await fetchApi(newsPath(request, lang));
-      if (setItems) setItems(body.items || []);
+      if (setItems) setItems(body.items || [], body.total);
       else renderList((body.items || []).slice(0, config.limit));
       hasData = true;
       renderError(block, null);
