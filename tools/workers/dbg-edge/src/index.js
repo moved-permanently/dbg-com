@@ -143,7 +143,6 @@ function scheduled(event, env, ctx) {
   const now = new Date(event.scheduledTime);
   const chain = logged('schedule', runSchedule(env, now))
     .then(() => logged('archive', captureArchive(env, now)))
-    .then(() => logged('plans', runPlans(env, now)))
     .then(() => logged('warm', warmInstruments(env, now)))
     .then(() => logged('darksite', refreshDarksites(env, now)))
     // the publish event feed's ready copy (order 142, changes-copy.js)
@@ -152,7 +151,9 @@ function scheduled(event, env, ctx) {
     .then(() => (shouldProbe(now) ? logged('status', runStatusProbes(env, now)) : null));
   // order 154: the pages' text for the site search, beside the chain (it waits 0.5 s per page)
   const pageText = logged('pagetext', syncPageText(env, now.getTime()));
-  ctx.waitUntil(Promise.all([chain, pageText]));
+  // order 161: the import plans beside the chain too (up to 40 s a minute for 25 plans)
+  const plans = logged('plans', runPlans(env, now));
+  ctx.waitUntil(Promise.all([chain, pageText, plans]));
 }
 
 /**

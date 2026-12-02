@@ -21,9 +21,9 @@ import { instruments as searchInstruments } from './api/instruments.js';
 import { writeAll, indexed } from './import/instruments.js';
 import { searchChanged } from './api/search-cache.js';
 import { outbound } from './outbound.js';
-import { connectorNames } from './import/connectors.js';
-import { targetNames } from './import/plan-targets.js';
-import { parseMapping } from './import/mapping.js';
+import { TARGETS, targetNames } from './import/plan-targets.js';
+import { parseMapping, applyMapping } from './import/mapping.js';
+import { connectorNames, runConnector } from './import/connectors.js';
 
 export const PLANS_SHEET = 'https://main--dbg-com--moved-permanently.aem.page/import-plans.json';
 const CASH = 'https://www.cashmarket.deutsche-boerse.com';
@@ -272,25 +272,97 @@ async function runXetra(env, step) {
   };
 }
 
-const RUNNERS = { 'xetra-instruments': runXetra };
+const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
+  + 'Chrome/131.0 Safari/537.36';
 
-/** Runs one plan and records it; returns the result (ok false with error when it failed). */
-export async function runPlan(env, plan, by = 'import plan', now = new Date()) {
+/**
+ * a source file's bytes (order 161): www gets a browser's user agent; a 403 or 429 stops the run
+ * (no retry until the plan's next run), as any other error answer
+ */
+async function fetchBytes(url, fetcher) {
+  const www = /^https:\/\/www\./.test(url);
+  const resp = await fetcher(url, { headers: { accept: '*/*', ...(www ? { 'user-agent': BROWSER_UA } : {}) } });
+  if (resp.status === 403 || resp.status === 429) {
+    throw new ApiError(502, 'source-refused', `${new URL(url).host} answered ${resp.status}: stopped, tried again at the plan's next run`);
+  }
+  if (!resp.ok) throw new ApiError(502, 'source', `${url} answered ${resp.status}`);
+  return new Uint8Array(await resp.arrayBuffer());
+}
+
+/** the first link on a page whose path ends with `end` (order 161), absolute; null when none */
+export function linkOn(html, pageUrl, end) {
+  const want = String(end || '').toLowerCase();
+  const hrefs = [...String(html).matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, '&'));
+  const hit = hrefs.find((h) => h.split(/[?#]/)[0].toLowerCase().endsWith(want));
+  return hit ? new URL(hit, pageUrl).href : null;
+}
+
+const baseName = (url) => decodeURIComponent(new URL(url).pathname.split('/').pop() || 'file');
+
+/**
+ * One run of a connector plan (order 161): the source (a URL, the file a page links, or the
+ * dropped file), the connector's reading, the mapping, then the target's writing.
+ */
+async function runConnectorPlan(env, step, { plan, file = null, fetcher = outbound }) {
+  let input = file;
+  if (!input) {
+    if (plan.source.kind === 'drop') throw new ApiError(400, 'refused', 'this plan reads only a dropped file');
+    let { url } = plan.source;
+    if (plan.source.kind === 'link') {
+      const page = new TextDecoder().decode(await fetchBytes(url, fetcher));
+      url = linkOn(page, plan.source.url, plan.source.link);
+      if (!url) throw new ApiError(502, 'source', `${plan.source.url} links no file ending in ${plan.source.link}`);
+    }
+    input = { name: baseName(url), bytes: await fetchBytes(url, fetcher) };
+  }
+  step('source', { file: input.name, bytes: input.bytes.length });
+  const { files } = await runConnector(plan.connector, input, plan);
+  const tables = files.filter((f) => f.records);
+  step('read', {
+    files: files.length,
+    records: tables.reduce((n, f) => n + f.records.length, 0),
+    encoding: tables[0]?.encoding || null,
+    delimiter: tables[0]?.delimiter || null,
+  });
+  const target = TARGETS[plan.target];
+  const rows = tables.flatMap((f) => (plan.mapping.length
+    ? applyMapping(f, plan.mapping, { required: target.required }) : f.records));
+  step('map', { rows: rows.length });
+  const result = await target.write(env, {
+    rows, files, plan, step,
+  });
+  if (!step.list.some((x) => x.step === 'write')) step('write');
+  return result;
+}
+
+const RUNNERS = { 'xetra-instruments': runXetra, connector: runConnectorPlan };
+
+/**
+ * Runs one plan and records it; returns the result (ok false with error when it failed).
+ * claimId: the plan_runs row runPlans claimed for it; file: a dropped file (order 161).
+ */
+export async function runPlan(env, plan, by = 'import plan', now = new Date(), {
+  claimId = null, file = null, fetcher = outbound,
+} = {}) {
   const started = Date.now();
   const at = now.toISOString();
-  const steps = [];
+  const list = [];
   let mark = started;
   const step = (name, extra = {}) => {
     const t = Date.now();
-    steps.push({ step: name, ms: t - mark, ...extra });
+    list.push({ step: name, ms: t - mark, ...extra });
     mark = t;
   };
-  const { meta } = await env.IMPORTS.prepare('INSERT INTO plan_runs (plan, feed, at) VALUES (?, ?, ?)')
-    .bind(plan.plan, plan.feed, at).run();
-  const id = meta?.last_row_id;
+  step.list = list;
+  let id = claimId;
+  if (!id) {
+    const { meta } = await env.IMPORTS.prepare('INSERT INTO plan_runs (plan, feed, at) VALUES (?, ?, ?)')
+      .bind(plan.plan, plan.feed, at).run();
+    id = meta?.last_row_id;
+  }
   let result;
   try {
-    result = await RUNNERS[plan.feed](env, step);
+    result = await RUNNERS[plan.feed](env, step, { file, fetcher, plan });
   } catch (e) {
     if (!(e instanceof ApiError)) {
       // eslint-disable-next-line no-console
@@ -304,20 +376,35 @@ export async function runPlan(env, plan, by = 'import plan', now = new Date()) {
   const url = result.path ? `${HOST}${result.path}` : null;
   const summary = JSON.stringify(result.summary ?? null);
   const record = [result.ok ? 1 : 0, totalMs, summary, result.error ?? null];
-  await (id
+  const update = id
     ? env.IMPORTS.prepare('UPDATE plan_runs SET ok = ?, ms = ?, summary = ?, error = ? WHERE id = ?').bind(...record, id)
     : env.IMPORTS.prepare('UPDATE plan_runs SET ok = ?, ms = ?, summary = ?, error = ? WHERE plan = ? AND at = ?')
-      .bind(...record, plan.plan, at)).run();
-  const run = ['xetra', result.path, url, result.title, result.ok ? 1 : 0, JSON.stringify(steps), totalMs, at, by];
-  await env.IMPORTS.prepare(`INSERT INTO runs (feed, path, url, title, ok, steps, total_ms, at, by)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(...run).run();
+      .bind(...record, plan.plan, at);
+  // the import list (the monitor's runs): not for the test plans (target noop)
+  if (plan.target === 'noop') await update.run();
+  else {
+    const feed = plan.feed === 'connector' ? `plan-${plan.number}` : 'xetra';
+    const run = [feed, result.path, url, result.title, result.ok ? 1 : 0, JSON.stringify(list),
+      totalMs, at, by];
+    await env.IMPORTS.batch([update, env.IMPORTS.prepare(`INSERT INTO runs (feed, path, url, title, ok, steps,
+      total_ms, at, by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(...run)]);
+  }
   return {
-    ...result, plan: plan.plan, feed: plan.feed, url, steps, totalMs, at, by,
+    ...result,
+    plan: plan.plan,
+    feed: plan.feed,
+    ...(plan.feed === 'connector' ? { number: plan.number, connector: plan.connector, target: plan.target } : {}),
+    url,
+    steps: list,
+    totalMs,
+    at,
+    by,
   };
 }
 
-async function readSheet() {
-  const resp = await outbound(PLANS_SHEET, {
+async function readSheet(fetcher = outbound) {
+  // the sheet answers up to 1,000 rows by default (300+ plans fit)
+  const resp = await fetcher(PLANS_SHEET, {
     headers: { 'cache-control': 'no-cache' },
     cf: { cacheTtlByStatus: { '200-299': 0, '300-599': 0 }, cacheEverything: true },
   });
@@ -332,9 +419,9 @@ async function lastRuns(env) {
   return new Map(results.map((r) => [r.plan, r]));
 }
 
-/** When the plan runs next (ISO), from its last run; null when it never ran. */
+/** When the plan runs next (ISO), from its last run; null when it never ran or reads drops. */
 function nextAt(plan, last) {
-  if (!last) return null;
+  if (!last || !plan.everyMs) return null;
   const wait = last.ok === 0 ? Math.min(plan.everyMs, RETRY) : plan.everyMs;
   return new Date(Date.parse(last.at) + wait).toISOString();
 }
@@ -343,24 +430,134 @@ function state(plan, last, now) {
   if (plan.error) return 'invalid';
   if (!plan.active) return 'inactive';
   if (last && last.ok === null && Date.parse(last.at) + RUNNING > now) return 'running';
+  if (plan.source?.kind === 'drop') return 'drop';
   const next = nextAt(plan, last);
   return !next || Date.parse(next) <= now ? 'due' : 'waiting';
 }
 
-/** One cron run: every active plan that is due, one after the other. */
+/**
+ * The runner's bounds per cron minute (order 161): at most perMinute plans (env
+ * PLANS_PER_MINUTE) and no new plan after budgetMs. 25 plans of a small file each is about 26
+ * fetches and 28 D1 calls; plans that do not fit stay due and come first in the next minute.
+ */
+export const RUNNER = { perMinute: 25, budgetMs: 40000 };
+
+/**
+ * which due plans run this minute: { run, due, waiting, longestDueMs }; the longest due first
+ * (a plan that never ran counts as due now), ties by plan number, then by sheet order
+ */
+export function pickPlans(plans, last, now, { perMinute = RUNNER.perMinute } = {}) {
+  const due = plans.map((plan, i) => ({ plan, i, l: last.get(plan.plan) }))
+    .filter(({ plan, l }) => state(plan, l, now) === 'due')
+    .map((x) => ({ ...x, dueAt: x.l ? Date.parse(nextAt(x.plan, x.l)) : now }))
+    .sort((a, b) => a.dueAt - b.dueAt || (a.plan.number ?? 1e9) - (b.plan.number ?? 1e9)
+      || a.i - b.i);
+  return {
+    run: due.slice(0, perMinute).map((x) => x.plan),
+    due: due.length,
+    waiting: Math.max(0, due.length - perMinute),
+    longestDueMs: due.reduce((m, x) => Math.max(m, now - x.dueAt), 0),
+  };
+}
+
+/** a D1 binding that counts its calls (each call or batch is one subrequest) */
+function counting(db, tally) {
+  const wrap = (st) => ({
+    bind: (...a) => wrap(st.bind(...a)),
+    all: (...a) => { tally.d1 += 1; return st.all(...a); },
+    first: (...a) => { tally.d1 += 1; return st.first(...a); },
+    run: (...a) => { tally.d1 += 1; return st.run(...a); },
+    raw: (...a) => { tally.d1 += 1; return st.raw(...a); },
+    statement: st,
+  });
+  return {
+    prepare: (sql) => wrap(db.prepare(sql)),
+    batch: (list) => { tally.d1 += 1; return db.batch(list.map((s) => s.statement || s)); },
+    exec: (sql) => { tally.d1 += 1; return db.exec(sql); },
+  };
+}
+
+const RUNNER_TABLES = [
+  'CREATE INDEX IF NOT EXISTS plan_runs_plan_id ON plan_runs (plan, id)',
+  `CREATE TABLE IF NOT EXISTS plan_runner (at TEXT NOT NULL, ran INTEGER, due INTEGER, waiting INTEGER, ms INTEGER,
+    subrequests INTEGER, longest_due_ms INTEGER)`,
+];
+const runnerReady = new WeakSet();
+
+/**
+ * One cron run (order 161: for 300+ plans): the due plans that fit this minute (pickPlans),
+ * claimed in one batch so an overlapping minute does not run them again, then one after the
+ * other until the time budget is used; unstarted claims are released. The minute's figures go
+ * to plan_runner (kept a day) and /api/import/plans.
+ */
 export async function runPlans(env, now = new Date()) {
-  if (!env.IMPORTS || !env.INSTRUMENTS) return [];
-  const plans = await readSheet();
-  const last = await lastRuns(env);
-  const due = plans.filter((p) => state(p, last.get(p.plan), now.getTime()) === 'due');
+  if (!env.IMPORTS) return [];
+  const started = Date.now();
+  const tally = { d1: 0, fetches: 0 };
+  const fetcher = (...a) => { tally.fetches += 1; return outbound(...a); };
+  const db = counting(env.IMPORTS, tally);
+  const run = { ...env, IMPORTS: db };
+  if (!runnerReady.has(env.IMPORTS)) {
+    await db.batch(RUNNER_TABLES.map((sql) => db.prepare(sql)));
+    runnerReady.add(env.IMPORTS);
+  }
+  const plans = await readSheet(fetcher);
+  const last = await lastRuns(run);
+  const perMinute = Number(env.PLANS_PER_MINUTE) || RUNNER.perMinute;
+  const pick = pickPlans(plans, last, now.getTime(), { perMinute });
+  const at = now.toISOString();
+  const claims = pick.run.length ? await db.batch(pick.run.map((p) => db.prepare(
+    'INSERT INTO plan_runs (plan, feed, at) VALUES (?, ?, ?)',
+  ).bind(p.plan, p.feed, at))) : [];
   const done = [];
-  await due.reduce((prev, plan) => prev.then(async () => {
-    done.push(await runPlan(env, plan, 'import plan', now));
+  const unstarted = [];
+  const budget = Number(env.PLANS_BUDGET_MS) || RUNNER.budgetMs;
+  await pick.run.reduce((prev, plan, i) => prev.then(async () => {
+    const claimId = claims[i]?.meta?.last_row_id || null;
+    if (Date.now() - started > budget) {
+      unstarted.push(claimId);
+      return;
+    }
+    done.push(await runPlan(run, plan, 'import plan', now, { claimId, fetcher }));
   }), Promise.resolve());
+  const ms = Date.now() - started;
+  const writes = [
+    ...unstarted.filter(Boolean).map((id) => db.prepare('DELETE FROM plan_runs WHERE id = ? AND ok IS NULL').bind(id)),
+    db.prepare(`INSERT INTO plan_runner (at, ran, due, waiting, ms, subrequests, longest_due_ms)
+      VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(
+      at,
+      done.length,
+      pick.due,
+      pick.due - done.length,
+      ms,
+      tally.d1 + tally.fetches + 1,
+      pick.longestDueMs,
+    ),
+    db.prepare('DELETE FROM plan_runner WHERE at < ?').bind(new Date(now.getTime() - 86400000).toISOString()),
+  ];
+  await db.batch(writes);
   return done;
 }
 
-/** GET /api/import/plans: every row of the sheet with its state and last run. */
+async function runnerMinutes(env) {
+  try {
+    const { results } = await env.IMPORTS.prepare(`SELECT at, ran, due, waiting, ms, subrequests, longest_due_ms
+      FROM plan_runner ORDER BY at DESC LIMIT 10`).bind().all();
+    return (results || []).map((r) => ({
+      at: r.at,
+      ran: r.ran,
+      due: r.due,
+      waiting: r.waiting,
+      ms: r.ms,
+      subrequests: r.subrequests,
+      longestDueMs: r.longest_due_ms,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+/** GET /api/import/plans: every row of the sheet with its state and last run, and the runner. */
 export async function planList(env, now = new Date()) {
   const plans = await readSheet();
   const last = await lastRuns(env);
@@ -369,6 +566,13 @@ export async function planList(env, now = new Date()) {
     return {
       plan: p.plan,
       feed: p.feed,
+      ...(p.feed === 'connector' ? {
+        number: p.number,
+        connector: p.connector,
+        target: p.target,
+        source: p.source,
+        mapping: p.mapping,
+      } : {}),
       every: p.every,
       active: p.active,
       error: p.error,
@@ -383,7 +587,7 @@ export async function planList(env, now = new Date()) {
       } : null,
     };
   });
-  return { sheet: PLANS_SHEET, items };
+  return { sheet: PLANS_SHEET, items, runner: await runnerMinutes(env) };
 }
 
 /** POST /api/import/plans/run?plan=: run one plan of the sheet now (also when inactive). */
