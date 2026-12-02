@@ -21,7 +21,7 @@ import { blankLine } from './lib/cell-lines.js';
 import { headingLevels, titleFirst } from './lib/headings.js';
 import { breakAfterAccordion, nextKind } from './lib/accordion-end.js';
 import { GROUP_END } from './parsers/accordion.js';
-import { pageMeta } from './lib/pagemeta.js';
+import { pageMeta, articleTemplate } from './lib/pagemeta.js';
 import { shareImage } from './lib/shareimage.js';
 import { listFor } from './lib/lists.js';
 import { resultPages, mergeHits } from './lib/glossary.js';
@@ -103,6 +103,8 @@ function metadataBlock(document, path, features, { content, url } = {}) {
   // a new page has no German twin to copy its rows from: lib/pagemeta.js
   if (page?.meta === 'auto') Object.assign(meta, pageMeta(path, features));
   else Object.assign(meta, page?.meta || {});
+  // explainers and insights: the template article (lib/pagemeta.js, order 148)
+  if (!meta.Template && articleTemplate(path)) meta.Template = articleTemplate(path);
   return WebImporter.Blocks.getMetadataBlock(document, meta);
 }
 

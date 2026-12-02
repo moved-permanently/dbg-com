@@ -400,6 +400,16 @@ main .default-content-wrapper h3 {
   line-height: 24px;
 }
 
+/* article labels (template article, order 148): www's p.p--heading-2 in the text of explainers and
+   insights is a paragraph, so its margin is 1em of its 30 / 28 px, not a heading's 0.83em; the
+   real www h2 of these pages sit in boxes and accordions (blocks), the subheadline keeps its own,
+   and so does a heading that ends its text right before a block (Horizon 2026's accordion title).
+   Measured live Social Days, Digitale Emission and Horizon 2026 at 1280 / 390 */
+body.article main .default-content-wrapper h2:not(.page-subheadline, :last-child),
+body.article main .default-content-wrapper .prosemirror-editor:not(:last-child) h2:not(.page-subheadline) {
+  margin: 1em 0;
+}
+
 /* h4: www's p--heading-2 label (order 106), bold blue 17/32, 17/40 from 769 px; group pages only
    (Eurex h4 keep their own look) */
 body:not(.eurex) main .default-content-wrapper h4 {

@@ -20,4 +20,14 @@ export function pageMeta(path, { stage, landing }) {
   return meta;
 }
 
+/**
+ * The template of an article page (order 148): explainers and insights, whose text labels take the
+ * paragraph margin (1em) as on www; '' for every other page.
+ * @param {string} path the page path
+ * @returns {'article'|''}
+ */
+export function articleTemplate(path) {
+  return /^\/dbg-(de|en)\/media\/news-stories\/(explainers|news-stories-insights)\/.+/.test(String(path || '')) ? 'article' : '';
+}
+
 export default pageMeta;
