@@ -34,6 +34,30 @@ whole per Cloudflare location: instrument searches (60 s, see Search) and the ne
 while refreshed, see News).
 Blocks that refresh poll at the interval given per endpoint, and only while the tab is visible.
 
+## Conditional requests (ETag, 304)
+
+Since order 122 every 200 JSON, Atom and RSS answer of a GET or HEAD has a weak `ETag`, and a
+request whose `If-None-Match` names it gets `304 Not Modified` without a body, with the same
+`ETag`, `Cache-Control` and CORS headers. The ETag is a SHA-256 of the body without the time it
+was read (`meta.asOf`, `meta.tookMs`, an RSS `<lastBuildDate>`, an Atom feed's own `<updated>`), so
+the same data read a minute later keeps its ETag, while a different `limit`, a stale or a partial
+answer gets its own. It is computed last, on the answer as it goes out, so it works the same for
+computed answers and those from the news cache, the search cache and the last good answer. Not for
+errors, POST (GraphQL POST answers are `no-store`) or text (`/api/graphql/schema`). CORS exposes
+`ETag`, `x-rate-limit`, `x-news-cache` and `Retry-After` (`Access-Control-Expose-Headers`) and the
+preflight allows `If-None-Match`. A browser revalidates by itself once `max-age` is over; a script
+can send the header:
+
+```sh
+curl -sI https://deutsche-boerse.goeslive.today/api/changes            # ETag: W/"…"
+curl -sI -H 'If-None-Match: W/"…"' https://deutsche-boerse.goeslive.today/api/changes   # 304
+```
+
+A 304 still counts against the rate limit (it is a request). On the way, an answer from the news
+cache had told browsers `max-age=2100` (the time the cache keeps the entry, not the route's); it
+keeps the route's own `Cache-Control` (300 for the public lists) since then. Code:
+`tools/workers/dbg-edge/src/api/conditional.js`, tests `test/dbg-edge-etag.test.mjs`.
+
 ## TypeScript types
 
 Since order 121, `examples/types/` has TypeScript types for frontend teams: `api.d.ts` from the

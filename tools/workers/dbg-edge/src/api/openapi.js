@@ -28,7 +28,10 @@ const META_EXAMPLE = (source, extra = {}) => ({
 const json = (schema, example, description = 'OK') => ({
   description, content: { 'application/json': { schema, ...(example ? { example } : {}) } },
 });
+// conditional requests (order 122): every JSON, Atom and RSS GET answers 304 for its ETag
+const NOT_MODIFIED = { 304: { $ref: '#/components/responses/NotModified' } };
 const COMMON = {
+  ...NOT_MODIFIED,
   400: { $ref: '#/components/responses/BadRequest' },
   429: { $ref: '#/components/responses/TooMany' },
   502: { $ref: '#/components/responses/Upstream' },
@@ -56,6 +59,10 @@ export const OPENAPI = {
       'Rate limits per client address and route group (60 s, per Cloudflare location): GraphQL 1,200 cost units,',
       'search, news and content 600 requests, other reads 1,200 requests; over the limit 429 with `Retry-After`.',
       'Every counted answer carries `x-rate-limit: <group>; cost=<units>; <state>`.',
+      'Conditional requests (since order 122): every 200 JSON, Atom and RSS answer of a GET or HEAD has a weak `ETag`',
+      '(a hash of the body without the time it was read: `meta.asOf`, `meta.tookMs`, an RSS `lastBuildDate`, an Atom',
+      'feed\'s own `updated`); a request with `If-None-Match` naming it gets 304 without a body, with the same `ETag` and',
+      '`Cache-Control`. CORS exposes `ETag` and `x-rate-limit`, and the preflight allows `If-None-Match`.',
       'Not described here: `/api/import/*` (feed and instrument import, approvals, schedule, audit) and',
       '`POST /api/darksite/switch`, which need the import token or a sign-in.',
       'Human-readable reference: docs/api/README.md in the repository moved-permanently/dbg-com.',
@@ -367,6 +374,7 @@ export const OPENAPI = {
         summary: 'How the showcase works right now: its own probes of its upstreams, the last 24 hours',
         description: 'Every 5 minutes the Worker probes both sites\' pages, each news source, the Eurex quotes, the instrument database, the GraphQL engine and the dark-site copies, each with a short timeout. Per check: up now (null before its first run), uptime and latency (p50, p95) over 24 hours, the last failure with a short reason. `fresh` is false when no run happened for 15 minutes. Cached 30 s.',
         responses: {
+          ...NOT_MODIFIED,
           200: json(ref('Status'), {
             everyMinutes: 5,
             windowHours: 24,
@@ -395,6 +403,7 @@ export const OPENAPI = {
           query('operationName', str, 'P'),
         ],
         responses: {
+          ...NOT_MODIFIED,
           200: json(ref('GraphqlResult'), { data: { pages: { total: 368 } } }),
           400: json(ref('GraphqlErrors'), { errors: [{ message: 'Cannot query field "nope" on type "Query".', locations: [{ line: 1, column: 3 }] }] }, 'Invalid query (nothing ran)'),
           429: { $ref: '#/components/responses/TooMany' },
@@ -437,6 +446,7 @@ export const OPENAPI = {
         tags: ['status'],
         summary: 'Dark site state per brand and the stored copies (nothing secret)',
         responses: {
+          ...NOT_MODIFIED,
           200: json(ref('Darksite'), {
             brands: {
               dbg: { on: false, source: null, message: '' },
@@ -459,6 +469,7 @@ export const OPENAPI = {
         tags: ['status'],
         summary: 'This description',
         responses: {
+          ...NOT_MODIFIED,
           200: { description: 'OpenAPI 3.1', content: { 'application/json': { schema: { type: 'object', additionalProperties: true } } } },
           429: { $ref: '#/components/responses/TooMany' },
         },
@@ -640,6 +651,13 @@ export const OPENAPI = {
       GraphqlErrors: object({ errors: arrayOf(ref('GraphqlError')) }),
     },
     responses: {
+      NotModified: {
+        description: 'Not modified: the If-None-Match header names the current ETag (no body)',
+        headers: {
+          ETag: { schema: str, description: 'weak ETag of the answer, e.g. W/"4m0mFQhJ3y8Ue1n5Xh2k1w"' },
+          'Cache-Control': { schema: str, description: 'as for the 200 answer' },
+        },
+      },
       BadRequest: json(ref('Error'), { error: 'unknown-source', message: 'source must be one of eurex-circulars, …' }, 'Bad request'),
       NotFound: json(ref('Error'), { error: 'not-found', message: 'nothing at /dbg-de/x' }, 'Not found'),
       Upstream: json(ref('Error'), { error: 'upstream', message: 'upstream did not answer within 4000 ms: www.eurex.com' }, 'The upstream failed (the last good answer is served when there is one)'),

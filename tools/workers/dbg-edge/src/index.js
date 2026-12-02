@@ -17,6 +17,7 @@ import { gate, redirect, GATED_PREFIX } from './gate.js';
 import { limitRequest, routeGroup, tagged } from './ratelimit.js';
 import { runStatusProbes, shouldProbe } from './status.js';
 import api from './api/index.js';
+import { conditional } from './api/conditional.js';
 import { overlay, importApi } from './import/index.js';
 import { originFor, brands } from './origins.js';
 import { runSchedule } from './schedule.js';
@@ -109,10 +110,11 @@ async function handle(request, env, ctx) {
   if (url.pathname.startsWith('/_overlay/')) return overlay(request, env);
   if (url.pathname.startsWith('/_archive/')) return archivePage(request, env);
   if (url.pathname.startsWith('/api/import/')) return tagged(await importApi(request, env), rate);
+  // conditional requests (order 122): ETag and 304 for the JSON, Atom and RSS answers
   if (url.pathname === '/api/darksite' || url.pathname.startsWith('/api/darksite/')) {
-    return tagged(await darksiteApi(request, env), rate);
+    return tagged(await conditional(request, await darksiteApi(request, env)), rate);
   }
-  if (url.pathname.startsWith('/api/')) return tagged(await api(request, env, ctx), rate);
+  if (url.pathname.startsWith('/api/')) return tagged(await conditional(request, await api(request, env, ctx)), rate);
   const group = brands(env).find((b) => b.brand === 'dbg');
   if (url.pathname.startsWith(GATED_PREFIX) && group && group.host !== url.hostname.toLowerCase()) {
     return redirect(`https://${group.host}${url.pathname}${url.search}`);

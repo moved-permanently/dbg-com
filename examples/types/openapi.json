@@ -6,7 +6,7 @@
     "license": {
       "name": "Proprietary: showcase data for the demo, no license granted"
     },
-    "description": "Read-only data APIs of the showcase, answered by the Cloudflare Worker dbg-edge on both brand hosts. Every answer is JSON with a `meta` object (`source`, `asOf`, `delayMinutes`, `mock`, `tookMs`); errors are `{ \"error\": \"<code>\", \"message\": \"<text>\" }`. All routes answer CORS (`Access-Control-Allow-Origin: *`). Rate limits per client address and route group (60 s, per Cloudflare location): GraphQL 1,200 cost units, search, news and content 600 requests, other reads 1,200 requests; over the limit 429 with `Retry-After`. Every counted answer carries `x-rate-limit: <group>; cost=<units>; <state>`. Not described here: `/api/import/*` (feed and instrument import, approvals, schedule, audit) and `POST /api/darksite/switch`, which need the import token or a sign-in. Human-readable reference: docs/api/README.md in the repository moved-permanently/dbg-com."
+    "description": "Read-only data APIs of the showcase, answered by the Cloudflare Worker dbg-edge on both brand hosts. Every answer is JSON with a `meta` object (`source`, `asOf`, `delayMinutes`, `mock`, `tookMs`); errors are `{ \"error\": \"<code>\", \"message\": \"<text>\" }`. All routes answer CORS (`Access-Control-Allow-Origin: *`). Rate limits per client address and route group (60 s, per Cloudflare location): GraphQL 1,200 cost units, search, news and content 600 requests, other reads 1,200 requests; over the limit 429 with `Retry-After`. Every counted answer carries `x-rate-limit: <group>; cost=<units>; <state>`. Conditional requests (since order 122): every 200 JSON, Atom and RSS answer of a GET or HEAD has a weak `ETag` (a hash of the body without the time it was read: `meta.asOf`, `meta.tookMs`, an RSS `lastBuildDate`, an Atom feed's own `updated`); a request with `If-None-Match` naming it gets 304 without a body, with the same `ETag` and `Cache-Control`. CORS exposes `ETag` and `x-rate-limit`, and the preflight allows `If-None-Match`. Not described here: `/api/import/*` (feed and instrument import, approvals, schedule, audit) and `POST /api/darksite/switch`, which need the import token or a sign-in. Human-readable reference: docs/api/README.md in the repository moved-permanently/dbg-com."
   },
   "security": [],
   "servers": [
@@ -96,6 +96,9 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
@@ -175,6 +178,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -269,6 +275,9 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
@@ -339,6 +348,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -449,6 +461,9 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
@@ -514,6 +529,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -754,6 +772,9 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
@@ -821,6 +842,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -923,6 +947,9 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
@@ -1005,6 +1032,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -1100,6 +1130,9 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
@@ -1170,6 +1203,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -1242,6 +1278,9 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "429": {
             "$ref": "#/components/responses/TooMany"
           },
@@ -1307,6 +1346,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "400": {
             "description": "Invalid query (nothing ran)",
@@ -1493,6 +1535,9 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "429": {
             "$ref": "#/components/responses/TooMany"
           },
@@ -1520,6 +1565,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
           },
           "429": {
             "$ref": "#/components/responses/TooMany"
@@ -3011,6 +3059,23 @@
       }
     },
     "responses": {
+      "NotModified": {
+        "description": "Not modified: the If-None-Match header names the current ETag (no body)",
+        "headers": {
+          "ETag": {
+            "schema": {
+              "type": "string"
+            },
+            "description": "weak ETag of the answer, e.g. W/\"4m0mFQhJ3y8Ue1n5Xh2k1w\""
+          },
+          "Cache-Control": {
+            "schema": {
+              "type": "string"
+            },
+            "description": "as for the 200 answer"
+          }
+        }
+      },
       "BadRequest": {
         "description": "Bad request",
         "content": {

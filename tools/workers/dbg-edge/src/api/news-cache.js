@@ -134,6 +134,9 @@ function answer(saved, state, url) {
   const headers = new Headers(saved.headers);
   headers.delete('x-news-stored');
   headers.delete('x-news-fresh-ms');
+  const own = headers.get('x-news-cache-control');
+  headers.delete('x-news-cache-control');
+  if (own) headers.set('cache-control', own);
   headers.delete('content-length');
   headers.set('x-news-cache', state);
   const text = saved.status === 200 ? cutNews(saved.text, url) : saved.text;
@@ -162,6 +165,9 @@ export async function cachedNews(url, env, compute, ctx = null) {
       // a partial IR list (order 105) is fresh for a minute only, so the next refresh completes it
       if (/"partial":true/.test(saved.text)) headers.set('x-news-fresh-ms', String(PARTIAL_FRESH_MS));
       // the Cache API keeps it for the fresh and the stale window
+      // the Cache API keeps the entry for both windows; the answer keeps the route's own
+      // Cache-Control (order 122: before, an answer from the cache told browsers max-age=2100)
+      headers.set('x-news-cache-control', headers.get('cache-control') || '');
       headers.set('cache-control', `public, max-age=${Math.ceil((windows.freshMs + windows.staleMs) / 1000) || 1}`);
       await cache.put(id, new Response(saved.text, { status: 200, headers })).catch(() => {});
     }

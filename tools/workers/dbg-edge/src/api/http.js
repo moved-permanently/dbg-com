@@ -6,7 +6,9 @@ export { ApiError } from './errors.js';
 export const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, HEAD, OPTIONS',
-  'access-control-allow-headers': 'accept, content-type',
+  'access-control-allow-headers': 'accept, content-type, if-none-match',
+  // ETag (order 122) and the rate limit's cost, readable on other origins (aem.page previews)
+  'access-control-expose-headers': 'etag, x-rate-limit, x-news-cache, retry-after',
   'access-control-max-age': '86400',
 };
 
