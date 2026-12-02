@@ -684,3 +684,23 @@ main > .section:has(.teaser-grid.media) {
 .teaser-grid.contact.light-blue .teaser-grid-card:first-child {
   background-color: var(--blue-light-1, #f3f9ff);
 }
+
+/* a single box in running text (cols-1: the embedded www teaser) stands in the detail-text column,
+   as on www (order 140: Hinweisgeber, Strategie, Vergütung DE/EN: 1015 px at 1280 and 298 px at
+   390, ours 1225 / 1185 / 328): 30 px short of the column on phones, 10 of 12 grid columns from
+   769 px, as the detail text (table.css) */
+body:not(.eurex) main .teaser-grid.cols-1 {
+  max-width: calc(100% - 30px);
+}
+
+@media (width >= 481px) {
+  body:not(.eurex) main .teaser-grid.cols-1 {
+    max-width: 100%;
+  }
+}
+
+@media (width >= 769px) {
+  body:not(.eurex) main .teaser-grid.cols-1 {
+    max-width: calc((var(--inner-width) - 11 * var(--gutter)) / 12 * 10 + 9 * var(--gutter));
+  }
+}
