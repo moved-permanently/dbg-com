@@ -1,0 +1,131 @@
+/* order 167: the announcement plan's writing (target announcement-pages): which www details a run
+   reads (one at a time, at least 2.5 s apart, a browser's user agent), a page that already exists
+   under the path is skipped and counted, a 403 or 429 from www stops the run and says so, a later
+   run reads only what is new, the pilot's limit per list. D1 on node:sqlite, fetches recorded,
+   the clock and the waits are fake. Texts invented ("Testdaten"). */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { SCHEMA } from '../tools/workers/dbg-edge/src/import/index.js';
+import { writeAnnouncements, ANNOUNCEMENT_GAP_MS } from '../tools/workers/dbg-edge/src/import/announcement-plan.js';
+
+function d1() {
+  const db = new DatabaseSync(':memory:');
+  db.exec(SCHEMA);
+  const statement = (sql, args = []) => ({
+    bind: (...a) => statement(sql, a),
+    all: async () => ({ results: db.prepare(sql).all(...args).map((r) => ({ ...r })) }),
+    first: async () => { const r = db.prepare(sql).get(...args); return r ? { ...r } : null; },
+    run: async () => { db.prepare(sql).run(...args); return { success: true }; },
+  });
+  return { prepare: (sql) => statement(sql), batch: async (list) => Promise.all(list.map((s) => s.run())), sql: db };
+}
+
+const LIST = 'https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen';
+const LIST_EN = 'https://www.deutsche-boerse.com/dbg-en/investor-relations/announcements-and-services/notifications-of-major-holdings';
+const row = (n, list = LIST, lang = 'de') => ({
+  source: 'dbg-voting-rights', lang, url: `${list}/Testdaten-${n}`, title: `Testdaten ${n}`, date: `2026-11-${String(28 - n).padStart(2, '0')}`,
+});
+const detail = (n) => `<html><h1 class="dbg-page-title">Testdaten ${n}</h1><div class="topline"><p class="date">Erschienen am: 01.11.2026</p></div>
+<div class="detailText"><p>Testdaten AG hat die Stimmrechte mitgeteilt.</p></div></html>`;
+
+/** a fetcher on a fake clock: www answers the detail (or `www(n)`), aem.page `existing` paths 200, admin 200 */
+function world({ www = () => 200, existing = [] } = {}) {
+  let now = 0;
+  const calls = [];
+  const fetcher = async (url, init = {}) => {
+    const headers = new Headers(init.headers || {});
+    calls.push({
+      url, method: init.method || 'GET', at: now, ua: headers.get('user-agent'),
+    });
+    now += 300;
+    const u = new URL(url);
+    if (u.host === 'www.deutsche-boerse.com') {
+      const n = Number(u.pathname.split('-').pop());
+      const status = www(n);
+      return new Response(status === 200 ? detail(n) : 'no', { status });
+    }
+    if (u.host === 'main--dbg-com--moved-permanently.aem.page') {
+      return new Response('', { status: existing.includes(u.pathname) ? 200 : 404 });
+    }
+    return new Response('{}', { status: 200 });
+  };
+  return {
+    calls,
+    fetcher,
+    clock: () => now,
+    sleep: async (ms) => { now += ms; },
+  };
+}
+
+const env = () => ({ IMPORTS: d1(), ADMIN_API_KEY: 'admin-key', OVERLAY_TOKEN: 'overlay-token' });
+const step = () => { const s = () => {}; s.list = []; return s; };
+const plan = (extra = {}) => ({ plan: 'IR announcements', number: 9600, ...extra });
+const path = (n) => `/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen/testdaten-${n}`;
+
+test('writeAnnouncements: each detail read once with a browser\'s user agent, at least 2.5 s apart; an existing page skipped and counted; the copies stored, previewed and published', async () => {
+  const e = env();
+  const w = world({ existing: [path(2)] });
+  const r = await writeAnnouncements(e, {
+    rows: [row(1), row(2), row(3)], plan: plan(), step: step(), fetcher: w.fetcher, sleep: w.sleep, clock: w.clock,
+  });
+  assert.equal(r.ok, true);
+  assert.deepEqual([r.summary.copied, r.summary.exists, r.summary.total, r.summary.left], [2, 1, 3, 0]);
+  const www = w.calls.filter((c) => c.url.startsWith('https://www.'));
+  assert.deepEqual(www.map((c) => c.url.split('-').pop()), ['1', '3'], 'the existing page is not read from www');
+  assert.ok(www.every((c) => /Mozilla\/5\.0/.test(c.ua)));
+  www.slice(1).forEach((c, i) => assert.ok(c.at - www[i].at >= ANNOUNCEMENT_GAP_MS, `gap ${c.at - www[i].at}`));
+  assert.equal(ANNOUNCEMENT_GAP_MS, 2500);
+  const admin = w.calls.filter((c) => c.url.startsWith('https://admin.hlx.page/'));
+  assert.deepEqual(admin.map((c) => c.url.replace('https://admin.hlx.page/', '').replace('/moved-permanently/dbg-com/main', '')), [
+    `preview${path(1)}`, `live${path(1)}`, `preview${path(3)}`, `live${path(3)}`,
+  ]);
+  const docs = e.IMPORTS.sql.prepare('SELECT path, feed FROM docs ORDER BY path').all().map((d) => ({ ...d }));
+  assert.deepEqual(docs, [{ path: path(1), feed: 'announcement' }, { path: path(3), feed: 'announcement' }]);
+  // a later run reads nothing that is done
+  const again = world();
+  const r2 = await writeAnnouncements(e, {
+    rows: [row(1), row(2), row(3)], plan: plan(), step: step(), fetcher: again.fetcher, sleep: again.sleep, clock: again.clock,
+  });
+  assert.equal(again.calls.filter((c) => !c.url.includes('.aem.page/import')).length, 0);
+  assert.deepEqual([r2.summary.copied, r2.summary.exists, r2.summary.left], [2, 1, 0]);
+});
+
+test('writeAnnouncements: a 403 or 429 from www stops the run and says so; what was copied stays, the rest is left for the next run', async () => {
+  const e = env();
+  const w = world({ www: (n) => (n === 2 ? 429 : 200) });
+  const r = await writeAnnouncements(e, {
+    rows: [row(1), row(2), row(3)], plan: plan(), step: step(), fetcher: w.fetcher, sleep: w.sleep, clock: w.clock,
+  });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /www\.deutsche-boerse\.com answered 429/);
+  assert.match(r.error, /stopped/);
+  assert.equal(w.calls.filter((c) => c.url.startsWith('https://www.')).length, 2, 'nothing read after the refusal');
+  assert.deepEqual([r.summary.copied, r.summary.left], [1, 2]);
+});
+
+test('writeAnnouncements: a detail www does not have (404) is counted as failed and the run goes on', async () => {
+  const e = env();
+  const w = world({ www: (n) => (n === 1 ? 404 : 200) });
+  const r = await writeAnnouncements(e, {
+    rows: [row(1), row(2)], plan: plan(), step: step(), fetcher: w.fetcher, sleep: w.sleep, clock: w.clock,
+  });
+  assert.equal(r.ok, true);
+  assert.deepEqual([r.summary.copied, r.summary.failed], [1, 1]);
+});
+
+test('writeAnnouncements: the pilot (limit per list) copies at most that many of each list, also over several runs; perRun caps one run', async () => {
+  const e = env();
+  const rows = [row(1), row(2), row(3), row(1, LIST_EN, 'en'), row(2, LIST_EN, 'en'), row(3, LIST_EN, 'en')];
+  const w = world();
+  const r = await writeAnnouncements(e, {
+    rows, plan: plan({ limit: 2, perRun: 3 }), step: step(), fetcher: w.fetcher, sleep: w.sleep, clock: w.clock,
+  });
+  assert.equal(r.summary.copied, 3);
+  const w2 = world();
+  const r2 = await writeAnnouncements(e, {
+    rows, plan: plan({ limit: 2, perRun: 3 }), step: step(), fetcher: w2.fetcher, sleep: w2.sleep, clock: w2.clock,
+  });
+  assert.equal(r2.summary.copied, 4, 'two of each list, not more');
+  assert.equal(w2.calls.filter((c) => c.url.startsWith('https://www.')).length, 1);
+});
