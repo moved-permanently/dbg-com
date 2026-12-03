@@ -24,8 +24,12 @@ test('pageDescription: never the newsletter teaser or a line to www', () => {
 
 test('pageDescription: a pure result list gets its title and list type in the page language', () => {
   const cards = ['STOXX® Europe 600 Banks Futures (FSTB)', 'STOXX® Europe 600 Banks Options (OSTB)'];
-  assert.equal(pageDescription({ lang: 'de', title: 'STOXX® Europe 600 Banks', texts: [], cards }), 'STOXX Europe 600 Banks: alle Futures und Optionen');
-  assert.equal(pageDescription({ lang: 'en', title: 'STOXX® Europe 600 Banks', texts: [], cards }), 'STOXX Europe 600 Banks: all futures and options');
+  assert.equal(pageDescription({
+    lang: 'de', title: 'STOXX® Europe 600 Banks', texts: [], cards,
+  }), 'STOXX Europe 600 Banks: alle Futures und Optionen');
+  assert.equal(pageDescription({
+    lang: 'en', title: 'STOXX® Europe 600 Banks', texts: [], cards,
+  }), 'STOXX Europe 600 Banks: all futures and options');
   assert.equal(pageDescription({ lang: 'de', title: 'STOXX® Select Indizes', cards: ['STOXX® Select Dividend 30 Index Optionen (OSD3)'] }), 'STOXX Select Indizes: alle Optionen');
   assert.equal(pageDescription({ lang: 'en', title: 'Government bonds', cards: ['Euro-Bund Futures (FGBL)', 'Euro-BTP Futures (FBTP)'] }), 'Government bonds: all futures');
   assert.equal(pageDescription({ lang: 'en', title: 'Podcast', cards: ['Episode 1: VSTOXX in times of stress'] }), 'Podcast: all products');
@@ -44,5 +48,7 @@ test('pageDescription: a long text ends at a sentence or a word, within 160 char
 
 test('pageDescription: nothing to say gives nothing', () => {
   assert.equal(pageDescription({ lang: 'en', title: 'Sitemap', texts: ['Sitemap'] }), '');
-  assert.equal(pageDescription({ lang: 'de', title: '', texts: [], cards: [] }), '');
+  assert.equal(pageDescription({
+    lang: 'de', title: '', texts: [], cards: [],
+  }), '');
 });
