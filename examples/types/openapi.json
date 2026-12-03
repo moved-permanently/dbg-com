@@ -1330,6 +1330,22 @@
             },
             "example": "de",
             "description": "`de` or `en`: only pages of that language folder (/dbg-de and /ex-de de, /dbg-en and /ex-en en); without it both; another value is 400"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "page",
+                "announcement",
+                "all"
+              ],
+              "default": "page"
+            },
+            "example": "announcement",
+            "description": "since order 167b: `page` (the default: every publish except the IR notices of import plan 9600), `announcement` (only those, about 1,000 during its backfill on 3 Dec 2026), `all` (both); another value is 400. The 200 newest are cut after this filter"
           }
         ],
         "responses": {
@@ -1350,7 +1366,8 @@
                       "path": "/dbg-de/demo/geplante-veroeffentlichung",
                       "url": "https://deutsche-boerse.goeslive.today/dbg-de/demo/geplante-veroeffentlichung",
                       "lang": "de",
-                      "at": "2026-12-01T16:31:02.000Z"
+                      "at": "2026-12-01T16:31:02.000Z",
+                      "type": "page"
                     }
                   ],
                   "meta": {
@@ -1427,6 +1444,22 @@
             },
             "example": "de",
             "description": "`de` or `en`: only pages of that language folder (/dbg-de and /ex-de de, /dbg-en and /ex-en en); without it both; another value is 400"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "page",
+                "announcement",
+                "all"
+              ],
+              "default": "page"
+            },
+            "example": "announcement",
+            "description": "since order 167b: `page` (the default: every publish except the IR notices of import plan 9600), `announcement` (only those, about 1,000 during its backfill on 3 Dec 2026), `all` (both); another value is 400. The 200 newest are cut after this filter"
           }
         ],
         "responses": {
@@ -4146,6 +4179,14 @@
           "at": {
             "type": "string",
             "format": "date-time"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "page",
+              "announcement"
+            ],
+            "description": "since order 167b: announcement for an IR notice the import plan 9600 copies from www (a detail under the ad-hoc, voting rights or other regulatory list, DE and EN), else page"
           }
         },
         "required": [
@@ -4154,7 +4195,8 @@
           "path",
           "url",
           "lang",
-          "at"
+          "at",
+          "type"
         ],
         "additionalProperties": false
       },

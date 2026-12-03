@@ -787,7 +787,7 @@ write batch per run. Code:
 
 ## Publish event feed
 
-### `GET /api/changes[?since=<ISO time>&brand=dbg|eurex&lang=de|en]` and `GET /api/changes.atom[?…]`
+### `GET /api/changes[?since=<ISO time>&brand=dbg|eurex&lang=de|en&type=page|announcement|all]` and `GET /api/changes.atom[?…]`
 Since order 100: when a page of either brand was published or unpublished, for downstream
 systems (search, intranet, archives). Built from the admin log of each site (`dbg-com`,
 `dbg-eurex`), read with the log keys the change log and the four-eyes check already use (GET,
@@ -797,9 +797,18 @@ systems (search, intranet, archives). Built from the admin log of each site (`db
 { "since": "2026-12-01T10:00:00.000Z", "truncated": false,
   "items": [ { "brand": "dbg", "action": "publish", "path": "/dbg-de/demo/geplante-veroeffentlichung",
     "url": "https://deutsche-boerse.goeslive.today/dbg-de/demo/geplante-veroeffentlichung", "lang": "de",
-    "at": "2026-12-01T16:31:02.000Z" } ],
+    "at": "2026-12-01T16:31:02.000Z", "type": "page" } ],
   "meta": { "source": "Admin logs of the brand sites (publish and unpublish)", … } }
 ```
+
+- **`type`** (since order 167b): `announcement` for an IR notice that import plan 9600 copies from
+  www (a detail under the ad-hoc, voting rights or other regulatory list, German and English;
+  docs/feeds.md), `page` for everything else, from the path. The plan publishes about 1,000 of them
+  over its backfill (25 every 15 minutes; 104 of the 200 entries of the default view on 3 Dec 2026,
+  05:46), then one per new notice. **The default view is `type=page`**, so editorial publishes are
+  not pushed out; `type=announcement` gives only the notices, `type=all` both. The 200 newest are
+  cut after this filter. The Atom form has the type as `<category term="…" label="type"/>`. Another
+  value is 400.
 
 - Only these fields: never a user name, e-mail address or anything else personal from the log
   (they are dropped before anything is cached). Only successful publishes (`POST live`) and

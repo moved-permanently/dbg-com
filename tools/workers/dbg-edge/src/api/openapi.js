@@ -393,13 +393,14 @@ export const OPENAPI = {
           query('since', { type: 'string', format: 'date-time' }, '2026-12-01T10:00:00Z', 'only changes after this time (default: the last 24 hours, at most 7 days back)'),
           query('brand', { type: 'string', enum: ['dbg', 'eurex'] }, 'dbg'),
           query('lang', { type: 'string', enum: ['de', 'en'] }, 'de', '`de` or `en`: only pages of that language folder (/dbg-de and /ex-de de, /dbg-en and /ex-en en); without it both; another value is 400'),
+          query('type', { type: 'string', enum: ['page', 'announcement', 'all'], default: 'page' }, 'announcement', 'since order 167b: `page` (the default: every publish except the IR notices of import plan 9600), `announcement` (only those, about 1,000 during its backfill on 3 Dec 2026), `all` (both); another value is 400. The 200 newest are cut after this filter'),
         ],
         responses: {
           200: json(ref('Changes'), {
             since: '2026-12-01T10:00:00.000Z',
             truncated: false,
             items: [{
-              brand: 'dbg', action: 'publish', path: '/dbg-de/demo/geplante-veroeffentlichung', url: 'https://deutsche-boerse.goeslive.today/dbg-de/demo/geplante-veroeffentlichung', lang: 'de', at: '2026-12-01T16:31:02.000Z',
+              brand: 'dbg', action: 'publish', path: '/dbg-de/demo/geplante-veroeffentlichung', url: 'https://deutsche-boerse.goeslive.today/dbg-de/demo/geplante-veroeffentlichung', lang: 'de', at: '2026-12-01T16:31:02.000Z', type: 'page',
             }],
             meta: META_EXAMPLE('Admin logs of the brand sites (publish and unpublish)'),
           }),
@@ -418,6 +419,7 @@ export const OPENAPI = {
           query('since', { type: 'string', format: 'date-time' }, '2026-12-01T10:00:00Z'),
           query('brand', { type: 'string', enum: ['dbg', 'eurex'] }, 'dbg'),
           query('lang', { type: 'string', enum: ['de', 'en'] }, 'de', '`de` or `en`: only pages of that language folder (/dbg-de and /ex-de de, /dbg-en and /ex-en en); without it both; another value is 400'),
+          query('type', { type: 'string', enum: ['page', 'announcement', 'all'], default: 'page' }, 'announcement', 'since order 167b: `page` (the default: every publish except the IR notices of import plan 9600), `announcement` (only those, about 1,000 during its backfill on 3 Dec 2026), `all` (both); another value is 400. The 200 newest are cut after this filter'),
         ],
         responses: {
           200: { description: 'Atom 1.0', content: { 'application/atom+xml': { schema: str } } },
@@ -1037,6 +1039,7 @@ export const OPENAPI = {
         url: str,
         lang: strOrNull,
         at: { type: 'string', format: 'date-time' },
+        type: { type: 'string', enum: ['page', 'announcement'], description: 'since order 167b: announcement for an IR notice the import plan 9600 copies from www (a detail under the ad-hoc, voting rights or other regulatory list, DE and EN), else page' },
       }),
       Changes: object({
         since: str, truncated: bool, items: arrayOf(ref('Change')), meta: ref('Meta'),

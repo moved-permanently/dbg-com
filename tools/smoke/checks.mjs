@@ -376,7 +376,8 @@ export function statusProblems(status, body) {
   return { fail: [], warn: down.length ? [`down now: ${down.join(', ')}`] : [] };
 }
 
-const CHANGE_FIELDS = ['brand', 'action', 'path', 'url', 'lang', 'at'];
+// type since order 167b (page or announcement)
+const CHANGE_FIELDS = ['brand', 'action', 'path', 'url', 'lang', 'at', 'type'];
 
 /**
  * order 100: GET /api/changes answers 200 with an items list of its own fields only, and nothing

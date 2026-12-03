@@ -8,13 +8,15 @@
  * no user, e-mail or other personal data of the log is ever copied. Previews, sheets, media and the
  * exclusions of helix-query.yaml (library, fragments, drafts, migration-status, nav, footer,
  * variants, darksite) stay out. Filters: since (ISO, default the last 24 h, at most 7 days back),
- * brand, lang; newest first, at most 200. Answers are cached 60 s; the log reads per site and
+ * brand, lang, type (order 167b: page by default, announcement, all); newest first, at most
+ * 200. Answers are cached 60 s; the log reads per site and
  * minute-rounded window too, so polling clients do not multiply them.
  * Unit tests: test/dbg-edge-changes.test.mjs.
  */
 import { ApiError } from './api/http.js';
 import { isOwnKey } from './api/own-key.js';
 import { readCopies, copyAnswer, COPY_MAX_AGE_S } from './changes-copy.js';
+import { announcementKind } from './import/announcements.js';
 import {
   SITES, isPublicPage, changeEntries, readSiteLog, minute,
 } from './changes-log.js';
@@ -30,7 +32,15 @@ const DAY = 24 * 3600 * 1000;
 const MAX_BACK = 7 * DAY;
 const CACHE_S = 60;
 
-/** the request's filters: { since (ISO), brands, lang, clamped }; ApiError 400 for bad values */
+/**
+ * an entry's type (order 167b): announcement for an IR notice the import plan copies from www (a
+ * detail under one of the three IR lists, DE and EN; about 1,000 publishes over its backfill),
+ * else page. From the path, so the stored copies of the feed need no change.
+ */
+export const changeType = (e) => (e.brand === 'dbg' && announcementKind(e.path) ? 'announcement' : 'page');
+export const CHANGE_TYPES = ['page', 'announcement', 'all'];
+
+/** the request's filters: { since (ISO), brands, lang, type, clamped }; ApiError 400 when bad */
 export function changesQuery(url, now = Date.now()) {
   const p = url.searchParams;
   const raw = p.get('since');
@@ -48,20 +58,28 @@ export function changesQuery(url, now = Date.now()) {
   if (brand && !isOwnKey(SITE_OF, brand)) throw new ApiError(400, 'bad-request', 'brand must be dbg or eurex');
   const lang = p.get('lang');
   if (lang && !['de', 'en'].includes(lang)) throw new ApiError(400, 'bad-request', 'lang must be de or en');
+  const type = p.get('type') || 'page';
+  if (!CHANGE_TYPES.includes(type)) throw new ApiError(400, 'bad-request', 'type must be page, announcement or all');
   return {
-    since: new Date(since).toISOString(), brands: brand ? [brand] : ['dbg', 'eurex'], lang: lang || null, clamped,
+    since: new Date(since).toISOString(), brands: brand ? [brand] : ['dbg', 'eurex'], lang: lang || null, type, clamped,
   };
 }
 
 /**
- * the entries newer than since, of the brands and language asked, newest first, at most 200;
- * with { withTotal: true } also how many matched: { items, total }
+ * the entries newer than since, of the brands, language and type asked (type all, or none given:
+ * both), each with its type, newest first, at most 200 (cut after the filters, so the notices
+ * never push pages out of the default view); with { withTotal: true } also how many matched:
+ * { items, total }
  */
-export function selectChanges(list, { since, brands, lang }, { withTotal = false } = {}) {
+export function selectChanges(list, {
+  since, brands, lang, type = 'all',
+}, { withTotal = false } = {}) {
   const from = Date.parse(since);
   const matched = list
     .filter((e) => Date.parse(e.at) > from && brands.includes(e.brand))
     .filter((e) => !lang || e.lang === lang)
+    .map((e) => ({ ...e, type: changeType(e) }))
+    .filter((e) => type === 'all' || e.type === type)
     .sort((a, b) => b.at.localeCompare(a.at) || a.path.localeCompare(b.path));
   const items = matched.slice(0, MAX_CHANGES);
   return withTotal ? { items, total: matched.length } : items;
@@ -82,6 +100,7 @@ export function atomFeed(entries, { self, updated }) {
     `    <link href="${xml(e.url)}"/>`,
     `    <category term="${xml(e.action)}"/>`,
     `    <category term="${xml(e.brand)}" label="brand"/>`,
+    ...(e.type ? [`    <category term="${xml(e.type)}" label="type"/>`] : []),
     ...(e.lang ? [`    <category term="${xml(e.lang)}" label="lang"/>`] : []),
     '  </entry>',
   ].join('\n'));

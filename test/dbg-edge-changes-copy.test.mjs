@@ -134,7 +134,7 @@ test('GET /api/changes and .atom from the copy: no admin log read, meta.ageSecon
   assert.deepEqual(body.items.map((i) => i.path), ['/dbg-de/a']);
   assert.ok(Number.isInteger(body.meta.ageSeconds) && body.meta.ageSeconds >= 0 && body.meta.ageSeconds < 5);
   assert.equal(res.headers.get('x-changes-age'), String(body.meta.ageSeconds));
-  assert.deepEqual(Object.keys(body.items[0]).sort(), ['action', 'at', 'brand', 'lang', 'path', 'url'], 'the fields as they are');
+  assert.deepEqual(Object.keys(body.items[0]).sort(), ['action', 'at', 'brand', 'lang', 'path', 'type', 'url'], 'the fields as they are (type: order 167b)');
   const atom = await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/changes.atom'), env(IMPORTS), ctx);
   assert.match(await atom.text(), /\/dbg-de\/a/);
   assert.match(atom.headers.get('x-changes-age'), /^\d+$/);

@@ -62,13 +62,13 @@ test('changesQuery: since (ISO, default 24 h, at most 7 days back), brand, lang;
   const now = Date.parse('2026-12-08T12:00:00Z');
   const q = (s) => changesQuery(new URL(`https://x/api/changes${s}`), now);
   assert.deepEqual(q(''), {
-    since: '2026-12-07T12:00:00.000Z', brands: ['dbg', 'eurex'], lang: null, clamped: false,
+    since: '2026-12-07T12:00:00.000Z', brands: ['dbg', 'eurex'], lang: null, type: 'page', clamped: false,
   });
   assert.deepEqual(q('?since=2026-12-08T10:30:00Z&brand=eurex&lang=en'), {
-    since: '2026-12-08T10:30:00.000Z', brands: ['eurex'], lang: 'en', clamped: false,
+    since: '2026-12-08T10:30:00.000Z', brands: ['eurex'], lang: 'en', type: 'page', clamped: false,
   });
   assert.deepEqual(q('?since=2026-11-01T00:00:00Z'), {
-    since: '2026-12-01T12:00:00.000Z', brands: ['dbg', 'eurex'], lang: null, clamped: true,
+    since: '2026-12-01T12:00:00.000Z', brands: ['dbg', 'eurex'], lang: null, type: 'page', clamped: true,
   });
   ['?since=yesterday', '?since=2026-12-08', '?brand=xetra', '?lang=fr'].forEach((s) => assert.throws(() => q(s), (e) => e.status === 400, s));
 });
