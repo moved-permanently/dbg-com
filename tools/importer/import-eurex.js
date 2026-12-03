@@ -63,7 +63,7 @@ const PAGE_TEMPLATE = {
     // in-page tabs beside a link list (home: Prices beside Products)
     { name: 'eurex-tabs-aside', instances: ['.dbx-row-equalized:has(> [class*="dbx-col-xl-8"] .dbx-tabs):has(> [class*="dbx-col-xl-4"] aside.dbx-linklist)'] },
     // two half columns of rich text only (Repo, Sustainability); not the contact pairs
-    { name: 'eurex-text-columns', instances: ['.dbx-row-equalized:has(> [class*="dbx-col-xl-6"]:first-child .dbx-richtext):has(> [class*="dbx-col-xl-6"]:nth-child(2):last-child .dbx-richtext):not(:has(.dbx-search-result, .dbx-card, table, .dbx-tabs, .dbx-accordion, aside.dbx-linklist, .dbx-chart, .tableOfContents, figure, img, .dbx-row-equalized))'] },
+    { name: 'eurex-text-columns', instances: ['.dbx-row-equalized:has(> [class*="dbx-col-xl-6"]:first-child .dbx-richtext):has(> [class*="dbx-col-xl-6"]:nth-child(2):last-child .dbx-richtext):not(:has(.dbx-search-result, .dbx-card, table, .dbx-tabs, .dbx-accordion, aside.dbx-linklist, .dbx-chart, .tableOfContents, figure, .dbx-row-equalized))'] },
     { name: 'eurex-tabs', instances: ['.dbx-tabs'] },
     { name: 'eurex-card-group', instances: ['section.dbx-card-group'] },
     { name: 'eurex-card-row', instances: ['.dbx-row-equalized:has(.dbx-card):not(:has(.dbx-richtext, .dbx-tabs, .dbx-chart, .dbx-card-group, .dbx-row-equalized .dbx-richtext))'] },
