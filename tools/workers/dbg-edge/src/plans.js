@@ -507,7 +507,9 @@ export async function runPlans(env, now = new Date()) {
   const tally = { d1: 0, fetches: 0 };
   const fetcher = (...a) => { tally.fetches += 1; return outbound(...a); };
   const db = counting(env.IMPORTS, tally);
-  const run = { ...env, IMPORTS: db };
+  // the instrument database too: the Eurex plan writes there (order 161)
+  const instruments = env.INSTRUMENTS ? { INSTRUMENTS: counting(env.INSTRUMENTS, tally) } : {};
+  const run = { ...env, IMPORTS: db, ...instruments };
   if (!runnerReady.has(env.IMPORTS)) {
     await db.batch(RUNNER_TABLES.map((sql) => db.prepare(sql)));
     runnerReady.add(env.IMPORTS);
