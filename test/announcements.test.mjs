@@ -58,6 +58,18 @@ test('announcementPage: a one-cell layout table around the text (www\'s voting r
   assert.doesNotMatch(h, /<table|<td/);
   assert.match(h, /Testdaten AG<br><strong>1\. Angaben zum Emittenten<\/strong>\s*<div class="table spaced wide auto"><div><div>Name:<\/div>/);
   assert.equal((h.match(/class="table /g) || []).length, 1);
+  // a data table of one cell (www's box around a date) stays a table block
+  const box = DETAIL.replace('<div class="tableWrapper">', '<div class="tableWrapper"><table class="imported-announcement richtextTable dataTable"><tbody><tr><td>08.10.2026</td></tr></tbody></table></div><div class="tableWrapper">');
+  assert.match(announcementPage({ item: { url: WWW_DE }, html: box }).html, /<div class="table spaced wide auto"><div><div>08\.10\.2026<\/div><\/div><\/div>/);
+});
+
+test('announcementPage: the description is the first sentence of the first line that says something (www\'s EQS texts are lines without full stops: the issuer, the heading, the date)', () => {
+  const eqs = DETAIL.replace(
+    '<p>Testdaten AG. Die Stimmrechte wurden mitgeteilt.</p>',
+    '<p>Testdaten Inc., Wilmington<br>Testdaten AG<br>Testdaten AG Testdaten AG: Veröffentlichung von Testdaten mit dem Ziel der europaweiten Verbreitung<br>15.10.2026 / 11:57 CET/CEST</p>',
+  );
+  const page = announcementPage({ item: { url: WWW_DE }, html: eqs });
+  assert.equal(page.description, 'Testdaten AG: Veröffentlichung von Testdaten mit dem Ziel der europaweiten Verbreitung');
 });
 
 test('announcementPage: the IR breadcrumb, h1, date line, summary, text with tables as table blocks, links absolute to www, the German source line, metadata', () => {
