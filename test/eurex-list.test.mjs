@@ -181,6 +181,8 @@ test('runPlans: a minute with the Eurex plan counts the instrument database\'s c
     },
   });
   e.INSTRUMENTS = countingDb(e.INSTRUMENTS);
+  const importsSql = e.IMPORTS.sql;
+  e.IMPORTS = countingDb(e.IMPORTS);
   const calls = www(csv(FILE_100));
   const sheet = [{ plan: 'Eurex: Produktliste', number: '501', connector: 'csv', target: 'eurex-products', columns: 'PRODUCT_ID=symbol; PRODUCT_ISIN=isin; PRODUCT_NAME=name; PRODUCT_TYPE_FLAG=type; CURRENCY=currency; PRODUCT_GROUP=segment', source: 'https://www.eurex.com/ex-en/markets/productSearch', link: 'productlist.csv', every: '1d', active: 'yes' }];
   const inner = globalThis.fetch;
@@ -192,8 +194,7 @@ test('runPlans: a minute with the Eurex plan counts the instrument database\'s c
   const done = await runPlans(e, new Date('2026-12-03T06:00:00Z'));
   assert.equal(done.length, 1);
   assert.equal(done[0].ok, true, done[0].error);
-  const minute = e.IMPORTS.sql.prepare('SELECT subrequests FROM plan_minutes').get();
-  assert.ok(counted.n >= 3, `${counted.n} instrument database calls`);
-  // plus at least 4 of the import database: the last runs, the claims, the run's record, the figures
-  assert.ok(minute.subrequests >= calls.length + counted.n + 4, `${minute.subrequests} counted, ${calls.length} fetches and ${counted.n} instrument calls and 4 import calls at least`);
+  const minute = importsSql.prepare('SELECT subrequests FROM plan_minutes').get();
+  // both databases share the counter: the minute's figure is every fetch and every D1 call
+  assert.equal(minute.subrequests, calls.length + counted.n, `${calls.length} fetches and ${counted.n} D1 calls`);
 });
