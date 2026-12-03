@@ -329,10 +329,12 @@ async function runConnectorPlan(env, step, { plan, file = null, fetcher = outbou
   const rows = tables.flatMap((f) => (plan.mapping.length
     ? applyMapping(f, plan.mapping, { required: target.required }) : f.records));
   step('map', { rows: rows.length });
+  const before = step.list.length;
   const result = await target.write(env, {
     rows, files, plan, step,
   });
-  if (!step.list.some((x) => x.step === 'write')) step('write');
+  // a target without steps of its own (noop) gets one for its writing
+  if (step.list.length === before) step('write');
   return result;
 }
 
