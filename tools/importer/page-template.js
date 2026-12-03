@@ -33,7 +33,7 @@ export default {
     { name: 'teaser-background', instances: ['.teaser-with-background-image'] },
     { name: 'values-brands', instances: ['.dbg-half-content-row.first-half:has(.icon-collection)'] },
     { name: 'accordion', instances: ['.accordion-navigation-container'] },
-    { name: 'further-information', instances: ['.furtherInformation-outer-container', '.teaserBox.furtherInformation'] },
+    { name: 'further-information', instances: ['.furtherInformation-outer-container', '.teaserBox.furtherInformation', 'section.dbg-footer-before-content-section > .teaserSpecial'] },
     { name: 'video', instances: ['.teaser-media-container:has(video[src])'] },
     { name: 'news-list', instances: ['.row-one-slot:has(.outerList)'] },
     { name: 'teaser-grid', instances: ['.dbg-grid-container > div:has(> .teaser-content)'] },

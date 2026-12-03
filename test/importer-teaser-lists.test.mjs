@@ -5,7 +5,7 @@ import { listColumns, datedLines } from '../tools/importer/lib/teaser-lists.js';
 // order 166: DB1 Ventures sets two teaser titles side by side ("News from our partners",
 // "DB1 Ventures media releases") with a www news list under each, as grid items of their own; the
 // import kept the titles and lost the lists (89 % / 80 % of www's height). Each list goes into its
-// title's card as the dated card lines the teaser-grid already has (date, then the linked entry).
+// title's card as lines, the date above the linked entry, as www shows them.
 test('listColumns: n title cards followed by n lists, list i under card i; anything else stays apart', () => {
   assert.deepEqual(listColumns(2, 2), [0, 1]);
   assert.deepEqual(listColumns(1, 1), [0]);

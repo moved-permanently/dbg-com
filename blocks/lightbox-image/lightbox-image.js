@@ -4,9 +4,11 @@
  * the image floats left of the following text (margin 0 20px 20px 0, natural size) and opens
  * full-size in a modal from the zoom button (source lightbox-container).
  *
- * Authored: one cell holding the image (a <picture>/<img> with its alt text).
- * The picture is MOVED (EW1); the zoom/close buttons carry no authored text (EW7); the modal
- * shows a presentational copy of the picture (EW4: instrumentation stripped). Re-entrant (EW9).
+ * Authored: one cell holding the image (a <picture>/<img> with its alt text), optionally
+ * followed by caption paragraphs (caption, copyright: order 166), shown under the picture.
+ * The picture and the caption paragraphs are MOVED (EW1); the zoom/close buttons carry no
+ * authored text (EW7); the modal shows a presentational copy of the picture (EW4:
+ * instrumentation stripped). Re-entrant (EW9).
  */
 function stripInstrumentation(node) {
   [node, ...node.querySelectorAll('*')].forEach((n) => {
@@ -46,7 +48,17 @@ export default function decorate(block) {
   frame.append(close, stripInstrumentation(pic.cloneNode(true)));
   dialog.append(frame);
 
-  block.replaceChildren(trigger, dialog);
+  // caption lines under the picture, as wide as the picture (order 166)
+  const lines = [...block.querySelectorAll('p')]
+    .filter((p) => p.textContent.trim() && !p.querySelector('picture, img'));
+  const parts = [trigger];
+  if (lines.length) {
+    const caption = document.createElement('div');
+    caption.className = 'lightbox-caption';
+    caption.append(...lines);
+    parts.push(caption);
+  }
+  block.replaceChildren(...parts, dialog);
   zoom.addEventListener('click', () => dialog.showModal());
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });

@@ -11,6 +11,8 @@ const REGIONS = [
   'div.main > section.dbg-headline-content-section',
   'div.main > section.dbg-main-section',
   'div.main > section.dbg-main-after-section',
+  // the grey "Weitere Informationen" box before the footer (order 166: HV 2021, DB1 Ventures)
+  'div.main > section.dbg-footer-before-content-section',
   'div.main > section.dbg-footer-content-section',
   // some pages hold content in a bare container right under div.main (board overview)
   'div.main > div.dbg-outer-content-container',

@@ -243,7 +243,8 @@ export function topline(el, document) {
 /** a lightbox-image block (the importer's block table, or its div once converted) -> <p><img>, else null */
 export function pictureOf(node, document) {
   const isBox = node.matches?.('div.lightbox-image')
-    || (node.tagName === 'TABLE' && /^lightbox[\s-]*image$/i.test(text(node.querySelector('tr > th, tr > td'))));
+    // with or without variants: "Lightbox Image (small, natural)" (order 166)
+    || (node.tagName === 'TABLE' && /^lightbox[\s-]*image(\s*\(.*\))?$/i.test(text(node.querySelector('tr > th, tr > td'))));
   if (!isBox) return null;
   const p = document.createElement('p');
   const im = node.querySelector('img');

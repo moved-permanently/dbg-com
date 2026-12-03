@@ -110,3 +110,26 @@ main .section > .lightbox-image-wrapper:has(> .lightbox-image.small) {
   aspect-ratio: 346 / 209;
   object-fit: cover;
 }
+
+/* variant small natural (order 166): the pictures www floats beside the text at 346 px in their
+   own proportions (explainers, Purpose, the FWB history: uncropped renditions); the importer
+   sets it (tools/importer/lib/lightbox-size.js) */
+.lightbox-image.small.natural .lightbox-trigger img {
+  aspect-ratio: auto;
+}
+
+/* the caption under the picture (order 166): caption and copyright lines, 12 / 14 px #404040 with
+   12 px above each line as www writes them (.pictureCaption p, measured on Börsengeschichte at
+   1280 and 390); as wide as the picture: the caption takes no part in the float's width */
+.lightbox-image .lightbox-caption {
+  width: 0;
+  min-width: 100%;
+}
+
+.lightbox-image .lightbox-caption p {
+  margin: 0;
+  padding-top: 12px;
+  font-size: 12px;
+  line-height: 14px;
+  color: #404040;
+}

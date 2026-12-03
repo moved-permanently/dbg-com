@@ -10,6 +10,8 @@ import { text, image } from './utils.js';
 import { flow, pictureOf } from './default.js';
 import { isTextBox } from '../lib/teaser-box.js';
 import { naturalCards } from '../lib/teaser-natural.js';
+import { listColumns, datedLines } from '../lib/teaser-lists.js';
+import { ctas } from './news-list.js';
 
 const CARD = ':scope > .teaser-content';
 
@@ -21,7 +23,9 @@ function card(wrap, document) {
   const titleLink = titleEl?.querySelector('a[href]');
   if (titleLink) { const a = document.createElement('a'); a.href = titleLink.getAttribute('href'); a.textContent = text(titleLink); h.append(a); } else h.textContent = text(titleEl);
   if (text(h)) body.append(h);
-  const inner = tc.querySelector('.teaser-innerContent') || tc;
+  // a card without inner content: its title is the card's own and is not repeated (order 166)
+  let inner = tc.querySelector('.teaser-innerContent');
+  if (!inner) { inner = tc.cloneNode(true); inner.querySelector('.teaser-title, h2, h3')?.remove(); }
   inner.querySelectorAll('table').forEach((table) => {
     table.querySelectorAll('tr').forEach((tr) => [...tr.children].forEach((cell) => {
       const td = cell.cloneNode(true);
@@ -92,6 +96,25 @@ export default function parse(element, { document }) {
   const dated = wraps.some((w) => [...w.querySelectorAll('table td')].some((td) => DATE.test(text(td))));
   const rows = wraps.map((w) => card(w, document));
   wraps.slice(1).forEach((w) => w.replaceChildren());
+  // www news lists under the title cards, as grid items of their own (DB1 Ventures): list i goes
+  // into card i, the date above the linked entry, then the list's "all ..." link (order 166)
+  const lists = [];
+  while (next && next.querySelector(':scope > .teaserStandard > .outerList') && !next.querySelector(CARD)) { lists.push(next); next = next.nextElementSibling; }
+  (listColumns(rows.length, lists.length) || []).forEach((c, i) => {
+    const body = rows[c].filter((x) => x && x.tagName === 'DIV').pop();
+    const items = [...lists[i].querySelectorAll('.outerList li.item')].map((li) => ({
+      date: text(li.querySelector('.search-hit-teaser-date')),
+      title: text(li.querySelector('.search-hit-download-title')) || text(li.querySelector('h2')),
+      href: li.querySelector('a[href]')?.getAttribute('href'),
+    }));
+    datedLines(items).forEach((l) => {
+      const p = document.createElement('p');
+      if (l.href) { const a = document.createElement('a'); a.href = l.href; a.textContent = l.text; p.append(a); } else p.textContent = l.text;
+      body.append(p);
+    });
+    ctas(lists[i], document).forEach((n) => body.append(n));
+    lists[i].replaceChildren();
+  });
   const cls = String(element.className);
   const cols = /grid6Col|gridHalfCol/.test(cls) ? 'cols-2' : (/grid4Col/.test(cls) ? 'cols-3' : 'cols-4');
   const variants = [cols];
