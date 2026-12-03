@@ -1203,7 +1203,12 @@ export const OPENAPI = {
                 total: int, copied: int, exists: int, released: int, gone: int, failed: int, left: int, cap: { type: ['integer', 'null'] }, read: int,
               }),
               refresh: object({
-                total: int, refreshed: int, failed: int, left: int, cap: { type: ['integer', 'null'] },
+                total: int,
+                refreshed: int,
+                failed: int,
+                left: int,
+                cap: { type: ['integer', 'null'] },
+                waiting: object({ logPages: int, maxPages: int }),
               }),
             }, ['at', 'ok', 'copied', 'exists', 'failed']),
           }), { type: 'null' }],

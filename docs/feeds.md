@@ -336,6 +336,18 @@ showcase, so a list item links to our page once it is live.
     version 2 is copied from www again, as before.
   - **Counts:** `/api/status` `importPlans.announcements.refresh` (total, refreshed, failed this
     run, left, cap); the readiness line warns while copies wait.
+  - **No change in the feed:** a refresh publishes the unchanged text again, so `/api/changes` and
+    `.atom` (type announcement and all) leave out a publish within 10 minutes of the plan's refresh
+    of that path (`announcement_pages.refreshed`, the time of the publish); the default view shows
+    pages only anyway. The first copy, a later publish and an unpublish of the path stay.
+  - **Room in the change log:** each refresh adds about 3 to 4 admin log entries to the 24 h
+    window `/api/changes` reads (at most 10 pages of 1,000). The plan refreshes nothing in a run
+    while dbg-com's last full log read needed 8 pages or more, or was cut; `refresh.waiting` and
+    the readiness line say so, and the refreshes go on as older entries leave the window.
+  - **In search:** a refreshed copy's `lastModified` is the refresh's time (every copy had its copy
+    time already, not the announcement's date), and its index `image` is the teaser's picture (the
+    first picture of a page without one of its own, as on the IR pages); its title, description
+    and type do not change.
   - **What stays as it is:** the rest of the gap is www's own spacing (its text in 60 px-spaced
     boxes and the empty layout tables of the EQS text, which the copy leaves out), its scripts, and
     the table styling of the site's table block on phones (www lays the voting rights tables out

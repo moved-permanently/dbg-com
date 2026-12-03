@@ -780,7 +780,9 @@ with the items read, what www states and the last full read, while the counts ho
 read; since order 190 `sitemap` counts the items only www's group sitemaps list (total, copied,
 exists, released, gone, failed, left, the pilot's `cap`, `read` addresses kept), apart from the
 list items; and `refresh` the copies of the older page version that get the IR sign-up teaser
-from their stored copy (total, refreshed, failed this run, left, the pilot's `cap`); see docs/feeds.md). Nothing internal: no URLs,
+from their stored copy (total, refreshed, failed this run, left, the pilot's `cap`; `waiting` while
+the change log has no room for them); see docs/feeds.md). A refresh is no change: `/api/changes`
+and `.atom` leave out a publish within 10 minutes of the plan's refresh of that path. Nothing internal: no URLs,
 hostnames, tokens or people.
 Cached 30 s, `other` rate-limit group; demo page `/dbg-en/demo/status` (block `status-board`).
 

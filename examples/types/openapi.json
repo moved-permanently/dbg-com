@@ -5341,6 +5341,22 @@
                               "integer",
                               "null"
                             ]
+                          },
+                          "waiting": {
+                            "type": "object",
+                            "properties": {
+                              "logPages": {
+                                "type": "integer"
+                              },
+                              "maxPages": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "logPages",
+                              "maxPages"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -5348,7 +5364,8 @@
                           "refreshed",
                           "failed",
                           "left",
-                          "cap"
+                          "cap",
+                          "waiting"
                         ],
                         "additionalProperties": false
                       }
