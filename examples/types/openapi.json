@@ -1958,7 +1958,17 @@
                         "subrequests": 9,
                         "longestDueMs": 0
                       }
-                    ]
+                    ],
+                    "announcements": {
+                      "at": "2026-12-03T14:30:00.000Z",
+                      "ok": true,
+                      "total": 999,
+                      "copied": 30,
+                      "exists": 1,
+                      "failed": 0,
+                      "left": 968,
+                      "limit": 5
+                    }
                   },
                   "meta": {
                     "source": "Probes of the showcase Worker (every 5 minutes)",
@@ -5109,12 +5119,62 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "announcements": {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "type": "string"
+                      },
+                      "ok": {
+                        "type": "boolean"
+                      },
+                      "total": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "copied": {
+                        "type": "integer"
+                      },
+                      "exists": {
+                        "type": "integer"
+                      },
+                      "failed": {
+                        "type": "integer"
+                      },
+                      "left": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "limit": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "stopped": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "ok",
+                      "copied",
+                      "exists",
+                      "failed"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
                   "connectors",
                   "targets",
-                  "minutes"
+                  "minutes",
+                  "announcements"
                 ],
                 "additionalProperties": false
               },
@@ -5122,7 +5182,7 @@
                 "type": "null"
               }
             ],
-            "description": "since order 161: the Import Center's connectors (ready: built; xls and pdf-as-is until order 162 not), the plan targets, and the plan runner's last 10 minutes in counts only: rows of /import-plans read, active and invalid, plans run, due and waiting, time, subrequests and how long the longest due plan waited (ms)"
+            "description": "since order 161: the Import Center's connectors (ready: built; xls and pdf-as-is until order 162 not), the plan targets, and the plan runner's last 10 minutes in counts only: rows of /import-plans read, active and invalid, plans run, due and waiting, time, subrequests and how long the longest due plan waited (ms); since order 167 announcements: the IR announcement plan's last run (list items in all, details copied, already a page of the site, failed, left, the pilot's limit per list, and stopped with www's answer when www refused), absent before its first run"
           },
           "meta": {
             "$ref": "#/components/schemas/Meta"

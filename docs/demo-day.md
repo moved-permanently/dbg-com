@@ -100,6 +100,7 @@ on 1 Dec 2026 with every `/api` answer forced to 502, and with no answer at all)
 | RSS feeds (the RSS link under each list) | the last good feed for 24 h | the last feed (valid RSS) |
 | Instrument search (`/dbg-de/produktsuche`) | no upstream: its own database; word searches 60 s | if the database is busy: the note, the search form stays usable |
 | Service Status (the IT pages' widget, German and English) | www's three fragments, cached 60 s; no last good answer | a tab whose fragment does not answer says "Zurzeit nicht verfügbar." / "Not available right now."; when none answers, the block's note. A page that already shows the status keeps it when a refresh fails |
+| IR announcement details (plan 9600, since order 167: the pages behind the three IR lists) | copied once: a copied page is a normal published page and needs no www | a list item already copied links to our page; one not copied yet links to www as before. If www refuses the plan (403, 429), nothing visible changes, only no new copies |
 | Site search and publish feed (`/api/search`, `/api/changes`) | no www: the query indexes and the admin logs of aem.live; `/api/changes` answers from the cron's copy in D1 (at most 180 s old), else reads the logs itself | search: the pages indexed; changes: slower (the log read), same entries |
 
 Without a good answer from before (the first request of that page in that Cloudflare location),
@@ -125,6 +126,13 @@ klappt") are in the demo script; use those during the demo.
   "Deploy dbg-edge" run.
 - **News and RSS**: an upstream list (Eurex circulars, press releases) did not answer → reload
   after a minute; the news cache serves the last good answer for up to 35 minutes.
+- **Announcements** (plan 9600): WARN during the pilot (5 per list) and the backfill (about 10
+  hours at 25 every 15 minutes) is expected. FAIL "www.deutsche-boerse.com answered 403/429":
+  www refused the copying. The plan stopped by itself and tries again at its next run, so do
+  nothing; the pages already copied stay. Do not run the plan again by hand: each run asks
+  www again. If it keeps refusing, set `active` to `no` in `/import-plans` until the next day.
+  FAIL "the newest item … links to www": a new notice since the last run; it is copied within
+  15 minutes, and the list links it to www meanwhile.
 - **Archive**: a version is missing or doubled → wait a few minutes (copies are made every
   minute); show the versions of 30 November meanwhile.
 - **Content as JSON**: the page path changed → pick another page in the picker.

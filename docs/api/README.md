@@ -464,7 +464,9 @@ brand. One lookup per news answer: `/api/search-index.json`'s two query-index re
 Cloudflare), alongside the list reads, and the answer is kept by the news cache like the rest
 (5 min fresh). If the query indexes do not answer, every `showcaseUrl` is `null` and the news
 still answers. A feed import (`source: feeds`) is a showcase page itself: its `showcaseUrl` is
-its `url`. The RSS feed keeps the www links.
+its `url`. The RSS feed keeps the www links. Since order 167 the IR lists' items get
+`showcaseUrl` as plan 9600 copies their details (docs/feeds.md): an item whose page is live and
+indexed links to the showcase, one not copied yet keeps `null` (the block links it to www).
 
 Each www list page shows its 10 newest entries. Since order 105 the Worker reads further pages of
 these three lists: after the first page (which names the list's search action) pages of 50 from
@@ -758,7 +760,10 @@ old). Per check the answer has `up` (now; `null` before the first run), `uptime2
 `recentRuns` lists the last 6 runs, newest first (`true` = passed). `darksite` has each brand's
 state (on/off, since). Since order 161 `importPlans` has the Import Center's connectors (`name`,
 `ready`), the plan targets and the plan runner's last 10 minutes in counts only (see "Import
-plans"). Nothing internal: no URLs, hostnames, tokens or people.
+plans"). Since order 167 `importPlans.announcements` is the IR announcement plan's last run
+(`at`, `ok`, `total` list items, `copied`, `exists`, `failed`, `left`, the pilot's `limit` per list,
+and `stopped` with www's answer when www refused; see docs/feeds.md). Nothing internal: no URLs,
+hostnames, tokens or people.
 Cached 30 s, `other` rate-limit group; demo page `/dbg-en/demo/status` (block `status-board`).
 
 **Status watch (since order 141).** The workflow "Status watch" (`.github/workflows/status-watch.yaml`)
@@ -1506,6 +1511,9 @@ count on; how to make them reliable is Ben's decision.
   `/import-plans` within the last 5 minutes (rows read, active), and the four connectors are
   registered; invalid rows WARN.
 - Since order 161, Eurex products: `/api/instruments/search?venue=Eurex` counts at least 3,000.
+- Since order 167, IR announcements: plan 9600 ran in the last hour, with details copied N of M
+  (WARN during the pilot and the backfill, FAIL when www stopped it, with www's answer); and the
+  newest item of each IR list (DE and EN) has `showcaseUrl`.
 - Since order 162, vendor list: `/api/vendors` holds at least 100 vendors once plans 367 and 250
   have read their files (with how many are named from the public vendor list); WARN before the
   first drop.

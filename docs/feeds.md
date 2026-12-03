@@ -114,14 +114,16 @@ does not follow the rule, or whose plan number no plan has, is refused when it i
 |---|---|
 | `plan` | the plan's name, shown in the monitor |
 | `number` | the plan number, 1 to 6 digits, once per sheet: the number in a file name routes the file here |
-| `connector` | `csv`, `xls`, `zip-csv` or `pdf-as-is` (`xls` and `pdf-as-is` built in order 162) |
-| `target` | where the rows go: `eurex-products` (the product search's Eurex rows), `noop` (read and count, write nothing); order 162: `md-products`, `md-vendors`, `suspensions`, `file-as-is` |
+| `connector` | `csv`, `xls`, `zip-csv` or `pdf-as-is` (`xls` and `pdf-as-is` built in order 162); order 167: `www-announcements` (reads its own source, see below) |
+| `target` | where the rows go: `eurex-products` (the product search's Eurex rows), `noop` (read and count, write nothing); order 162: `md-products`, `md-vendors`, `suspensions`, `file-as-is`; order 167: `announcement-pages` |
 | `sheet` | an Excel plan's sheet (order 162, for example `Meta data`); without it the first sheet |
 | `columns` | the mapping, `COLUMN=field; COLUMN=field`: which column of the file fills which field of the target |
 | `source` | an https URL (read as is), a public page's URL together with `link` (the file's link on that page, for files whose path changes), or `drop` (only through the file drop in the monitor) |
 | `link` | with a page as source: the end of the file's link, for example `productlist.csv` |
 | `every` | how often, `15m` to `…d`; not needed for `drop` |
 | `active` | `yes` or `no` |
+| `limit` | order 167: at most this many items of each list, ever (the pilot: `5`); empty for all |
+| `per run` | order 167: at most this many items in one run (default 25) |
 
 A row with `feed` instead of `connector` is the older form (`xetra-instruments`) and works as
 before. A bad row is listed with its reason and never runs.
@@ -240,3 +242,55 @@ unchanged in D1: only its header (`%PDF-`) is checked and its date read from the
 its info dictionary. An unchanged file (same SHA-256) is not written again. The Worker serves it on
 the group host at `/dbg-de/feeds/dokumente/sus-announcement.pdf`; the suspension list links it
 with its date.
+
+## Order 167: IR announcement details (plan 9600)
+
+The three IR lists (ad-hoc, voting rights notifications, other regulatory announcements), in German
+and English, link each item to its detail page on www. Plan 9600 copies those details to the
+showcase, so a list item links to our page once it is live.
+
+| Plan | Connector | Target | Source | Every |
+|---|---|---|---|---|
+| IR-Mitteilungen | `www-announcements` | `announcement-pages` | `https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services` (named for the monitor; the connector reads the six lists itself) | `15m` |
+
+- **Reading the lists:** the six lists as `/api/news` reads them (whole lists, about 1,000 items
+  on 3 Dec 2026), one page after the other, each list page cached 15 minutes.
+- **Reading a detail:** one at a time, at least 2.5 s apart, with a browser's user agent, at most
+  25 a run (`per run`) and none started after 150 s. The newest first in each list, the lists in
+  turn.
+- **When www refuses:** the first 403 or 429 (a detail or a list page) stops the run. The monitor
+  lists the run as failed with www's answer, and `/api/status` `importPlans.announcements` has it
+  as `stopped`. The plan tries again at its next run (the runner's retry: at most 15 minutes).
+- **Pages that are already there:** before a detail is read, its path is asked on the site's
+  preview (aem.page). A page there that this plan did not write is left alone and counted
+  (`exists`), so nothing in DA is overwritten. A detail www does not have (404, or a page without
+  text) counts as `failed` and is tried again in later runs, three times at most.
+- **The page** (`import/announcements.js`) is under the list item's path, lower-cased as
+  `showcaseUrl` is (`/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen/<name>-<id>`):
+  - the IR breadcrumb;
+  - www's title and date line ("Erschienen am: …", "Datum: … 07:45" for ad-hoc);
+  - the summary (text-highlight);
+  - the text with its tables as table blocks (www's one-cell layout tables unwrapped), links
+    absolute to www, attached PDFs linking to www's files;
+  - the source line in the page language ("Quelle: www.deutsche-boerse.com (Originalmeldung),
+    automatisch übernommen am …" / "Source: … (original announcement), copied automatically on
+    …");
+  - metadata: Template `announcement`, `lang`, Description (the first sentence of the first line
+    that says something), the IR sidebar contact.
+  German pages show what www's German page shows; for voting rights that is the English EQS text.
+- **Publishing:** stored in D1 `docs` (feed `announcement`), served to the admin service by the
+  overlay (`/_overlay/…`, for an announcement path only for such a row), then previewed,
+  published and checked on aem.live with the site's key, as order 162's notices are.
+- **State:** `announcement_pages` (path, state `copied`, `exists` or `failed`, tries) and
+  `announcement_status` (the last run in counts, for `/api/status`).
+- **The pilot:** `limit` `5` copies the 5 newest of each list (30 pages). Without `limit` the
+  backfill runs: about 1,000 details at 25 a run, every 15 minutes, which is about 10 hours. After
+  the backfill a run reads only the details that are new in the lists.
+- **Where the pages show:** `/api/news` gives `showcaseUrl` once a page is in the query index (an
+  item not copied yet keeps linking to www). The site search derives the type `announcement`
+  ("Mitteilung" / "Announcement") from the path and ranks it after every editorial page that
+  matches (by date as before). The page archive copies them as any published page (at most 20 new
+  versions a cron run, so it keeps up with 25 every 15 minutes). The change feed (`/api/changes`)
+  lists each publish: about 1,000 entries spread over the backfill, then one per new item.
+- **Tests:** `test/announcements.test.mjs`, `test/announcement-plan.test.mjs`,
+  `test/site-search-announcements.test.mjs`, `test/order167-readiness.test.mjs`.
