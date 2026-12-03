@@ -557,6 +557,17 @@ an entry holds the list with 50 items and each answer is cut to its own `limit`,
 with a limit no page uses (the GraphQL demo's 3) is served from the entry the pages made instead
 of waiting for the upstream (before: 0.65-1.55 s for each new limit, measured 1 Dec 2026). Code: `tools/workers/dbg-edge/src/api/news-cache.js`.
 
+Since order 180 each public list's last good answer is also kept in D1 (`IMPORTS`, EU jurisdiction,
+table `news_copy`, one row per host, source, language and tag). The Cache API is per Cloudflare
+location, and one visitor's requests can land in several (GRU, EWR and LAX within 36 s on 3 Dec
+2026), so a list cached in one location was a miss in the next and the visitor waited for www's
+pages (3.3-6.4 s from Europe, 7-19 s from far locations). A location without the entry now answers
+from the copy at once when it is at most 6 hours old (`x-news-cache: copy`, or `copy-stale` when it
+is older than 5 min: then one fresh answer is fetched in the background), and keeps it. The answer
+is the stored one: `meta.asOf`, `total` and `partial` are those of the time it was read, so the
+source line shows its real age. A partial answer never replaces a fuller copy; an older copy, or
+none, waits for www as before; the lists with the feed imports never use it.
+
 ```json
 { "items": [ { "source": "eurex-circulars", "date": "2026-11-30", "title": "082/2026: Money Market Derivatives: …",
   "url": "https://www.eurex.com/ex-en/find/circulars/circular-5789404", "showcaseUrl": null,

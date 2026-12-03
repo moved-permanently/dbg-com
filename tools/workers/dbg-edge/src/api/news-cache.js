@@ -104,6 +104,59 @@ export function betterEntry(previousText, nextText) {
   return previous.n > next.n ? 'previous' : 'next';
 }
 
+/**
+ * order 180: the D1 copy of each list's last good answer. The Cache API is per Cloudflare data
+ * center and a visitor's requests land in several (GRU, EWR and LAX within 36 s on 3 Dec 2026),
+ * so a list cached in one was a miss in the next and the visitor waited for www (3.3-19 s). A data
+ * center without the entry serves the copy at once when it is at most COPY_MAX_STALE_MS old.
+ */
+export const COPY_MAX_STALE_MS = 6 * 3600000;
+
+/** fresh | stale | expired for a D1 copy stored at storedAt (ms) */
+export function copyState(storedAt, now, { freshMs }) {
+  if (!Number.isFinite(storedAt)) return 'expired';
+  const age = now - storedAt;
+  if (age <= freshMs) return 'fresh';
+  if (age <= COPY_MAX_STALE_MS) return 'stale';
+  return 'expired';
+}
+
+const COPY_TABLE = `CREATE TABLE IF NOT EXISTS news_copy (key TEXT PRIMARY KEY, stored_at INTEGER NOT NULL,
+  headers TEXT NOT NULL, text TEXT NOT NULL)`;
+const copyReady = new WeakSet();
+
+/** the D1 copy of a list: { storedAt, saved } or null (none, no D1, no table yet, a failed read) */
+async function readCopy(db, key) {
+  try {
+    const row = await db.prepare('SELECT stored_at, headers, text FROM news_copy WHERE key = ?')
+      .bind(key).first();
+    if (!row) return null;
+    const saved = { status: 200, headers: JSON.parse(row.headers), text: row.text };
+    return { storedAt: Number(row.stored_at), saved };
+  } catch (e) {
+    return null;
+  }
+}
+
+/** keeps a list's answer as its D1 copy, unless it is partial and the copy has more items */
+async function writeCopy(db, key, headers, text, storedAt) {
+  try {
+    if (!copyReady.has(db)) {
+      await db.prepare(COPY_TABLE).run();
+      copyReady.add(db);
+    }
+    if (/"partial":true/.test(text)) {
+      const previous = await readCopy(db, key);
+      if (previous && betterEntry(previous.saved.text, text) === 'previous') return;
+    }
+    await db.prepare(`INSERT INTO news_copy (key, stored_at, headers, text) VALUES (?, ?, ?, ?)
+      ON CONFLICT(key) DO UPDATE SET stored_at = excluded.stored_at, headers = excluded.headers, text = excluded.text`)
+      .bind(key, storedAt, JSON.stringify([...headers]), text).run();
+  } catch (e) {
+    // the copy is a help, never a reason to fail the answer
+  }
+}
+
 /** how long an answer is fresh and how long it may be served stale after that */
 export function newsWindows(url) {
   const source = url.searchParams.get('source') || 'all';
@@ -153,6 +206,22 @@ export async function cachedNews(url, env, compute, ctx = null) {
   const clock = env.NEWS_CLOCK || Date.now;
   const windows = newsWindows(url);
   const id = `${url.origin}/__news-cache?${newsCacheKey(url)}`;
+  // order 180: the lists that may be served stale also have a D1 copy (not the feed imports)
+  const db = windows.staleMs > 0 ? env.IMPORTS : null;
+  /** an entry's kept headers: when it was computed, its windows, the route's own cache-control */
+  const kept = (fromHeaders, text, storedAt) => {
+    const headers = new Headers(fromHeaders);
+    headers.set('x-news-stored', String(storedAt));
+    // a partial IR list (order 105) is fresh for a minute only, so the next refresh completes it
+    if (/"partial":true/.test(text)) headers.set('x-news-fresh-ms', String(PARTIAL_FRESH_MS));
+    // the Cache API keeps the entry for both windows; the answer keeps the route's own
+    // Cache-Control (order 122: before, an answer from the cache told browsers max-age=2100)
+    if (!headers.has('x-news-cache-control')) {
+      headers.set('x-news-cache-control', headers.get('cache-control') || '');
+    }
+    headers.set('cache-control', `public, max-age=${Math.ceil((windows.freshMs + windows.staleMs) / 1000) || 1}`);
+    return headers;
+  };
   const store = async ({ background = false, previous = null } = {}) => {
     const saved = await save(await compute({ background }));
     if (saved.status === 200 && betterEntry(previous, saved.text) === 'previous') {
@@ -160,18 +229,23 @@ export async function cachedNews(url, env, compute, ctx = null) {
       return saved;
     }
     if (saved.status === 200) {
-      const headers = new Headers(saved.headers);
-      headers.set('x-news-stored', String(clock()));
-      // a partial IR list (order 105) is fresh for a minute only, so the next refresh completes it
-      if (/"partial":true/.test(saved.text)) headers.set('x-news-fresh-ms', String(PARTIAL_FRESH_MS));
-      // the Cache API keeps it for the fresh and the stale window
-      // the Cache API keeps the entry for both windows; the answer keeps the route's own
-      // Cache-Control (order 122: before, an answer from the cache told browsers max-age=2100)
-      headers.set('x-news-cache-control', headers.get('cache-control') || '');
-      headers.set('cache-control', `public, max-age=${Math.ceil((windows.freshMs + windows.staleMs) / 1000) || 1}`);
+      const storedAt = clock();
+      const headers = kept(saved.headers, saved.text, storedAt);
       await cache.put(id, new Response(saved.text, { status: 200, headers })).catch(() => {});
+      if (db) {
+        const copying = writeCopy(db, id, headers, saved.text, storedAt);
+        if (ctx?.waitUntil) ctx.waitUntil(copying);
+        else await copying;
+      }
     }
     return saved;
+  };
+  const refreshLater = (previousText) => {
+    if (refreshing.has(id) || (pausedUntil.get(id) || 0) > clock()) return;
+    refreshing.add(id);
+    const refresh = store({ background: true, previous: previousText })
+      .catch(() => {}).finally(() => refreshing.delete(id));
+    if (ctx?.waitUntil) ctx.waitUntil(refresh);
   };
   const hit = await cache.match(id).catch(() => null);
   if (hit) {
@@ -181,13 +255,25 @@ export async function cachedNews(url, env, compute, ctx = null) {
     const state = cacheAge(Number(stored.get('x-news-stored')), clock(), { ...windows, freshMs });
     if (state === 'fresh') return answer(saved, 'fresh', url);
     if (state === 'stale') {
-      if (!refreshing.has(id) && !((pausedUntil.get(id) || 0) > clock())) {
-        refreshing.add(id);
-        const refresh = store({ background: true, previous: saved.text })
-          .catch(() => {}).finally(() => refreshing.delete(id));
-        if (ctx?.waitUntil) ctx.waitUntil(refresh);
-      }
+      refreshLater(saved.text);
       return answer(saved, 'stale', url);
+    }
+  }
+  // order 180: no entry in this data center (or an expired one): the D1 copy, at once
+  if (db) {
+    const copy = await readCopy(db, id);
+    const copyFresh = Number(new Headers(copy?.saved.headers || []).get('x-news-fresh-ms'));
+    const freshMs = copyFresh || windows.freshMs;
+    const state = copy ? copyState(copy.storedAt, clock(), { freshMs }) : 'expired';
+    if (state !== 'expired') {
+      // kept in this data center with the time it was computed, so its windows stay true
+      const headers = kept(copy.saved.headers, copy.saved.text, copy.storedAt);
+      const putting = cache.put(id, new Response(copy.saved.text, { status: 200, headers }))
+        .catch(() => {});
+      if (ctx?.waitUntil) ctx.waitUntil(putting);
+      else await putting;
+      if (state === 'stale') refreshLater(copy.saved.text);
+      return answer(copy.saved, state === 'fresh' ? 'copy' : 'copy-stale', url);
     }
   }
   const saved = await store();
