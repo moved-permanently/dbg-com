@@ -143,3 +143,22 @@ test('pdf-as-is: the notice kept unchanged, served on the group host with its da
   const html = await drop(e, p, 'Sus_Announcement.pdf', new TextEncoder().encode('<html>'));
   assert.match(html.error, /no PDF/);
 });
+
+test('the showcase files for the drop: downloads in DBG\'s names that the plans read', async () => {
+  const e = env();
+  const names = [];
+  for (const sample of ['vendor-products', 'vendor-pairs', 'suspensions']) {
+    // eslint-disable-next-line no-await-in-loop
+    const res = await worker.fetch(new Request(`https://deutsche-boerse.goeslive.today/api/import/sample/${sample}`), e);
+    assert.equal(res.status, 200);
+    names.push(res.headers.get('x-file-name'));
+    assert.match(res.headers.get('content-disposition'), /^attachment; filename="\d{6}_(367|250|394)_/);
+  }
+  assert.match(names[0], /^\d{6}_367_iproduct\.csv$/);
+  assert.match(names[1], /^\d{6}_250_ip_vendorlist\.csv$/);
+  assert.equal(names[2], '090000_394_Web_Sus_Announcement_261202_1.xls');
+  const xls = new Uint8Array(await (await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/import/sample/suspensions'), e)).arrayBuffer());
+  const r = await drop(e, susPlan, names[2], xls);
+  assert.equal(r.ok, true, r.error);
+  assert.deepEqual((await get(e, '/api/suspensions')).body.rows.map((x) => [x.isin, x.name]), [['SG1Q02920318', 'PLACE HOLDINGS SD -,05']]);
+});

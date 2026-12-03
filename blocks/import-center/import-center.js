@@ -258,11 +258,24 @@ function buildDrop(live, deps, ctx) {
     'section',
     { class: 'ic-drop', 'aria-labelledby': `${id}-h` },
     el('h2', { id: `${id}-h` }, 'File drop'),
-    el('p', { class: 'ic-panel-text' }, 'Drop a file named HHMMSS_<plan number>_<name>.<ext>, for example 072122_9900_testdaten.csv. The plan number routes it to that plan of the sheet, whose connector reads it (CSV, or a ZIP of CSV files). One bad row refuses the whole file and nothing is written.'),
+    el('p', { class: 'ic-panel-text' }, 'Drop a file named HHMMSS_<plan number>_<name>.<ext>, for example 072122_9900_testdaten.csv. The plan number routes it to that plan of the sheet, whose connector reads it (CSV, a ZIP of CSV files, Excel or a PDF kept as it is). One bad row refuses the whole file and nothing is written.'),
   );
+  // order 162: DBG's formats as files to drop, built from public data (invented numbers)
+  const sample = (file, label) => el('a', { href: `/api/import/sample/${file}`, download: '' }, label);
+  section.append(el(
+    'p',
+    { class: 'ic-panel-text' },
+    'Showcase files, built from public data: ',
+    sample('vendor-products', 'vendor products (plan 367)'),
+    ', ',
+    sample('vendor-pairs', 'vendor list (plan 250)'),
+    ', ',
+    sample('suspensions', 'suspensions (plan 394)'),
+    '.',
+  ));
   if (!live) return section;
   const input = el('input', {
-    type: 'file', id, class: 'ic-drop-input', accept: '.csv,.txt,.zip,.xls,.pdf',
+    type: 'file', id, class: 'ic-drop-input', accept: '.csv,.txt,.zip,.xls,.xlsx,.pdf',
   });
   const zone = el(
     'label',

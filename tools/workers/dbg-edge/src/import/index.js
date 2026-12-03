@@ -31,6 +31,7 @@ import { auditApi } from '../audit.js';
 import { approvalsApi } from '../approvals.js';
 import { outbound } from '../outbound.js';
 import { bearerOk } from '../secrets.js';
+import { showcaseFile, SHOWCASE_FILES } from './showcase-download.js';
 
 export const SCHEMA = `CREATE TABLE IF NOT EXISTS docs (path TEXT PRIMARY KEY, feed TEXT NOT NULL, title TEXT,
   html TEXT NOT NULL, created TEXT NOT NULL);
@@ -225,6 +226,8 @@ export async function importApi(request, env) {
   const { pathname } = new URL(request.url);
   const [, , , what, feed] = pathname.split('/');
   try {
+    // order 162: the showcase's files for the file drop, built from public data
+    if (what === 'sample' && SHOWCASE_FILES.includes(feed) && request.method === 'GET') return showcaseFile(feed);
     if (what === 'sample' && FEEDS.includes(feed) && request.method === 'GET') {
       const now = new Date();
       if (feed === 'eqs') {
