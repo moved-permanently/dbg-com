@@ -1467,9 +1467,28 @@ function contactCards(document, table) {
   return rows.length ? block(document, 'Teaser-grid (cols-4, contact)', rows) : null;
 }
 
+/**
+ * whether a www table is only layout for accordions (order 191: the Derivatives Forum Frankfurt
+ * 2021 agenda, one column, each row a time and a session or one accordion per parallel stream):
+ * every row one cell, at least one accordion in it. A block can't sit in a table cell, so its
+ * rows' content takes its place. Tests: test/eurex-accordion-layout-table.test.mjs
+ */
+export function isAccordionLayoutTable(cellsPerRow, accordions) {
+  return cellsPerRow.length > 0 && accordions > 0 && cellsPerRow.every((n) => n === 1);
+}
+
 export default function transform(hookName, element, payload) {
   const { document } = payload;
   if (hookName === 'beforeTransform') {
+    // a one-column table holding accordions is layout: its cells' content in its place, row by
+    // row, so the accordions are found as accordion blocks (they were nested in a Table block)
+    element.querySelectorAll('table').forEach((table) => {
+      if (table.parentElement && table.parentElement.closest('table')) return;
+      const rows = [...table.querySelectorAll('tr')].filter((tr) => tr.closest('table') === table);
+      if (!isAccordionLayoutTable(rows.map((tr) => tr.children.length), table.querySelectorAll('.dbx-accordion').length)) return;
+      const nodes = rows.flatMap((tr) => [...tr.firstElementChild.childNodes]);
+      (table.closest('.tableWrapper') || table).replaceWith(...nodes);
+    });
     // link buttons (MDS: "Find out more" as <button onclick="window.location.href=…">) become
     // links before the buttons are removed below; the bold link is the authored button
     element.querySelectorAll('button[onclick]').forEach((b) => {
