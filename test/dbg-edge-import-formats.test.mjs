@@ -184,6 +184,9 @@ test('the faulty showcase file: offered, refused with its row and reason, the su
   const r = await drop(e, susPlan, name, faulty.bytes);
   assert.equal(r.ok, false);
   assert.match(r.error, /row 4: XT000TEST058 is no valid ISIN \(format or check digit\)/);
-  assert.deepEqual((await get(e, '/api/suspensions')).body, before, 'the list exactly as before');
+  // the list, not the request's timing (meta.tookMs is 0 or 1 ms by chance: the deploy's tests
+  // failed on it 2 runs in 6 on 3 Dec 2026)
+  const untimed = ({ meta: { tookMs, ...meta } = {}, ...rest }) => ({ ...rest, meta });
+  assert.deepEqual(untimed((await get(e, '/api/suspensions')).body), untimed(before), 'the list exactly as before');
   assert.equal(admin.filter((a) => a.startsWith('POST')).length, posts, 'nothing published');
 });
