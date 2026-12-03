@@ -230,6 +230,14 @@ says so.
   (`090000_394_Web_Sus_Announcement_261202_1.xls`, old Excel written by SheetJS) holds the one
   row of the public daily notice of 2 Dec 2026; Marktsegment, Wertpapierart and Antragstyp are
   not in the notice and were added.
+- The faulty example beside it (order 166b): `GET /api/import/sample/suspensions-faulty`
+  (`091500_394_Web_Sus_Announcement_261202_2.xls`, linked as "Faulty example file (Fehlerhafte
+  Beispieldatei)" beside the file drop) holds the same public row plus three invented rows
+  (Testdaten), one of them with a wrong ISIN check digit (`XT000TEST058`, the file's row 4).
+  Dropping it shows the refusal rule on the drop field: refused with "row 4: XT000TEST058 is no
+  valid ISIN (format or check digit)", nothing written, the current suspensions unchanged. The
+  readiness check downloads it from the live site and runs plan 394's connector, mapping and row
+  check on it (the plan row from the live plans sheet); it drops nothing.
 - `GET /api/suspensions`; block `suspension-list` on the pages
   `/dbg-de/maerkte-services/handel/aussetzung-der-preisfeststellung` and
   `/dbg-en/markets-services/trading/suspension-of-price-determination`.

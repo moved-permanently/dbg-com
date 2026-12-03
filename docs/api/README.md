@@ -1124,6 +1124,7 @@ the page was listed about 35 s after publishing; `/api/search-index.json` (cache
 
 ### `GET /api/import/sample/{feed}`
 `{feed}`: `eqs`, `figures` or `instruments`. The demo item an empty import would use, to show the raw feed: `{ "feed", "contentType", "body" }`.
+Or the showcase's files for the file drop, downloaded in DBG's naming (`x-file-name`, `content-disposition`): `vendor-products` (plan 367), `vendor-pairs` (plan 250), `suspensions` (plan 394) and `suspensions-faulty` (order 166b: plan 394 with one wrong ISIN check digit, refused when dropped; docs/feeds.md).
 No sign-in needed.
 
 ## Scheduled publishing

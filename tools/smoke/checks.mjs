@@ -939,6 +939,22 @@ export function suspensionsVerdict(body, now = Date.now()) {
 }
 
 /**
+ * order 166b: the faulty showcase file for the drop field (plan 394): { status, name, error } of
+ * GET /api/import/sample/suspensions-faulty (its HTTP status, its x-file-name) and of the
+ * connector run on it (plan 394's connector, mapping and row check; the refusal's message, null
+ * when it was accepted). OK when it is offered in DBG's naming and refused for a bad ISIN.
+ */
+export function faultyFileVerdict(r) {
+  const { status, name, error } = r || {};
+  if (status !== 200) return { status: 'FAIL', detail: `the faulty example file is not offered (HTTP ${status ?? '-'})` };
+  if (!/^\d{6}_394_.+_\d{6}_\d+\.xlsx?$/.test(name || '')) return { status: 'FAIL', detail: `${name}: not in DBG's naming (HHMMSS_394_<name>_<yymmdd>_<n>.xls)` };
+  if (!error) return { status: 'FAIL', detail: `${name}: the connector accepted it` };
+  const why = (/(row \d+: \S+ is no valid ISIN.*)$/.exec(error) || [])[1];
+  if (!why) return { status: 'FAIL', detail: `${name}: refused, but not for a bad ISIN: ${error}` };
+  return { status: 'OK', detail: `offered as ${name}; refused by the connector: ${why}` };
+}
+
+/**
  * order 167: the IR announcement plan (9600) from /api/status importPlans.announcements, its last
  * run: { at, ok, total, copied, exists, failed, left, limit, stopped }. Read and run in the last
  * hour (it runs every 15 minutes), else FAIL; www stopped it (403, 429): FAIL with www's answer;

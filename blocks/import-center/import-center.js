@@ -271,7 +271,10 @@ function buildDrop(live, deps, ctx) {
     sample('vendor-pairs', 'vendor list (plan 250)'),
     ', ',
     sample('suspensions', 'suspensions (plan 394)'),
-    '.',
+    '. ',
+    // order 166b: the refusal rule on the drop field itself
+    sample('suspensions-faulty', 'Faulty example file (Fehlerhafte Beispieldatei)'),
+    ': suspensions for plan 394 with one wrong ISIN check digit; dropping it is refused with the row and the reason, and nothing is written.',
   ));
   if (!live) return section;
   const input = el('input', {

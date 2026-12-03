@@ -37,10 +37,17 @@ import {
   nextjsProblems, pageContentProblems, changesCacheVerdict, changesAge, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems, eurexPair, serviceStatusProblems, versionVerdict, eurexGermanProblems, eurexGermanIndexProblems,
   bodySearchVerdict, adHocDepthVerdict, searchPagingVerdict, importPlansVerdict, eurexProductsVerdict,
   announcementPlanVerdict, announcementNewestVerdict,
-  vendorListVerdict, suspensionsVerdict,
+  vendorListVerdict, suspensionsVerdict, faultyFileVerdict,
   eurexProductsProblems,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
+// order 166b: plan 394's connector, mapping and row check, run here on the faulty showcase file
+import '../workers/dbg-edge/src/import/formats.js';
+import { CONNECTORS } from '../workers/dbg-edge/src/import/connectors.js';
+import { TARGETS } from '../workers/dbg-edge/src/import/plan-targets.js';
+import { applyMapping } from '../workers/dbg-edge/src/import/mapping.js';
+import { planRows } from '../workers/dbg-edge/src/plans.js';
+import { suspensionRows } from '../workers/dbg-edge/src/import/suspensions.js';
 // www's own count of a list ("43 Ergebnisse"), as the Worker reads it
 import { listTotal } from '../workers/dbg-edge/src/api/news.js';
 
@@ -582,6 +589,26 @@ add('Suspensions: the current list read, the daily notice PDF with its date', as
   const v = suspensionsVerdict(body);
   if (v.status === 'FAIL') return fail(v.detail);
   return v.status === 'WARN' ? warn(v.detail) : ok(v.detail);
+});
+
+// order 166b: the faulty example file beside the drop field: offered, and refused by plan 394's
+// connector (run here on the downloaded file with the live plan row; nothing is dropped live)
+add('Import Center: the faulty example file (plan 394) is offered and refused by the connector for its bad row', async () => {
+  const res = await fetch(`${G}/api/import/sample/suspensions-faulty`, { signal: AbortSignal.timeout(TIMEOUT) });
+  const name = res.headers.get('x-file-name');
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  let error = null;
+  if (res.status === 200) {
+    const sheet = await (await fetch('https://main--dbg-com--moved-permanently.aem.page/import-plans.json', { signal: AbortSignal.timeout(TIMEOUT) })).json();
+    const plan = planRows(sheet).find((p) => p.number === 394);
+    if (!plan || plan.error) return fail(`plan 394 is not in the plans sheet${plan?.error ? `: ${plan.error}` : ''}`);
+    try {
+      const { files } = await CONNECTORS[plan.connector].read({ name, bytes }, plan);
+      suspensionRows(files.flatMap((f) => applyMapping(f, plan.mapping, { required: TARGETS[plan.target].required })));
+    } catch (e) { error = e.message; }
+  }
+  const v = faultyFileVerdict({ status: res.status, name, error });
+  return v.status === 'OK' ? ok(v.detail) : fail(v.detail);
 });
 
 // order 167: the IR announcement details copied from www by plan 9600
