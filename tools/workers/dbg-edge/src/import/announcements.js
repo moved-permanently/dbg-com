@@ -107,29 +107,46 @@ const block = (name, rows) => `<div class="${name}">${rows.map((cells) => `<div>
 /**
  * www's HTML without its layout tables (class noDataTable: www wraps a whole EQS text in one, and
  * puts empty ones after it): their own table, tbody, tr and td tags go, their content and the data
- * tables in them stay. Runs before sanitizing, which drops the classes.
+ * tables in them stay. Runs before sanitizing, which drops the classes. { html, nested }: per data
+ * table in document order, whether it stood inside a layout table (www's voting rights notices:
+ * 728 px wide, it keeps that width on phones and scrolls sideways).
  */
 function unwrapLayoutTables(html) {
   const tables = [];
-  return html.replace(/<(\/?)(table|thead|tbody|tfoot|tr|td|th)\b[^>]*>/gi, (tag, close, name) => {
+  const nested = [];
+  const out = html.replace(/<(\/?)(table|thead|tbody|tfoot|tr|td|th)\b[^>]*>/gi, (tag, close, name) => {
     const isTable = name.toLowerCase() === 'table';
-    if (isTable && !close) tables.push(/\bnoDataTable\b/.test(tag));
+    if (isTable && !close) {
+      const layout = /\bnoDataTable\b/.test(tag);
+      if (!layout) nested.push(tables.includes(true));
+      tables.push(layout);
+    }
     const layout = tables.at(-1) === true;
     if (isTable && close) tables.pop();
     return layout ? '' : tag;
   });
+  return { html: out, nested };
 }
 
-/** sanitized HTML with each <table> as a table block (rows and cells as divs), innermost first */
-function withTableBlocks(html) {
+/**
+ * sanitized HTML with each <table> as a table block (rows and cells as divs), innermost first: a
+ * table from www's layout table is spaced wide auto (as the hand-imported voting rights notice),
+ * one on its own fits the column on phones (spaced)
+ */
+function withTableBlocks(html, nested = []) {
   const innermost = /<table\b[^>]*>((?:(?!<table\b)[\s\S])*?)<\/table>/gi;
   let out = html;
+  const count = { at: 0 };
   for (let round = 0; round < 10 && /<table\b/i.test(out); round += 1) {
     out = out.replace(innermost, (_, inner) => {
       const rows = [...inner.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)]
         .map(([, tr]) => [...tr.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(([, c]) => c.trim()))
         .filter((cells) => cells.length);
-      return rows.length ? block('table spaced wide auto', rows) : '';
+      // a data table inside another (none seen on www) counts as nested
+      const wide = round > 0 || nested[count.at] !== false;
+      count.at += 1;
+      if (!rows.length) return '';
+      return block(wide ? 'table spaced wide auto' : 'table spaced', rows);
     });
   }
   return out;
@@ -164,7 +181,8 @@ export function announcementPage({ item, html, now = new Date() }) {
   const parsed = parseAnnouncement(html);
   if (!parsed) throw new ApiError(502, 'source', `${item.url} shows no announcement (no title or text)`);
   const L = kind.lang === 'de' ? DE : EN;
-  const body = withTableBlocks(sanitizeHtml(unwrapLayoutTables(parsed.detail), item.url));
+  const unwrapped = unwrapLayoutTables(parsed.detail);
+  const body = withTableBlocks(sanitizeHtml(unwrapped.html, item.url), unwrapped.nested);
   const title = parsed.title || item.title || '';
   const description = describe(parsed.detail, parsed.highlight, title);
   const breadcrumb = block('breadcrumb', [[`<ul><li><a href="${L.home}">Deutsche Börse Group</a></li>`

@@ -270,8 +270,11 @@ showcase, so a list item links to our page once it is live.
   - the IR breadcrumb;
   - www's title and date line ("Erschienen am: …", "Datum: … 07:45" for ad-hoc);
   - the summary (text-highlight);
-  - the text with its tables as table blocks (www's one-cell layout tables unwrapped), links
-    absolute to www, attached PDFs linking to www's files;
+  - the text with its tables as table blocks (www's layout tables unwrapped), links absolute to
+    www, attached PDFs linking to www's files. A table that stood inside www's 728 px layout table
+    (the voting rights notices) keeps that width on phones and scrolls sideways, as on www
+    (`spaced wide auto`); one on its own fits the column (`spaced`). On phones the text is www's
+    17/23 px (template `announcement`, `styles/styles.css`);
   - the source line in the page language ("Quelle: www.deutsche-boerse.com (Originalmeldung),
     automatisch übernommen am …" / "Source: … (original announcement), copied automatically on
     …");
@@ -281,7 +284,10 @@ showcase, so a list item links to our page once it is live.
 - **Publishing:** stored in D1 `docs` (feed `announcement`), served to the admin service by the
   overlay (`/_overlay/…`, for an announcement path only for such a row), then previewed,
   published and checked on aem.live with the site's key, as order 162's notices are.
-- **State:** `announcement_pages` (path, state `copied`, `exists` or `failed`, tries) and
+- **Page version:** `ANNOUNCEMENT_VERSION` (2 since the pilot): a page copied by an older version
+  is copied again in the next runs, read from www once more. Only the plan's own pages: a page of
+  the site (`exists`) is never read or written. Raise it only when the page itself changes.
+- **State:** `announcement_pages` (path, state `copied`, `exists` or `failed`, tries, version) and
   `announcement_status` (the last run in counts, for `/api/status`).
 - **The pilot:** `limit` `5` copies the 5 newest of each list (30 pages). Without `limit` the
   backfill runs: about 1,000 details at 25 a run, every 15 minutes, which is about 10 hours. After

@@ -29,6 +29,12 @@ import { registerTarget } from './plan-targets.js';
 export const ANNOUNCEMENT_GAP_MS = 2500;
 export const ANNOUNCEMENT_BUDGET_MS = 150000;
 export const ANNOUNCEMENT_PER_RUN = 25;
+/**
+ * the page's version: a page copied by an older one is copied again (read from www once more,
+ * our own pages only). 2: tables fit the phone unless www nests them in its layout table, and the
+ * notice text at www's 17/23 on phones (the pilot of 3 Dec 2026 ran with 1)
+ */
+export const ANNOUNCEMENT_VERSION = 2;
 const MAX_TRIES = 3;
 const PREVIEW = 'https://main--dbg-com--moved-permanently.aem.page';
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
@@ -36,11 +42,17 @@ const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
 
 const TABLE = `CREATE TABLE IF NOT EXISTS announcement_pages (path TEXT PRIMARY KEY, url TEXT NOT NULL,
   source TEXT NOT NULL, lang TEXT NOT NULL, state TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0,
-  status INTEGER, error TEXT, at TEXT NOT NULL)`;
+  status INTEGER, error TEXT, at TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1)`;
 const ready = new WeakSet();
 async function ensure(db) {
   if (ready.has(db)) return;
   await db.prepare(TABLE).run();
+  // the table of the first pilot run had no version column (its pages are version 1)
+  try {
+    await db.prepare('ALTER TABLE announcement_pages ADD COLUMN version INTEGER NOT NULL DEFAULT 1').run();
+  } catch (e) {
+    if (!/duplicate column/i.test(String(e?.message || e))) throw e;
+  }
   ready.add(db);
 }
 
@@ -104,9 +116,12 @@ export async function writeAnnouncements(env, {
   const db = env.IMPORTS;
   await ensure(db);
   const started = clock();
-  const { results: known } = await db.prepare('SELECT path, state, tries FROM announcement_pages').bind().all();
+  const { results: known } = await db.prepare('SELECT path, state, tries, version FROM announcement_pages')
+    .bind().all();
+  // done: a page of the site (exists), one copied by this version, one that failed too often
   const done = new Map(known
-    .filter((r) => r.state !== 'failed' || r.tries >= MAX_TRIES)
+    .filter((r) => (r.state === 'copied' ? r.version >= ANNOUNCEMENT_VERSION
+      : r.state === 'exists' || r.tries >= MAX_TRIES))
     .map((r) => [r.path, r.state]));
   const tries = new Map(known.map((r) => [r.path, r.tries]));
   const limit = Number(plan.limit) || null;
@@ -117,11 +132,11 @@ export async function writeAnnouncements(env, {
     total: todo.total, copied: todo.copied, exists: todo.exists, take: todo.take.length, limit,
   });
   const record = (item, state, status = null, error = null) => db.prepare(`INSERT INTO announcement_pages
-    (path, url, source, lang, state, tries, status, error, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (path, url, source, lang, state, tries, status, error, at, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(path) DO UPDATE SET url = excluded.url, state = excluded.state, tries = excluded.tries,
-    status = excluded.status, error = excluded.error, at = excluded.at`)
+    status = excluded.status, error = excluded.error, at = excluded.at, version = excluded.version`)
     .bind(item.path, item.url, item.source, item.lang, state, (tries.get(item.path) || 0)
-      + (state === 'failed' ? 1 : 0), status, error, new Date(now).toISOString()).run();
+      + (state === 'failed' ? 1 : 0), status, error, new Date(now).toISOString(), ANNOUNCEMENT_VERSION).run();
   const count = { copied: 0, exists: 0, failed: 0 };
   let stopped = null;
   let lastWww = -Infinity;

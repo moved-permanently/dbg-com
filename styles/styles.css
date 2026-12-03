@@ -436,6 +436,17 @@ body.legal main .default-content-wrapper h3 {
   line-height: 32px;
 }
 
+/* IR announcements (template announcement, order 167): www sets the EQS text in a layout table
+   cell at 17 px with the font's normal line (23 px) at every width, where the site's paragraphs
+   are 16/22 on phones; from 769 px our 17/24 is within a line of it. Measured live
+   sonstige-regulatorische-meldungen/…-5355528 and ad-hoc-meldungen/…-5789352 at 390 */
+@media (width < 769px) {
+  body.announcement main .default-content-wrapper p {
+    font-size: 17px;
+    line-height: 23px;
+  }
+}
+
 /* h4: www's p--heading-2 label (order 106), bold blue 17/32, 17/40 from 769 px; group pages only
    (Eurex h4 keep their own look) */
 body:not(.eurex) main .default-content-wrapper h4 {
