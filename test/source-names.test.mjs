@@ -64,3 +64,44 @@ test('the source line on English pages uses the UK date', async () => {
   assert.doesNotMatch(line(meta, 'en'), /AM|PM|12\/1\/26/);
   assert.match(line(meta, 'de'), /^Quelle: Eurex \(www\.eurex\.com\) · 15 Min\. verzögert · Stand \d{2}\.12\.26, \d{2}:10$/);
 });
+
+/*
+ * order 163: no half-translated source line on German pages. The texts below are every meta.source
+ * a block shows on a German page (site search, news-feed with every source, market data, product
+ * search, archive, content API, Service Status, vendor list and suspensions); each must come out
+ * fully German, no English part left. "Eurex (www.eurex.com)" is a name and stays.
+ */
+const ENGLISH_WORDS = /\b(the|of|and|ranked|as|search|news|indexes|brand|sites|published|page|press|releases|announcements|notifications|imports|feed)\b/i;
+const SHOWN_ON_GERMAN_PAGES = [
+  'Query indexes of the brand sites',
+  'Query indexes of the brand sites, ranked as the site search',
+  'Eurex circulars, Deutsche Börse press releases',
+  'Eurex circulars, Deutsche Börse press releases, Demo feed imports',
+  'Eurex news',
+  'Eurex circulars',
+  'Deutsche Börse press releases',
+  'Deutsche Börse ad-hoc announcements',
+  'Deutsche Börse notifications of major holdings',
+  'Deutsche Börse other regulatory announcements',
+  'Demo feed imports',
+  'Simulated index feed for the demo (previous close: Eurex)',
+  'Xetra tradable instruments and Eurex products (public reference data) plus invented certificates and warrants (test data)',
+  'Archive of the published pages',
+  'Published page (Edge Delivery Services)',
+  'Service Status of www.deutsche-boerse.com (automatically generated messages; times CE(S)T)',
+];
+
+test('order 163: the site search\'s source is German as a whole, not "Seitenindizes der Markenseiten, ranked as the site search"', () => {
+  assert.equal(localSource('Query indexes of the brand sites, ranked as the site search', 'de'), 'Seitenindizes der Markenseiten, in der Reihenfolge der Seitensuche');
+  assert.equal(sourceLine({ source: 'Query indexes of the brand sites, ranked as the site search' }, 'de'), 'Quelle: Seitenindizes der Markenseiten, in der Reihenfolge der Seitensuche');
+  assert.equal(localSource('Eurex news', 'de'), 'Eurex-News', 'as news.js names it for German feeds');
+});
+
+test('order 163: every source a block shows on a German page is fully German', () => {
+  SHOWN_ON_GERMAN_PAGES.forEach((en) => {
+    const de = localSource(en, 'de');
+    assert.notEqual(de, en, en);
+    assert.doesNotMatch(de.replace(/www\.\S+|Edge Delivery Services/g, ''), ENGLISH_WORDS, `${en} -> ${de}`);
+  });
+  assert.equal(localSource('Eurex (www.eurex.com)', 'de'), 'Eurex (www.eurex.com)', 'a name');
+});
