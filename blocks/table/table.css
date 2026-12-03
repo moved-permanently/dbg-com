@@ -148,6 +148,22 @@ body:not(.eurex) main > .section > .table-wrapper:has(> .table.spaced.wide.auto)
   }
 }
 
+/* a label after a spaced table (order 159): www draws the table's 60 px, the empty component's
+   line (23 px) and then the label's own 1em margin (30 px, 28 on phones), 113 / 111 px; the
+   spaced 101 / 98 px took the label's margin in (the board CVs' four labels, Kredit-Ratings);
+   measured live cv-boehm at 1280 / 390; group only */
+body:not(.eurex) main > .section > .table-wrapper:has(> .table.spaced):not(:last-child):has(+ .default-content-wrapper > h2:first-child),
+body:not(.eurex) main > .section > .table-wrapper:has(> .table.spaced):not(:last-child):has(+ .default-content-wrapper > .prosemirror-editor:first-child h2:first-child) {
+  margin-bottom: 111px;
+}
+
+@media (width >= 769px) {
+  body:not(.eurex) main > .section > .table-wrapper:has(> .table.spaced):not(:last-child):has(+ .default-content-wrapper > h2:first-child),
+  body:not(.eurex) main > .section > .table-wrapper:has(> .table.spaced):not(:last-child):has(+ .default-content-wrapper > .prosemirror-editor:first-child h2:first-child) {
+    margin-bottom: 113px;
+  }
+}
+
 /* variant wide (added by residual-b): a table that keeps a desktop width below 769 px and
    scrolls sideways in its wrapper instead of wrapping its cells — the source's imported
    announcements nest their tables in a 728 px outer table, and its ckEditor tables carry fixed

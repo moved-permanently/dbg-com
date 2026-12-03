@@ -456,6 +456,13 @@ main .default-content-wrapper :is(ul, ol) {
   padding-left: 17px;
 }
 
+/* a list item with a list inside (order 159): www writes the item's text straight into the li and
+   draws the inner list right under it, without margins (REMIT: an item of two lines 69 px tall on
+   www, 89 on ours); DA wraps that text in a paragraph. Group only */
+:where(body:not(.eurex)) main .default-content-wrapper li > :is(p:has(+ :is(ul, ol)), ul, ol) {
+  margin: 0;
+}
+
 /* long addresses and paths in code break anywhere instead of widening the page */
 main .default-content-wrapper code {
   overflow-wrap: anywhere;
