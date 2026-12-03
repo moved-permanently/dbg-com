@@ -19,7 +19,7 @@ test('rewriteHref: the second simulation calendar address leads to ours', () => 
   assert.equal(rewriteHref(`${W}/ex-en/support/initiatives/simulation-calendar`), '/ex-en/technology/simulation-calendar');
 });
 
-// www answers /ex-en/clear with a 301 to /ec-en/, the Eurex Clearing site (as the order 2 test says)
+// www answers /ex-en/clear with a 301 to /ec-en/, the Eurex Clearing site (see the order 2 test)
 test('rewriteHref: Clear stays on www, it leads to the Eurex Clearing site', () => {
   assert.equal(rewriteHref(`${W}/ex-en/clear`), `${W}/ex-en/clear`);
   assert.equal(imageSrc(blob(5668142, 'Hybrid-CCP-Bridge.jpg')), blob(5668142, 'Hybrid-CCP-Bridge.jpg'));

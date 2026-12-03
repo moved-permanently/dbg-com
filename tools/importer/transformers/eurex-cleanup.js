@@ -490,8 +490,8 @@ export const IMPORTED = [
   '/ex-en/support/initiatives/archive/t7release80',
   '/ex-en/support/initiatives/archive/t7release90',
   '/ex-en/support/initiatives/archive/trading-hour-extension',
-  // order 174: the next list, the www pages our pages from 165 to 172 link to
-  '/ex-en/clear',
+  // order 174: the next list, the www pages our pages from 165 to 172 link to (not /ex-en/clear:
+  // www answers it with a 301 to /ec-en/, the Eurex Clearing site)
   '/ex-en/support/initiatives/archive/member-section-release-march2024',
   '/ex-en/support/initiatives/archive/member-section-release-february2024',
   '/ex-en/support/initiatives/archive/member-section-release-december2023',
@@ -946,7 +946,6 @@ const IMAGE_OVERRIDES = {
   2865496: `${DA_MEDIA}/eurex-member-section-2-7-timeline.jpg`,
   3019090: `${DA_MEDIA}/eurex-member-section-2-9-timeline.png`,
   3479184: `${DA_MEDIA}/eurex-member-section-two-factor-authentication-timeline.png`,
-  5668142: `${DA_MEDIA}/eurex-clearing-hybrid-ccp-bridge.jpg`,
   // order 165: the images of the 30 new pages (photos JPEG q85, diagrams PNG, at most 1920 px)
   127250: `${DA_MEDIA}/eurex-factset-logo.jpg`,
   2557474: `${DA_MEDIA}/eurex-t7-release-9-1-timeline.jpg`,
