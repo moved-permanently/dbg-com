@@ -163,7 +163,7 @@ export async function readSitemaps(wwwFetch) {
   const read = async (url) => {
     const resp = await wwwFetch(url.replace(/^http:/, 'https:'), { headers: { accept: 'application/xml' } });
     if (refused(resp.status)) return { stopped: `www.deutsche-boerse.com answered ${resp.status} for a sitemap: stopped, tried again at the plan's next run` };
-    if (!resp.ok) throw new ApiError(502, 'source', `${url} answered ${resp.status}`);
+    if (!resp.ok) return { failed: `www.deutsche-boerse.com answered ${resp.status} for a sitemap: read again at the plan's next run` };
     const bytes = new Uint8Array(await resp.arrayBuffer());
     const gz = bytes[0] === 0x1f && bytes[1] === 0x8b;
     const text = gz
@@ -174,11 +174,11 @@ export async function readSitemaps(wwwFetch) {
   for (let i = 0; i < SITEMAP_INDEXES.length; i += 1) {
     // eslint-disable-next-line no-await-in-loop
     const index = await read(SITEMAP_INDEXES[i]);
-    if (index.stopped) return index;
+    if (index.stopped || index.failed) return index;
     for (let k = 0; k < index.xml.sitemaps.length; k += 1) {
       // eslint-disable-next-line no-await-in-loop
       const file = await read(index.xml.sitemaps[k]);
-      if (file.stopped) return file;
+      if (file.stopped || file.failed) return file;
       files += 1;
       urls.push(...file.xml.urls);
     }
@@ -280,10 +280,20 @@ export async function writeAnnouncements(env, {
   const sitemapOn = plan.sitemap !== undefined && plan.sitemap !== null && plan.sitemap !== '';
   let sitemapItems = [];
   let sitemapReadAt = previous?.sitemapReadAt || null;
+  let sitemapFailed = null;
+  if (sitemapOn && !sitemapReadAt) {
+    // kept addresses are read, whatever the status says (a status saved without the read time)
+    const kept = await db.prepare('SELECT COUNT(*) AS n FROM announcement_sitemap').bind().first();
+    if (kept?.n > 0) sitemapReadAt = new Date(now).toISOString();
+  }
   if (sitemapOn && !sitemapReadAt) {
     const read = await readSitemaps(wwwFetch);
     if (read.stopped) stopped = read.stopped;
-    else {
+    else if (read.failed) {
+      // the list items are still copied; the sitemaps are read at the next run
+      sitemapFailed = read.failed;
+      step('sitemap', { failed: publicReason(read.failed) });
+    } else {
       if (read.items.length) {
         await db.batch(read.items.map((x) => db.prepare(`INSERT INTO announcement_sitemap (path, url, source, lang, id)
           VALUES (?, ?, ?, ?, ?) ON CONFLICT(path) DO NOTHING`).bind(x.path, x.url, x.source, x.lang, x.id)));
@@ -470,19 +480,20 @@ export async function writeAnnouncements(env, {
     ...(refresh ? { refresh } : {}),
   };
   if (reads.short.length) step('partial', { lists: reads.short });
-  await saveStatus(db, new Date(now).toISOString(), !stopped, {
+  const why = stopped || sitemapFailed;
+  await saveStatus(db, new Date(now).toISOString(), !why, {
     ...summary,
     limit,
     lastFull: reads.lastFull,
     ...(sitemapReadAt ? { sitemapReadAt } : {}),
-    ...(stopped ? { stopped: publicReason(stopped) } : {}),
+    ...(why ? { stopped: publicReason(why) } : {}),
   });
   // a German sentence, German counts (run-titles.js, order 168c)
   const title = announcementTitle(plan.plan, {
     run: count.copied, copied, total: counts.total, exists,
   });
   return {
-    ok: !stopped, summary, title, path: first, ...(stopped ? { error: stopped } : {}),
+    ok: !why, summary, title, path: first, ...(why ? { error: why } : {}),
   };
 }
 
@@ -585,11 +596,12 @@ registerConnector('www-announcements', {
       // the readiness line says why (the counts stay the last run's): www refused (stopped) or a
       // list page did not answer (error); the monitor keeps the full message
       if (e instanceof ApiError && env?.IMPORTS) {
-        const last = await announcementStatus(env);
+        // the stored body stays (when the sitemaps were read, the last full reads, order 190)
+        const last = await statusBody(env.IMPORTS);
         const why = e.code === 'source-refused' ? { stopped: publicReason(e.message) }
           : { error: publicReason(e.message) };
-        const { stopped, error, ...counts } = last || {};
-        await saveStatus(env.IMPORTS, new Date().toISOString(), false, { ...counts, ...why });
+        const { stopped, error, ...kept } = last || {};
+        await saveStatus(env.IMPORTS, new Date().toISOString(), false, { ...kept, ...why });
       }
       throw e;
     }
