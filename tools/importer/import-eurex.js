@@ -54,8 +54,10 @@ const PAGE_TEMPLATE = {
     { name: 'eurex-chart-pair', instances: ['.dbx-row-equalized:has(> [class*="dbx-col"]:nth-child(1) .dbx-chart):has(> [class*="dbx-col"]:nth-child(2) .dbx-chart)'] },
     // two link lists side by side (Margin calculators, TRF)
     // two half columns of accordions (F7 MiFID FAQ): their own section, style accordion-columns
-    // (that both columns hold an accordion is checked in the parser)
-    { name: 'eurex-accordion-pair', instances: ['.dbx-row-equalized:has(> [class*="dbx-col-xl-6"] .dbx-accordion)'] },
+    // (that both columns hold an accordion is checked in the parser); not in tabs (order 193: the
+    // Frankfurt 2023 agenda's parallel streams in its Day 1 / Day 2 tabs were claimed first, so the
+    // tabs were not converted and both days lay open): the tabs take their accordions
+    { name: 'eurex-accordion-pair', instances: ['.dbx-row-equalized:has(> [class*="dbx-col-xl-6"] .dbx-accordion):not(.dbx-tabs .dbx-row-equalized)'] },
     { name: 'eurex-linklist-pair', instances: [':is(.dbx-row, .dbx-row-equalized):has(> [class*="dbx-col-xl-6"]:first-child > aside.dbx-linklist):has(> [class*="dbx-col-xl-6"]:nth-child(2):last-child > aside.dbx-linklist)'] },
     // www's contact grid (contact entries in xl-4 / xl-6 columns, often inside rich text)
     // (:has() cannot nest: that every column holds entries is checked in the parser)

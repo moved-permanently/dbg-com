@@ -36,9 +36,14 @@ import cardRowParser from './eurex-card-row.js';
 
 
 export default function parse(element, { document, params }) {
-  const labels = [...element.querySelectorAll('.dbx-tabs__tab-list li')].map(txt).filter(Boolean);
-  const panels = [...element.querySelectorAll('.dbx-tabs__tab-panel')]
-    .filter((pn) => !pn.parentElement.closest('.dbx-tabs__tab-panel'));
+  // tabs whose strip www's script has not built yet (Frankfurt 2023's agenda, order 193): the labels
+  // are h3[data-js-tab-title] before each [data-js-tab-panel]; they came out as open text
+  const built = element.querySelectorAll('.dbx-tabs__tab-list li').length > 0;
+  const labels = (built ? [...element.querySelectorAll('.dbx-tabs__tab-list li')]
+    : [...element.querySelectorAll('[data-js-tab-title]')].filter((t) => t.closest('.dbx-tabs') === element))
+    .map(txt).filter(Boolean);
+  const panels = [...element.querySelectorAll(built ? '.dbx-tabs__tab-panel' : '[data-js-tab-panel]')]
+    .filter((pn) => !pn.parentElement.closest('.dbx-tabs__tab-panel, [data-js-tab-panel]'));
   if (!labels.length || !panels.length) return;
   // the product code ends the product page's h1 ("DAX® Futures (FDAX)"); the header may be parsed already
   const titles = [...document.querySelectorAll('.dbx-product-header__title, h1')].map(txt);
