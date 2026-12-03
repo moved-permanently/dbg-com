@@ -156,3 +156,18 @@ test('writeAnnouncements: a page copied by an older version of the page (ANNOUNC
   const v = e.IMPORTS.sql.prepare('SELECT version FROM announcement_pages WHERE path = ?').get(path(1));
   assert.equal(v.version, ANNOUNCEMENT_VERSION);
 });
+
+test('the connector www-announcements: a list page www does not answer fails the run, and /api/status says why (no URLs, no hostnames); a 429 says stopped', async () => {
+  const { CONNECTORS } = await import('../tools/workers/dbg-edge/src/import/connectors.js');
+  const e = env();
+  const failing = (status) => async () => new Response('no', { status });
+  await assert.rejects(CONNECTORS['www-announcements'].read(null, plan(), { env: e, fetcher: failing(503) }), /answered 503/);
+  const s = await announcementStatus(e);
+  assert.equal(s.ok, false);
+  assert.match(s.error, /a list page of www answered 503/);
+  assert.doesNotMatch(JSON.stringify(s), /https?:|deutsche-boerse\.com/);
+  await assert.rejects(CONNECTORS['www-announcements'].read(null, plan(), { env: e, fetcher: failing(429) }), /answered 429/);
+  const r = await announcementStatus(e);
+  assert.match(r.stopped, /www answered 429/);
+  assert.doesNotMatch(JSON.stringify(r), /https?:|deutsche-boerse\.com/);
+});
