@@ -20,6 +20,8 @@ import { fixDeadLink } from './lib/dead-links.js';
 import { decodeEntities, metaText } from './lib/text.js';
 import { pageTitle } from './lib/page-title.js';
 import { claimParts } from './lib/claim-parts.js';
+import { pictureAlt } from './lib/picture-alts.js';
+import { altText } from './lib/alt-text.js';
 import { blankLine } from './lib/cell-lines.js';
 import { emptyLabelLines } from './lib/labels.js';
 import { componentKind, lineBeforeLabel } from './lib/table-spacing.js';
@@ -304,6 +306,13 @@ export default {
       [...h.attributes].forEach((a) => n.setAttribute(a.name, a.value));
       n.append(...h.childNodes);
       h.replaceWith(n);
+    });
+    // a picture with a written alt keeps it where www's alt is a placeholder, in every block and in
+    // running text (lib/picture-alts.js, order 192: the references pages' business areas picture)
+    result.querySelectorAll('img').forEach((img) => {
+      const alt = img.getAttribute('alt');
+      const written = pictureAlt({ src: img.getAttribute('src'), alt });
+      if (written !== altText(alt)) img.setAttribute('alt', written);
     });
     result.append(document.createElement('hr'));
     result.append(metadataBlock(document, path, features, { content: result, url: source, links }));

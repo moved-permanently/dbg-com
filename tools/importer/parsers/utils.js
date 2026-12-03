@@ -1,6 +1,6 @@
 /* eslint-disable */
 /* shared helpers of the dbg parsers */
-import { altText } from '../lib/alt-text.js';
+import { pictureAlt } from '../lib/picture-alts.js';
 export const text = (n) => (n ? n.textContent.replace(/\s+/g, ' ').trim() : '');
 
 /** a clean <img> for a www image (lazy images carry the real URL in data-src) */
@@ -10,8 +10,9 @@ export function image(img, document) {
   if (!src) return null;
   const out = document.createElement('img');
   out.src = src;
-  // a file name is no alt text (lib/alt-text.js, order 178)
-  out.alt = altText(img.getAttribute('alt'));
+  // a file name is no alt text (lib/alt-text.js, order 178); a picture with a written alt keeps
+  // it when www's is a placeholder (lib/picture-alts.js, order 192)
+  out.alt = pictureAlt({ src, alt: img.getAttribute('alt') });
   return out;
 }
 
