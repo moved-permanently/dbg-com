@@ -38,6 +38,26 @@ test('firstSentence: up to the first full stop after a few words, at most 200 ch
   assert.equal(firstSentence('Testdaten AG. Die Stimmrechte wurden mitgeteilt. Mehr.'), 'Testdaten AG. Die Stimmrechte wurden mitgeteilt.');
   assert.equal(firstSentence('Ohne Punkt'), 'Ohne Punkt');
   assert.ok(firstSentence('wort '.repeat(100)).length <= 200);
+  // www's EQS texts: abbreviations and amounts do not end a sentence, the issuer line repeated by
+  // the disclosure service is said once
+  assert.equal(
+    firstSentence('Testdaten AG: Ausgabe von Anleihen über EUR 600 Mio. und einer Laufzeit bis 2031. Weiter.'),
+    'Testdaten AG: Ausgabe von Anleihen über EUR 600 Mio. und einer Laufzeit bis 2031.',
+  );
+  assert.equal(
+    firstSentence('Bekanntmachung nach Art. 5 Abs. 1 lit. b) der Verordnung (EU) Nr. 596/2014 über Testdaten. Weiter.'),
+    'Bekanntmachung nach Art. 5 Abs. 1 lit. b) der Verordnung (EU) Nr. 596/2014 über Testdaten.',
+  );
+  assert.equal(firstSentence('Testdaten AG Testdaten AG Testdaten AG: Die Testdaten AG gibt etwas bekannt. Weiter.'), 'Testdaten AG: Die Testdaten AG gibt etwas bekannt.');
+});
+
+test('announcementPage: a one-cell layout table around the text (www\'s voting rights notices) is unwrapped, the tables in it become table blocks', () => {
+  const nested = DETAIL.replace('<div class="tableWrapper">', '<table class="noRichtextTable noDataTable"><tbody><tr><td>Testdaten AG<br><strong>1. Angaben zum Emittenten</strong><div class="tableWrapper">')
+    .replace('</table></div>', '</table></div></td></tr></tbody></table>');
+  const h = announcementPage({ item: { url: WWW_DE }, html: nested, now: new Date('2026-12-03T08:00:00Z') }).html;
+  assert.doesNotMatch(h, /<table|<td/);
+  assert.match(h, /Testdaten AG<br><strong>1\. Angaben zum Emittenten<\/strong>\s*<div class="table spaced wide auto"><div><div>Name:<\/div>/);
+  assert.equal((h.match(/class="table /g) || []).length, 1);
 });
 
 test('announcementPage: the IR breadcrumb, h1, date line, summary, text with tables as table blocks, links absolute to www, the German source line, metadata', () => {
