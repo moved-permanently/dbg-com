@@ -82,9 +82,10 @@ test('POST /api/import/drop: one bad row refuses the file (400, nothing written)
   const unknown = await drop(e, '072122_4711_testdaten.csv', 'A;B\n1;2\n');
   assert.equal(unknown.status, 400);
   assert.match((await unknown.json()).message, /no plan has the number 4711/);
+  // order 162 built the xls connector: a file that is no Excel file is refused
   const xls = await drop(e, '193730_9902_Testdaten_260917_12.xls', 'x');
-  assert.equal(xls.status, 501);
-  assert.match((await xls.json()).message, /not built yet/);
+  assert.equal(xls.status, 400);
+  assert.match((await xls.json()).message, /no Excel file \(xls or xlsx\)/);
   const anon = await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/import/drop', { method: 'POST', headers: { 'x-file-name': '072122_9900_x.csv' }, body: 'A\n1\n' }), e, { waitUntil: () => {} });
   assert.equal(anon.status, 401);
   const big = await drop(e, '072122_9900_testdaten.csv', new Uint8Array(10 * 1024 * 1024 + 1));
