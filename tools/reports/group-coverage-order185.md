@@ -89,3 +89,46 @@ Every page of the editorial-looking group and three examples of each other group
 | gone: listed in the sitemap, www answers 404 | /dbg-en/investor-relations | 1 | /dbg-en/investor-relations/financial-reports/annual-report- |
 | redirect or error (no answer the probe could read) | /dbg-en/media | 1 | /dbg-en/media/reg |
 | redirect or error (no answer the probe could read) | /dbg-de/media | 1 | /dbg-de/media/reg |
+
+## Order 189: the second addresses
+
+The 32 www addresses that are a tab or a second address of a page we have (same title on www), with the page of ours each belongs to, for a later redirect sheet. Nothing was imported or redirected. *first tab*: www's tab group opens this tab at the group's own address (lib/first-tabs.js); *parent page*: the page one level up, which www shows under the same title.
+
+| www address | our page | why |
+|---|---|---|
+| /dbg-de/investor-relations/aktionaersportal | /dbg-de/investor-relations | parent page (same title) |
+| /dbg-de/investor-relations/corporate-governance/aufsichtsrat/ar-verguetungsbericht | /dbg-de/investor-relations/corporate-governance/aufsichtsrat | parent page (same title) |
+| /dbg-de/maerkte-services/ps-preipo-listing/strategische-veranstaltungsformate/kalender | /dbg-de/maerkte-services/ps-preipo-listing/strategische-veranstaltungsformate | parent page (same title) |
+| /dbg-de/media/news-stories/explainers/spotlight | /dbg-de/media/news-stories/explainers | parent page (same title) |
+| /dbg-de/ueber-uns/deutsche-boerse-group/organisation/fuehrungsstruktur | /dbg-de/ueber-uns/deutsche-boerse-group/organisation | first tab |
+| /dbg-de/ueber-uns/deutsche-boerse-group/veranstaltungen/veranstaltung | /dbg-de/ueber-uns/deutsche-boerse-group/veranstaltungen | parent page (same title) |
+| /dbg-de/ueber-uns/engagement/bildung/oekonomische-bildung | /dbg-de/ueber-uns/engagement/bildung | first tab |
+| /dbg-de/ueber-uns/engagement/kultur/photography-foundation | /dbg-de/ueber-uns/engagement/kultur | first tab |
+| /dbg-de/ueber-uns/nachhaltigkeit/nachhaltigkeitsstrategie/klima | /dbg-de/ueber-uns/nachhaltigkeit/nachhaltigkeitsstrategie | first tab |
+| /dbg-de/ueber-uns/regulierung/publikationen/stellungnahmen-positionspapiere | /dbg-de/ueber-uns/regulierung/publikationen | first tab |
+| /dbg-de/ueber-uns/regulierung/regulation-df/mica | /dbg-de/ueber-uns/regulierung/regulation-df | first tab |
+| /dbg-de/ueber-uns/regulierung/regulation-hd/siu | /dbg-de/ueber-uns/regulierung/regulation-hd | first tab |
+| /dbg-de/ueber-uns/regulierung/regulation-post-trading/csdr | /dbg-de/ueber-uns/regulierung/regulation-post-trading | first tab |
+| /dbg-de/ueber-uns/regulierung/regulierung-nachhaltiger-finanzen/csddd | /dbg-de/ueber-uns/regulierung/regulierung-nachhaltiger-finanzen | first tab |
+| /dbg-de/ueber-uns/services | /dbg-de/ueber-uns | parent page (same title) |
+| /dbg-en/about-us/deutsche-boerse-group/events/event | /dbg-en/about-us/deutsche-boerse-group/events | parent page (same title) |
+| /dbg-en/about-us/deutsche-boerse-group/events/talent-day | /dbg-en/about-us/deutsche-boerse-group/events | parent page (same title) |
+| /dbg-en/about-us/deutsche-boerse-group/group-websites/karriere-intro-en | /dbg-en/about-us/deutsche-boerse-group/group-websites | parent page (same title) |
+| /dbg-en/about-us/deutsche-boerse-group/organisation/leadership-structure | /dbg-en/about-us/deutsche-boerse-group/organisation | first tab |
+| /dbg-en/about-us/eintracht | /dbg-en/about-us | parent page (same title) |
+| /dbg-en/about-us/engagement/culture/photography-foundation | /dbg-en/about-us/engagement/culture | first tab |
+| /dbg-en/about-us/regulation/publications/statements-and-position-papers | /dbg-en/about-us/regulation/publications | first tab |
+| /dbg-en/about-us/regulation/regulation-df/mica | /dbg-en/about-us/regulation/regulation-df | first tab |
+| /dbg-en/about-us/regulation/regulation-hd/siu | /dbg-en/about-us/regulation/regulation-hd | first tab |
+| /dbg-en/about-us/regulation/regulation-post-trading/csdr | /dbg-en/about-us/regulation/regulation-post-trading | first tab |
+| /dbg-en/about-us/regulation/regulation-sustainable-finance/csddd | /dbg-en/about-us/regulation/regulation-sustainable-finance | first tab |
+| /dbg-en/about-us/services | /dbg-en/about-us | parent page (same title) |
+| /dbg-en/about-us/sustainability/sustainability-strategy/climate | /dbg-en/about-us/sustainability/sustainability-strategy | first tab |
+| /dbg-en/investor-relations/corporate-governance/supervisory-board/remuneration-report | /dbg-en/investor-relations/corporate-governance/supervisory-board | parent page (same title) |
+| /dbg-en/investor-relations/shareholder-portal | /dbg-en/investor-relations | parent page (same title) |
+| /dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats/newsletter | /dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats | parent page (same title) |
+| /dbg-en/media/news-stories/explainers/spotlight | /dbg-en/media/news-stories/explainers | parent page (same title) |
+
+## Order 189: the 45 editorial pages
+
+Imported in order 189: 30 (Markets & Services 25, About us 5). Skipped: /dbg-en/meta/error-page (our 404 page covers it). Not taken yet: the 11 others (About us 9: Indices & ESG Benchmark DE/EN, EMIR DE/EN, Recovery and resolution news March 2020 DE/EN, Prague employee benefits and profiles, transaction reporting; Media 2: "Europe's capital market boost", "Securing joined-up markets in a fractured world"); the meta pages letterhead DE/EN (legally required company details for business letters: real content, for a later batch) and /dbg-en/meta/cn (a Chinese-language welcome page with a short company introduction and contacts: a page for a Chinese edition we do not have).
