@@ -24,7 +24,7 @@ import { outbound } from '../outbound.js';
 import {
   ANNOUNCEMENT_LISTS, announcementPage, announcementTodo, announcementPathOf, announcementKind,
   listReads, shortReadCounts, parseSitemap, sitemapAnnouncements, sitemapTodo, goneStatus,
-  withSignupTeaser, refreshTodo,
+  withSignupTeaser, refreshTodo, withShareImage, announcementDate, toplineOf,
 } from './announcements.js';
 import { publishPage } from './publish.js';
 import { readCopies, logRoom, MAX_LOG_PAGES } from '../changes-copy.js';
@@ -44,9 +44,10 @@ export const ANNOUNCEMENT_LIST_BUDGET_MS = BACKGROUND_BUDGET_MS;
 /**
  * the page's version. 2: tables fit the phone unless www nests them in its layout table, and the
  * notice text at www's 17/23 on phones (the pilot of 3 Dec 2026 ran with 1). 3 (order 190): the
- * IR sign-up teaser www shows above its footer, as the page's last section.
+ * IR sign-up teaser www shows above its footer, as the page's last section. 4 (order 190): the
+ * default share image set in the metadata (the teaser's picture had become the page's og:image).
  */
-export const ANNOUNCEMENT_VERSION = 3;
+export const ANNOUNCEMENT_VERSION = 4;
 /**
  * the oldest version whose text is current: a page copied before it is copied again (read from
  * www once more, our own pages only); one from it on counts as copied, and with the plan's refresh
@@ -75,7 +76,8 @@ async function ensure(db) {
   await db.prepare(TABLE).run();
   // the table of the first pilot run had no version column (its pages are version 1); order 190
   // adds where an item came from (list, or sitemap: www's sitemaps only)
-  const columns = ['version INTEGER NOT NULL DEFAULT 1', "origin TEXT NOT NULL DEFAULT 'list'", 'refreshed TEXT'];
+  const columns = ['version INTEGER NOT NULL DEFAULT 1', "origin TEXT NOT NULL DEFAULT 'list'", 'refreshed TEXT',
+    'published TEXT'];
   for (let i = 0; i < columns.length; i += 1) {
     try {
       // eslint-disable-next-line no-await-in-loop
@@ -197,39 +199,45 @@ async function statusBody(db) {
   }
 }
 
+const refreshOn = (plan) => plan.refresh !== undefined && plan.refresh !== null && plan.refresh !== '';
+const refreshCap = (plan) => (plan.refresh === 'all' ? null : Number(plan.refresh));
+
 /**
- * the copies of an older page version whose text is current get what the page version adds (order
- * 190: the IR sign-up teaser) from their stored copy, previewed and published: no www read. Only
- * with the plan's refresh column (a cap over every copy ever refreshed, or all), after the copies
- * of the run, in the time left and at most REFRESH_PER_RUN. { total, refreshed, failed, left, cap }
- * or null without the column
+ * the copies of an older page version whose text is current get what the later versions add
+ * (order 190: the IR sign-up teaser in version 3, the default share image in version 4) from their
+ * stored copy, previewed and published: no www read. Only with the plan's refresh column (a cap
+ * over every copy ever refreshed, or all), at most REFRESH_PER_RUN a run, none started after the
+ * budget, none while the change log has no room. `which` picks the rows of this pass (the copies of
+ * version 3 go before the run's copies, the rest after them). { refreshed, failed, waiting }
  */
 async function refreshCopies(env, {
-  plan, stopped, started, clock, fetcher, step,
+  plan, stopped, started, clock, fetcher, step, which = () => true, perRun = REFRESH_PER_RUN,
 }) {
-  if (plan.refresh === undefined || plan.refresh === null || plan.refresh === '') return null;
+  const done = { refreshed: 0, failed: 0, waiting: null };
+  if (!refreshOn(plan) || stopped || perRun <= 0) return done;
   const db = env.IMPORTS;
-  const cap = plan.refresh === 'all' ? null : Number(plan.refresh);
   const { results } = await db.prepare(`SELECT path, lang, state, version, origin, refreshed
     FROM announcement_pages`).bind().all();
-  const todo = refreshTodo(results || [], {
-    from: ANNOUNCEMENT_TEXT_VERSION, to: ANNOUNCEMENT_VERSION, perRun: REFRESH_PER_RUN, cap,
+  const todo = refreshTodo((results || []).filter(which), {
+    from: ANNOUNCEMENT_TEXT_VERSION, to: ANNOUNCEMENT_VERSION, perRun, cap: refreshCap(plan),
   });
+  if (!todo.take.length) return done;
   // each refresh adds log entries to the 24 h window /api/changes reads (at most MAX_LOG_PAGES
   // pages): none this run while the change log's last full read leaves no room (order 190)
   const log = logRoom((await readCopies(env))?.['dbg-com']);
-  const take = log.room ? todo.take : [];
-  if (!log.room) step('refresh', { waiting: 'change log', logPages: log.pages });
-  const done = { refreshed: 0, failed: 0 };
-  for (let i = 0; i < take.length && !stopped; i += 1) {
+  if (!log.room) {
+    step('refresh', { waiting: 'change log', logPages: log.pages });
+    return { ...done, waiting: { logPages: log.pages, maxPages: MAX_LOG_PAGES } };
+  }
+  for (let i = 0; i < todo.take.length; i += 1) {
     if (clock() - started > ANNOUNCEMENT_BUDGET_MS) break;
-    const x = take[i];
+    const x = todo.take[i];
     /* eslint-disable no-await-in-loop */
     const doc = await db.prepare('SELECT title, html FROM docs WHERE path = ? AND feed = ?')
       .bind(x.path, 'announcement').first();
     if (doc) {
-      const page = { path: x.path, title: doc.title, html: withSignupTeaser(doc.html, x.lang) };
-      const published = await publishPage(env, page, 'announcement', () => {}, fetcher);
+      const html = withShareImage(withSignupTeaser(doc.html, x.lang));
+      const published = await publishPage(env, { path: x.path, title: doc.title, html }, 'announcement', () => {}, fetcher);
       if (published.ok) {
         // the time of the publish: /api/changes leaves the publish out by it
         await db.prepare('UPDATE announcement_pages SET version = ?, refreshed = ? WHERE path = ?')
@@ -240,14 +248,44 @@ async function refreshCopies(env, {
     }
     /* eslint-enable no-await-in-loop */
   }
+  return done;
+}
+
+/** the refresh figures after the run: { total, refreshed, failed, left, cap, waiting } or null */
+async function refreshFigures(db, plan, passes) {
+  if (!refreshOn(plan)) return null;
+  const { results } = await db.prepare(`SELECT path, lang, state, version, origin, refreshed
+    FROM announcement_pages`).bind().all();
+  const t = refreshTodo(results || [], {
+    from: ANNOUNCEMENT_TEXT_VERSION, to: ANNOUNCEMENT_VERSION, perRun: 0,
+  });
+  const waiting = passes.map((p) => p.waiting).find(Boolean);
   return {
-    total: todo.total,
-    refreshed: todo.refreshed + done.refreshed,
-    failed: done.failed,
-    left: todo.left - done.refreshed,
-    cap,
-    ...(log.room ? {} : { waiting: { logPages: log.pages, maxPages: MAX_LOG_PAGES } }),
+    total: t.total,
+    refreshed: t.refreshed,
+    failed: passes.reduce((n, p) => n + p.failed, 0),
+    left: t.left,
+    cap: refreshCap(plan),
+    ...(waiting ? { waiting } : {}),
   };
+}
+
+/**
+ * the copies' dates (order 190): www's date line of each stored copy that has none yet, as an ISO
+ * date in announcement_pages.published (search shows an announcement under it); D1 only, at most
+ * 500 a run
+ */
+async function datePages(db) {
+  const { results } = await db.prepare(`SELECT p.path, d.html FROM announcement_pages p
+    JOIN docs d ON d.path = p.path WHERE p.published IS NULL AND d.feed IN ('announcement', 'announcement-released')
+    LIMIT 500`).bind().all();
+  const dated = (results || []).map((r) => [r.path, announcementDate(toplineOf(r.html))])
+    .filter(([, d]) => d);
+  for (let i = 0; i < dated.length; i += 100) {
+    // eslint-disable-next-line no-await-in-loop
+    await db.batch(dated.slice(i, i + 100).map(([path, d]) => db.prepare('UPDATE announcement_pages SET published = ? WHERE path = ?').bind(d, path)));
+  }
+  return dated.length;
 }
 
 /**
@@ -335,11 +373,12 @@ export async function writeAnnouncements(env, {
     limit,
     ...(sitemapPlan ? { sitemap: { take: sitemapPlan.take.length, left: sitemapPlan.left } } : {}),
   });
-  const record = (item, state, status = null, error = null) => db.prepare(`INSERT INTO announcement_pages
-    (path, url, source, lang, state, tries, status, error, at, version, origin)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  const record = (item, state, status = null, error = null, published = null) => db.prepare(`INSERT INTO announcement_pages
+    (path, url, source, lang, state, tries, status, error, at, version, origin, published)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(path) DO UPDATE SET url = excluded.url, state = excluded.state, tries = excluded.tries,
-    status = excluded.status, error = excluded.error, at = excluded.at, version = excluded.version`)
+    status = excluded.status, error = excluded.error, at = excluded.at, version = excluded.version,
+    published = COALESCE(excluded.published, announcement_pages.published)`)
     .bind(
       item.path,
       item.url,
@@ -352,6 +391,7 @@ export async function writeAnnouncements(env, {
       new Date(now).toISOString(),
       ANNOUNCEMENT_VERSION,
       item.fromSitemap ? 'sitemap' : 'list',
+      published,
     ).run();
   const count = {
     copied: 0, exists: 0, failed: 0, gone: 0,
@@ -362,6 +402,16 @@ export async function writeAnnouncements(env, {
   let first = null;
   const sitemapTake = (sitemapPlan?.take || []).map((x) => ({ ...x, fromSitemap: true }));
   const queue = [...todo.take, ...sitemapTake];
+  // order 190: the copies of version 3 (the teaser's picture as share image) before the copies
+  const firstPass = await refreshCopies(env, {
+    plan,
+    stopped,
+    started,
+    clock,
+    fetcher,
+    step,
+    which: (r) => r.version === ANNOUNCEMENT_VERSION - 1,
+  });
   for (let i = 0; i < queue.length && !stopped; i += 1) {
     const item = queue[i];
     const tally = item.fromSitemap ? fromSitemap : count;
@@ -401,7 +451,7 @@ export async function writeAnnouncements(env, {
         }
         const published = page ? await publishPage(env, page, 'announcement', () => {}, fetcher) : null;
         if (published?.ok) {
-          await record(item, 'copied', 200);
+          await record(item, 'copied', 200, null, page.published);
           tally.copied += 1;
           first ||= item.path;
         } else {
@@ -421,10 +471,19 @@ export async function writeAnnouncements(env, {
     }
     /* eslint-enable no-await-in-loop */
   }
-  // order 190: the older copies get the IR sign-up teaser (only with the refresh column)
-  const refresh = await refreshCopies(env, {
-    plan, stopped, started, clock, fetcher, step,
+  // order 190: the other older copies after the run's copies (only with the refresh column)
+  const lastPass = await refreshCopies(env, {
+    plan,
+    stopped,
+    started,
+    clock,
+    fetcher,
+    step,
+    perRun: REFRESH_PER_RUN - firstPass.refreshed - firstPass.failed,
   });
+  const refresh = await refreshFigures(db, plan, [firstPass, lastPass]);
+  // order 190: every copy's date from its stored copy (search shows it), D1 only
+  await datePages(db);
   // a short list's missing items are not gone (order 184): its known pages count by their state,
   // its total stays that of the last full read; nothing of them is read, written or removed
   const shortKeys = new Set(reads.short.map((x) => x.list));

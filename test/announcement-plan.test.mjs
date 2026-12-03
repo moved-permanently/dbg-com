@@ -356,7 +356,7 @@ test('sitemap items (order 190): read once and kept, copied after the list items
 });
 
 test('the sign-up teaser (order 190): a new copy has it; a copy of the older page version gets it from its stored document, no www read, with the refresh column (the cap counts over runs, all does the rest); without the column nothing is refreshed and the older copies still count as copied', async () => {
-  assert.equal(ANNOUNCEMENT_VERSION, ANNOUNCEMENT_TEXT_VERSION + 1);
+  assert.ok(ANNOUNCEMENT_VERSION > ANNOUNCEMENT_TEXT_VERSION);
   const e = env();
   await writeAnnouncements(e, {
     rows: [row(1), row(2), row(3)], plan: plan(), step: step(), ...world(),
@@ -391,7 +391,7 @@ test('the sign-up teaser (order 190): a new copy has it; a copy of the older pag
   assert.deepEqual([r.summary.copied, r.summary.left], [3, 0], 'the list figures as before');
   assert.ok(html(3).includes(teaser) && html(2).includes(teaser) && !html(1).includes(teaser));
   const v = e.IMPORTS.sql.prepare('SELECT path, version, refreshed FROM announcement_pages ORDER BY path').all();
-  assert.deepEqual(v.map((x) => [x.version, Boolean(x.refreshed)]), [[2, false], [3, true], [3, true]]);
+  assert.deepEqual(v.map((x) => [x.version, Boolean(x.refreshed)]), [[2, false], [ANNOUNCEMENT_VERSION, true], [ANNOUNCEMENT_VERSION, true]]);
   assert.deepEqual((await announcementStatus(e)).refresh, r.summary.refresh);
   // the cap holds over runs; all does the rest
   const w2 = world();

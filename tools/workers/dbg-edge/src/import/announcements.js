@@ -195,6 +195,49 @@ const dateLine = (date, lang) => new Intl.DateTimeFormat(lang === 'de' ? 'de-DE'
   timeZone: 'Europe/Berlin', day: lang === 'de' ? '2-digit' : 'numeric', month: lang === 'de' ? '2-digit' : 'short', year: 'numeric',
 }).format(date);
 
+/** the site's default share image (order 190): a copy sets it, so the teaser's picture is not it */
+const SHARE_IMAGE = '/default-meta-image.png';
+const SHARE_ROW = `<div><div>Image</div><div>${SHARE_IMAGE}</div></div>`;
+
+/** a stored copy with the default share image as its metadata's first row (once) */
+export function withShareImage(html) {
+  const doc = String(html || '');
+  if (doc.includes('<div>Image</div>') || !doc.includes('<div class="metadata">')) return doc;
+  return doc.replace('<div class="metadata">', `<div class="metadata">${SHARE_ROW}`);
+}
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/**
+ * www's date line as an ISO date (order 190): "Erschienen am: 17.09.2026", "Release date: Oct 15,
+ * 2026" or "15 October 2026"; null when it holds no valid date
+ */
+export function announcementDate(text) {
+  const t = String(text || '');
+  let y;
+  let m;
+  let d;
+  const de = /(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(t);
+  const en = /\b([A-Za-z]{3,9})\.? (\d{1,2}), (\d{4})/.exec(t);
+  const en2 = /\b(\d{1,2}) ([A-Za-z]{3,9})\.? (\d{4})/.exec(t);
+  if (de) [, d, m, y] = de.map(Number);
+  else if (en || en2) {
+    const [mon, day, year] = en ? [en[1], en[2], en[3]] : [en2[2], en2[1], en2[3]];
+    m = MONTHS.indexOf(mon.slice(0, 3).toLowerCase()) + 1;
+    [d, y] = [Number(day), Number(year)];
+  }
+  if (!y || !m || !d) return null;
+  const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const back = new Date(`${iso}T12:00:00Z`);
+  return back.getUTCMonth() + 1 === m && back.getUTCDate() === d ? iso : null;
+}
+
+/** the date line of a stored copy (its topline block), or null */
+export function toplineOf(html) {
+  const m = /<div class="topline"><div><div>([\s\S]*?)<\/div><\/div><\/div>/.exec(String(html || ''));
+  return m ? decode(m[1]).trim() : null;
+}
+
 /** the IR sign-up teaser's picture: the site's media (an overlay page has none of its own) */
 const SIGNUP_PICTURE = 'https://main--dbg-com--moved-permanently.aem.live/media_1a5def5d227ff85b150bdc1444ef6e5f2fc036856.png';
 const SIGNUP = {
@@ -248,9 +291,10 @@ export function refreshTodo(rows, {
 } = {}) {
   const id = (p) => Number(String(p).split('-').pop()) || 0;
   const first = (r) => (r.origin === 'sitemap' ? 0 : 1);
+  // the newest older version first (order 190: version 3 has the teaser's picture as its image)
   const waiting = rows.filter((r) => r.state === 'copied' && r.version >= from && r.version < to)
-    .sort((a, b) => first(a) - first(b) || id(b.path) - id(a.path));
-  const refreshed = rows.filter((r) => r.refreshed).length;
+    .sort((a, b) => b.version - a.version || first(a) - first(b) || id(b.path) - id(a.path));
+  const refreshed = rows.filter((r) => r.refreshed && r.version >= to).length;
   const room = Math.max(0, Math.min(perRun, cap === null ? Infinity : cap - refreshed));
   return {
     take: waiting.slice(0, room),
@@ -283,6 +327,8 @@ export function announcementPage({ item, html, now = new Date() }) {
     ? `Quelle: <a href="${esc(item.url)}">www.deutsche-boerse.com</a> (Originalmeldung), automatisch übernommen am ${dateLine(now, 'de')}`
     : `Source: <a href="${esc(item.url)}">www.deutsche-boerse.com</a> (original announcement), copied automatically on ${dateLine(now, 'en')}`;
   const meta = block('metadata', [
+    // order 190: the default share image, as www's notices have it (not the teaser's picture)
+    ['Image', SHARE_IMAGE],
     ['Title', esc(title)],
     ['Template', 'announcement'],
     ['lang', kind.lang],
@@ -305,6 +351,7 @@ export function announcementPage({ item, html, now = new Date() }) {
     path: at.path,
     title,
     description,
+    published: announcementDate(parsed.topline),
     html: `<!DOCTYPE html>
 <html><head><title>${esc(title)}</title></head><body><header></header><main>
 ${sections.map((s) => `<div>${s}</div>`).join('\n')}
