@@ -902,6 +902,111 @@ export default {
    "meta": "auto"
   },
   {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-greie",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-greie",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-greie",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-greie",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-markus-beck",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-markus-beck",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-markus-beck",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-markus-beck",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-mueller",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-mueller",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-mueller",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-mueller",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-tan",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-tan",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-tan",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-tan",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-wohak",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-wohak",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-wohak",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-wohak",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-barbara-lambert",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-barbara-lambert",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-barbara-lambert",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-barbara-lambert",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-charles-stonehill",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-charles-stonehill",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-charles-stonehill",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-charles-stonehill",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-clara-christina-streit",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-clara-christina-streit",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-clara-christina-streit",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-clara-christina-streit",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-claudia-nemat",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-claudia-nemat",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-claudia-nemat",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-claudia-nemat",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-jean-pierre-mustier",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-jean-pierre-mustier",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-jean-pierre-mustier",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-jean-pierre-mustier",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-kozmiensky",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-kozmiensky",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-kozmiensky",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-kozmiensky",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-nadine-brandl",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-nadine-brandl",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-nadine-brandl",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-nadine-brandl",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/kontakt/lieferantenportal/allgemeine-einkaufsbedingungen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/kontakt/Lieferantenportal/Allgemeine-Einkaufsbedingungen",
+   "en": "/dbg-en/about-us/contact/supplier-portal/general-terms-and-conditions",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/contact/Supplier-Portal/General-Terms-and-Conditions",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/kontakt/lieferantenportal/elektronische-rechnungsstellung",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/kontakt/Lieferantenportal/Elektronische-Rechnungsstellung",
+   "en": "/dbg-en/about-us/contact/supplier-portal/e-invoicing",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/contact/Supplier-Portal/E-invoicing",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/kontakt/lieferantenportal/nachhaltigkeit",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/kontakt/Lieferantenportal/Nachhaltigkeit",
+   "en": "/dbg-en/about-us/contact/supplier-portal/sustainability",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/contact/Supplier-Portal/Sustainability",
+   "meta": "auto"
+  },
+  {
    "de": "/dbg-de/investor-relations/mitteilungen-und-services/sign-up-service",
    "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/sign-up-service",
    "en": "/dbg-en/investor-relations/announcements-and-services/sign-up-service",
