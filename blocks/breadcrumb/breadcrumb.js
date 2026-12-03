@@ -50,6 +50,26 @@ function collectList(block) {
   return list;
 }
 
+/**
+ * which items of a trail fit (widths: home first; room: the trail width): items are fitted from
+ * the last one backwards; the first that does not fit goes with all before it, and the one after
+ * it too when the "…" (dotsW) has no room. { hide: leading items hidden, dots: "…" shown }. A
+ * trail that fills its width exactly is not cut (order 163: VSTOXX Derivatives at 412 px)
+ */
+export function fitItems(widths, room, gap, dotsW) {
+  let left = room;
+  for (let i = widths.length - 1; i >= 0; i -= 1) {
+    const need = widths[i] + gap;
+    if (left >= need) {
+      left -= need;
+    } else {
+      const next = left < dotsW + gap && i < widths.length - 1 ? 1 : 0;
+      return { hide: i + 1 + next, dots: true };
+    }
+  }
+  return { hide: 0, dots: false };
+}
+
 function fitTrail(trail, list, dots) {
   const items = [...list.children];
   if (!items.length || !trail.clientWidth) return;
@@ -58,20 +78,10 @@ function fitTrail(trail, list, dots) {
   const dotsW = dots.offsetWidth;
   dots.hidden = true;
   const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
-  let room = trail.clientWidth;
-  for (let i = items.length - 1; i >= 0; i -= 1) {
-    const need = items[i].offsetWidth + gap;
-    if (room >= need) {
-      room -= need;
-    } else {
-      items[i].hidden = true;
-      if (room < dotsW + gap && i < items.length - 1) items[i + 1].hidden = true;
-      for (let j = i - 1; j >= 0; j -= 1) items[j].hidden = true;
-      room = 0;
-      break;
-    }
-  }
-  if (room === 0) dots.hidden = false;
+  const widths = items.map((it) => it.offsetWidth);
+  const { hide, dots: cut } = fitItems(widths, trail.clientWidth, gap, dotsW);
+  items.forEach((it, i) => { it.hidden = i < hide; });
+  dots.hidden = !cut;
 }
 
 function shareUrl() {
