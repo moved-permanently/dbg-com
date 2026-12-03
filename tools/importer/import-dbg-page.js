@@ -19,6 +19,7 @@ import { sanitizePath, localPath, WWW } from './lib/paths.js';
 import { fixDeadLink } from './lib/dead-links.js';
 import { decodeEntities, metaText } from './lib/text.js';
 import { pageTitle } from './lib/page-title.js';
+import { claimParts } from './lib/claim-parts.js';
 import { blankLine } from './lib/cell-lines.js';
 import { emptyLabelLines } from './lib/labels.js';
 import { componentKind, lineBeforeLabel } from './lib/table-spacing.js';
@@ -46,8 +47,10 @@ function findBlocksOnPage(document) {
       let found = [];
       try { found = [...document.querySelectorAll(selector)]; } catch (e) { console.warn(`bad selector ${selector}`); }
       found.forEach((element) => {
-        if (claimed.some((c) => c.element === element || c.element.contains(element) || element.contains(c.element))) return;
-        claimed.push({ name: block.name, element });
+        // a text container holding an element claimed before gives its other parts (lib/claim-parts.js,
+        // order 192: the derivatives market page's intro beside its in-page tabs)
+        claimParts(element, claimed.map((c) => c.element), { descend: block.name === 'default', part: (c) => c.matches('.row-with-description') })
+          .forEach((part) => claimed.push({ name: block.name, element: part }));
       });
     });
   });

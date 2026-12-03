@@ -327,7 +327,10 @@ export function article(container, document) {
   if (!container) return out;
   const top = container.querySelector('.topline');
   if (top && text(top)) out.push(topline(top, document));
-  container.querySelectorAll('.row-with-description').forEach((row) => out.push(...leadNodes(row, document)));
+  // the container may be the row itself: a part of a document teaser whose tabs were claimed
+  // first (lib/claim-parts.js, order 192)
+  const rows = container.matches('.row-with-description') ? [container] : [...container.querySelectorAll('.row-with-description')];
+  rows.forEach((row) => out.push(...leadNodes(row, document)));
   // the picture beside the text, zoomable or not (lib/row-picture.js, order 140: Bildung's logo)
   container.querySelectorAll('.row-with-picture .lightbox-container, .row-with-picture .teaser-lightbox').forEach((l) => {
     const zoom = l.matches('.lightbox-container');
