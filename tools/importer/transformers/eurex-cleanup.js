@@ -876,15 +876,16 @@ const LIST_TYPES = {
 
 /** what a result list holds by its cards' category line: [pattern, English, German] */
 const LIST_KINDS = [
-  [/^(veranstaltung|event)/i, 'all events', 'alle Veranstaltungen'],
+  [/^(veranstaltung(en)?|events?)$/i, 'all events', 'alle Veranstaltungen'],
   [/^market makers?$/i, 'all market makers', 'alle Market Maker'],
-  [/^(börsenmitglied|exchange member|member)/i, 'all exchange members', 'alle Börsenmitglieder'],
-  [/^exchange participant/i, 'all exchange participants', 'alle Börsenteilnehmer'],
-  [/^(contact|kontakt)/i, 'all contacts', 'alle Kontakte'],
-  [/^broker/i, 'all brokers', 'alle Broker'],
-  [/^(rules and regulations|regelwerk)/i, 'all rules and regulations', 'alle Regelwerke'],
-  [/^(publikation|publication)/i, 'all publications', 'alle Publikationen'],
+  [/^(börsenmitglied(er)?|exchange members?)$/i, 'all exchange members', 'alle Börsenmitglieder'],
+  [/^exchange participants?$/i, 'all exchange participants', 'alle Börsenteilnehmer'],
+  [/^(contacts?|kontakte?)$/i, 'all contacts', 'alle Kontakte'],
+  [/^brokers?$/i, 'all brokers', 'alle Broker'],
+  [/^(rules and regulations|regelwerke?)$/i, 'all rules and regulations', 'alle Regelwerke'],
+  [/^(publikation(en)?|publications?)$/i, 'all publications', 'alle Publikationen'],
 ];
+const DATE_LINE = /^\d{1,2}\.? [A-Za-zäÄöÖüÜ]{3,}\.? \d{4}\b|^[A-Z][a-z]{2} \d{1,2}, \d{4}\b/;
 
 /** a text cut to 160 characters: whole sentences if they make 40 or more, else at a word, with … */
 function fitDescription(text) {
@@ -905,7 +906,7 @@ function fitDescription(text) {
  * Optionen"; '' when there is neither
  */
 export function pageDescription({
-  lang, title = '', texts = [], cards = [], labels = [],
+  lang, title = '', texts = [], cards = [], labels = [], lines = [],
 }) {
   const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
   const text = texts.map(clean).find((t) => t.split(' ').length >= 8 && !NOT_A_DESCRIPTION.test(t));
@@ -913,15 +914,24 @@ export function pageDescription({
   const name = clean(title).replace(/[®™]/g, '');
   if ((!cards.length && !labels.length) || !name) return '';
   const de = lang === 'de';
-  // a list of something else than products: named after its cards' category line
+  const say = (en, deWords) => `${name}: ${de ? deWords : en}`;
+  // a list of something else than products: named after its cards' most frequent category line
   const kinds = labels.map(clean).filter(Boolean);
-  if (kinds.length && !kinds.some((k) => /^(products?|produkte?)$/i.test(k))) {
-    const kind = LIST_KINDS.find(([re]) => kinds.some((k) => re.test(k)));
-    return `${name}: ${kind ? kind[de ? 2 : 1] : (de ? 'alle Einträge' : 'all entries')}`;
+  if (!kinds.some((k) => /^(products?|produkte?)$/i.test(k))) {
+    const counted = LIST_KINDS.map((k) => [k, kinds.filter((l) => k[0].test(l)).length]).filter(([, n]) => n);
+    if (counted.length) {
+      const [kind] = counted.sort((a, b) => b[1] - a[1])[0];
+      return say(kind[1], kind[2]);
+    }
+    const other = lines.map(clean);
+    if (other.some((l) => /^download\b/i.test(l))) return say('all files', 'alle Dateien');
+    if (other.some((l) => DATE_LINE.test(l))) return say('all notices', 'alle Meldungen');
+    if (kinds.length) return say('all entries', 'alle Einträge');
   }
   const words = LIST_TYPES[de ? 'de' : 'en'];
-  const futures = cards.some((c) => /futures/i.test(c));
-  const options = cards.some((c) => /option/i.test(c));
+  const all = [...cards, ...lines];
+  const futures = all.some((c) => /futures/i.test(c));
+  const options = all.some((c) => /option/i.test(c));
   let type = words.other;
   if (futures && options) type = words.both;
   else if (futures) type = words.futures;
