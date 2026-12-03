@@ -237,3 +237,53 @@ test('hand a copied announcement back to editors (order 167b), an invented path:
   assert.equal(r3.summary.added, 1, 'read from www again and republished (its own copy, not a page of the site)');
   assert.equal((await api({ path: path(7), undo: true })).status, 409, 'not handed back now');
 });
+
+test('a list read only partly (order 184): the run record names it, the counts hold the last full read, nothing of the missing items is touched, the next full read restores it', async () => {
+  const { listReads, shortReadCounts } = await import('../tools/workers/dbg-edge/src/import/announcements.js');
+  // pure parts
+  const files = (de, en, partial = false) => [
+    { source: 'dbg-voting-rights', lang: 'de', records: Array(de).fill({}), total: 6, partial },
+    { source: 'dbg-voting-rights', lang: 'en', records: Array(en).fill({}), total: 2 },
+  ];
+  const r1 = listReads(files(6, 2), {});
+  assert.deepEqual(r1.short, []);
+  assert.deepEqual(r1.lastFull, { 'dbg-voting-rights de': 6, 'dbg-voting-rights en': 2 });
+  const r2 = listReads(files(4, 2, true), r1.lastFull);
+  assert.deepEqual(r2.short, [{ list: 'dbg-voting-rights de', read: 4, www: 6, lastFull: 6 }]);
+  assert.deepEqual(r2.lastFull, r1.lastFull, 'a short read does not lower the last full read');
+  assert.deepEqual(listReads([{ source: 'dbg-ad-hoc', lang: 'en', records: Array(30).fill({}), total: 40 }], {}).short, [{
+    list: 'dbg-ad-hoc en', read: 30, www: 40, lastFull: null,
+  }], 'fewer items than www states is short too');
+  assert.deepEqual(shortReadCounts({
+    total: 959, copied: 875, exists: 1, released: 0,
+  }, [{ list: 'dbg-regulatory en', read: 150, www: 190, lastFull: 190 }], { copied: 40, exists: 0, released: 0 }), {
+    total: 999, copied: 915, exists: 1, released: 0, left: 83,
+  });
+
+  // the plan: 6 German items copied, then a run that reads only 4 of them
+  const e = env();
+  const rows = [1, 2, 3, 4, 5, 6].map((n) => row(n));
+  const wa = world();
+  await writeAnnouncements(e, {
+    rows, files: files(6, 0), plan: plan(), step: step(), fetcher: wa.fetcher, sleep: wa.sleep, clock: wa.clock,
+  });
+  const before = e.IMPORTS.sql.prepare('SELECT COUNT(*) AS n FROM announcement_pages WHERE state = ?').get('copied').n;
+  assert.equal(before, 6);
+  const s1 = step();
+  const wb = world();
+  const r = await writeAnnouncements(e, {
+    rows: rows.slice(0, 4), files: files(4, 0, true), plan: plan(), step: s1, fetcher: wb.fetcher, sleep: wb.sleep, clock: wb.clock,
+  });
+  assert.deepEqual([r.summary.total, r.summary.copied, r.summary.left], [6, 6, 0], 'the counts hold');
+  assert.deepEqual(r.summary.partial, [{ list: 'dbg-voting-rights de', read: 4, www: 6, lastFull: 6 }]);
+  assert.equal(wb.calls.length, 0, 'nothing read or written for the missing items');
+  assert.equal(e.IMPORTS.sql.prepare('SELECT COUNT(*) AS n FROM announcement_pages WHERE state = ?').get('copied').n, 6, 'no state row removed');
+  const s = await announcementStatus(e);
+  assert.deepEqual([s.total, s.copied, s.partial[0].list], [6, 6, 'dbg-voting-rights de']);
+  // the next full read: no partial left
+  const wc = world();
+  await writeAnnouncements(e, {
+    rows, files: files(6, 0), plan: plan(), step: step(), fetcher: wc.fetcher, sleep: wc.sleep, clock: wc.clock,
+  });
+  assert.equal((await announcementStatus(e)).partial, undefined);
+});
