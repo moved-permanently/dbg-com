@@ -328,7 +328,7 @@ test('sitemap items (order 190): read once and kept, copied after the list items
     total: 4, copied: 1, exists: 0, released: 0, gone: 2, failed: 0, left: 1, cap: 3, read: 5,
   });
   const www = calls.filter((c) => /ad-hoc-meldungen\/Testdaten-/.test(c.url));
-  assert.deepEqual(www.map((c) => c.url.split('-').pop()), ['5', '4', '9', '8', '7'], 'the list items first, then the sitemap items newest first');
+  assert.deepEqual(www.map((c) => c.url.split('-').pop()), ['4', '5', '9', '8', '7'], 'the list items first (newest first by date), then the sitemap items newest first by id');
   www.slice(1).forEach((c, i) => assert.ok(c.at - www[i].at >= ANNOUNCEMENT_GAP_MS));
   assert.ok(www.slice(2).every((c) => c.redirect === 'manual'), 'a redirect is seen, not followed');
   const docs = e.IMPORTS.sql.prepare("SELECT path FROM docs WHERE path LIKE '%testdaten-7' OR path LIKE '%testdaten-8'").all();

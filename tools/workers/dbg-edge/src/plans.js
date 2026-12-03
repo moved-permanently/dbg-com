@@ -64,7 +64,7 @@ function sourceOf(row) {
   return { source: row.link ? { kind: 'link', url: url.href, link: row.link } : { kind: 'url', url: url.href } };
 }
 
-/** the sitemap cell (order 190): {} when empty, { sitemap: n } or { sitemap: 'all' }, else an error */
+/** the sitemap cell (order 190): {} when empty, { sitemap: n } or { sitemap: 'all' }, else error */
 function sitemapOf(cell) {
   const text = String(cell || '').trim().toLowerCase();
   if (!text) return {};

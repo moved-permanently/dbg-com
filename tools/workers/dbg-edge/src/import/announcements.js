@@ -332,8 +332,10 @@ export function shortReadCounts(counts, short, unseen = {}) {
 
 /* ---------- order 190: the items only www's group sitemaps list ---------- */
 
-const xmlText = (s) => String(s).trim().replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-  .replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+const ENTITIES = {
+  '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'",
+};
+const xmlText = (s) => String(s).trim().replace(/&(?:amp|lt|gt|quot|apos);/g, (e) => ENTITIES[e]);
 
 /** a sitemap file: { sitemaps: [loc] (an index), urls: [{ loc, lastmod }] (a urlset) } */
 export function parseSitemap(xml) {
@@ -391,9 +393,17 @@ export function sitemapTodo(items, done, listPaths, { perRun = 25, cap = null } 
   const room = Math.max(0, Math.min(perRun, cap === null ? Infinity : cap - used));
   const take = mine.filter((i) => !done.has(i.path)).sort((a, b) => b.id - a.id).slice(0, room);
   return {
-    take, total: mine.length, copied, exists, released, gone, failed, left: mine.length - copied - exists - released - gone - failed,
+    take,
+    total: mine.length,
+    copied,
+    exists,
+    released,
+    gone,
+    failed,
+    left: mine.length - used,
   };
 }
 
 /** www's answer that means an address is gone: 404, 410 or a redirect */
-export const goneStatus = (status) => status === 404 || status === 410 || (status >= 300 && status < 400);
+export const goneStatus = (status) => status === 404 || status === 410
+  || (status >= 300 && status < 400);

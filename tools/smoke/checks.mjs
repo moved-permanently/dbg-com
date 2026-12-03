@@ -1004,6 +1004,15 @@ export function announcementPlanVerdict(s, now = Date.now()) {
   }
   if (s.limit) return { status: 'WARN', detail: `pilot: ${s.limit} per list; ${detail}` };
   if (s.left > 0) return { status: 'WARN', detail: `backfill: ${s.left.toLocaleString('en-US')} left; ${detail}` };
+  // order 190: the items only www's sitemaps list, apart from the list items
+  const m = s.sitemap;
+  if (m) {
+    const line = `sitemap items: ${m.copied} of ${m.total} copied${m.gone ? `, ${m.gone} gone` : ''}`
+      + `${m.exists ? `, ${m.exists} already a page of the site` : ''}${m.failed ? `, ${m.failed} failed` : ''}`
+      + `${m.left > 0 ? `, ${m.left} left` : ''}${m.cap ? ` (pilot: at most ${m.cap})` : ''}`;
+    if (m.left > 0) return { status: 'WARN', detail: `${line}; ${detail}` };
+    return { status: 'OK', detail: `${detail}; ${line}` };
+  }
   return { status: 'OK', detail };
 }
 

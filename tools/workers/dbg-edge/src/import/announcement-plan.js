@@ -23,7 +23,7 @@ import { readIrList, BACKGROUND_BUDGET_MS, showcasePath } from '../api/news.js';
 import { outbound } from '../outbound.js';
 import {
   ANNOUNCEMENT_LISTS, announcementPage, announcementTodo, announcementPathOf, announcementKind,
-  listReads, shortReadCounts,
+  listReads, shortReadCounts, parseSitemap, sitemapAnnouncements, sitemapTodo, goneStatus,
 } from './announcements.js';
 import { publishPage } from './publish.js';
 import { registerConnector } from './connectors.js';
@@ -50,6 +50,12 @@ const PREVIEW = 'https://main--dbg-com--moved-permanently.aem.page';
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
   + 'Chrome/131.0 Safari/537.36';
 
+/** order 190: www's group sitemaps, read once (an index per language, then each file it lists) */
+export const SITEMAP_INDEXES = ['de', 'en']
+  .map((lang) => `https://www.deutsche-boerse.com/service/sitemap/dbg-${lang}/sitemap_index.xml`);
+const SITEMAP_TABLE = `CREATE TABLE IF NOT EXISTS announcement_sitemap (path TEXT PRIMARY KEY, url TEXT NOT NULL,
+  source TEXT NOT NULL, lang TEXT NOT NULL, id INTEGER NOT NULL)`;
+
 const TABLE = `CREATE TABLE IF NOT EXISTS announcement_pages (path TEXT PRIMARY KEY, url TEXT NOT NULL,
   source TEXT NOT NULL, lang TEXT NOT NULL, state TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0,
   status INTEGER, error TEXT, at TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1)`;
@@ -57,12 +63,18 @@ const ready = new WeakSet();
 async function ensure(db) {
   if (ready.has(db)) return;
   await db.prepare(TABLE).run();
-  // the table of the first pilot run had no version column (its pages are version 1)
-  try {
-    await db.prepare('ALTER TABLE announcement_pages ADD COLUMN version INTEGER NOT NULL DEFAULT 1').run();
-  } catch (e) {
-    if (!/duplicate column/i.test(String(e?.message || e))) throw e;
+  // the table of the first pilot run had no version column (its pages are version 1); order 190
+  // adds where an item came from (list, or sitemap: www's sitemaps only)
+  const columns = ['version INTEGER NOT NULL DEFAULT 1', "origin TEXT NOT NULL DEFAULT 'list'"];
+  for (let i = 0; i < columns.length; i += 1) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      await db.prepare(`ALTER TABLE announcement_pages ADD COLUMN ${columns[i]}`).run();
+    } catch (e) {
+      if (!/duplicate column/i.test(String(e?.message || e))) throw e;
+    }
   }
+  await db.prepare(SITEMAP_TABLE).run();
   ready.add(db);
 }
 
@@ -131,6 +143,40 @@ export async function readAnnouncementLists(fetcher = outbound, {
   return { files };
 }
 
+/**
+ * www's group sitemaps (order 190), read once: each language's index, then each file it lists (gzip
+ * or plain XML); { items (sitemapAnnouncements), files, addresses } or { stopped } at a 403 or 429.
+ * `wwwFetch` keeps the plan's pace (one request at a time, 2.5 s apart, a browser's user agent).
+ */
+export async function readSitemaps(wwwFetch) {
+  const urls = [];
+  let files = 0;
+  const read = async (url) => {
+    const resp = await wwwFetch(url.replace(/^http:/, 'https:'), { headers: { accept: 'application/xml' } });
+    if (refused(resp.status)) return { stopped: `www.deutsche-boerse.com answered ${resp.status} for a sitemap: stopped, tried again at the plan's next run` };
+    if (!resp.ok) throw new ApiError(502, 'source', `${url} answered ${resp.status}`);
+    const bytes = new Uint8Array(await resp.arrayBuffer());
+    const gz = bytes[0] === 0x1f && bytes[1] === 0x8b;
+    const text = gz
+      ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+      : new TextDecoder().decode(bytes);
+    return { xml: parseSitemap(text) };
+  };
+  for (let i = 0; i < SITEMAP_INDEXES.length; i += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    const index = await read(SITEMAP_INDEXES[i]);
+    if (index.stopped) return index;
+    for (let k = 0; k < index.xml.sitemaps.length; k += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      const file = await read(index.xml.sitemaps[k]);
+      if (file.stopped) return file;
+      files += 1;
+      urls.push(...file.xml.urls);
+    }
+  }
+  return { items: sitemapAnnouncements(urls), files, addresses: urls.length };
+}
+
 /** the stored body of the last run (with lastFull, order 184), or null */
 async function statusBody(db) {
   try {
@@ -152,7 +198,7 @@ export async function writeAnnouncements(env, {
   const db = env.IMPORTS;
   await ensure(db);
   const started = clock();
-  const { results: known } = await db.prepare(`SELECT path, state, tries, version, source, lang
+  const { results: known } = await db.prepare(`SELECT path, state, tries, version, source, lang, origin
     FROM announcement_pages`).bind().all();
   // order 184: the lists this run read only partly, against their last full read
   const previous = await statusBody(db);
@@ -164,24 +210,88 @@ export async function writeAnnouncements(env, {
     .map((r) => [r.path, r.state]));
   const tries = new Map(known.map((r) => [r.path, r.tries]));
   const limit = Number(plan.limit) || null;
-  const todo = announcementTodo(rows, done, {
-    perRun: Number(plan.perRun) || ANNOUNCEMENT_PER_RUN, perList: limit,
-  });
-  step('todo', {
-    total: todo.total, copied: todo.copied, exists: todo.exists, take: todo.take.length, limit,
-  });
-  const record = (item, state, status = null, error = null) => db.prepare(`INSERT INTO announcement_pages
-    (path, url, source, lang, state, tries, status, error, at, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(path) DO UPDATE SET url = excluded.url, state = excluded.state, tries = excluded.tries,
-    status = excluded.status, error = excluded.error, at = excluded.at, version = excluded.version`)
-    .bind(item.path, item.url, item.source, item.lang, state, (tries.get(item.path) || 0)
-      + (state === 'failed' ? 1 : 0), status, error, new Date(now).toISOString(), ANNOUNCEMENT_VERSION).run();
-  const count = { copied: 0, exists: 0, failed: 0 };
+  const perRun = Number(plan.perRun) || ANNOUNCEMENT_PER_RUN;
+  const todo = announcementTodo(rows, done, { perRun, perList: limit });
   let stopped = null;
   let lastWww = -Infinity;
+  /** one www request at a time, at least ANNOUNCEMENT_GAP_MS after the one before */
+  const wwwFetch = async (url, init = {}) => {
+    const gap = ANNOUNCEMENT_GAP_MS - (clock() - lastWww);
+    if (gap > 0) await sleep(gap);
+    lastWww = clock();
+    return fetcher(url, { ...init, headers: { 'user-agent': BROWSER_UA, ...(init.headers || {}) } });
+  };
+  // order 190: the items only www's sitemaps list, when the plan's sitemap column is set
+  const sitemapOn = plan.sitemap !== undefined && plan.sitemap !== null && plan.sitemap !== '';
+  let sitemapItems = [];
+  let sitemapReadAt = previous?.sitemapReadAt || null;
+  if (sitemapOn && !sitemapReadAt) {
+    const read = await readSitemaps(wwwFetch);
+    if (read.stopped) stopped = read.stopped;
+    else {
+      if (read.items.length) {
+        await db.batch(read.items.map((x) => db.prepare(`INSERT INTO announcement_sitemap (path, url, source, lang, id)
+          VALUES (?, ?, ?, ?, ?) ON CONFLICT(path) DO NOTHING`).bind(x.path, x.url, x.source, x.lang, x.id)));
+      }
+      sitemapReadAt = new Date(now).toISOString();
+      step('sitemap', { files: read.files, addresses: read.addresses, announcements: read.items.length });
+    }
+  }
+  if (sitemapOn && sitemapReadAt) {
+    const { results } = await db.prepare('SELECT path, url, source, lang, id FROM announcement_sitemap').bind().all();
+    sitemapItems = results || [];
+  }
+  // a list item, also one a short read did not show, is never a sitemap item
+  const listPaths = new Set([
+    ...rows.map((r) => showcasePath(r.url)?.path).filter(Boolean),
+    ...known.filter((r) => (r.origin || 'list') !== 'sitemap').map((r) => r.path),
+  ]);
+  const sitemapDone = new Map(known
+    .filter((r) => (r.state === 'copied' ? r.version >= ANNOUNCEMENT_VERSION
+      : ['exists', 'released', 'gone'].includes(r.state) || r.tries >= MAX_TRIES))
+    .map((r) => [r.path, r.state === 'failed' ? 'failed' : r.state]));
+  const sitemapCap = plan.sitemap === 'all' ? null : Number(plan.sitemap);
+  const sitemapPlan = sitemapOn && !stopped ? sitemapTodo(sitemapItems, sitemapDone, listPaths, {
+    perRun: Math.max(0, perRun - todo.take.length), cap: sitemapCap,
+  }) : null;
+  step('todo', {
+    total: todo.total,
+    copied: todo.copied,
+    exists: todo.exists,
+    take: todo.take.length,
+    limit,
+    ...(sitemapPlan ? { sitemap: { take: sitemapPlan.take.length, left: sitemapPlan.left } } : {}),
+  });
+  const record = (item, state, status = null, error = null) => db.prepare(`INSERT INTO announcement_pages
+    (path, url, source, lang, state, tries, status, error, at, version, origin)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(path) DO UPDATE SET url = excluded.url, state = excluded.state, tries = excluded.tries,
+    status = excluded.status, error = excluded.error, at = excluded.at, version = excluded.version`)
+    .bind(
+      item.path,
+      item.url,
+      item.source,
+      item.lang,
+      state,
+      (tries.get(item.path) || 0) + (state === 'failed' ? 1 : 0),
+      status,
+      error,
+      new Date(now).toISOString(),
+      ANNOUNCEMENT_VERSION,
+      item.fromSitemap ? 'sitemap' : 'list',
+    ).run();
+  const count = {
+    copied: 0, exists: 0, failed: 0, gone: 0,
+  };
+  const fromSitemap = {
+    copied: 0, exists: 0, failed: 0, gone: 0,
+  };
   let first = null;
-  for (let i = 0; i < todo.take.length && !stopped; i += 1) {
-    const item = todo.take[i];
+  const sitemapTake = (sitemapPlan?.take || []).map((x) => ({ ...x, fromSitemap: true }));
+  const queue = [...todo.take, ...sitemapTake];
+  for (let i = 0; i < queue.length && !stopped; i += 1) {
+    const item = queue[i];
+    const tally = item.fromSitemap ? fromSitemap : count;
     if (clock() - started > ANNOUNCEMENT_BUDGET_MS) break;
     const t0 = clock();
     /* eslint-disable no-await-in-loop */
@@ -189,16 +299,22 @@ export async function writeAnnouncements(env, {
     const there = await fetcher(`${PREVIEW}${item.path}`, { headers: { 'cache-control': 'no-cache' } });
     if (there.status === 200 && own?.feed !== 'announcement') {
       await record(item, 'exists', 200);
-      count.exists += 1;
-      step('detail', { path: item.path, exists: true });
+      tally.exists += 1;
+      step('detail', { path: item.path, exists: true, ...(item.fromSitemap ? { sitemap: true } : {}) });
     } else {
-      const gap = ANNOUNCEMENT_GAP_MS - (clock() - lastWww);
-      if (gap > 0) await sleep(gap);
-      lastWww = clock();
-      const resp = await fetcher(item.url, { headers: { accept: 'text/html', 'user-agent': BROWSER_UA } });
+      // a sitemap item's redirect is seen, not followed: it means the page is gone (order 190)
+      const resp = await wwwFetch(item.url, {
+        headers: { accept: 'text/html' }, ...(item.fromSitemap ? { redirect: 'manual' } : {}),
+      });
       if (refused(resp.status)) {
-        stopped = `www.deutsche-boerse.com answered ${resp.status}: stopped after ${count.copied + count.failed} details this run, the rest at the plan's next run`;
+        stopped = `www.deutsche-boerse.com answered ${resp.status}: stopped after ${count.copied + count.failed + fromSitemap.copied + fromSitemap.failed} details this run, the rest at the plan's next run`;
         step('detail', { path: item.path, www: resp.status, stopped: true });
+      } else if (item.fromSitemap && goneStatus(resp.status)) {
+        await record(item, 'gone', resp.status);
+        tally.gone += 1;
+        step('detail', {
+          path: item.path, www: resp.status, gone: true, sitemap: true,
+        });
       } else {
         let page = null;
         let error = resp.ok ? null : `www answered ${resp.status}`;
@@ -213,12 +329,12 @@ export async function writeAnnouncements(env, {
         const published = page ? await publishPage(env, page, 'announcement', () => {}, fetcher) : null;
         if (published?.ok) {
           await record(item, 'copied', 200);
-          count.copied += 1;
+          tally.copied += 1;
           first ||= item.path;
         } else {
           const why = error || `preview ${published?.preview ?? '-'}, publish ${published?.publish ?? '-'}`;
           await record(item, 'failed', published?.preview ?? resp.status, why);
-          count.failed += 1;
+          tally.failed += 1;
         }
         step('detail', {
           path: item.path,
@@ -226,6 +342,7 @@ export async function writeAnnouncements(env, {
           preview: published?.preview ?? null,
           publish: published?.publish ?? null,
           ms: clock() - t0,
+          ...(item.fromSitemap ? { sitemap: true } : {}),
         });
       }
     }
@@ -236,7 +353,8 @@ export async function writeAnnouncements(env, {
   const shortKeys = new Set(reads.short.map((x) => x.list));
   const seen = new Set(rows.map((r) => showcasePath(r.url)?.path).filter(Boolean));
   const unseen = { copied: 0, exists: 0, released: 0 };
-  known.filter((r) => shortKeys.has(`${r.source} ${r.lang}`) && !seen.has(r.path)).forEach((r) => {
+  known.filter((r) => (r.origin || 'list') !== 'sitemap' && shortKeys.has(`${r.source} ${r.lang}`)
+    && !seen.has(r.path)).forEach((r) => {
     if (r.state === 'copied' && r.version >= ANNOUNCEMENT_VERSION) unseen.copied += 1;
     if (r.state === 'exists' || r.state === 'released') unseen[r.state] += 1;
   });
@@ -247,7 +365,34 @@ export async function writeAnnouncements(env, {
     released: todo.released,
   }, reads.short, unseen);
   const { copied, exists } = counts;
-  const failedBefore = known.filter((r) => r.state === 'failed').length;
+  const failedBefore = known.filter((r) => r.state === 'failed' && (r.origin || 'list') !== 'sitemap').length;
+  // the sitemap items' figures after this run, apart from the list items (order 190)
+  let sitemap = null;
+  if (sitemapOn && sitemapReadAt) {
+    const after = new Map(sitemapDone);
+    const { results: now2 } = await db.prepare(`SELECT path, state, tries, version FROM announcement_pages
+      WHERE origin = 'sitemap'`).bind().all();
+    (now2 || []).forEach((r) => {
+      if (r.state === 'copied' && r.version >= ANNOUNCEMENT_VERSION) after.set(r.path, 'copied');
+      else if (['exists', 'released', 'gone'].includes(r.state)) after.set(r.path, r.state);
+      else if (r.state === 'failed' && r.tries >= MAX_TRIES) after.set(r.path, 'failed');
+    });
+    const t = sitemapTodo(sitemapItems, after, listPaths, { perRun: 0 });
+    const {
+      total, copied: c, exists: x, released, gone, failed, left,
+    } = t;
+    sitemap = {
+      total,
+      copied: c,
+      exists: x,
+      released,
+      gone,
+      failed,
+      left,
+      cap: sitemapCap,
+      read: sitemapItems.length,
+    };
+  }
   const summary = {
     checked: rows.length,
     added: count.copied,
@@ -262,12 +407,14 @@ export async function writeAnnouncements(env, {
     ...(limit ? { limit } : {}),
     ...(stopped ? { stopped: true } : {}),
     ...(reads.short.length ? { partial: reads.short } : {}),
+    ...(sitemap ? { sitemap } : {}),
   };
   if (reads.short.length) step('partial', { lists: reads.short });
   await saveStatus(db, new Date(now).toISOString(), !stopped, {
     ...summary,
     limit,
     lastFull: reads.lastFull,
+    ...(sitemapReadAt ? { sitemapReadAt } : {}),
     ...(stopped ? { stopped: publicReason(stopped) } : {}),
   });
   // a German sentence, German counts (run-titles.js, order 168c)
@@ -304,6 +451,8 @@ export async function announcementStatus(env) {
       ...(b.error ? { error: b.error } : {}),
       // order 184: the lists the last run read only partly (the counts hold their last full read)
       ...(Array.isArray(b.partial) && b.partial.length ? { partial: b.partial } : {}),
+      // order 190: the items only www's sitemaps list, apart from the list items
+      ...(b.sitemap ? { sitemap: b.sitemap } : {}),
     };
   } catch {
     return null;
