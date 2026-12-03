@@ -214,6 +214,8 @@ schedules; to check before the demo, run the workflow by hand.
 Before the demo, check that the latest run of each is green; a red nightly run from the night
 before is usually a content problem that a publish fixes in minutes.
 
+**Worker logs (since order 164).** Every request and cron run of dbg-edge is in Workers Logs. Read them in the Cloudflare dashboard, Workers & Pages → dbg-edge → Observability, for the last days, or live with `npx wrangler tail dbg-edge` (needs a Cloudflare login on the account). An "Internal error" page or a JSON 500 is logged as `worker: internal error` or `api: internal error`, with the request path (no query) and the exception's name, message and stack. No cookie, token or query value is logged.
+
 **Failure alerts (since order 135).** When a *scheduled* run of Nightly content health (either job),
 of the Demo readiness check or, since order 141, of the Status watch fails, the run's own report job opens an issue in
 moved-permanently/dbg-com, tab **Issues**, titled "Scheduled check failed: <workflow>" with the

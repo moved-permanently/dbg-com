@@ -2,6 +2,7 @@
  * /api/* of the showcase hosts (contract: docs/api/README.md). Read-only JSON with CORS so
  * aem.page previews and localhost can read it too.
  */
+import { errorLog } from '../error-log.js';
 import { versionOf } from '../version.js';
 import { serviceStatus } from './service-status.js';
 import { pageAlternates } from '../alternates.js';
@@ -173,7 +174,7 @@ async function answer(route, url, env, started, ctx) {
       return json(errorBody('busy', 'the database is busy, try again in a moment'), { status: 503, headers: { 'retry-after': '2' } });
     }
     // eslint-disable-next-line no-console
-    console.error('api', url.pathname, e);
+    console.error(errorLog('api', url, e));
     return json(errorBody('internal', 'internal error'), { status: 500 });
   }
 }

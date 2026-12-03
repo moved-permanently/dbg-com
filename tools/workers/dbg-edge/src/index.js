@@ -13,6 +13,7 @@
  * The dark site (darksite.js) replaces a brand's pages when it is switched on (DA sheet /darksite,
  * webhook /api/darksite/switch) and when aem.live fails for a page; the cron keeps its copies.
  */
+import { errorLog } from './error-log.js';
 import { versionOf, versionHeader } from './version.js';
 import { gate, redirect, GATED_PREFIX } from './gate.js';
 import { limitRequest, routeGroup, tagged } from './ratelimit.js';
@@ -164,12 +165,13 @@ function scheduled(event, env, ctx) {
 }
 
 /**
- * An exception nothing else caught (order 118): logged with the path only, answered without any
+ * An exception nothing else caught (order 118): logged with the path, and since order 164 the
+ * exception's name, message and stack (error-log.js, for Workers Logs), answered without any
  * detail, as JSON on /api/* (the shape of every API error) and as text elsewhere; never stored.
  */
 function internalError(url, e) {
   // eslint-disable-next-line no-console
-  console.error('worker', url.pathname, e?.name, e?.message);
+  console.error(errorLog('worker', url, e));
   const headers = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' };
   if (url.pathname.startsWith('/api/')) {
     return new Response(JSON.stringify({ error: 'internal', message: 'internal error' }), {
