@@ -205,7 +205,13 @@ function addDescription(main, document, lang) {
     const t = outermost(el);
     return !!t && (t === meta || NO_DESCRIPTION_BLOCK.test(blockName(t)) || LIST.test(blockName(t)));
   };
-  const texts = [...main.querySelectorAll('p, li')].filter((el) => !skip(el)).map((el) => el.textContent);
+  // a line break is a space (the imprint's address, "investment firm.<br>Since 2025")
+  const textOf = (el) => {
+    const d = document.createElement('div');
+    d.innerHTML = el.innerHTML.replace(/<br\s*\/?>/gi, ' ');
+    return d.textContent;
+  };
+  const texts = [...main.querySelectorAll('p, li')].filter((el) => !skip(el)).map(textOf);
   const lists = [...main.querySelectorAll('table')].filter((t) => LIST.test(blockName(t)));
   const cards = lists.flatMap((t) => [...t.querySelectorAll('h2, h3')].map((h) => h.textContent));
   // the cards' category line ("Produkte | EURO STOXX® …", "Veranstaltung | Belgien | …", "Kontakt")
