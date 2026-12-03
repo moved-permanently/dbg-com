@@ -113,6 +113,13 @@ body.eurex main :is(h1, h2, h3, h4) {
   overflow-wrap: anywhere;
 }
 
+/* a web address written out in the text breaks where it has to, as links already do (order 165:
+   the privacy notice's browser help addresses scrolled the page sideways at 390); break-word
+   leaves column widths of tables as they are */
+body.eurex main :is(p, li) {
+  overflow-wrap: break-word;
+}
+
 body.eurex main h1 {
   margin: 0 0 24px;
   font-size: 40px;
