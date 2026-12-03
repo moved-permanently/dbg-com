@@ -28,3 +28,13 @@ test('altText: no alt is an empty alt', () => {
   assert.equal(altText(undefined), '');
   assert.equal(altText(''), '');
 });
+
+// order 194: www gives pictures in running text the placeholder alt "This is an embedded image"
+// (German pages: "Dies ist ein eingebettetes Bild"); 57 group documents carried it. A placeholder
+// says nothing about the picture: it is no alt, as a file name.
+test('altText: www\'s placeholder alt, English or German, is no alt', () => {
+  assert.equal(altText('This is an embedded image'), '');
+  assert.equal(altText(' this is an embedded image '), '');
+  assert.equal(altText('Dies ist ein eingebettetes Bild'), '');
+  assert.equal(altText('This is an embedded image of the trading floor'), 'This is an embedded image of the trading floor');
+});

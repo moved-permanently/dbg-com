@@ -38,3 +38,27 @@ test('pictureAlt: the Prague pictures with words in them keep their written alts
   // the photos without words stay decorative
   assert.equal(pictureAlt({ src: '/resource/image/1866992/uncropped/330/0/a/b/meeting-08-1280x776.png', alt: '' }), '');
 });
+
+// order 194: the pictures that carry words or figures behind the 57 placeholder alts get an alt
+// saying what they show, in the page's language: the 2001 IPO posters (on the German and the
+// English 25-years page), the growth counters, the D7, ESG, values, remuneration, supplier portal
+// and locations graphics. Portraits and photos without words stay decorative (empty alt).
+test('pictureAlt: a picture shown on pages of both languages has an alt in each', () => {
+  const poster = '/resource/image/4901052/uncropped/868/0/a/b/25-Years-IPO_Landing_Page_Kampagne_Motive_01_Technologie.jpg';
+  assert.match(pictureAlt({ src: poster, alt: 'This is an embedded image', lang: 'de' }), /^Plakat der Börsengangskampagne 2001: eine fliegende Untertasse, „Wenn Sie mal von Außerirdischen entführt worden sind/);
+  assert.match(pictureAlt({ src: poster, alt: 'This is an embedded image', lang: 'en' }), /^Poster of the 2001 IPO campaign: a flying saucer, "If you have ever been abducted by aliens/);
+  // a page without a language reads German, as the group site's default
+  assert.match(pictureAlt({ src: poster, alt: '' }), /^Plakat/);
+});
+
+test('pictureAlt: the counters say where they count to; the graphics give their words', () => {
+  assert.equal(pictureAlt({ src: '/resource/image/4914876/x/238/85/a/b/dividends-238x85-de.gif', lang: 'de' }), 'Dividende je Aktie: von 0,36 € auf 4,00 €');
+  assert.equal(pictureAlt({ src: '/resource/image/4925164/x/238/85/a/b/number-of-employees-238x85-en.gif', lang: 'en' }), 'Number of employees: from 1,123 to 16,475');
+  assert.match(pictureAlt({ src: '/resource/blob/2798554/x/data/d7_de_690.jpg', alt: 'This is an embedded image', lang: 'de' }), /^Emission elektronischer Wertpapiere über D7/);
+  assert.match(pictureAlt({ src: '/resource/image/4339414/x/1949/0/a/b/remuneration.jpg', lang: 'en' }), /Maximum remuneration: CEO EUR 12,000,000; ordinary Board members EUR 6,000,000\.$/);
+});
+
+test('pictureAlt: portraits and photos without words stay decorative', () => {
+  assert.equal(pictureAlt({ src: '/resource/image/4887776/x/173/231/a/b/boris-rhein_173x231.jpg', alt: 'This is an embedded image', lang: 'de' }), '');
+  assert.equal(pictureAlt({ src: '/resource/image/4934356/x/1280/720/a/b/db1-ventures-team-photo.jpg', alt: 'Dies ist ein eingebettetes Bild', lang: 'de' }), '');
+});
