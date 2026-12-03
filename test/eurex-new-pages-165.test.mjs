@@ -18,7 +18,6 @@ test('rewriteHref: the new pages of order 165 are ours', () => {
 test('rewriteHref: pages left out of order 165 stay on www', () => {
   assert.equal(rewriteHref(`${W}/ex-en/markets/vol/vstoxx/vstoxx-podcast`), `${W}/ex-en/markets/vol/vstoxx/vstoxx-podcast`);
   assert.equal(rewriteHref(`${W}/ex-en/sitemap`), `${W}/ex-en/sitemap`);
-  assert.equal(rewriteHref(`${W}/ex-en/imprint`), `${W}/ex-en/imprint`);
   assert.equal(rewriteHref(`${W}/ex-en/markets/idx/country/hex`), `${W}/ex-en/markets/idx/country/hex`);
 });
 

@@ -440,6 +440,36 @@ export const IMPORTED = [
   '/ex-de/maerkte/idx/stx/bmc',
   '/ex-en/disclaimer',
   '/ex-de/disclaimer',
+  // order 169: the next 30, next in line first, most inbound links, DE/EN pairs where www pairs them
+  '/ex-en/imprint',
+  '/ex-de/impressum',
+  '/ex-en/markets/int/long-term-interest-rates/fix/government-bonds',
+  '/ex-de/maerkte/int/fix/staatsanleihen',
+  '/ex-en/markets/fx/The-best-of-both-worlds-in-FX',
+  '/ex-en/markets/int/mon/Focus-Day',
+  '/ex-en/technology/simulation-calendar',
+  '/ex-de/ressourcen/ueber-uns/wichtiger-warnhinweis',
+  '/ex-en/markets/idx/equity-index-esg/product-overview',
+  '/ex-de/maerkte/idx/stx/blc',
+  '/ex-de/maerkte/int/fix-opt/staatsanleihen',
+  '/ex-de/maerkte/int/mon/estr',
+  '/ex-de/maerkte/int/mon/euribor',
+  '/ex-en/find/about-us/eurex-repo/eurex-repo-regulatory-disclosures',
+  '/ex-en/find/about-us/eurex-repo/eurex-repo-remuneration',
+  '/ex-en/find/tc/products',
+  '/ex-en/markets/idx/trf/focus-day-on-futurization-sessions',
+  '/ex-en/markets/int/financing-of-futures-ctds',
+  '/ex-en/markets/int/mon/3m-euro-str-futures/estr',
+  '/ex-en/rules-regs/regulations/ibor-reform/faq',
+  '/ex-en/support/initiatives/archive/Annual-Eurex-Deutschland-Trading-Participant-due-diligence',
+  '/ex-en/support/initiatives/archive/equity-basket-total-return-futures',
+  '/ex-en/support/initiatives/archive/eurex-buy-side-trading-disclosure',
+  '/ex-en/support/initiatives/archive/euro-stoxx-50-total-return-futures-transition-to-str-flat',
+  '/ex-en/support/initiatives/archive/Mandatory-Interface-Encryption',
+  '/ex-en/support/initiatives/archive/new-market-data-and-order-entry-switches',
+  '/ex-en/support/initiatives/archive/Next-Generation-ETD-Contracts',
+  '/ex-en/support/initiatives/archive/passive-liquidity-protection',
+  '/ex-en/support/initiatives/archive/release7',
 ];
 
 /** source pages imported under another path: the source's site search is /ex-en/find/search */
@@ -449,6 +479,8 @@ export const PATH_ALIASES = {
   '/ex-de/suche/2404!search': '/ex-de/suche',
   // order 160: "14.0" would end in an extension on Edge Delivery
   '/ex-en/support/initiatives/T7-Release-14.0': '/ex-en/support/initiatives/t7-release-14-0',
+  // order 169: the same for "1.1", and the capitals of "MiFIR"
+  '/ex-en/support/initiatives/archive/Regulatory-Reporting-Solution-RRS-1.1-for-non-MiFIR-firms': '/ex-en/support/initiatives/archive/regulatory-reporting-solution-rrs-1-1-for-non-mifir-firms',
 };
 
 /** www.eurex.com pages that moved: the old address answers 404 */
