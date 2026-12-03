@@ -56,3 +56,13 @@ test('showcaseHref: a link to a www index page (/ims/index) goes to its folder U
   assert.equal(showcaseHref('https://www.deutsche-boerse.com/dbg-de/maerkte-services/ims/Index#top', set), '/dbg-de/maerkte-services/ims/#top');
   assert.equal(showcaseHref('https://www.deutsche-boerse.com/dbg-de/maerkte-services/ims', set), '/dbg-de/maerkte-services/ims', 'the page next to it');
 });
+
+// order 178: www has the annual reports 2019 and 2020 under a second address with a trailing
+// hyphen (annual-report-2019-, linked from the AGM 2020 and 2021 pages); our page is stored under
+// the address without it, as the importer names every page (sanitizePath), so the link goes there
+test('showcaseHref: a www address with a trailing hyphen goes to our page stored without it', () => {
+  const set = ['/dbg-en/investor-relations/financial-reports/annual-report-2019'];
+  assert.equal(showcaseHref('https://www.deutsche-boerse.com/dbg-en/investor-relations/financial-reports/annual-report-2019-', set), '/dbg-en/investor-relations/financial-reports/annual-report-2019');
+  assert.equal(showcaseHref('https://www.deutsche-boerse.com/dbg-en/investor-relations/financial-reports/annual-report-2019-#x', set), '/dbg-en/investor-relations/financial-reports/annual-report-2019#x');
+  assert.equal(showcaseHref('https://www.deutsche-boerse.com/dbg-en/investor-relations/financial-reports/annual-report-2018-', set), null, 'another page');
+});
