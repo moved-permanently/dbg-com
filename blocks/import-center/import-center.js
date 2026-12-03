@@ -1,3 +1,4 @@
+import { countText } from '../../scripts/counts.js';
 import {
   FEEDS, HOST, PAGE, isImportHost, defaultMonth, timeline, seconds, runRows,
   runImport, loadRuns, loadSample, waitForIndex, waitingLabel, searchableLabel, duration,
@@ -61,7 +62,8 @@ function el(tag, attrs = {}, ...children) {
   return e;
 }
 
-const num = (n) => n.toLocaleString('en-GB');
+// counts with the monitor's (English) thousands separator (scripts/counts.js, order 168b)
+const num = (n) => countText(n, 'en');
 const pageLink = (href, text) => el('a', { href, target: '_blank', rel: 'noopener' }, text);
 
 function errorNode(error, purpose = 'to import.') {

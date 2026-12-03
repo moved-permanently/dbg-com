@@ -28,6 +28,9 @@ import { CONNECTORS, connectorNames, runConnector } from './import/connectors.js
 // order 162: the xls and pdf-as-is connectors and the vendor list, suspension and file targets
 import './import/formats.js';
 import { announcementStatus } from './import/announcement-plan.js';
+/* eslint-disable import/no-relative-packages -- a relative path the bundler resolves (wrangler) */
+import { countText } from '../../../../scripts/counts.js';
+/* eslint-enable import/no-relative-packages */
 
 export const PLANS_SHEET = 'https://main--dbg-com--moved-permanently.aem.page/import-plans.json';
 const CASH = 'https://www.cashmarket.deutsche-boerse.com';
@@ -271,13 +274,14 @@ async function runXetra(env, step) {
   const inIndex = checked.length ? await indexed(db, checked) : 0;
   const ok = found && gone && inIndex === checked.length;
   step('verify', { found, removedGone: gone, indexed: inIndex });
-  const fmt = new Intl.NumberFormat('de-DE');
+  // counts as the (English) monitor writes them (scripts/counts.js, order 168b)
+  const n = (v) => countText(v);
   return {
     ok,
     summary,
     path: `/dbg-de/produktsuche?q=${probe.isin}`,
-    title: `Xetra-Instrumentliste vom ${date.split('-').reverse().join('.')}: ${fmt.format(rows.length)} geprüft, `
-      + `${added.length} neu, ${changed.length} geändert, ${removed.length} entfernt`,
+    title: `Xetra-Instrumentliste vom ${date.split('-').reverse().join('.')}: ${n(rows.length)} geprüft, `
+      + `${n(added.length)} neu, ${n(changed.length)} geändert, ${n(removed.length)} entfernt`,
   };
 }
 

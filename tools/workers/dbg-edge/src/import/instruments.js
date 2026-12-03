@@ -14,6 +14,9 @@ import { ApiError } from '../api/http.js';
 import { instruments as searchInstruments } from '../api/instruments.js';
 import { searchChanged } from '../api/search-cache.js';
 import { splitLine } from './render.js';
+/* eslint-disable import/no-relative-packages -- a relative path the bundler resolves (wrangler) */
+import { countText } from '../../../../../scripts/counts.js';
+/* eslint-enable import/no-relative-packages */
 
 const REQUIRED = ['isin', 'name', 'type', 'venue'];
 const OPTIONAL = ['wkn', 'symbol', 'issuer', 'underlying', 'currency', 'maturity', 'strike', 'segment'];
@@ -271,7 +274,7 @@ export async function importInstruments(request, env, by) {
     isins: rows.map((r) => r.isin),
     path,
     url: `${HOST}${path}`,
-    title: `${rows.length} ${rows.length === 1 ? 'Instrument' : 'Instrumente'} (Demo-Feed)`,
+    title: `${countText(rows.length)} ${rows.length === 1 ? 'Instrument' : 'Instrumente'} (Demo-Feed)`,
     steps,
     totalMs: Date.now() - started,
     by,

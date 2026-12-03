@@ -27,6 +27,9 @@ import {
 import { publishPage } from './publish.js';
 import { registerConnector } from './connectors.js';
 import { registerTarget } from './plan-targets.js';
+/* eslint-disable import/no-relative-packages -- a relative path the bundler resolves (wrangler) */
+import { countText } from '../../../../../scripts/counts.js';
+/* eslint-enable import/no-relative-packages */
 
 export const ANNOUNCEMENT_GAP_MS = 2500;
 export const ANNOUNCEMENT_BUDGET_MS = 150000;
@@ -232,8 +235,9 @@ export async function writeAnnouncements(env, {
   await saveStatus(db, new Date(now).toISOString(), !stopped, {
     ...summary, limit, ...(stopped ? { stopped: publicReason(stopped) } : {}),
   });
-  const title = `${plan.plan}: ${count.copied} Mitteilungen übernommen, ${copied} von ${todo.total}`
-    + `${exists ? ` (${exists} schon vorhanden)` : ''}`;
+  // counts as the (English) monitor writes them (scripts/counts.js, order 168b)
+  const title = `${plan.plan}: ${countText(count.copied)} Mitteilungen übernommen, ${countText(copied)} von ${countText(todo.total)}`
+    + `${exists ? ` (${countText(exists)} schon vorhanden)` : ''}`;
   return {
     ok: !stopped, summary, title, path: first, ...(stopped ? { error: stopped } : {}),
   };

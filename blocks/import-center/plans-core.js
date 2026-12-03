@@ -5,6 +5,7 @@
  * Unit tests: test/import-center-plans.test.mjs.
  */
 import { errorView, callJson } from './import-core.js';
+import { countText } from '../../scripts/counts.js';
 
 export const PLANS_SHEET_URL = 'https://da.live/sheet#/moved-permanently/dbg-com/import-plans';
 export const PLANS_REFRESH_MS = 30000;
@@ -12,7 +13,6 @@ export const PLANS_REFRESH_MS = 30000;
 const STATES = {
   due: 'Due', waiting: 'Waiting', running: 'Running', inactive: 'Inactive', invalid: 'Invalid', drop: 'File drop',
 };
-const num = new Intl.NumberFormat('en-GB');
 const when = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Berlin',
 });
@@ -23,7 +23,7 @@ const day = new Intl.DateTimeFormat('en-GB', {
 /** "5,557 checked · 1 new · 0 changed · 1 removed"; '' without a summary */
 export function planSummary(s) {
   if (!s || typeof s !== 'object') return '';
-  const n = (v) => num.format(Number(v) || 0);
+  const n = (v) => countText(v, 'en');
   return `${n(s.checked)} checked · ${n(s.added)} new · ${n(s.changed)} changed · ${n(s.removed)} removed`;
 }
 

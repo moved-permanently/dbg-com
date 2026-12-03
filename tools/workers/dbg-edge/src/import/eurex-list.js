@@ -22,6 +22,9 @@ import { ApiError } from '../api/errors.js';
 import { instruments as searchInstruments } from '../api/instruments.js';
 import { searchChanged } from '../api/search-cache.js';
 import { writeAll, indexed, validIsin } from './instruments.js';
+/* eslint-disable import/no-relative-packages -- a relative path the bundler resolves (wrangler) */
+import { countText } from '../../../../../scripts/counts.js';
+/* eslint-enable import/no-relative-packages */
 
 const HOST = 'https://deutsche-boerse.goeslive.today';
 const TYPES = { F: 'Future', O: 'Option' };
@@ -146,12 +149,13 @@ export async function writeEurexProducts(env, {
   const inIndex = written.length ? await indexed(db, written) : 0;
   const ok = found && inIndex === written.length;
   step('verify', { found, indexed: inIndex });
-  const fmt = new Intl.NumberFormat('de-DE');
+  // counts as the (English) monitor writes them (scripts/counts.js, order 168b)
+  const n = (v) => countText(v);
   return {
     ok,
     summary,
     path: `/dbg-de/produktsuche?q=${probe.isin}`,
-    title: `Eurex-Produktliste (${host}): ${fmt.format(file.length)} geprüft, ${c.added.length} neu, `
-      + `${c.changed.length} geändert, ${c.removed.length} entfernt`,
+    title: `Eurex-Produktliste (${host}): ${n(file.length)} geprüft, ${n(c.added.length)} neu, `
+      + `${n(c.changed.length)} geändert, ${n(c.removed.length)} entfernt`,
   };
 }

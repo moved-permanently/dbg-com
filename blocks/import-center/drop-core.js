@@ -6,9 +6,11 @@
  * Unit tests: test/import-drop.test.mjs.
  */
 import { callJson } from './import-core.js';
+import { countText } from '../../scripts/counts.js';
 
 const ENCODINGS = { 'utf-8': 'UTF-8', 'utf-8-bom': 'UTF-8 with BOM', 'windows-1252': 'Windows-1252' };
-const num = new Intl.NumberFormat('en-GB');
+// counts with the monitor's (English) thousands separator (scripts/counts.js, order 168b)
+const num = { format: (n) => countText(n, 'en') };
 const plural = (n, one, many) => `${num.format(n)} ${n === 1 ? one : many}`;
 
 /** { url, init } for the file */

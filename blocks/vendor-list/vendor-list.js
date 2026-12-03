@@ -1,3 +1,4 @@
+import { countText } from '../../scripts/counts.js';
 import { fetchApi } from '../../scripts/api.js';
 import {
   renderError, renderSource, pageLang, el,
@@ -22,14 +23,14 @@ const L = {
     allPer: 'All',
     letters: 'Vendors A to Z',
     any: 'All',
-    results: (n) => `${n} ${n === 1 ? 'vendor' : 'vendors'}`,
-    page: (p, n) => `Page ${p} of ${n}`,
+    results: (n) => `${countText(n, 'en')} ${n === 1 ? 'vendor' : 'vendors'}`,
+    page: (p, n) => `Page ${countText(p, 'en')} of ${countText(n, 'en')}`,
     pages: 'Pages',
     prev: 'Previous page',
     next: 'Next page',
     none: 'No vendor matches.',
     number: (id) => `Vendor no. ${id}`,
-    products: (n) => `${n} products`,
+    products: (n) => `${countText(n, 'en')} products`,
   },
   de: {
     search: 'Vendoren suchen',
@@ -39,14 +40,14 @@ const L = {
     allPer: 'Alle',
     letters: 'Vendoren A bis Z',
     any: 'Alle',
-    results: (n) => `${n} ${n === 1 ? 'Vendor' : 'Vendoren'}`,
-    page: (p, n) => `Seite ${p} von ${n}`,
+    results: (n) => `${countText(n, 'de')} ${n === 1 ? 'Vendor' : 'Vendoren'}`,
+    page: (p, n) => `Seite ${countText(p, 'de')} von ${countText(n, 'de')}`,
     pages: 'Seiten',
     prev: 'Vorherige Seite',
     next: 'Nächste Seite',
     none: 'Kein Vendor gefunden.',
     number: (id) => `Vendor Nr. ${id}`,
-    products: (n) => `${n} Produkte`,
+    products: (n) => `${countText(n, 'de')} Produkte`,
   },
 };
 const REASON_DE = {
@@ -143,7 +144,7 @@ export default async function decorate(block) {
   productGroups(data.products).forEach((g) => {
     const group = document.createElement('optgroup');
     group.label = g.family;
-    g.products.forEach((p) => group.append(new Option(`${p.label} (${p.count})`, String(p.id))));
+    g.products.forEach((p) => group.append(new Option(`${p.label} (${countText(p.count, lang)})`, String(p.id))));
     product.append(group);
   });
   product.value = state.product === null ? '' : String(state.product);

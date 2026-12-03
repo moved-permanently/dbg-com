@@ -1,3 +1,4 @@
+import { countText } from '../../scripts/counts.js';
 import { fetchApi } from '../../scripts/api.js';
 import {
   renderError, renderSource, pageLang, el,
@@ -15,7 +16,7 @@ const L = {
     none: 'No suspension file has been imported yet.',
     pdf: (d) => `Daily notice Open Market (PDF${d ? `, ${d}` : ''})`,
     notices: 'Notices',
-    notice: (d, n, r) => `${d}, no. ${n}: ${r} ${r === 1 ? 'security' : 'securities'}`,
+    notice: (d, n, r) => `${d}, no. ${n}: ${countText(r, 'en')} ${r === 1 ? 'security' : 'securities'}`,
   },
   de: {
     caption: (d) => `Aussetzung der Preisfeststellung, ${d}`,
@@ -23,7 +24,7 @@ const L = {
     none: 'Noch keine Aussetzungsdatei importiert.',
     pdf: (d) => `Tägliche Bekanntmachung Freiverkehr (PDF${d ? `, ${d}` : ''})`,
     notices: 'Bekanntmachungen',
-    notice: (d, n, r) => `${d}, Nr. ${n}: ${r} Wertpapier${r === 1 ? '' : 'e'}`,
+    notice: (d, n, r) => `${d}, Nr. ${n}: ${countText(r, 'de')} Wertpapier${r === 1 ? '' : 'e'}`,
   },
 };
 const dateText = (iso, lang) => (iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', {
