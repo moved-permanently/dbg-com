@@ -102,13 +102,15 @@ body.eurex {
 /* a word wider than its line breaks instead of running out of its box (order 150, phones): German
    compounds in large headings (Volatilitätsderivate in the stage at 390 was clipped and made the
    stage scroll sideways; Monatsstatistiken in a two-card row), with a hyphen in German (below,
-   words of 14 letters or more only); lines whose words fit keep their breaks */
+   words of 14 letters or more only); lines whose words fit keep their breaks. "anywhere" rather
+   than "break-word" so a heading in a flex row (the page title beside Share and Print) can shrink
+   below its longest word too (order 160: "T7 Weekend Maintenance/Activity Overview" at 390) */
 body.eurex main :is(h1, h2, h3, h4) {
   color: var(--eurex-navy);
   font-family: var(--ff-replica);
   font-weight: 400;
   text-transform: none;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 body.eurex main h1 {
