@@ -369,7 +369,7 @@ export default {
    "en": "/dbg-en/meta/imprint",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en/meta/imprint",
    "meta": {
-    "Template": "static",
+    "Template": "static, legal",
     "footer-brands": "off"
    }
   },
@@ -379,7 +379,7 @@ export default {
    "en": "/dbg-en/meta/privacy-notice",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en/meta/privacy-notice",
    "meta": {
-    "Template": "static",
+    "Template": "static, legal",
     "footer-brands": "off"
    }
   },
@@ -714,7 +714,8 @@ export default {
    "en": "/dbg-en/media/news-stories/explainers/spotlight/digital-issuance-3719888",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/explainers/spotlight/Digital-Issuance-3719888",
    "meta": {
-    "sidebar-contact": "/fragments/sidebar-contact-media-en"
+    "sidebar-contact": "/fragments/sidebar-contact-media-en",
+    "Template": "article"
    }
   },
   {
@@ -723,7 +724,8 @@ export default {
    "en": "/dbg-en/media/news-stories/news-stories-insights/insights-corporate-en/deutsche-b-rse-group-is-now-part-of-the-fortune-500-europe-ranking-5573720",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/news-stories-insights/insights-corporate-en/Deutsche-B-rse-Group-is-Now-Part-of-the-Fortune-500-Europe-Ranking-5573720",
    "meta": {
-    "sidebar-contact": "/fragments/sidebar-contact-media-en"
+    "sidebar-contact": "/fragments/sidebar-contact-media-en",
+    "Template": "article"
    }
   },
   {
@@ -732,7 +734,8 @@ export default {
    "en": "/dbg-en/media/news-stories/explainers/spotlight/dax-benchmark-and-barometer-for-the-german-stock-market-139948",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/explainers/spotlight/DAX-Benchmark-and-Barometer-for-the-German-Stock-Market-139948",
    "meta": {
-    "sidebar-contact": "/fragments/sidebar-contact-media-en"
+    "sidebar-contact": "/fragments/sidebar-contact-media-en",
+    "Template": "article"
    }
   },
   {
@@ -741,7 +744,8 @@ export default {
    "en": "/dbg-en/media/news-stories/news-stories-insights/insights-engagement-en/social-days-how-our-global-teams-put-community-purpose-into-action-5605080",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/news-stories-insights/insights-engagement-en/Social-Days-How-Our-Global-Teams-Put-Community-Purpose-into-Action-5605080",
    "meta": {
-    "sidebar-contact": "/fragments/sidebar-contact-media-en"
+    "sidebar-contact": "/fragments/sidebar-contact-media-en",
+    "Template": "article"
    }
   },
   {
@@ -750,7 +754,8 @@ export default {
    "en": "/dbg-en/media/news-stories/news-stories-insights/insights-horizon2026-en/horizon-2026-our-strategy-3717416",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/news-stories-insights/insights-horizon2026-en/Horizon-2026-Our-Strategy-3717416",
    "meta": {
-    "sidebar-contact": "/fragments/sidebar-contact-media-en"
+    "sidebar-contact": "/fragments/sidebar-contact-media-en",
+    "Template": "article"
    }
   },
   {
@@ -759,7 +764,7 @@ export default {
    "en": "/dbg-en/meta/intellectual-property-rights-and-rights-of-use",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en/meta/intellectual-property-rights-and-rights-of-use",
    "meta": {
-    "Template": "static",
+    "Template": "static, legal",
     "footer-brands": "off"
    }
   },
@@ -1363,6 +1368,118 @@ export default {
    "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-preipo-listing/strategische-veranstaltungsformate/inszenierung-statt-standardformat",
    "en": "/dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats/tailored-to-your-story",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats/tailored-to-your-story",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-boehm",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-boehm",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-boehm",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-boehm",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-book",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-book",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-t-book",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-t-book",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-c-kromann",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-c-kromann",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-kromann",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-kromann",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-h-eckert",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-h-eckert",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-eckert",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-eckert",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-j-schulte",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-j-schulte",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-schulte",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-schulte",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-leithner",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-leithner",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-leithner",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-leithner",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-s-eckermann",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-s-eckermann",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-eckermann",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-eckermann",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-achim-karle",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-achim-karle",
+   "en": null,
+   "enUrl": null,
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-hd/internationale-rolle-des-euro",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-hd/Internationale-Rolle-des-Euro",
+   "en": "/dbg-en/about-us/regulation/regulation-hd/reg-topics-international-role-of-the-euro-en",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-hd/reg-topics-international-role-of-the-euro-en",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-hd/crdiv",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-hd/crdiv",
+   "en": "/dbg-en/about-us/regulation/regulation-hd/crdiv",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-hd/crdiv",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-hd/fts",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-hd/fts",
+   "en": null,
+   "enUrl": null,
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-hd/mad-mar",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-hd/mad-mar",
+   "en": "/dbg-en/about-us/regulation/regulation-hd/mad-mar",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-hd/mad-mar",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-hd/misp",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-hd/misp",
+   "en": "/dbg-en/about-us/regulation/regulation-hd/misp",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-hd/misp",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-hd/reg-topics-brexit",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-hd/reg-topics-brexit",
+   "en": "/dbg-en/about-us/regulation/regulation-hd/reg-topics-brexit",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-hd/reg-topics-brexit",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-hd/regulation-srd-ii",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-hd/regulation-srd-ii",
+   "en": "/dbg-en/about-us/regulation/regulation-hd/regulation-srd-ii",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-hd/regulation-srd-ii",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-hd/remit",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-hd/remit",
+   "en": "/dbg-en/about-us/regulation/regulation-hd/remit",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-hd/remit",
    "meta": "auto"
   }
  ]

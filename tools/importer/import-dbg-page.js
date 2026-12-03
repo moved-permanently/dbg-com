@@ -14,6 +14,7 @@ import PAGE_TEMPLATE from './page-template.js';
 import parsers from './parsers/index.js';
 import PAGES from './data/dbg-pages.js';
 import DE_PATHS from './data/dbg-de-paths.js';
+import { firstTabPath } from './lib/first-tabs.js';
 import { sanitizePath, localPath, WWW } from './lib/paths.js';
 import { fixDeadLink } from './lib/dead-links.js';
 import { decodeEntities, metaText } from './lib/text.js';
@@ -71,7 +72,8 @@ function localizeLinks(root, set, url) {
       a.setAttribute('href', fixed);
       return;
     }
-    const local = localPath(href, set, url);
+    // a www first tab the showcase keeps at its tab page's address (lib/first-tabs.js, order 159)
+    const local = localPath(href, set, url) || firstTabPath(href, url);
     if (local) a.setAttribute('href', local);
     else {
       try { a.setAttribute('href', new URL(href, url).href); } catch (e) { /* keep */ }
