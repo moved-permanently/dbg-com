@@ -159,16 +159,26 @@ test('the Eurex plan: a later file changing more than a tenth is refused and wri
 test('runPlans: a minute with the Eurex plan counts the instrument database\'s calls in its subrequests too', async () => {
   const { runPlans } = await import('../tools/workers/dbg-edge/src/plans.js');
   const e = env();
-  const counted = { n: 0 };
+  // D1 counts a batch as one call: the statements run inside it are not counted again
+  const counted = { n: 0, inBatch: false };
+  const tick = () => { if (!counted.inBatch) counted.n += 1; };
   const countingDb = (db) => ({
     ...db,
     prepare: (sql) => {
       const wrapSt = (st) => ({
-        ...st, bind: (...a) => wrapSt(st.bind(...a)), all: () => { counted.n += 1; return st.all(); }, first: () => { counted.n += 1; return st.first(); }, run: () => { counted.n += 1; return st.run(); },
+        ...st, bind: (...a) => wrapSt(st.bind(...a)), all: () => { tick(); return st.all(); }, first: () => { tick(); return st.first(); }, run: () => { tick(); return st.run(); },
       });
       return wrapSt(db.prepare(sql));
     },
-    batch: (list) => { counted.n += 1; return db.batch(list); },
+    batch: async (list) => {
+      tick();
+      counted.inBatch = true;
+      try {
+        return await db.batch(list);
+      } finally {
+        counted.inBatch = false;
+      }
+    },
   });
   e.INSTRUMENTS = countingDb(e.INSTRUMENTS);
   const calls = www(csv(FILE_100));
