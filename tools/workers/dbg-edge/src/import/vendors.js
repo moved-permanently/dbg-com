@@ -14,7 +14,8 @@
 import { ApiError } from '../api/errors.js';
 
 const refuse = (message) => new ApiError(400, 'refused', message);
-const num = (v) => (/^\d{1,12}$/.test(String(v ?? '').trim()) ? Number(String(v).trim()) : null);
+// up to 15 digits: every value stays a safe integer (DBG's SORTORDER has up to 14, IDs up to 9)
+const num = (v) => (/^\d{1,15}$/.test(String(v ?? '').trim()) ? Number(String(v).trim()) : null);
 
 /** { family, access }: the part after the last slash says how a product is delivered */
 export function productAccess(name) {
