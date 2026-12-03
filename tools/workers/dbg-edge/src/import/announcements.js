@@ -329,3 +329,71 @@ export function shortReadCounts(counts, short, unseen = {}) {
     total, copied, exists, released, left: total - copied - exists - released,
   };
 }
+
+/* ---------- order 190: the items only www's group sitemaps list ---------- */
+
+const xmlText = (s) => String(s).trim().replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+  .replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+
+/** a sitemap file: { sitemaps: [loc] (an index), urls: [{ loc, lastmod }] (a urlset) } */
+export function parseSitemap(xml) {
+  const text = String(xml || '');
+  const sitemaps = [...text.matchAll(/<sitemap>([\s\S]*?)<\/sitemap>/g)]
+    .map(([, s]) => (/<loc>([\s\S]*?)<\/loc>/.exec(s) || [])[1]).filter(Boolean).map(xmlText);
+  const urls = [...text.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, u]) => {
+    const loc = (/<loc>([\s\S]*?)<\/loc>/.exec(u) || [])[1];
+    const lastmod = (/<lastmod>([\s\S]*?)<\/lastmod>/.exec(u) || [])[1];
+    return loc ? { loc: xmlText(loc), lastmod: lastmod ? xmlText(lastmod) : null } : null;
+  }).filter(Boolean);
+  return { sitemaps, urls };
+}
+
+/**
+ * the announcement details among a sitemap's addresses: [{ url, path, source, lang, id }], the
+ * copy's path as for a list item, the www id its last number; once per path, in sitemap order
+ */
+export function sitemapAnnouncements(urls) {
+  const seen = new Set();
+  return (urls || []).flatMap(({ loc }) => {
+    let u;
+    try {
+      u = new URL(loc);
+    } catch (e) {
+      return [];
+    }
+    const url = `https://www.deutsche-boerse.com${u.pathname}`;
+    const at = showcasePath(url);
+    const kind = at && announcementKind(at.path);
+    if (!kind || seen.has(at.path)) return [];
+    seen.add(at.path);
+    const id = Number((/-(\d+)$/.exec(at.path) || [])[1]) || 0;
+    return [{
+      url, path: at.path, source: kind.source, lang: kind.lang, id,
+    }];
+  });
+}
+
+/**
+ * which sitemap items a run takes: { take, total, copied, exists, released, gone, failed, left }.
+ * Items a list shows are list items (`listPaths`), not sitemap items. `done` maps a path to its
+ * state (copied, exists, released, gone, failed: failed too often). Newest first by www id, at most
+ * perRun; `cap` (the pilot) limits how many sitemap items are ever taken.
+ */
+export function sitemapTodo(items, done, listPaths, { perRun = 25, cap = null } = {}) {
+  const mine = (items || []).filter((i) => !listPaths.has(i.path));
+  const count = (state) => mine.filter((i) => done.get(i.path) === state).length;
+  const copied = count('copied');
+  const exists = count('exists');
+  const released = count('released');
+  const gone = count('gone');
+  const failed = count('failed');
+  const used = copied + exists + released + gone + failed;
+  const room = Math.max(0, Math.min(perRun, cap === null ? Infinity : cap - used));
+  const take = mine.filter((i) => !done.has(i.path)).sort((a, b) => b.id - a.id).slice(0, room);
+  return {
+    take, total: mine.length, copied, exists, released, gone, failed, left: mine.length - copied - exists - released - gone - failed,
+  };
+}
+
+/** www's answer that means an address is gone: 404, 410 or a redirect */
+export const goneStatus = (status) => status === 404 || status === 410 || (status >= 300 && status < 400);

@@ -64,6 +64,15 @@ function sourceOf(row) {
   return { source: row.link ? { kind: 'link', url: url.href, link: row.link } : { kind: 'url', url: url.href } };
 }
 
+/** the sitemap cell (order 190): {} when empty, { sitemap: n } or { sitemap: 'all' }, else an error */
+function sitemapOf(cell) {
+  const text = String(cell || '').trim().toLowerCase();
+  if (!text) return {};
+  if (/^\d{1,4}$/.test(text)) return { sitemap: Number(text) };
+  if (['all', 'alle', 'yes', 'ja'].includes(text)) return { sitemap: 'all' };
+  return { error: 'sitemap must be empty, a number or all' };
+}
+
 /**
  * A row with a connector (order 161): { plan, number, connector, target, mapping, source, feed:
  * 'connector', every, everyMs, active, error }
@@ -87,6 +96,7 @@ function connectorRow(row) {
   } else if (sourceError) error = sourceError;
   else if (from.kind !== 'drop' && !everyMs) error = 'every must be minutes, hours or days, like 30m, 6h or 1d';
   else if (from.kind !== 'drop' && everyMs < MIN_EVERY) error = 'every must be at least 15m';
+  else if (sitemapOf(row.sitemap).error) error = sitemapOf(row.sitemap).error;
   return {
     plan: row.plan,
     number: /^\d{1,6}$/.test(row.number || '') ? Number(row.number) : null,
@@ -99,6 +109,8 @@ function connectorRow(row) {
     // order 167: the pilot's cap per list (limit) and the most items one run takes (per run)
     ...(/^\d{1,4}$/.test(row.limit || '') ? { limit: Number(row.limit) } : {}),
     ...(/^\d{1,3}$/.test(row.perrun || '') ? { perRun: Number(row.perrun) } : {}),
+    // order 190: the items only www's sitemaps list: off, a cap (the pilot) or all
+    ...('sitemap' in sitemapOf(row.sitemap) ? { sitemap: sitemapOf(row.sitemap).sitemap } : {}),
     feed: 'connector',
     every: row.every || '',
     everyMs: from?.kind === 'drop' ? null : everyMs,
