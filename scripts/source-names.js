@@ -9,10 +9,14 @@ const DE = {
   'Archive of the published pages': 'Archiv der veröffentlichten Seiten',
   'Published page (Edge Delivery Services)': 'Veröffentlichte Seite (Edge Delivery Services)',
   'Query indexes of the brand sites': 'Seitenindizes der Markenseiten',
+  // order 163: /api/search (order 128) names its ranking too; German as a whole, not in parts
+  'Query indexes of the brand sites, ranked as the site search': 'Seitenindizes der Markenseiten, in der Reihenfolge der Seitensuche',
   'Simulated index feed for the demo (previous close: Eurex)': 'Simulierter Indexfeed für die Demo (Vortagesschluss: Eurex)',
   'Xetra tradable instruments and Eurex products (public reference data) plus invented certificates and warrants (test data)':
     'Handelbare Xetra-Instrumente und Eurex-Produkte (öffentliche Referenzdaten) sowie erfundene Zertifikate und Optionsscheine (Testdaten)',
   'Eurex circulars': 'Eurex-Rundschreiben',
+  // order 163: the Eurex news list (/ex-de/ressourcen/news), as news.js names it for German feeds
+  'Eurex news': 'Eurex-News',
   'Deutsche Börse press releases': 'Pressemitteilungen der Deutsche Börse',
   'Deutsche Börse ad-hoc announcements': 'Ad-hoc-Meldungen der Deutsche Börse',
   'Deutsche Börse notifications of major holdings': 'Stimmrechtsmitteilungen der Deutsche Börse',
