@@ -7,7 +7,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { SCHEMA } from '../tools/workers/dbg-edge/src/import/index.js';
-import { writeAnnouncements, announcementStatus, ANNOUNCEMENT_GAP_MS } from '../tools/workers/dbg-edge/src/import/announcement-plan.js';
+import {
+  writeAnnouncements, announcementStatus, ANNOUNCEMENT_GAP_MS, ANNOUNCEMENT_VERSION,
+} from '../tools/workers/dbg-edge/src/import/announcement-plan.js';
 
 function d1() {
   const db = new DatabaseSync(':memory:');
@@ -132,4 +134,25 @@ test('writeAnnouncements: the pilot (limit per list) copies at most that many of
   });
   assert.equal(r2.summary.copied, 4, 'two of each list, not more');
   assert.equal(w2.calls.filter((c) => c.url.startsWith('https://www.')).length, 1);
+});
+
+test('writeAnnouncements: a page copied by an older version of the page (ANNOUNCEMENT_VERSION) is copied again; a page of the site (exists) never', async () => {
+  const e = env();
+  await writeAnnouncements(e, {
+    rows: [row(1)], plan: plan(), step: step(), ...world(),
+  });
+  const w0 = world({ existing: [path(2)] });
+  await writeAnnouncements(e, {
+    rows: [row(1), row(2)], plan: plan(), step: step(), fetcher: w0.fetcher, sleep: w0.sleep, clock: w0.clock,
+  });
+  e.IMPORTS.sql.prepare('UPDATE announcement_pages SET version = ? WHERE path = ?').run(ANNOUNCEMENT_VERSION - 1, path(1));
+  e.IMPORTS.sql.prepare('UPDATE announcement_pages SET version = ? WHERE path = ?').run(ANNOUNCEMENT_VERSION - 1, path(2));
+  const w = world({ existing: [path(1), path(2)] });
+  const r = await writeAnnouncements(e, {
+    rows: [row(1), row(2)], plan: plan(), step: step(), fetcher: w.fetcher, sleep: w.sleep, clock: w.clock,
+  });
+  assert.deepEqual(w.calls.filter((c) => c.url.startsWith('https://www.')).map((c) => c.url.split('-').pop()), ['1'], 'our own page again, not the site\'s');
+  assert.deepEqual([r.summary.copied, r.summary.exists, r.summary.added], [1, 1, 1]);
+  const v = e.IMPORTS.sql.prepare('SELECT version FROM announcement_pages WHERE path = ?').get(path(1));
+  assert.equal(v.version, ANNOUNCEMENT_VERSION);
 });
