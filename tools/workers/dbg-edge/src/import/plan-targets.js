@@ -16,9 +16,7 @@
  * counts, writes nothing: the test plans). Tests: test/import-plan-columns.test.mjs.
  */
 import { writeEurexProducts } from './eurex-list.js';
-/* eslint-disable import/no-relative-packages -- a relative path the bundler resolves (wrangler) */
-import { countText } from '../../../../../scripts/counts.js';
-/* eslint-enable import/no-relative-packages */
+import { readOnlyTitle } from './run-titles.js';
 
 export const TARGETS = {
   'eurex-products': {
@@ -34,7 +32,7 @@ export const TARGETS = {
       summary: {
         checked: rows.length, added: 0, changed: 0, removed: 0, files: files.length,
       },
-      title: `${plan.plan}: ${countText(rows.length)} Zeilen gelesen (nichts geschrieben)`,
+      title: readOnlyTitle(plan.plan, rows.length),
       path: null,
     }),
   },

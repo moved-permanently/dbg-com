@@ -12,9 +12,7 @@
 import { ApiError } from '../api/http.js';
 import { productsFromRows, pairsFromRows, vendorDirectory } from './vendors.js';
 import { publicVendors, READ, SOURCE } from './mds-public.js';
-/* eslint-disable import/no-relative-packages -- a relative path the bundler resolves (wrangler) */
-import { countText } from '../../../../../scripts/counts.js';
-/* eslint-enable import/no-relative-packages */
+import { vendorProductsTitle, vendorPairsTitle } from './run-titles.js';
 
 const TABLES = [
   'CREATE TABLE IF NOT EXISTS md_products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, sort INTEGER)',
@@ -70,7 +68,7 @@ export async function writeProducts(env, { rows, files, plan }) {
     plan, files, table: 'md_products', columns: ['id', 'name', 'sort'], rows: products, per: 30,
   });
   return {
-    ok: true, summary, title: `Vendor list: ${countText(products.length)} information products`, path: LIST_EN,
+    ok: true, summary, title: vendorProductsTitle(products.length), path: LIST_EN,
   };
 }
 
@@ -85,7 +83,7 @@ export async function writePairs(env, { rows, files, plan }) {
   });
   const vendors = new Set(pairs.map((p) => p.vendor)).size;
   return {
-    ok: true, summary, title: `Vendor list: ${countText(vendors)} vendors, ${countText(pairs.length)} vendor products`, path: LIST_EN,
+    ok: true, summary, title: vendorPairsTitle(vendors, pairs.length), path: LIST_EN,
   };
 }
 
