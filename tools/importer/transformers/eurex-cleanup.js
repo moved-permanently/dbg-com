@@ -511,6 +511,17 @@ export function outlineLevels(levels, skip = []) {
   });
 }
 
+/**
+ * a www link without an address ("http:", "https://", "") whose text is a mail address mails
+ * it (order 172: client.services@eurex.com on the EURO STOXX 50 TRF transition page); any other
+ * link stays as it is
+ */
+export function repairHref(href, text) {
+  const mail = String(text || '').trim();
+  if (/^(https?:)?\/{0,2}$/i.test(String(href || '').trim()) && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(mail)) return `mailto:${mail}`;
+  return href;
+}
+
 export function rewriteHref(href) {
   if (!href || /^(mailto:|tel:|#|javascript:)/i.test(href)) return href;
   let u;
@@ -1235,7 +1246,7 @@ export default function transform(hookName, element, payload) {
     richHeadings(document, element);
     element.querySelectorAll('a[href]').forEach((a) => {
       if (a.hasAttribute('data-eurex-source')) a.removeAttribute('data-eurex-source');
-      else a.setAttribute('href', rewriteHref(a.getAttribute('href')));
+      else a.setAttribute('href', rewriteHref(repairHref(a.getAttribute('href'), a.textContent)));
     });
     // section breaks with nothing between them (parsers that open and close their own section)
     const walker = document.createTreeWalker(element, 5 /* elements + text */);
