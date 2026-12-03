@@ -80,6 +80,24 @@ test('pageDescription: a contact or member list named by its category lines alon
   }), 'Market makers futures: all market makers');
 });
 
+// the cards' other lines: dated notices (Production Newsboard), dated downloads (monthly
+// statistics), and the category line saying what the products are (Equity TRF: "Products |
+// Equity Total Return Futures" over "3i Group (TIII)"); a card line "Member ID: …" is no category
+test('pageDescription: notices, files and products named from all card lines', () => {
+  assert.equal(pageDescription({
+    lang: 'de', title: 'Production Newsboard', cards: ['XEUR: Trading Halt in Solactive Index Futures (QMEG)'], lines: ['26. Nov 2026 17:55'],
+  }), 'Production Newsboard: alle Meldungen');
+  assert.equal(pageDescription({
+    lang: 'de', title: 'Monatsstatistiken', cards: ['Übersichtsstatistik'], lines: ['02. Dez. 2026', 'Download (XLS)'],
+  }), 'Monatsstatistiken: alle Dateien');
+  assert.equal(pageDescription({
+    lang: 'en', title: 'Equity Total Return Futures', cards: ['3i Group (TIII)', '3M (TMMM)'], labels: ['Products'], lines: ['Products | Equity Total Return Futures'],
+  }), 'Equity Total Return Futures: all futures');
+  assert.equal(pageDescription({
+    lang: 'en', title: 'Addresses', labels: ['Contact', 'Contact', 'Member ID: TPIXT'],
+  }), 'Addresses: all contacts');
+});
+
 test('pageDescription: nothing to say gives nothing', () => {
   assert.equal(pageDescription({ lang: 'en', title: 'Sitemap', texts: ['Sitemap'] }), '');
   assert.equal(pageDescription({
