@@ -377,7 +377,7 @@ Code: `src/page-text.js`; tests: `test/page-text.test.mjs`.
 | `brand` | `dbg`, `eurex` or `both` (the default) |
 | `lang` | `de` or `en` (the page language of the site search); without it no language view; another value 400 |
 | `limit`, `offset` | 1 to 50 (10) and 0 to 500 |
-| `type`, `date`, `sort` | the block's filters: `page`, `news`, `press release`, `circular` (repeatable); `7d`, `30d`, `1y`; `relevance` or `date` |
+| `type`, `date`, `sort` | the block's filters: `page`, `news`, `press release`, `circular`, `announcement` (repeatable; since order 167 an IR notice: ad-hoc, voting rights, other regulatory, derived from the path, by relevance after every editorial page); `7d`, `30d`, `1y`; `relevance` or `date` |
 
 Answer: `{ q, total, offset, limit, items, facets, index, meta }`; each item `path`, `url` (on the
 brand host), `title`, `description`, `brand`, `lang`, `image` (absolute), `type`, `date` (ISO),

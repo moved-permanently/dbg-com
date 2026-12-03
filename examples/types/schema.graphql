@@ -7,7 +7,7 @@ type Query {
   pages(
     brand: Brand
     lang: Lang
-    """page, news, press release, circular"""
+    """page, news, press release, circular, announcement (an IR notice: ad-hoc, voting rights, other regulatory; ranked after the editorial pages)"""
     type: String
     """words in title, description or path"""
     query: String
@@ -226,7 +226,7 @@ type SearchHit {
   lang: Lang
   """the page's image (absolute), when the index has one"""
   image: String
-  """page, news, press release or circular"""
+  """page, news, press release, circular or announcement"""
   type: String
   """last modified, ISO 8601"""
   date: String

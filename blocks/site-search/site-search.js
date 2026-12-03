@@ -29,7 +29,7 @@ const LABELS = {
     dates: { '7d': 'Letzte 7 Tage', '30d': 'Letzte 30 Tage', '1y': 'Letzte 12 Monate' },
     sorts: { relevance: 'Relevanz', date: 'Neueste zuerst' },
     types: {
-      page: 'Seite', news: 'News', 'press release': 'Pressemitteilung', circular: 'Rundschreiben',
+      page: 'Seite', news: 'News', 'press release': 'Pressemitteilung', circular: 'Rundschreiben', announcement: 'Mitteilung',
     },
     count: (n, ms) => `${n} Treffer in ${ms} ms`,
     loaded: (n, ms, server) => `Index mit ${n} Seiten geladen in ${ms} ms${server ? ` (Server ${server} ms)` : ''}`,
@@ -53,7 +53,7 @@ const LABELS = {
     dates: { '7d': 'Past 7 days', '30d': 'Past 30 days', '1y': 'Past 12 months' },
     sorts: { relevance: 'Relevance', date: 'Newest first' },
     types: {
-      page: 'Page', news: 'News', 'press release': 'Press release', circular: 'Circular',
+      page: 'Page', news: 'News', 'press release': 'Press release', circular: 'Circular', announcement: 'Announcement',
     },
     count: (n, ms) => `${n} ${n === '1' ? 'result' : 'results'} in ${ms} ms`,
     loaded: (n, ms, server) => `Index of ${n} pages loaded in ${ms} ms${server ? ` (server ${server} ms)` : ''}`,

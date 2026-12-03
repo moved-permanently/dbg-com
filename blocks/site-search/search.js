@@ -24,7 +24,7 @@
  */
 
 export const BRANDS = ['dbg', 'eurex'];
-export const TYPES = ['page', 'news', 'press release', 'circular'];
+export const TYPES = ['page', 'news', 'press release', 'circular', 'announcement'];
 export const DATES = { '7d': 7, '30d': 30, '1y': 365 };
 export const SORTS = ['relevance', 'date'];
 
@@ -129,12 +129,21 @@ function quality(text, term) {
   return best;
 }
 
+/**
+ * an IR announcement detail (order 167: ad-hoc, voting rights, other regulatory; DE and EN), one
+ * segment under its list. The import plan copies about 1,000 of them from www; the query index's
+ * path rule (helix-query.yaml) knows no such type, so it is derived here.
+ */
+const ANNOUNCEMENT = /^\/dbg-(?:de\/investor-relations\/mitteilungen-und-services\/(?:ad-hoc-meldungen|stimmrechtsmitteilungen|sonstige-regulatorische-meldungen)|en\/investor-relations\/announcements-and-services\/(?:ad-hoc-announcements|notifications-of-major-holdings|other-regulatory-announcements))\/[a-z0-9-]+$/;
+export const announcementPath = (path) => ANNOUNCEMENT.test(String(path || ''));
+
 /** search entries for index items (folded once) */
 export function prepare(items = []) {
   return items.filter((item) => item && item.path).map((item) => ({
     item,
     brand: item.brand || 'dbg',
-    type: TYPES.includes(item.type) ? item.type : 'page',
+    // eslint-disable-next-line no-nested-ternary
+    type: announcementPath(item.path) ? 'announcement' : (TYPES.includes(item.type) ? item.type : 'page'),
     date: Number(item.lastModified) || 0,
     title: fold(item.title),
     desc: fold(item.description),
@@ -283,8 +292,11 @@ export function search(entries, state = {}, now = Date.now()) {
     if (inBrand && inType) items.push({ entry, score: s, ...(body ? { body: true } : {}) });
   });
   const byDate = !words.length || sort === 'date';
-  // the page language first (languageView marks the other language), then score or date
-  const tier = (x) => (x.entry.other ? 1 : 0);
+  // the page language first (languageView marks the other language), then score or date; by
+  // relevance the announcements after the editorial pages (order 167: about 1,000 notices must
+  // not push the Dividende or Hauptversammlung pages down)
+  const tier = (x) => (x.entry.other ? 2 : 0)
+    + (!byDate && x.entry.type === 'announcement' ? 1 : 0);
   items.sort((a, b) => tier(a) - tier(b) || (byDate
     ? b.entry.date - a.entry.date || b.score - a.score
     : b.score - a.score || b.entry.date - a.entry.date));

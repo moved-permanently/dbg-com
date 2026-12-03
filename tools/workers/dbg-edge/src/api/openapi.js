@@ -274,7 +274,7 @@ export const OPENAPI = {
           query('offset', {
             type: 'integer', minimum: 0, maximum: 500, default: 0,
           }, 0),
-          query('type', { type: 'array', items: { type: 'string', enum: ['page', 'news', 'press release', 'circular'] } }, ['page'], 'only these kinds (as the block\'s type filter)'),
+          query('type', { type: 'array', items: { type: 'string', enum: ['page', 'news', 'press release', 'circular', 'announcement'] } }, ['page'], 'only these kinds (as the block\'s type filter)'),
           query('date', { type: 'string', enum: ['7d', '30d', '1y'] }, '30d', 'only pages changed in this period'),
           query('sort', { type: 'string', enum: ['relevance', 'date'], default: 'relevance' }, 'relevance'),
         ],
@@ -290,7 +290,7 @@ export const OPENAPI = {
             facets: {
               brand: { dbg: 6, eurex: 5 },
               type: {
-                page: 11, news: 0, 'press release': 0, circular: 0,
+                page: 11, news: 0, 'press release': 0, circular: 0, announcement: 0,
               },
             },
             index: { asOf: '2026-12-02T03:30:00.000Z', pages: 538, bodyPages: 538 },
@@ -914,7 +914,7 @@ export const OPENAPI = {
         brand: { type: 'string', enum: ['dbg', 'eurex'] },
         lang: strOrNull,
         image: { type: ['string', 'null'], description: 'the page\'s image, absolute, when the index has one' },
-        type: { type: 'string', enum: ['page', 'news', 'press release', 'circular'] },
+        type: { type: 'string', enum: ['page', 'news', 'press release', 'circular', 'announcement'] },
         date: { type: ['string', 'null'], description: 'last modified, ISO 8601' },
         other: { type: 'boolean', description: 'a page in the other language without a twin in the asked one (ranked after)' },
         snippet: {
