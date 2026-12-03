@@ -262,7 +262,8 @@ showcase, so a list item links to our page once it is live.
 | IR-Mitteilungen | `www-announcements` | `announcement-pages` | `https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services` (named for the monitor; the connector reads the six lists itself) | `15m` |
 
 - **Reading the lists:** the six lists as `/api/news` reads them (whole lists, about 1,000 items
-  on 3 Dec 2026), one page after the other, each list page cached 15 minutes.
+  on 3 Dec 2026), one page after the other, each list page cached 15 minutes, with 20 s a list
+  (the news cache's background budget; the visitor's 6 s cut the long lists in the cron).
 - **Reading a detail:** one at a time, at least 2.5 s apart, with a browser's user agent, at most
   25 a run (`per run`) and none started after 150 s. The newest first in each list, the lists in
   turn.

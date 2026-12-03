@@ -19,7 +19,7 @@
  * Tests: test/announcement-plan.test.mjs.
  */
 import { ApiError } from '../api/errors.js';
-import { readIrList } from '../api/news.js';
+import { readIrList, BACKGROUND_BUDGET_MS } from '../api/news.js';
 import { outbound } from '../outbound.js';
 import { ANNOUNCEMENT_LISTS, announcementPage, announcementTodo } from './announcements.js';
 import { publishPage } from './publish.js';
@@ -29,6 +29,12 @@ import { registerTarget } from './plan-targets.js';
 export const ANNOUNCEMENT_GAP_MS = 2500;
 export const ANNOUNCEMENT_BUDGET_MS = 150000;
 export const ANNOUNCEMENT_PER_RUN = 25;
+/**
+ * the time each list may take to read (the news cache's background budget): the visitor's 6 s
+ * cut the long lists in the cron (the first backfill run saw 964 of 999), so the oldest items
+ * would never have been copied
+ */
+export const ANNOUNCEMENT_LIST_BUDGET_MS = BACKGROUND_BUDGET_MS;
 /**
  * the page's version: a page copied by an older one is copied again (read from www once more,
  * our own pages only). 2: tables fit the phone unless www nests them in its layout table, and the
@@ -81,13 +87,18 @@ async function saveStatus(db, at, ok, body) {
  * the items of the six lists, newest first per list: [{ url, source, lang, title, date }]; a
  * list page is cached 15 minutes (the news API reads the same); a 403 or 429 stops the reading
  */
-export async function readAnnouncementLists(fetcher = outbound) {
+export async function readAnnouncementLists(fetcher = outbound, {
+  clock = Date.now, now = Date.now(), budgetMs = ANNOUNCEMENT_LIST_BUDGET_MS,
+} = {}) {
   const files = [];
   // one list after the other, each page after the one before (polite to www)
   for (let i = 0; i < ANNOUNCEMENT_LISTS.length; i += 1) {
     const { source, lang, path } = ANNOUNCEMENT_LISTS[i];
     // eslint-disable-next-line no-await-in-loop
     const read = await readIrList(source, lang, {
+      clock,
+      now,
+      budgetMs,
       fetchPage: async (u) => {
         const resp = await fetcher(u, {
           headers: { accept: 'text/html', 'user-agent': BROWSER_UA },
