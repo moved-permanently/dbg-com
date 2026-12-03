@@ -40,3 +40,18 @@ test('search: by relevance an announcement comes after every editorial page that
   const byDate = search(entries, { q: 'Dividende', lang: 'de', sort: 'date' });
   assert.equal(byDate.items[0].entry.item.path, `${DE}/ad-hoc-meldungen/dividende-testdaten-1`);
 });
+
+test('search: an editorial page in the other language (no twin) still comes before every announcement in the page language', async () => {
+  const { languageView } = await import('../blocks/site-search/search.js');
+  const entries = languageView(prepare([
+    { path: '/dbg-de/demo/graphql', title: 'Hauptversammlung im Test', lang: 'de', lastModified: 100 },
+    { path: `${EN}/notifications-of-major-holdings/testdaten-hauptversammlung-1`, title: 'Testdaten Hauptversammlung', lang: 'en', lastModified: 300 },
+    { path: '/dbg-en/investor-relations/annual-general-meeting-2020', title: 'Annual General Meeting', description: 'Hauptversammlung', lang: 'en', lastModified: 50 },
+  ]), 'en');
+  const r = search(entries, { q: 'Hauptversammlung', lang: 'en' });
+  assert.deepEqual(r.items.map((x) => x.entry.item.path), [
+    '/dbg-en/investor-relations/annual-general-meeting-2020',
+    '/dbg-de/demo/graphql',
+    `${EN}/notifications-of-major-holdings/testdaten-hauptversammlung-1`,
+  ]);
+});
