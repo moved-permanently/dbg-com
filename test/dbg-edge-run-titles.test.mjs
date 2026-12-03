@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   xetraTitle, eurexTitle, announcementTitle, demoFeedTitle, readOnlyTitle, vendorProductsTitle, vendorPairsTitle,
+  vendorMasterTitle,
 } from '../tools/workers/dbg-edge/src/import/run-titles.js';
 
 // order 168c: a count follows the language of the sentence it sits in, not the page around it.
@@ -29,4 +30,11 @@ test('the English run lines write English counts', () => {
   assert.equal(vendorProductsTitle(1950), 'Vendor list: 1,950 information products');
   assert.equal(vendorPairsTitle(129, 2603), 'Vendor list: 129 vendors, 2,603 vendor products');
   assert.equal(vendorPairsTitle(1, 1), 'Vendor list: 1 vendor, 1 vendor product');
+});
+
+// order 198: plan 187, the vendor master: vendors and their contracts
+test('vendorMasterTitle: the vendors and the contracts of the vendor master', () => {
+  assert.equal(vendorMasterTitle(136, 120), 'Vendor master: 136 vendors, 120 contracts');
+  assert.equal(vendorMasterTitle(1, 1), 'Vendor master: 1 vendor, 1 contract');
+  assert.equal(vendorMasterTitle(1500, 2000), 'Vendor master: 1,500 vendors, 2,000 contracts');
 });
