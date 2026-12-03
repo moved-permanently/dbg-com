@@ -116,7 +116,8 @@ test('runPlans over 320 test plans: 25 run in one minute, each read and counted 
   const list = await planList(env, new Date(T0 + 30000));
   assert.equal(list.items.length, 320);
   assert.equal(list.runner.length, 1);
-  assert.deepEqual(Object.keys(list.runner[0]).sort(), ['at', 'due', 'longestDueMs', 'ms', 'ran', 'subrequests', 'waiting']);
+  assert.deepEqual(Object.keys(list.runner[0]).sort(), ['active', 'at', 'due', 'invalid', 'longestDueMs', 'ms', 'plans', 'ran', 'subrequests', 'waiting']);
+  assert.deepEqual([list.runner[0].plans, list.runner[0].active, list.runner[0].invalid], [320, 320, 0], 'the sheet\'s rows as read that minute');
   assert.deepEqual([list.runner[0].ran, list.runner[0].due, list.runner[0].waiting], [25, 320, 295]);
   assert.equal(list.runner[0].subrequests, fetches + d1Calls, 'the run\'s fetches and D1 calls, its own figures write included');
   const second = await runPlans(env, new Date(T0 + MIN));
@@ -130,4 +131,18 @@ test('runPlans: a plan already claimed by a slower minute is not run again by th
   IMPORTS.db.prepare('INSERT INTO plan_runs (plan, feed, at) VALUES (?, ?, ?)').run('Testdaten 9001', 'connector', new Date(T0 - 30000).toISOString());
   const done = await runPlans({ IMPORTS }, new Date(T0));
   assert.deepEqual(done, [], 'running: claimed half a minute ago');
+});
+
+test('importPlansStatus (public, in /api/status): the connectors and targets registered and the last minutes in counts only, no plan names or sources', async () => {
+  const { importPlansStatus } = await import('../tools/workers/dbg-edge/src/plans.js');
+  const IMPORTS = d1();
+  upstream(Array.from({ length: 30 }, (_, i) => sheetRow(9001 + i)));
+  await runPlans({ IMPORTS }, new Date(T0));
+  const s = await importPlansStatus({ IMPORTS });
+  assert.deepEqual(s.connectors, [{ name: 'csv', ready: true }, { name: 'xls', ready: false }, { name: 'zip-csv', ready: true }, { name: 'pdf-as-is', ready: false }]);
+  assert.ok(s.targets.includes('eurex-products') && s.targets.includes('noop'));
+  assert.equal(s.minutes.length, 1);
+  assert.deepEqual([s.minutes[0].plans, s.minutes[0].ran], [30, 25]);
+  assert.doesNotMatch(JSON.stringify(s), /Testdaten|aem\.live|https?:/);
+  assert.deepEqual(await importPlansStatus({}), { connectors: s.connectors, targets: s.targets, minutes: [] });
 });
