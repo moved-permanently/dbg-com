@@ -28,6 +28,8 @@ import {
 import { blankLine, endsWithBreak, blankRowLine } from '../lib/cell-lines.js';
 import { rowPicture } from '../lib/row-picture.js';
 import { subheadlineStyle } from '../lib/subheadline.js';
+import { spanCells } from '../lib/table-spans.js';
+import { pictureTable } from '../lib/picture-table.js';
 
 const CLEAN_ATTRS = ['class', 'style', 'id', 'width', 'height', 'align', 'valign', 'border', 'cellpadding', 'cellspacing'];
 function clean(node) {
@@ -36,11 +38,12 @@ function clean(node) {
   return c;
 }
 
-function cellContent(td, document) {
+function cellContent(td, document, { pictures = false } = {}) {
   const div = document.createElement('div');
-  // the German pages carry no images in table cells (company logos are dropped)
+  // the German pages carry no images in table cells (company logos are dropped), except in a table
+  // of pictures (lib/picture-table.js, order 176: the annual report's key figures)
   td = td.cloneNode(true);
-  td.querySelectorAll('img, picture').forEach((i) => (i.closest('p') && !i.closest('p').textContent.trim() ? i.closest('p') : i).remove());
+  if (!pictures) td.querySelectorAll('img, picture').forEach((i) => (i.closest('p') && !i.closest('p').textContent.trim() ? i.closest('p') : i).remove());
   // empty lines of the cell stay as empty paragraphs (lib/cell-lines.js, order 140)
   const nbsp = () => { const e = td.ownerDocument.createElement('p'); e.textContent = '\u200b'; return e; };
   [...td.children].filter((n) => n.tagName === 'P').forEach((p) => {
@@ -59,10 +62,16 @@ function cellContent(td, document) {
 export function tableBlock(table, document) {
   const rows = [...table.querySelectorAll(':scope > tbody > tr, :scope > thead > tr, :scope > tr')];
   // a row of blank cells that draw a line on www keeps that line (lib/cell-lines.js, order 159)
-  const cells = rows.map((tr) => {
+  // a cell spanning columns is followed by empty cells for them (lib/table-spans.js, order 176)
+  const pictures = pictureTable(rows.map((tr) => [...tr.children].map((td) => ({ text: td.textContent, media: !!td.querySelector('img, picture') }))));
+  const grid = spanCells(rows.map((tr) => [...tr.children].map((td) => Number(td.getAttribute('colspan')))));
+  const cells = rows.map((tr, r) => {
     const tds = [...tr.children];
-    if (!blankRowLine(tds.map((td) => td.innerHTML))) return tds.map((td) => cellContent(td, document));
-    return tds.map(() => { const d = document.createElement('div'); d.textContent = '\u200b'; return d; });
+    const blank = blankRowLine(tds.map((td) => td.innerHTML));
+    return grid[r].map((i) => {
+      if (i !== null && !blank) return cellContent(tds[i], document, { pictures });
+      const d = document.createElement('div'); if (blank) d.textContent = '\u200b'; return d;
+    });
   });
   const variants = [];
   const blue = rows[0] ? [...rows[0].children].findIndex((td) => td.classList.contains('dbagRefreshTableCellLightBlue')) : -1;
@@ -336,6 +345,9 @@ export default function parse(element, { document }) {
     // only a subheadline (no title): its section draws it as www does (lib/subheadline.js, order 146)
     const style = subheadlineStyle({ title: h1, sub });
     if (style) out.push(WebImporter.Blocks.createBlock(document, { name: 'Section Metadata', cells: { style } }));
+  } else if (element.matches('.teaser-innerContent')) {
+    // a text teaser in a heading collection is running text (the key-figure tables, order 176)
+    out.push(...flow(element, document));
   } else {
     out.push(...article(element, document));
   }

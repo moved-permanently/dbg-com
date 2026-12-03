@@ -15,7 +15,8 @@ export function slugLabel(href) {
 /** the block rows [{ href, label, area: "circle x,y,r" }]: areas with a target and a known shape */
 export function mapRows(areas) {
   return (areas || []).flatMap((a) => {
-    const shape = String(a.description || a.shape || '').toLowerCase();
+    // www also writes a rectangle as "rectangle" (annual report 2021's letter picture, order 176)
+    const shape = String(a.description || a.shape || '').toLowerCase().replace(/^rectangle$/, 'rect');
     const coords = String(a.coords || '').split(',').map((n) => n.trim()).filter(Boolean);
     const known = (shape === 'circle' && coords.length === 3) || (shape === 'rect' && coords.length === 4);
     if (!a.targetUrl || !known) return [];

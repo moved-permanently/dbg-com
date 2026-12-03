@@ -22,8 +22,12 @@ export default {
     // contact tiles in running text go with the text (default flow): Hotlines
     { name: 'contact-grid', instances: ['.grid-item:has(> .contact-block.normal-contact):not(.detailText .grid-item)'] },
     { name: 'financial-calendar', instances: ['[data-module="app02-calendar-app"]'] },
-    { name: 'image-map', instances: ['.dynamic-image-map:has(img[data-areas])'] },
-    { name: 'default', instances: ['.dbg-headline-container', '.eurex-document-teaser-container:not(:has(.teaser-lightbox))'] },
+    // www's image map without the dynamic wrapper and without areas (the annual report 2021's
+    // chapter banners, order 176): a picture
+    { name: 'image-map', instances: ['.dynamic-image-map:has(img[data-areas])', '.gridMaxCol:has(> img.init-jquery-imagemap)'] },
+    // a text teaser inside a heading collection (the annual report 2021's key-figure tables of
+    // pictures, order 176) is text of the page; the 25-year page's teasers stand beside it (teaser-grid)
+    { name: 'default', instances: ['.dbg-headline-container', '.eurex-document-teaser-container:not(:has(.teaser-lightbox))', '.job-offers-text-teaser-collection .teaser-innerContent'] },
     { name: 'lightbox-image', instances: ['.eurex-document-teaser-container:has(.teaser-lightbox)'] },
     // teaser boxes in running text go with it (flow); this takes the rows of their own
     { name: 'embedded-teaser', instances: ['.teaserBox.box:not(.furtherInformation):has(.teaser-content)'] },

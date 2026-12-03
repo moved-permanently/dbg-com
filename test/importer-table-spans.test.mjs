@@ -19,7 +19,7 @@ test('spanCells: wider spans, spans in the middle and at the end', () => {
 
 test('spanCells: rows without spans and missing or odd values stay as they are', () => {
   assert.deepEqual(spanCells([[1, 1], []]), [[0, 1], []]);
-  assert.deepEqual(spanCells([[undefined, 0, NaN, -2, '2']]), [[0, 1, 2, 3, 4, null]]);
+  assert.deepEqual(spanCells([[undefined, 0, NaN, -2, '2']]), [[0, 1, 2, 3, 4]]);
   assert.deepEqual(spanCells([]), []);
   assert.deepEqual(spanCells(), []);
 });

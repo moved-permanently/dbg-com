@@ -18,5 +18,11 @@ export default function parse(element, { document }) {
     return [a, area];
   });
   const size = img?.getAttribute('data-dbg-natural') || '';
+  // a map without areas is a picture (the annual report 2021's chapter banners, order 176)
+  if (!rows.length) {
+    const pic = image(img, document);
+    if (!pic) { element.remove(); return; }
+    const p = document.createElement('p'); p.append(pic); element.replaceWith(p); return;
+  }
   element.replaceWith(WebImporter.Blocks.createBlock(document, { name: 'image-map', cells: [[image(img, document) || '', size], ...rows] }));
 }
