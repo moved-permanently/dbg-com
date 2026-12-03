@@ -47,6 +47,17 @@ async function ensure(db) {
 const refused = (status) => status === 403 || status === 429;
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
+const STATUS_TABLE = `CREATE TABLE IF NOT EXISTS announcement_status (id INTEGER PRIMARY KEY CHECK (id = 1),
+  at TEXT NOT NULL, ok INTEGER NOT NULL, body TEXT NOT NULL)`;
+
+/** the last run's figures, for /api/status (counts and www's answer only) */
+async function saveStatus(db, at, ok, body) {
+  await db.prepare(STATUS_TABLE).run();
+  await db.prepare(`INSERT INTO announcement_status (id, at, ok, body) VALUES (1, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET at = excluded.at, ok = excluded.ok, body = excluded.body`)
+    .bind(at, ok ? 1 : 0, JSON.stringify(body)).run();
+}
+
 /**
  * the items of the six lists, newest first per list: [{ url, source, lang, title, date }]; a
  * list page is cached 15 minutes (the news API reads the same); a 403 or 429 stops the reading
@@ -182,6 +193,9 @@ export async function writeAnnouncements(env, {
     ...(limit ? { limit } : {}),
     ...(stopped ? { stopped: true } : {}),
   };
+  await saveStatus(db, new Date(now).toISOString(), !stopped, {
+    ...summary, limit, ...(stopped ? { stopped } : {}),
+  });
   const title = `${plan.plan}: ${count.copied} Mitteilungen übernommen, ${copied} von ${todo.total}`
     + `${exists ? ` (${exists} schon vorhanden)` : ''}`;
   return {
@@ -189,14 +203,28 @@ export async function writeAnnouncements(env, {
   };
 }
 
-/** the readiness figures: { copied, exists, failed, total } from the state table, or null */
-export async function announcementCounts(env) {
+/**
+ * the plan's last run (public, in /api/status importPlans.announcements): { at, ok, total,
+ * copied, exists, failed, left, limit, stopped }, or null when it never ran
+ */
+export async function announcementStatus(env) {
   if (!env.IMPORTS) return null;
   try {
-    const { results } = await env.IMPORTS.prepare(`SELECT state, COUNT(*) AS n FROM announcement_pages
-      GROUP BY state`).bind().all();
-    const by = Object.fromEntries((results || []).map((r) => [r.state, r.n]));
-    return { copied: by.copied || 0, exists: by.exists || 0, failed: by.failed || 0 };
+    const row = await env.IMPORTS.prepare('SELECT at, ok, body FROM announcement_status WHERE id = 1')
+      .bind().first();
+    if (!row) return null;
+    const b = JSON.parse(row.body);
+    return {
+      at: row.at,
+      ok: Boolean(row.ok),
+      total: b.total ?? null,
+      copied: b.copied ?? 0,
+      exists: b.exists ?? 0,
+      failed: b.failed ?? 0,
+      left: b.left ?? null,
+      limit: b.limit ?? null,
+      ...(b.stopped ? { stopped: b.stopped } : {}),
+    };
   } catch {
     return null;
   }
@@ -206,7 +234,20 @@ registerConnector('www-announcements', {
   selfSourced: true,
   accepts: [],
   description: 'the three IR lists of www (ad-hoc, voting rights, other regulatory; DE and EN), read in-process; the source cell names www',
-  read: async (file, plan, { fetcher } = {}) => readAnnouncementLists(fetcher),
+  read: async (file, plan, { env, fetcher } = {}) => {
+    try {
+      return await readAnnouncementLists(fetcher);
+    } catch (e) {
+      // www refused a list page: the readiness line says so (the counts stay the last run's)
+      if (e instanceof ApiError && e.code === 'source-refused' && env?.IMPORTS) {
+        const last = await announcementStatus(env);
+        await saveStatus(env.IMPORTS, new Date().toISOString(), false, {
+          ...(last || {}), stopped: e.message,
+        });
+      }
+      throw e;
+    }
+  },
 });
 registerTarget('announcement-pages', {
   required: ['url', 'source', 'lang'],

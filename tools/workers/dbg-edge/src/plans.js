@@ -27,7 +27,7 @@ import { fileNameParts } from './import/file-name.js';
 import { CONNECTORS, connectorNames, runConnector } from './import/connectors.js';
 // order 162: the xls and pdf-as-is connectors and the vendor list, suspension and file targets
 import './import/formats.js';
-import './import/announcement-plan.js';
+import { announcementStatus } from './import/announcement-plan.js';
 
 export const PLANS_SHEET = 'https://main--dbg-com--moved-permanently.aem.page/import-plans.json';
 const CASH = 'https://www.cashmarket.deutsche-boerse.com';
@@ -603,10 +603,13 @@ async function runnerMinutes(env) {
  * runner's last minutes, in counts only (no plan names, sources or errors)
  */
 export async function importPlansStatus(env) {
+  const announcements = await announcementStatus(env);
   return {
     connectors: connectorNames().map((name) => ({ name, ready: Boolean(CONNECTORS[name].ready) })),
     targets: targetNames(),
     minutes: await runnerMinutes(env),
+    // order 167: the IR announcement plan's last run, in counts (and www's answer when it refused)
+    ...(announcements ? { announcements } : {}),
   };
 }
 

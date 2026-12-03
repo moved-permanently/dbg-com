@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { SCHEMA } from '../tools/workers/dbg-edge/src/import/index.js';
-import { writeAnnouncements, ANNOUNCEMENT_GAP_MS } from '../tools/workers/dbg-edge/src/import/announcement-plan.js';
+import { writeAnnouncements, announcementStatus, ANNOUNCEMENT_GAP_MS } from '../tools/workers/dbg-edge/src/import/announcement-plan.js';
 
 function d1() {
   const db = new DatabaseSync(':memory:');
@@ -102,6 +102,10 @@ test('writeAnnouncements: a 403 or 429 from www stops the run and says so; what 
   assert.match(r.error, /stopped/);
   assert.equal(w.calls.filter((c) => c.url.startsWith('https://www.')).length, 2, 'nothing read after the refusal');
   assert.deepEqual([r.summary.copied, r.summary.left], [1, 2]);
+  // /api/status says so (the readiness line)
+  const s = await announcementStatus(e);
+  assert.deepEqual([s.ok, s.copied, s.total, s.left], [false, 1, 3, 2]);
+  assert.match(s.stopped, /answered 429/);
 });
 
 test('writeAnnouncements: a detail www does not have (404) is counted as failed and the run goes on', async () => {

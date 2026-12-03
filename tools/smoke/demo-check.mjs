@@ -36,6 +36,7 @@ import {
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
   nextjsProblems, pageContentProblems, changesCacheVerdict, changesAge, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems, eurexPair, serviceStatusProblems, versionVerdict, eurexGermanProblems, eurexGermanIndexProblems,
   bodySearchVerdict, adHocDepthVerdict, searchPagingVerdict, importPlansVerdict, eurexProductsVerdict,
+  announcementPlanVerdict, announcementNewestVerdict,
   vendorListVerdict, suspensionsVerdict,
   eurexProductsProblems,
 } from './checks.mjs';
@@ -581,6 +582,29 @@ add('Suspensions: the current list read, the daily notice PDF with its date', as
   const v = suspensionsVerdict(body);
   if (v.status === 'FAIL') return fail(v.detail);
   return v.status === 'WARN' ? warn(v.detail) : ok(v.detail);
+});
+
+// order 167: the IR announcement details copied from www by plan 9600
+add('Announcements: plan 9600 read and run in the last hour, details copied N of M (pilot and backfill WARN)', async () => {
+  const { res, body } = await getJson(`${G}/api/status`);
+  if (res.status !== 200) return fail(`HTTP ${res.status}`);
+  const v = announcementPlanVerdict(body.importPlans?.announcements);
+  if (v.status === 'FAIL') return fail(v.detail);
+  return v.status === 'WARN' ? warn(v.detail) : ok(v.detail);
+});
+
+add('Announcements: the newest item of each IR list (DE and EN) has its page on the showcase', async () => {
+  const lists = [];
+  for (const source of ['dbg-ad-hoc', 'dbg-voting-rights', 'dbg-regulatory']) {
+    for (const lang of ['de', 'en']) {
+      // eslint-disable-next-line no-await-in-loop
+      const { res, body } = await getJson(`${G}/api/news?source=${source}&lang=${lang}&limit=1`);
+      if (res.status !== 200) return fail(`${source} ${lang}: HTTP ${res.status}`);
+      lists.push({ source, lang, item: body.items?.[0] || null });
+    }
+  }
+  const v = announcementNewestVerdict(lists);
+  return v.status === 'OK' ? ok(v.detail) : fail(v.detail);
 });
 
 /* ---------- since order 125: the public copies of the documentation, the types and the example ---------- */

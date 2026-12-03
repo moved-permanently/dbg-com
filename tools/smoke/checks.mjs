@@ -937,3 +937,34 @@ export function suspensionsVerdict(body, now = Date.now()) {
   if (age > 4) return { status: 'WARN', detail: `${list}; ${pdf}: read ${age} days ago` };
   return { status: notices ? 'OK' : 'WARN', detail: `${list}; ${pdf}` };
 }
+
+/**
+ * order 167: the IR announcement plan (9600) from /api/status importPlans.announcements, its last
+ * run: { at, ok, total, copied, exists, failed, left, limit, stopped }. Read and run in the last
+ * hour (it runs every 15 minutes), else FAIL; www stopped it (403, 429): FAIL with www's answer;
+ * the pilot (a limit per list) and a backfill still running WARN; all copied OK.
+ */
+export function announcementPlanVerdict(s, now = Date.now()) {
+  if (!s || !s.at) return { status: 'FAIL', detail: 'the announcement plan has not run (no plan 9600 in /import-plans, or not active)' };
+  const age = Math.round((now - Date.parse(s.at)) / 60000);
+  const counts = `${(s.copied || 0).toLocaleString('en-US')} of ${(s.total || 0).toLocaleString('en-US')} details copied`
+    + `${s.exists ? `, ${s.exists} already a page of the site` : ''}${s.failed ? `, ${s.failed} failed` : ''}`;
+  const detail = `${counts}; last run ${age} min ago`;
+  if (age > 60) return { status: 'FAIL', detail: `the plan has not run for ${age} min; ${counts}` };
+  if (!s.ok) return { status: 'FAIL', detail: `${s.stopped || 'the last run failed'}; ${counts}` };
+  if (s.limit) return { status: 'WARN', detail: `pilot: ${s.limit} per list; ${detail}` };
+  if (s.left > 0) return { status: 'WARN', detail: `backfill: ${s.left.toLocaleString('en-US')} left; ${detail}` };
+  return { status: 'OK', detail };
+}
+
+/**
+ * order 167: the newest item of each IR list (/api/news, [{ source, lang, item }]) has its page
+ * on the showcase (showcaseUrl), else it still links to www
+ */
+export function announcementNewestVerdict(lists) {
+  const missing = lists.filter((l) => !l.item?.showcaseUrl);
+  const detail = `${lists.length - missing.length} of ${lists.length} newest items have their page`;
+  if (!missing.length) return { status: 'OK', detail };
+  const which = missing.map((l) => `${l.source} ${l.lang}: ${l.item?.title || 'no item'}`).join('; ');
+  return { status: 'FAIL', detail: `${detail}; links to www: ${which}` };
+}
