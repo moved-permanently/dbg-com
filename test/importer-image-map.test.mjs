@@ -30,3 +30,12 @@ test('mapRows: one row per area with a target, alt or the address as the link te
   ]);
   assert.deepEqual(mapRows(undefined), []);
 });
+
+// order 176: the annual report 2021's letter picture is a map with one area, written
+// "rectangle" on www: the block had no row, so the picture led nowhere (www: to the letter)
+test('mapRows: www\'s "rectangle" is a rect area', () => {
+  assert.deepEqual(mapRows([{
+    alt: 'hover', description: 'rectangle', coords: '0,0,900,450', targetUrl: '/dbg-de/investor-relations/finanzberichte/brief-an-die-aktionaere-2021',
+  }]), [{ href: '/dbg-de/investor-relations/finanzberichte/brief-an-die-aktionaere-2021', label: 'Brief an die aktionaere 2021', area: 'rect 0,0,900,450' }]);
+  assert.deepEqual(mapRows([{ description: 'rectangle', coords: '0,0,900', targetUrl: '/x' }]), []);
+});
