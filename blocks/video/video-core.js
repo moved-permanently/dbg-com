@@ -14,4 +14,16 @@ export function posterSource(sources, fallback, matches) {
   return hit ? hit.srcset.trim().split(/\s+/)[0] : fallback;
 }
 
+/**
+ * The player's accessible name (order 200): the caption, else the poster's alt (the picture becomes
+ * the poster and leaves the page, so its words would be lost); an empty alt adds nothing.
+ * @param {string|null|undefined} caption the caption heading's text
+ * @param {string|null|undefined} alt the poster picture's alt
+ * @returns {string|null} the name, or null for none
+ */
+export function playerName(caption, alt) {
+  const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+  return clean(caption) || clean(alt) || null;
+}
+
 export default posterSource;

@@ -5,13 +5,14 @@
  * Authored rows (classified by content, any order):
  *   media row:   a link to the .mp4 and optionally a poster picture; with a picture it is the
  *                player's poster and nothing of the film loads before Play, without one the
- *                player shows the first frame (metadata only)
+ *                player shows the first frame (metadata only). The player is named after the
+ *                caption, else after the poster's alt (an empty alt adds nothing)
  *   caption row: a heading (the video's title)
  * A row without an .mp4 link and without a heading is kept as text under the caption.
  *
  * @ew-exempt video link — read as the <video> source and the Download target, never displayed
  */
-import { posterSource } from './video-core.js';
+import { posterSource, playerName } from './video-core.js';
 
 function iconButton(cls, icon, label, tag = 'button') {
   const el = document.createElement(tag);
@@ -85,7 +86,9 @@ export default function decorate(block) {
       video.preload = 'metadata';
     }
     video.src = src;
-    if (caption) video.setAttribute('aria-label', caption.textContent.trim());
+    // the caption names the player, else the poster's alt (order 200)
+    const name = playerName(caption?.textContent, img?.alt);
+    if (name) video.setAttribute('aria-label', name);
     media.append(video);
   } else if (picture) {
     media.append(picture);
