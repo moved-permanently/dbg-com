@@ -34,7 +34,7 @@ import {
   accordions, newsList, linkList, picture, topline,
 } from './parsers/eurex-misc.js';
 import cleanupTransformer, {
-  PATH_ALIASES, finishPage, pageHeading, pageDescription,
+  PATH_ALIASES, finishPage, pageHeading, pageDescription, contentLanguage,
 } from './transformers/eurex-cleanup.js';
 
 const PAGE_TEMPLATE = {
@@ -229,6 +229,16 @@ function addDescription(main, document, lang) {
   if (titleRow) titleRow.after(tr); else (meta.querySelector('tbody') || meta).append(tr);
 }
 
+/** a Content Language row when www's language is not the folder's (the Taiwanese pages, zh-TW) */
+function addContentLanguage(main, document, path) {
+  const value = contentLanguage(document.documentElement.getAttribute('lang'), path);
+  const meta = [...main.querySelectorAll('table')].find((t) => /^metadata$/i.test(blockName(t)));
+  if (!value || !meta) return;
+  const tr = document.createElement('tr');
+  ['Content Language', value].forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.append(td); });
+  (meta.querySelector('tbody') || meta).append(tr);
+}
+
 export default {
   preprocess: (payload) => {
     // whether the www page has the full order book fragment (its noscript iframe), read before
@@ -296,6 +306,7 @@ export default {
     WebImporter.rules.createMetadata(main, document);
     addTheme(main, document, !!params.searchResults);
     addDescription(main, document, params.lang);
+    addContentLanguage(main, document, new URL(params.originalURL).pathname.toLowerCase());
     WebImporter.rules.transformBackgroundImages(main, document);
     WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
     finishPage(document, main); // images the rules above made (background images) get their DA copies

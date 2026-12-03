@@ -12,7 +12,7 @@ import {
   buildBlock,
   getMetadata,
 } from './aem.js';
-import { pageLanguage } from './lang.js';
+import { pageLanguage, partLanguage } from './lang.js';
 import { sectionMetadata } from './section-metadata.js';
 import { label } from './labels.js';
 
@@ -280,6 +280,9 @@ async function loadEager(doc) {
   }
   const main = doc.querySelector('main');
   if (main) {
+    // main content in another language than the page (Content Language metadata, WCAG 3.1.2)
+    const part = partLanguage(getMetadata('content-language'), document.documentElement.lang);
+    if (part) main.lang = part;
     decorateMain(main);
     addSkipLink(main);
     document.body.classList.add('appear');

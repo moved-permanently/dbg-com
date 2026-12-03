@@ -19,6 +19,20 @@ export function pageLanguage({ meta = '', path = '/', hostname = '' } = {}) {
   return brandFor(hostname) === 'Eurex' ? 'en' : 'de';
 }
 
+/**
+ * The language of the page's main content when it differs from the page language: a
+ * `content-language` metadata value (the Taiwanese Eurex pages, zh-TW, under /ex-en with an
+ * English header, footer and labels). Empty when it is the page language or no language tag.
+ * Unit tests: test/lang-part.test.mjs.
+ */
+export function partLanguage(meta, pageLang = '') {
+  const tag = String(meta || '').trim();
+  if (!TAG.test(tag)) return '';
+  const [primary, ...rest] = tag.split('-');
+  if (primary.toLowerCase() === String(pageLang).toLowerCase().split('-')[0]) return '';
+  return [primary.toLowerCase(), ...rest].join('-');
+}
+
 export default pageLanguage;
 
 /**
