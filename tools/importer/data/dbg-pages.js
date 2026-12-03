@@ -1616,6 +1616,76 @@ export default {
    "meta": "auto"
   },
   {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-indices-esg/benchmark-verordnung",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-indices-esg/benchmark-verordnung",
+   "en": "/dbg-en/about-us/regulation/regulation-indices-esg/benchmark",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-indices-esg/benchmark",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/tc-emir",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/tc-emir",
+   "en": "/dbg-en/about-us/regulation/regulation-tcd/emir",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-tcd/emir",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/meta/letterhead",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/meta/letterhead",
+   "en": "/dbg-en/meta/letterhead",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/meta/letterhead",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/recovery-resolution/recovery-resolution-newsmarch2020",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/recovery-resolution/recovery-resolution-newsmarch2020",
+   "en": null,
+   "enUrl": null,
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/about-us/regulation/regulation-tcd/recovery-resolution/recovery-resolution-news-march2020",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-tcd/recovery-resolution/recovery-resolution-news-march2020",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/about-us/deutsche-boerse-group/location-prague/prague-employee-benefits",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/deutsche-boerse-group/location-prague/prague-employee-benefits",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/about-us/deutsche-boerse-group/location-prague/prague-employee-profiles",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/deutsche-boerse-group/location-prague/prague-employee-profiles",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/about-us/regulation/regulation-tcd/mifid-mifir/mifid-mifir-virtual/mifid-i-to-mifid-ii/transaction-reporting",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-tcd/mifid-mifir/mifid-mifir-virtual/mifid-i-to-mifid-ii/transaction-reporting",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/media/europes-capital-market-boost",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/europes-capital-market-boost",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/media/securing-joined-up-markets-in-a-fractured-world",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/securing-joined-up-markets-in-a-fractured-world",
+   "meta": "auto"
+  },
+  {
    "de": "/dbg-de/investor-relations/mitteilungen-und-services/sign-up-service",
    "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/sign-up-service",
    "en": "/dbg-en/investor-relations/announcements-and-services/sign-up-service",
