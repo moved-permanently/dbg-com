@@ -951,7 +951,7 @@ export function announcementPlanVerdict(s, now = Date.now()) {
     + `${s.exists ? `, ${s.exists} already a page of the site` : ''}${s.failed ? `, ${s.failed} failed` : ''}`;
   const detail = `${counts}; last run ${age} min ago`;
   if (age > 60) return { status: 'FAIL', detail: `the plan has not run for ${age} min; ${counts}` };
-  if (!s.ok) return { status: 'FAIL', detail: `${s.stopped || 'the last run failed'}; ${counts}` };
+  if (!s.ok) return { status: 'FAIL', detail: `${s.stopped || s.error || 'the last run failed'}; ${counts}` };
   if (s.limit) return { status: 'WARN', detail: `pilot: ${s.limit} per list; ${detail}` };
   if (s.left > 0) return { status: 'WARN', detail: `backfill: ${s.left.toLocaleString('en-US')} left; ${detail}` };
   return { status: 'OK', detail };

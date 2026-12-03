@@ -57,6 +57,13 @@ async function ensure(db) {
 }
 
 const refused = (status) => status === 403 || status === 429;
+
+/** a reason for /api/status: without URLs or hostnames (www's pages are named, not linked) */
+export const publicReason = (message) => String(message || '')
+  .replace(/www\.deutsche-boerse\.com answered (\d+) for the list \S+/g, 'www answered $1 for a list page')
+  .replace(/https?:\/\/\S+ answered (\d+)/g, 'a list page of www answered $1')
+  .replace(/https?:\/\/\S+/g, 'a page of www')
+  .replace(/www\.deutsche-boerse\.com/g, 'www');
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 const STATUS_TABLE = `CREATE TABLE IF NOT EXISTS announcement_status (id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -209,7 +216,7 @@ export async function writeAnnouncements(env, {
     ...(stopped ? { stopped: true } : {}),
   };
   await saveStatus(db, new Date(now).toISOString(), !stopped, {
-    ...summary, limit, ...(stopped ? { stopped } : {}),
+    ...summary, limit, ...(stopped ? { stopped: publicReason(stopped) } : {}),
   });
   const title = `${plan.plan}: ${count.copied} Mitteilungen übernommen, ${copied} von ${todo.total}`
     + `${exists ? ` (${exists} schon vorhanden)` : ''}`;
@@ -239,6 +246,7 @@ export async function announcementStatus(env) {
       left: b.left ?? null,
       limit: b.limit ?? null,
       ...(b.stopped ? { stopped: b.stopped } : {}),
+      ...(b.error ? { error: b.error } : {}),
     };
   } catch {
     return null;
@@ -253,12 +261,14 @@ registerConnector('www-announcements', {
     try {
       return await readAnnouncementLists(fetcher);
     } catch (e) {
-      // www refused a list page: the readiness line says so (the counts stay the last run's)
-      if (e instanceof ApiError && e.code === 'source-refused' && env?.IMPORTS) {
+      // the readiness line says why (the counts stay the last run's): www refused (stopped) or a
+      // list page did not answer (error); the monitor keeps the full message
+      if (e instanceof ApiError && env?.IMPORTS) {
         const last = await announcementStatus(env);
-        await saveStatus(env.IMPORTS, new Date().toISOString(), false, {
-          ...(last || {}), stopped: e.message,
-        });
+        const why = e.code === 'source-refused' ? { stopped: publicReason(e.message) }
+          : { error: publicReason(e.message) };
+        const { stopped, error, ...counts } = last || {};
+        await saveStatus(env.IMPORTS, new Date().toISOString(), false, { ...counts, ...why });
       }
       throw e;
     }

@@ -762,7 +762,8 @@ state (on/off, since). Since order 161 `importPlans` has the Import Center's con
 `ready`), the plan targets and the plan runner's last 10 minutes in counts only (see "Import
 plans"). Since order 167 `importPlans.announcements` is the IR announcement plan's last run
 (`at`, `ok`, `total` list items, `copied`, `exists`, `failed`, `left`, the pilot's `limit` per list,
-and `stopped` with www's answer when www refused; see docs/feeds.md). Nothing internal: no URLs,
+`stopped` with www's answer when www refused, `error` when a list page did not answer; neither
+names a URL or host; see docs/feeds.md). Nothing internal: no URLs,
 hostnames, tokens or people.
 Cached 30 s, `other` rate-limit group; demo page `/dbg-en/demo/status` (block `status-board`).
 
