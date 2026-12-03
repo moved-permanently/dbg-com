@@ -21,3 +21,15 @@ test('emptyLabelLines: a label with text, a picture, or no label stays as it is'
   assert.equal(emptyLabelLines('', '<br>'), 0);
   assert.equal(emptyLabelLines(null, null), 0);
 });
+
+// where the older rules already give an empty component its space, they keep it: after a table
+// (variant spaced, order 131) and between text and a label (one line, order 159), both measured
+// against www on Kredit-Ratings and the board CVs; only labels in running text are marked (an
+// empty label in a profile became a bold empty line on the Executive Board pages)
+test('emptyLabelLines: no lines where the table or label-gap rule applies, or outside running text', () => {
+  assert.equal(emptyLabelLines('p--heading-2', '<br>', { afterTable: true }), 0);
+  assert.equal(emptyLabelLines('p--heading-2', '<br>', { lineBefore: true }), 0);
+  assert.equal(emptyLabelLines('p--heading-3', '<br>', { inText: false }), 0);
+  assert.equal(emptyLabelLines('p--heading-2', '<br>', { inText: true }), 2);
+  assert.equal(emptyLabelLines('p--heading-2', '<br>', {}), 2);
+});
