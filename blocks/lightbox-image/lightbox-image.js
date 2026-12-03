@@ -19,6 +19,18 @@ function stripInstrumentation(node) {
   return node;
 }
 
+/**
+ * the aspect-ratio of a "small natural" picture (order 175): "auto W / H" from its width and height
+ * attributes, so it has its shape before the file arrives and the file's own ratio after; '' when
+ * the attributes are missing. The variant's aspect-ratio: auto (CSS) alone dropped the ratio the
+ * browser takes from the attributes: the lazy picture was 0 px high until loaded (CLS 0.185).
+ */
+export function naturalRatio({ width, height } = {}) {
+  const w = Number(width);
+  const h = Number(height);
+  return w > 0 && h > 0 ? `auto ${w} / ${h}` : '';
+}
+
 function iconButton(cls, icon, label) {
   const b = document.createElement('button');
   b.type = 'button';
@@ -37,6 +49,11 @@ export default function decorate(block) {
   const trigger = document.createElement('div');
   trigger.className = 'lightbox-trigger';
   trigger.append(pic);
+  if (block.classList.contains('natural')) {
+    const img = pic.tagName === 'IMG' ? pic : pic.querySelector('img');
+    const ratio = img ? naturalRatio({ width: img.getAttribute('width'), height: img.getAttribute('height') }) : '';
+    if (ratio) img.style.aspectRatio = ratio;
+  }
   const zoom = iconButton('lightbox-zoom', 'zoom-in', 'Zoom');
   trigger.append(zoom);
 
