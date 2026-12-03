@@ -1649,6 +1649,44 @@
                       "on": false
                     }
                   },
+                  "importPlans": {
+                    "connectors": [
+                      {
+                        "name": "csv",
+                        "ready": true
+                      },
+                      {
+                        "name": "xls",
+                        "ready": false
+                      },
+                      {
+                        "name": "zip-csv",
+                        "ready": true
+                      },
+                      {
+                        "name": "pdf-as-is",
+                        "ready": false
+                      }
+                    ],
+                    "targets": [
+                      "eurex-products",
+                      "noop"
+                    ],
+                    "minutes": [
+                      {
+                        "at": "2026-12-03T07:15:00.000Z",
+                        "plans": 3,
+                        "active": 2,
+                        "invalid": 0,
+                        "ran": 1,
+                        "due": 1,
+                        "waiting": 0,
+                        "ms": 2140,
+                        "subrequests": 9,
+                        "longestDueMs": 0
+                      }
+                    ]
+                  },
                   "meta": {
                     "source": "Probes of the showcase Worker (every 5 minutes)",
                     "asOf": "2026-11-30T16:30:00.000Z",
@@ -4230,6 +4268,101 @@
               "additionalProperties": false
             }
           },
+          "importPlans": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "connectors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "ready": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "ready"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "targets": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "minutes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string"
+                        },
+                        "plans": {
+                          "type": "integer"
+                        },
+                        "active": {
+                          "type": "integer"
+                        },
+                        "invalid": {
+                          "type": "integer"
+                        },
+                        "ran": {
+                          "type": "integer"
+                        },
+                        "due": {
+                          "type": "integer"
+                        },
+                        "waiting": {
+                          "type": "integer"
+                        },
+                        "ms": {
+                          "type": "integer"
+                        },
+                        "subrequests": {
+                          "type": "integer"
+                        },
+                        "longestDueMs": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "plans",
+                        "active",
+                        "invalid",
+                        "ran",
+                        "due",
+                        "waiting",
+                        "ms",
+                        "subrequests",
+                        "longestDueMs"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "connectors",
+                  "targets",
+                  "minutes"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "since order 161: the Import Center's connectors (ready: built; xls and pdf-as-is until order 162 not), the plan targets, and the plan runner's last 10 minutes in counts only: rows of /import-plans read, active and invalid, plans run, due and waiting, time, subrequests and how long the longest due plan waited (ms)"
+          },
           "meta": {
             "$ref": "#/components/schemas/Meta"
           }
@@ -4241,6 +4374,7 @@
           "fresh",
           "checks",
           "darksite",
+          "importPlans",
           "meta"
         ],
         "additionalProperties": false

@@ -492,6 +492,13 @@ export const OPENAPI = {
               id: 'news-eurex-circulars', name: 'News: Eurex circulars', up: true, uptime24h: 99.7, runs24h: 288, p50Ms: 412, p95Ms: 1210, lastRunAt: '2026-12-01T20:15:00.000Z', lastFailure: { at: '2026-12-01T09:40:00.000Z', reason: 'timeout after 5000 ms' }, recentRuns: [true, true, true, true, true, true],
             }],
             darksite: { dbg: { on: false }, eurex: { on: false } },
+            importPlans: {
+              connectors: [{ name: 'csv', ready: true }, { name: 'xls', ready: false }, { name: 'zip-csv', ready: true }, { name: 'pdf-as-is', ready: false }],
+              targets: ['eurex-products', 'noop'],
+              minutes: [{
+                at: '2026-12-03T07:15:00.000Z', plans: 3, active: 2, invalid: 0, ran: 1, due: 1, waiting: 0, ms: 2140, subrequests: 9, longestDueMs: 0,
+              }],
+            },
             meta: META_EXAMPLE('Probes of the showcase Worker (every 5 minutes)'),
           }),
           429: { $ref: '#/components/responses/TooMany' },
@@ -986,6 +993,25 @@ export const OPENAPI = {
         fresh: bool,
         checks: arrayOf(ref('StatusCheck')),
         darksite: mapOf(object({ on: { type: ['boolean', 'null'] }, since: str }, ['on'])),
+        importPlans: {
+          oneOf: [object({
+            connectors: arrayOf(object({ name: str, ready: bool })),
+            targets: arrayOf(str),
+            minutes: arrayOf(object({
+              at: str,
+              plans: int,
+              active: int,
+              invalid: int,
+              ran: int,
+              due: int,
+              waiting: int,
+              ms: int,
+              subrequests: int,
+              longestDueMs: int,
+            })),
+          }), { type: 'null' }],
+          description: 'since order 161: the Import Center\'s connectors (ready: built; xls and pdf-as-is until order 162 not), the plan targets, and the plan runner\'s last 10 minutes in counts only: rows of /import-plans read, active and invalid, plans run, due and waiting, time, subrequests and how long the longest due plan waited (ms)',
+        },
         meta: ref('Meta'),
       }),
       GraphqlError: object({

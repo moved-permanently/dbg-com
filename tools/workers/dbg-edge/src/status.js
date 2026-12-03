@@ -21,6 +21,7 @@ import { newsSourceUrl, parseNews } from './api/news.js';
 import { futures } from './api/eurex.js';
 import { darkState } from './darksite.js';
 import { outbound } from './outbound.js';
+import { importPlansStatus } from './plans.js';
 
 export const EVERY_MINUTES = 5;
 /** how many runs of each check /api/status lists (half an hour: the status watch every 30 min) */
@@ -201,6 +202,8 @@ export async function statusApi(env) {
       windowHours: 24,
       ...summarizeStatus(results || [], now),
       darksite,
+      // order 161: the import plans' connectors and the runner's last minutes, in counts only
+      importPlans: await importPlansStatus(env).catch(() => null),
     },
     meta: {
       source: 'Probes of the showcase Worker (every 5 minutes)', asOf: new Date(now).toISOString(), delayMinutes: null, mock: false,

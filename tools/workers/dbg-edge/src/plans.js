@@ -23,7 +23,7 @@ import { searchChanged } from './api/search-cache.js';
 import { outbound } from './outbound.js';
 import { TARGETS, targetNames } from './import/plan-targets.js';
 import { parseMapping, applyMapping } from './import/mapping.js';
-import { connectorNames, runConnector } from './import/connectors.js';
+import { CONNECTORS, connectorNames, runConnector } from './import/connectors.js';
 
 export const PLANS_SHEET = 'https://main--dbg-com--moved-permanently.aem.page/import-plans.json';
 const CASH = 'https://www.cashmarket.deutsche-boerse.com';
@@ -479,8 +479,10 @@ function counting(db, tally) {
 
 const RUNNER_TABLES = [
   'CREATE INDEX IF NOT EXISTS plan_runs_plan_id ON plan_runs (plan, id)',
-  `CREATE TABLE IF NOT EXISTS plan_runner (at TEXT NOT NULL, ran INTEGER, due INTEGER, waiting INTEGER, ms INTEGER,
-    subrequests INTEGER, longest_due_ms INTEGER)`,
+  // the first version's table (a few minutes on 3 Dec 2026), replaced by plan_minutes
+  'DROP TABLE IF EXISTS plan_runner',
+  `CREATE TABLE IF NOT EXISTS plan_minutes (at TEXT NOT NULL, plans INTEGER, active INTEGER, invalid INTEGER,
+    ran INTEGER, due INTEGER, waiting INTEGER, ms INTEGER, subrequests INTEGER, longest_due_ms INTEGER)`,
 ];
 const runnerReady = new WeakSet();
 
@@ -488,7 +490,7 @@ const runnerReady = new WeakSet();
  * One cron run (order 161: for 300+ plans): the due plans that fit this minute (pickPlans),
  * claimed in one batch so an overlapping minute does not run them again, then one after the
  * other until the time budget is used; unstarted claims are released. The minute's figures go
- * to plan_runner (kept a day) and /api/import/plans.
+ * to plan_minutes (kept a day), /api/import/plans and, in counts only, /api/status.
  */
 export async function runPlans(env, now = new Date()) {
   if (!env.IMPORTS) return [];
@@ -523,9 +525,12 @@ export async function runPlans(env, now = new Date()) {
   const ms = Date.now() - started;
   const writes = [
     ...unstarted.filter(Boolean).map((id) => db.prepare('DELETE FROM plan_runs WHERE id = ? AND ok IS NULL').bind(id)),
-    db.prepare(`INSERT INTO plan_runner (at, ran, due, waiting, ms, subrequests, longest_due_ms)
-      VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(
+    db.prepare(`INSERT INTO plan_minutes (at, plans, active, invalid, ran, due, waiting, ms, subrequests,
+      longest_due_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
       at,
+      plans.length,
+      plans.filter((p) => p.active && !p.error).length,
+      plans.filter((p) => p.error).length,
       done.length,
       pick.due,
       pick.due - done.length,
@@ -533,18 +538,22 @@ export async function runPlans(env, now = new Date()) {
       tally.d1 + tally.fetches + 1,
       pick.longestDueMs,
     ),
-    db.prepare('DELETE FROM plan_runner WHERE at < ?').bind(new Date(now.getTime() - 86400000).toISOString()),
+    db.prepare('DELETE FROM plan_minutes WHERE at < ?').bind(new Date(now.getTime() - 86400000).toISOString()),
   ];
   await db.batch(writes);
   return done;
 }
 
 async function runnerMinutes(env) {
+  if (!env.IMPORTS) return [];
   try {
-    const { results } = await env.IMPORTS.prepare(`SELECT at, ran, due, waiting, ms, subrequests, longest_due_ms
-      FROM plan_runner ORDER BY at DESC LIMIT 10`).bind().all();
+    const { results } = await env.IMPORTS.prepare(`SELECT at, plans, active, invalid, ran, due, waiting, ms,
+      subrequests, longest_due_ms FROM plan_minutes ORDER BY at DESC LIMIT 10`).bind().all();
     return (results || []).map((r) => ({
       at: r.at,
+      plans: r.plans,
+      active: r.active,
+      invalid: r.invalid,
       ran: r.ran,
       due: r.due,
       waiting: r.waiting,
@@ -555,6 +564,18 @@ async function runnerMinutes(env) {
   } catch {
     return [];
   }
+}
+
+/**
+ * the public part (order 161, in GET /api/status): the registered connectors and targets and the
+ * runner's last minutes, in counts only (no plan names, sources or errors)
+ */
+export async function importPlansStatus(env) {
+  return {
+    connectors: connectorNames().map((name) => ({ name, ready: Boolean(CONNECTORS[name].ready) })),
+    targets: targetNames(),
+    minutes: await runnerMinutes(env),
+  };
 }
 
 /** GET /api/import/plans: every row of the sheet with its state and last run, and the runner. */
