@@ -1580,6 +1580,20 @@ export function isAccordionLayoutTable(cellsPerRow, accordions) {
   return cellsPerRow.length > 0 && accordions > 0 && cellsPerRow.every((n) => n === 1);
 }
 
+/**
+ * the page a custom www box only frames (order 193: Frankfurt 2024's and 2025's agenda, the event
+ * agency's agenda page at 2,902 px): { url, height } for an Embed (social) row, the height from the
+ * frame's style within 600 to 4000 px (600 without one); null for no https page.
+ * Tests: test/eurex-html-box-frame.test.mjs
+ */
+export function boxFrame(src, style) {
+  let url;
+  try { url = new URL(String(src || '')); } catch (e) { return null; }
+  if (url.protocol !== 'https:') return null;
+  const px = Number((/(?:^|;)\s*height:\s*(\d+)px/i.exec(String(style || '')) || [])[1]) || 0;
+  return { url: url.href, height: px ? Math.min(Math.max(px, 600), 4000) : 600 };
+}
+
 export default function transform(hookName, element, payload) {
   const { document } = payload;
   if (hookName === 'beforeTransform') {
@@ -1712,6 +1726,25 @@ export default function transform(hookName, element, payload) {
       h2.textContent = txt(h);
       out.append(h2);
       box.replaceWith(out);
+    });
+    // a custom box that only frames a page (Frankfurt 2024's and 2025's agenda: an <h3>Agenda</h3>
+    // over the event agency's agenda page) -> Embed (social): its heading, the page, the frame's
+    // height (order 193); custom boxes are dropped below, frames with them
+    element.querySelectorAll('.htmlBox').forEach((box) => {
+      const frames = box.querySelectorAll('iframe[src]');
+      if (frames.length !== 1 || box.querySelector('form, input, [data-external-form]')) return;
+      const frame = boxFrame(frames[0].getAttribute('src'), frames[0].getAttribute('style'));
+      const head = [...box.querySelectorAll('h1, h2, h3, h4')].find((h) => txt(h));
+      if (!frame || !head) return;
+      const title = document.createElement(head.tagName === 'H1' ? 'h2' : head.tagName.toLowerCase());
+      title.textContent = txt(head);
+      const a = document.createElement('a');
+      a.href = frame.url;
+      // the frame's own title, else the box heading: the frame's accessible name in the block
+      a.textContent = (frames[0].getAttribute('title') || '').trim() || txt(head);
+      const t = block(document, 'Embed (social)', [[title, a, String(frame.height)]]);
+      t.setAttribute('data-eurex-block', '');
+      box.replaceWith(t);
     });
     WebImporter.DOMUtils.remove(element, [
       'header.header', '.dbx-footer-main', '.dbx-footer-nav', '.dbx-card--footer-logo', '#cookiescript_injected', '[id^="cookiescript"]', '.dbx-toolbar',
