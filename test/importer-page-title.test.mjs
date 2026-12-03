@@ -77,6 +77,32 @@ test('pageTitle: a nav entry outside the page\'s own folder is no section of it'
   }), 'Kontakt');
 });
 
+// order 192: www titles the three Brexit pages "brexit" and three explainers with their address
+// ("exchange-markets", "targeting-share-investments") or a phrase in lower case ("financial
+// education"). A title without a single capital letter is a keyword, not a title: the page is
+// titled with its h1 (which here contains the keyword, so the rule above did not fire).
+test('pageTitle: a title in lower case only (a keyword or an address) takes the h1', () => {
+  assert.equal(pageTitle({
+    title: 'brexit',
+    h1: 'Deutsche Börse Group reaches milestone in Brexit preparations',
+    path: '/dbg-en/about-us/regulation/regulation-hd/reg-topics-brexit/brexit-milestone',
+  }), 'Deutsche Börse Group reaches milestone in Brexit preparations');
+  assert.equal(pageTitle({
+    title: 'brexit', h1: 'Gruppe Deutsche Börse ist gut auf den Brexit vorbereitet', path: '/dbg-de/x',
+  }), 'Gruppe Deutsche Börse ist gut auf den Brexit vorbereitet');
+  assert.equal(pageTitle({ title: 'exchange-markets', h1: 'Exchanges Make for Organized Markets', path: '/dbg-en/y' }), 'Exchanges Make for Organized Markets');
+  assert.equal(pageTitle({ title: 'financial education', h1: ' Education Promotes  Equal Opportunities ', path: '/dbg-en/z' }), 'Education Promotes Equal Opportunities');
+});
+
+test('pageTitle: a title with a capital letter, or an h1 in lower case too, stays', () => {
+  assert.equal(pageTitle({ title: 'Brexit', h1: 'Deutsche Börse Group reaches milestone in Brexit preparations', path: '/dbg-en/x' }), 'Brexit');
+  assert.equal(pageTitle({ title: 'eTrading', h1: 'eTrading at Xetra', path: '/dbg-en/x' }), 'eTrading');
+  assert.equal(pageTitle({ title: 'brexit', h1: 'brexit', path: '/dbg-en/x' }), 'brexit');
+  assert.equal(pageTitle({ title: 'brexit', h1: 'brexit news', path: '/dbg-en/x' }), 'brexit');
+  assert.equal(pageTitle({ title: '360t', h1: '', path: '/dbg-en/x' }), '360t');
+  assert.equal(pageTitle({ title: '2025', h1: 'Annual Report 2025', path: '/dbg-en/x' }), '2025');
+});
+
 test('pageTitle: no h1, no title or no sections leave the title as it is', () => {
   assert.equal(pageTitle({
     title: 'Aufsichtsrat', h1: '', path: `${CG}/cv-x`, nav,
