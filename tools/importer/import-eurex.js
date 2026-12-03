@@ -204,11 +204,13 @@ function addDescription(main, document, lang) {
     return !!t && (t === meta || NO_DESCRIPTION_BLOCK.test(blockName(t)));
   };
   const texts = [...main.querySelectorAll('p, li')].filter((el) => !skip(el)).map((el) => el.textContent);
-  const cards = [...main.querySelectorAll('table')].filter((t) => /^teaser-grid \(.*results/i.test(blockName(t)))
-    .flatMap((t) => [...t.querySelectorAll('h2, h3')].map((h) => h.textContent));
+  const lists = [...main.querySelectorAll('table')].filter((t) => /^teaser-grid \(.*results/i.test(blockName(t)));
+  const cards = lists.flatMap((t) => [...t.querySelectorAll('h2, h3')].map((h) => h.textContent));
+  // the cards' category line ("Produkte | EURO STOXX® …", "Veranstaltung | Belgien | …")
+  const labels = lists.flatMap((t) => [...t.querySelectorAll('td > p:first-child')].map((p) => p.textContent.split('|')[0]));
   const h1 = main.querySelector('h1');
   const description = pageDescription({
-    lang, title: h1 ? h1.textContent : pageHeading(document.title), texts, cards,
+    lang, title: h1 ? h1.textContent : pageHeading(document.title), texts, cards, labels,
   });
   if (!description) return;
   if (has) { has.children[1].textContent = description; return; }

@@ -874,6 +874,18 @@ const LIST_TYPES = {
   de: { both: 'alle Futures und Optionen', futures: 'alle Futures', options: 'alle Optionen', other: 'alle Produkte' },
 };
 
+/** what a result list holds by its cards' category line: [pattern, English, German] */
+const LIST_KINDS = [
+  [/^(veranstaltung|event)/i, 'all events', 'alle Veranstaltungen'],
+  [/^market makers?$/i, 'all market makers', 'alle Market Maker'],
+  [/^(börsenmitglied|exchange member|member)/i, 'all exchange members', 'alle Börsenmitglieder'],
+  [/^exchange participant/i, 'all exchange participants', 'alle Börsenteilnehmer'],
+  [/^(contact|kontakt)/i, 'all contacts', 'alle Kontakte'],
+  [/^broker/i, 'all brokers', 'alle Broker'],
+  [/^(rules and regulations|regelwerk)/i, 'all rules and regulations', 'alle Regelwerke'],
+  [/^(publikation|publication)/i, 'all publications', 'alle Publikationen'],
+];
+
 /** a text cut to 160 characters: whole sentences if they make 40 or more, else at a word, with … */
 function fitDescription(text) {
   if (text.length <= 160) return text;
@@ -892,13 +904,22 @@ function fitDescription(text) {
  * title and list type from the result titles (cards): "STOXX Europe 600 Banks: alle Futures und
  * Optionen"; '' when there is neither
  */
-export function pageDescription({ lang, title = '', texts = [], cards = [] }) {
+export function pageDescription({
+  lang, title = '', texts = [], cards = [], labels = [],
+}) {
   const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
   const text = texts.map(clean).find((t) => t.split(' ').length >= 8 && !NOT_A_DESCRIPTION.test(t));
   if (text) return fitDescription(text);
   const name = clean(title).replace(/[®™]/g, '');
-  if (!cards.length || !name) return '';
-  const words = LIST_TYPES[lang === 'de' ? 'de' : 'en'];
+  if ((!cards.length && !labels.length) || !name) return '';
+  const de = lang === 'de';
+  // a list of something else than products: named after its cards' category line
+  const kinds = labels.map(clean).filter(Boolean);
+  if (kinds.length && !kinds.some((k) => /^(products?|produkte?)$/i.test(k))) {
+    const kind = LIST_KINDS.find(([re]) => kinds.some((k) => re.test(k)));
+    return `${name}: ${kind ? kind[de ? 2 : 1] : (de ? 'alle Einträge' : 'all entries')}`;
+  }
+  const words = LIST_TYPES[de ? 'de' : 'en'];
   const futures = cards.some((c) => /futures/i.test(c));
   const options = cards.some((c) => /option/i.test(c));
   let type = words.other;
