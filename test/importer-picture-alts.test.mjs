@@ -24,7 +24,8 @@ test('pictureAlt: www\'s own words stay (the markets & services pages describe t
 
 test('pictureAlt: any other picture keeps www\'s alt as before (a file name is none)', () => {
   const other = '/resource/image/1866992/uncropped/330/0/a/b/meeting-08-1280x776.png';
-  assert.equal(pictureAlt({ src: other, alt: 'This is an embedded image' }), 'This is an embedded image');
+  // www's placeholder is no alt since order 194 (lib/alt-text.js)
+  assert.equal(pictureAlt({ src: other, alt: 'This is an embedded image' }), '');
   assert.equal(pictureAlt({ src: other, alt: 'Stagemodul-Test-Image_1920x1080__02.jpg' }), '');
   assert.equal(pictureAlt({ src: other, alt: 'Prague' }), 'Prague');
   assert.equal(pictureAlt({}), '');
@@ -61,4 +62,16 @@ test('pictureAlt: the counters say where they count to; the graphics give their 
 test('pictureAlt: portraits and photos without words stay decorative', () => {
   assert.equal(pictureAlt({ src: '/resource/image/4887776/x/173/231/a/b/boris-rhein_173x231.jpg', alt: 'This is an embedded image', lang: 'de' }), '');
   assert.equal(pictureAlt({ src: '/resource/image/4934356/x/1280/720/a/b/db1-ventures-team-photo.jpg', alt: 'Dies ist ein eingebettetes Bild', lang: 'de' }), '');
+});
+
+// order 194: www's annual report pages give their CEO-letter quote and business-area pictures the
+// alt "intro" (a word of the file name, intro-overview_en.png); the documents have an alt with the
+// picture's words since order 176b, which a re-import lost. A single word from www says nothing
+// about a picture that has a written alt: the written one wins; www's own sentences stay.
+test('pictureAlt: a written alt wins over a single word of www\'s (intro)', () => {
+  assert.match(pictureAlt({ src: '/resource/blob/2725778/x/data/intro-overview_en.png', alt: 'intro', lang: 'en' }), /^Quote from the letter from the CEO: “Although the environment was difficult/);
+  assert.match(pictureAlt({ src: '/resource/blob/1502742/x/data/intro-overview_en.png', alt: 'intro', lang: 'en' }), /^Four linked circles: Pre-trading, Trading & clearing, Post-trading/);
+  assert.equal(pictureAlt({ src: '/resource/image/2611452/x/346/0/a/b/business-ares-en.png', alt: 'Business areas of Deutsche Börse Group' }), 'Business areas of Deutsche Börse Group');
+  // a picture without a written alt keeps www's word
+  assert.equal(pictureAlt({ src: '/resource/image/1866992/x/330/0/a/b/meeting-08.png', alt: 'intro' }), 'intro');
 });
