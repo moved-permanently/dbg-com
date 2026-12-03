@@ -194,5 +194,6 @@ test('runPlans: a minute with the Eurex plan counts the instrument database\'s c
   assert.equal(done[0].ok, true, done[0].error);
   const minute = e.IMPORTS.sql.prepare('SELECT subrequests FROM plan_minutes').get();
   assert.ok(counted.n >= 3, `${counted.n} instrument database calls`);
-  assert.ok(minute.subrequests >= calls.length + counted.n, `${minute.subrequests} counted, ${calls.length} fetches and ${counted.n} instrument calls at least`);
+  // plus at least 4 of the import database: the last runs, the claims, the run's record, the figures
+  assert.ok(minute.subrequests >= calls.length + counted.n + 4, `${minute.subrequests} counted, ${calls.length} fetches and ${counted.n} instrument calls and 4 import calls at least`);
 });
