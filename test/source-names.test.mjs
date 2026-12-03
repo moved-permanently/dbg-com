@@ -71,7 +71,8 @@ test('the source line on English pages uses the UK date', async () => {
  * search, archive, content API, Service Status, vendor list and suspensions); each must come out
  * fully German, no English part left. "Eurex (www.eurex.com)" is a name and stays.
  */
-const ENGLISH_WORDS = /\b(the|of|and|ranked|as|search|news|indexes|brand|sites|published|page|press|releases|announcements|notifications|imports|feed)\b/i;
+// German uses "Feed" and "News" as loanwords (Demo-Feed, Eurex-News): not in the list
+const ENGLISH_WORDS = /\b(the|of|and|ranked|as|search|indexes|brand|sites|published|page|press|releases|announcements|notifications|imports)\b/i;
 const SHOWN_ON_GERMAN_PAGES = [
   'Query indexes of the brand sites',
   'Query indexes of the brand sites, ranked as the site search',
