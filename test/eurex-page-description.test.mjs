@@ -46,6 +46,26 @@ test('pageDescription: a long text ends at a sentence or a word, within 160 char
   assert.ok(oneSentence.startsWith(e.slice(0, -1)), e);
 });
 
+// a list of something else than products is named after what it holds (the cards' category line:
+// "Veranstaltung | Belgien | …"), else "entries"; the events list was "alle Produkte"
+test('pageDescription: a list of events, members or publications says so', () => {
+  assert.equal(pageDescription({
+    lang: 'de', title: 'Veranstaltungen', cards: ['Derivatives Forum'], labels: ['Veranstaltung', 'Veranstaltung'],
+  }), 'Veranstaltungen: alle Veranstaltungen');
+  assert.equal(pageDescription({
+    lang: 'en', title: 'Market makers', cards: ['ABN AMRO Clearing'], labels: ['Market Makers'],
+  }), 'Market makers: all market makers');
+  assert.equal(pageDescription({
+    lang: 'de', title: 'Börsenmitglieder', cards: ['Bank A'], labels: ['Börsenmitglied'],
+  }), 'Börsenmitglieder: alle Börsenmitglieder');
+  assert.equal(pageDescription({
+    lang: 'en', title: 'Archive', cards: ['Something'], labels: ['Whatever'],
+  }), 'Archive: all entries');
+  assert.equal(pageDescription({
+    lang: 'de', title: 'Aktienindex-Dividendenderivate', cards: ['EURO STOXX 50 Index Dividend Futures (FEXD)'], labels: ['Produkte'],
+  }), 'Aktienindex-Dividendenderivate: alle Futures');
+});
+
 test('pageDescription: nothing to say gives nothing', () => {
   assert.equal(pageDescription({ lang: 'en', title: 'Sitemap', texts: ['Sitemap'] }), '');
   assert.equal(pageDescription({
