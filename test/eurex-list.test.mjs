@@ -74,7 +74,8 @@ function wrap(db) {
   });
   return {
     prepare: (sql) => statement(sql),
-    batch: async (list) => Promise.all(list.map((s) => (/^\s*select/i.test(s.sql) ? s.all() : s.run()))),
+    // every statement read (node:sqlite runs writes through all() as well), as the plan tests do
+    batch: async (list) => Promise.all(list.map((s) => s.all())),
     sql: db,
   };
 }
