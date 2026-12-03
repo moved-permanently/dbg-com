@@ -119,7 +119,7 @@ klappt") are in the demo script; use those during the demo.
   address from the script's fallback.
 - **Search** (word, ISIN): the instrument database is busy or the Worker was just redeployed →
   wait a minute and run the check again; spaced requests, never bursts.
-- **Eurex futures**: WARN outside trading hours is normal (Mon–Fri 01:10–22:00 Frankfurt time);
+- **Eurex futures**: each product by its own hours (Mon–Fri, CET: FDAX, FESX, FGBL 01:10–22:00, FBEU 08:00–19:00); before 08:00 a quote up to 60 minutes old is normal, as www's delayed book changes only when an order changes (since order 164); a WARN means older than that;
   FAIL means www.eurex.com did not answer → show the Eurex DAX futures page, as in step 3.
 - **DAX snapshot**: simulated data; a FAIL means the Worker API is down → check the latest
   "Deploy dbg-edge" run.

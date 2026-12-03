@@ -1474,7 +1474,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 113 checks against the two brand hosts, the headless example and the size-S demo site. The
+the time it took, what it saw), then a summary: 114 checks against the two brand hosts, the headless example and the size-S demo site. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
@@ -1491,9 +1491,15 @@ count on; how to make them reliable is Ben's decision.
   audiences, investor relations, the company pages, a feed page). The demo script itself is
   behind the Adobe sign-in, so the list is fixed in the script, taken from this file and the
   demo pages.
-- The interfaces: a word and an ISIN search, Eurex futures FDAX, FESX and FGBL (fresh while
-  Eurex trades, Monday to Friday 01:10-22:00 Frankfurt time except Eurex holidays; otherwise the
-  last quote of the session counts; older quotes are `WARN`), the DAX snapshot, news from every
+- The interfaces: a word and an ISIN search, the Eurex futures FDAX, FESX, FGBL and, since order
+  164, FBEU, each by its own trading hours (Monday to Friday except Eurex holidays, CET: FDAX, FESX
+  and FGBL 01:10-22:00, FBEU 08:00-19:00). Rules of the quote age:
+  - **Day session** (from 08:00): fresh up to 35 minutes old (15 delay + 20).
+  - **Before 08:00:** up to 60 minutes (15 + 45), because www's delayed order book changes only
+    when an order changes; on 3 Dec 2026 at 03:00-03:20 CET it was 15-24 minutes old, once 42.
+  - **Outside the hours:** a quote from anywhere in the last session counts. FBEU's book changes
+    rarely: on 2 Dec its last change was at 17:26, the close at 19:00.
+  - Older quotes are `WARN`, and each line names its rule. Then the DAX snapshot, news from every
   source, RSS as valid RSS 2.0, the archive of `/dbg-de/demo/geplante-veroeffentlichung`, content
   as JSON, and the query index of each site (at least 150 group and 25 Eurex pages).
 - Since order 161, import plans: `/api/status` `importPlans` shows the runner read

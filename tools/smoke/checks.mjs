@@ -9,9 +9,20 @@ import { productRows } from '../workers/dbg-edge/src/api/eurex-products.js';
 /* ---------- Eurex quotes against trading hours ---------- */
 
 const TZ = 'Europe/Berlin';
-// FDAX, FESX and FGBL trade Monday to Friday 01:10-22:00 Frankfurt time, except on Eurex holidays
-const OPEN = 1 * 60 + 10;
-const CLOSE = 22 * 60;
+/**
+ * The trading hours (CET) of the products whose quotes the site shows, Monday to Friday except
+ * Eurex holidays, from their www.eurex.com product pages (order 164, 3 Dec 2026): FDAX, FESX and
+ * FGBL trade continuously 01:10-22:00, FBEU 08:00-19:00. `day`: when the European day session
+ * starts; before it (01:10-08:00) www's delayed order book changes only when an order changes,
+ * measured 15-24 minutes old on 3 Dec at 03:00-03:20 CET and once 42, against about 15 by day.
+ */
+export const EUREX_SESSIONS = {
+  FDAX: { open: '01:10', close: '22:00', day: '08:00' },
+  FESX: { open: '01:10', close: '22:00', day: '08:00' },
+  FGBL: { open: '01:10', close: '22:00', day: '08:00' },
+  FBEU: { open: '08:00', close: '19:00', day: '08:00' },
+};
+const minutesOf = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 const HOLIDAYS = new Set([
   '2026-01-01', '2026-04-03', '2026-04-06', '2026-05-01', '2026-12-24', '2026-12-25', '2026-12-31',
   '2027-01-01', '2027-03-26', '2027-03-29', '2027-12-24', '2027-12-31',
@@ -47,42 +58,58 @@ function utcOf(y, m, d, minutes) {
 
 const tradingDay = (l) => l.weekday >= 1 && l.weekday <= 5 && !HOLIDAYS.has(l.date);
 
-/** the end of the last trading session before `ms` (when the market is closed) */
-function lastClose(ms) {
+/** the last trading session that ended at or before `ms`: { start, end } in UTC ms, or null */
+function lastSession(ms, session) {
   let probe = ms;
   for (let i = 0; i < 12; i += 1) {
     const l = local(probe);
-    if (tradingDay(l) && (i > 0 || l.minutes >= CLOSE)) return utcOf(l.y, l.m, l.d, CLOSE);
+    if (tradingDay(l) && (i > 0 || l.minutes >= session.close)) {
+      return { start: utcOf(l.y, l.m, l.d, session.open), end: utcOf(l.y, l.m, l.d, session.close) };
+    }
     probe = utcOf(l.y, l.m, l.d, 12 * 60) - 24 * 3600000; // noon of the day before
   }
   return null;
 }
 
 /**
- * Is a delayed Eurex quote as fresh as it can be? { status, open, ageMinutes, lastClose }
- * - fresh: the market is open and the quote is at most delay + grace minutes old
- * - closed: the market is closed (or just opened) and the quote is from the end of the last session
+ * Is a delayed Eurex quote as fresh as www can deliver it? { status, open, session, ageMinutes,
+ * limitMinutes, rule, lastClose }
+ * - fresh: the market is open and the quote is at most delay + grace minutes old; the grace is
+ *   20 minutes in the day session and 45 before it (www's book changes only when an order does)
+ * - closed: the market is closed (or opened less than the limit ago) and the quote is from the
+ *   last session, anywhere in it (an illiquid product's book may stop changing hours before the
+ *   close: FBEU's last change on 2 Dec was at 17:26, the close 19:00)
  * - stale: older than that; missing: no valid time
  */
-export function quoteFreshness(asOf, now = new Date(), { delayMinutes = 15, graceMinutes = 20 } = {}) {
+export function quoteFreshness(asOf, now = new Date(), {
+  delayMinutes = 15, graceMinutes = 20, earlyGraceMinutes = 45, product = 'FDAX',
+} = {}) {
+  const hours = EUREX_SESSIONS[product] || EUREX_SESSIONS.FDAX;
+  const session = { open: minutesOf(hours.open), close: minutesOf(hours.close), day: minutesOf(hours.day) };
   const t = asOf ? Date.parse(asOf) : NaN;
   const nowMs = now.getTime();
   const l = local(nowMs);
-  const open = tradingDay(l) && l.minutes >= OPEN && l.minutes < CLOSE;
-  if (Number.isNaN(t)) return { status: 'missing', open };
-  const limit = delayMinutes + graceMinutes;
+  const open = tradingDay(l) && l.minutes >= session.open && l.minutes < session.close;
+  const early = open && l.minutes < session.day;
+  const limit = delayMinutes + (early ? earlyGraceMinutes : graceMinutes);
+  const rule = early
+    ? `before ${hours.day} CET www's delayed order book changes only when an order changes: up to ${limit} min`
+    : `${delayMinutes} min delayed, up to ${limit} min`;
+  const base = { open, session: early ? 'early' : 'day', limitMinutes: limit, rule };
+  if (Number.isNaN(t)) return { status: 'missing', ...base };
   const ageMinutes = Math.round((nowMs - t) / 60000);
-  if (open && ageMinutes <= limit) return { status: 'fresh', open, ageMinutes };
-  // closed, or open for less than the delay: the last quote of the session before is expected
-  const justOpened = open && l.minutes - OPEN <= limit;
-  const close = open ? lastClose(utcOf(l.y, l.m, l.d, 0)) : lastClose(nowMs);
-  if ((!open || justOpened) && close && t >= close - limit * 60000) {
+  if (open && ageMinutes <= limit) return { status: 'fresh', ...base, ageMinutes };
+  // closed, or open for less than the limit: a quote of the last session is what www shows
+  const justOpened = open && l.minutes - session.open <= limit;
+  const last = open ? lastSession(utcOf(l.y, l.m, l.d, 0), session) : lastSession(nowMs, session);
+  const lastClose = last ? { lastClose: new Date(last.end).toISOString() } : {};
+  if ((!open || justOpened) && last && t >= last.start) {
     return {
-      status: 'closed', open, ageMinutes, lastClose: new Date(close).toISOString(),
+      status: 'closed', ...base, ageMinutes, ...lastClose,
     };
   }
   return {
-    status: 'stale', open, ageMinutes, ...(close ? { lastClose: new Date(close).toISOString() } : {}),
+    status: 'stale', ...base, ageMinutes, ...lastClose,
   };
 }
 

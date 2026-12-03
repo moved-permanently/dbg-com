@@ -133,19 +133,20 @@ add('Search: ISIN DE0007164600 (SAP) found', async () => {
   return ok(`${body.total} lines, ${body.items[0].name}`);
 });
 
-['FDAX', 'FESX', 'FGBL'].forEach((product) => add(`Eurex futures ${product} quotes`, async () => {
+// order 164: each product by its own trading hours (EUREX_SESSIONS); FBEU (08:00-19:00 CET) too
+['FDAX', 'FESX', 'FGBL', 'FBEU'].forEach((product) => add(`Eurex futures ${product} quotes`, async () => {
   const { res, body } = await getJson(`${E}/api/market/eurex/futures/${product}`);
   if (res.status !== 200) return fail(`${res.status} ${body?.error || ''} ${body?.message || ''}`);
   const priced = (body.expiries || []).filter((x) => Number.isFinite(x.last) || Number.isFinite(x.settlement));
   if (!priced.length) return fail('no expiry with a price');
-  const f = quoteFreshness(body.meta?.asOf, new Date(), { delayMinutes: body.meta?.delayMinutes ?? 15 });
+  const f = quoteFreshness(body.meta?.asOf, new Date(), { delayMinutes: body.meta?.delayMinutes ?? 15, product });
   const front = priced[0];
   const what = `${priced.length} expiries, ${front.expiry} last ${front.last ?? '-'} settlement ${front.settlement ?? '-'}`;
   if (body.meta?.mock) return warn(`${what}; simulated (mock), not Eurex`);
-  if (f.status === 'fresh') return ok(`${what}; fresh (${f.ageMinutes} min old, market open)`);
+  if (f.status === 'fresh') return ok(`${what}; fresh (${f.ageMinutes} min old, market open; ${f.rule})`);
   if (f.status === 'closed') return ok(`${what}; market closed, last quote ${body.meta.asOf} (session end ${f.lastClose})`);
   if (f.status === 'missing') return warn(`${what}; no quote time`);
-  return warn(`${what}; stale: ${f.ageMinutes} min old, market ${f.open ? 'open' : 'closed'}`);
+  return warn(`${what}; stale: ${f.ageMinutes} min old, market ${f.open ? 'open' : 'closed'} (${f.rule})`);
 }));
 
 add('Market data: DAX snapshot', async () => {
