@@ -643,6 +643,17 @@ export function twinHref(href, lang = 'en') {
   return twin ? `${twin}${m[2]}` : href;
 }
 
+/**
+ * the language of a page's picture words (order 188): its content language where it is not the
+ * folder's (the Taiwanese pages, zh-TW), else the folder's (importLang); both picture passes, the
+ * cleanup's and the import script's, take it. Tests: test/eurex-alt-lang.test.mjs
+ */
+export function altLanguage(htmlLang, url) {
+  let path = '';
+  try { path = new URL(String(url || '')).pathname.toLowerCase(); } catch (e) { return 'en'; }
+  return contentLanguage(htmlLang, path) || importLang(url);
+}
+
 export function rewriteHref(href) {
   if (!href || /^(mailto:|tel:|#|javascript:)/i.test(href)) return href;
   let u;
@@ -1371,7 +1382,8 @@ export default function transform(hookName, element, payload) {
       const poster = video.getAttribute('poster');
       if (poster) {
         const img = document.createElement('img');
-        img.src = imageSrc(new URL(poster, SOURCE).href);
+        // www's address: finishPage gives it its DA copy and its words in the page language
+        img.src = new URL(poster, SOURCE).href;
         img.alt = '';
         const para = document.createElement('p');
         para.append(img);
@@ -1488,7 +1500,7 @@ export default function transform(hookName, element, payload) {
       else if ((n.nodeType === 3 && n.textContent.trim()) || (n.nodeType === 1 && /^(IMG|PICTURE|TABLE)$/.test(n.tagName))) seen = false;
     }
     drop.forEach((n) => n.remove());
-    finishPage(document, element);
+    finishPage(document, element, altLanguage(document.documentElement.getAttribute('lang'), payload.params?.originalURL));
     // links without text or image (download icons repeated next to a named link) have no name
     element.querySelectorAll('a').forEach((a) => {
       if (!txt(a) && !a.querySelector('img, picture')) a.remove();

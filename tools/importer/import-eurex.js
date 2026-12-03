@@ -34,7 +34,7 @@ import {
   accordions, newsList, linkList, picture, topline,
 } from './parsers/eurex-misc.js';
 import cleanupTransformer, {
-  PATH_ALIASES, finishPage, pageHeading, pageDescription, contentLanguage,
+  PATH_ALIASES, finishPage, pageHeading, pageDescription, contentLanguage, altLanguage,
 } from './transformers/eurex-cleanup.js';
 
 const PAGE_TEMPLATE = {
@@ -309,7 +309,7 @@ export default {
     addContentLanguage(main, document, new URL(params.originalURL).pathname.toLowerCase());
     // the pictures' words in the page's language (order 183): the content language where it is
     // not the folder's (the Taiwanese pages), else the page language
-    const altLang = contentLanguage(document.documentElement.getAttribute('lang'), new URL(params.originalURL).pathname.toLowerCase()) || params.lang;
+    const altLang = altLanguage(document.documentElement.getAttribute('lang'), params.originalURL);
     WebImporter.rules.transformBackgroundImages(main, document);
     WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
     finishPage(document, main, altLang); // images the rules above made (background images) get their DA copies
