@@ -1,10 +1,11 @@
 import { fetchApi, apiUrl } from '../../scripts/api.js';
+import { takeNews } from '../../scripts/news-prefetch.js';
 import {
   readRows, pollWhileVisible, renderError, renderSource, pageLang, localeFor, el,
 } from '../../scripts/market.js';
 import {
-  feedConfig, newsPath, formatStamp, safeUrl, refreshMs, titleTag, rssPath, rssLabel, searchLimit,
-  cardTopic, cardTeaser,
+  feedConfig, formatStamp, safeUrl, refreshMs, titleTag, rssPath, rssLabel,
+  cardTopic, cardTeaser, requestPath,
 } from './feed.js';
 import {
   searchOption, listState, listSearch, filterItems, pageSlice, pagerItems, countLabel, listLabels,
@@ -271,11 +272,16 @@ export default function decorate(block) {
   const setItems = mode
     ? searchList(block, list, { mode, size: config.limit, lang }, renderList)
     : null;
-  const request = mode ? { ...config, limit: searchLimit(config.source) } : config;
+  const path = requestPath(rows, lang);
+  // the first answer comes from the page script's early request (scripts/news-prefetch.js) when
+  // there is one; refreshes and a failed early request ask the API
+  let first = takeNews(path);
 
   async function load() {
     try {
-      const body = await fetchApi(newsPath(request, lang));
+      const early = first;
+      first = null;
+      const body = await (early ? early.catch(() => fetchApi(path)) : fetchApi(path));
       if (setItems) setItems(body.items || [], body.total);
       else renderList((body.items || []).slice(0, config.limit));
       hasData = true;

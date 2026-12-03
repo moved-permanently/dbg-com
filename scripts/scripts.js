@@ -283,6 +283,13 @@ async function loadEager(doc) {
     // main content in another language than the page (Content Language metadata, WCAG 3.1.2)
     const part = partLanguage(getMetadata('content-language'), document.documentElement.lang);
     if (part) main.lang = part;
+    // the news lists' first /api/news request starts now, not after the block's modules (order
+    // 177); copies of the blocks, since the block clears its rows when it decorates
+    const feeds = [...main.querySelectorAll('div.news-feed')].map((b) => b.cloneNode(true));
+    if (feeds.length) {
+      const lang = document.documentElement.lang || 'de';
+      import('./news-prefetch.js').then((m) => m.prefetchNews(feeds.map(m.feedRows), lang)).catch(() => {});
+    }
     decorateMain(main);
     addSkipLink(main);
     document.body.classList.add('appear');

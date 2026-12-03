@@ -2,6 +2,7 @@
  * news-feed core, no DOM: authored config, the /api/news request and date formatting.
  * Unit tests: test/news-feed.test.mjs.
  */
+import { searchOption } from './list.js';
 
 // dbg-ad-hoc, dbg-voting-rights, dbg-regulatory: the IR announcement lists (order 59)
 export const SOURCES = ['dbg-press', 'dbg-ad-hoc', 'dbg-voting-rights', 'dbg-regulatory', 'eurex-circulars',
@@ -41,6 +42,18 @@ export function newsPath({ source, limit, tag }, lang = 'de') {
   const params = new URLSearchParams({ source, limit: String(limit), lang: String(lang).startsWith('de') ? 'de' : 'en' });
   if (tag) params.set('tag', tag);
   return `/api/news?${params}`;
+}
+
+/**
+ * the /api/news path a block asks first, from its authored rows: its limit, or with the search
+ * option the whole list it pages over (searchLimit). The page script starts this request before
+ * the block's code has loaded (scripts/news-prefetch.js, order 177). Tests:
+ * test/news-feed-request.test.mjs.
+ */
+export function requestPath(rows = {}, lang = 'de') {
+  const config = feedConfig(rows);
+  const paged = searchOption(rows.search);
+  return newsPath(paged ? { ...config, limit: searchLimit(config.source) } : config, lang);
 }
 
 const isGerman = (lang) => String(lang || '').toLowerCase().startsWith('de');
