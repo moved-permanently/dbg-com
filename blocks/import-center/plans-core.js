@@ -10,7 +10,7 @@ export const PLANS_SHEET_URL = 'https://da.live/sheet#/moved-permanently/dbg-com
 export const PLANS_REFRESH_MS = 30000;
 
 const STATES = {
-  due: 'Due', waiting: 'Waiting', running: 'Running', inactive: 'Inactive', invalid: 'Invalid',
+  due: 'Due', waiting: 'Waiting', running: 'Running', inactive: 'Inactive', invalid: 'Invalid', drop: 'File drop',
 };
 const num = new Intl.NumberFormat('en-GB');
 const when = new Intl.DateTimeFormat('en-GB', {
@@ -51,7 +51,7 @@ function lastRunText(last) {
 }
 
 function nextText(item) {
-  if (item.error || !item.active || item.state === 'running') return '–';
+  if (item.error || !item.active || item.state === 'running' || item.state === 'drop') return '–';
   if (item.state === 'due' || !item.nextAt) return 'now';
   return frankfurtTime(item.nextAt);
 }
@@ -62,7 +62,8 @@ export function planRows(answer) {
     const last = item.lastRun || null;
     return {
       plan: String(item.plan || ''),
-      feed: String(item.feed || ''),
+      // order 161: a connector plan by its number, connector and target
+      feed: item.feed === 'connector' ? `#${item.number} · ${item.connector} → ${item.target}` : String(item.feed || ''),
       every: String(item.every || ''),
       active: item.active ? 'yes' : 'no',
       state: item.state || '',
@@ -73,7 +74,7 @@ export function planRows(answer) {
       summary: planSummary(last?.summary),
       fileDate: fileDateLabel(last?.summary?.fileDate),
       next: nextText(item),
-      canRun: !item.error && Boolean(item.plan),
+      canRun: !item.error && Boolean(item.plan) && item.state !== 'drop',
       error: item.error || '',
     };
   });
