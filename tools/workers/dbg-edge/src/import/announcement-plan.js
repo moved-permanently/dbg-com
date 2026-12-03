@@ -19,7 +19,7 @@
  * Tests: test/announcement-plan.test.mjs.
  */
 import { ApiError } from '../api/errors.js';
-import { readIrList, BACKGROUND_BUDGET_MS, showcasePath } from '../api/news.js';
+import { readIrList, showcasePath } from '../api/news.js';
 import { outbound } from '../outbound.js';
 import {
   ANNOUNCEMENT_LISTS, announcementPage, announcementTodo, announcementPathOf, announcementKind,
@@ -36,11 +36,11 @@ export const ANNOUNCEMENT_GAP_MS = 2500;
 export const ANNOUNCEMENT_BUDGET_MS = 150000;
 export const ANNOUNCEMENT_PER_RUN = 25;
 /**
- * the time each list may take to read (the news cache's background budget): the visitor's 6 s
- * cut the long lists in the cron (the first backfill run saw 964 of 999), so the oldest items
- * would never have been copied
+ * the time each list may take to read: the visitor's 6 s cut the long lists in the cron (the first
+ * backfill run saw 964 of 999); since order 190 the pages come fresh from www at the plan's pace
+ * (ANNOUNCEMENT_GAP_MS apart), so the seven pages of a voting-rights list need about 30 s
  */
-export const ANNOUNCEMENT_LIST_BUDGET_MS = BACKGROUND_BUDGET_MS;
+export const ANNOUNCEMENT_LIST_BUDGET_MS = 60000;
 /**
  * the page's version. 2: tables fit the phone unless www nests them in its layout table, and the
  * notice text at www's 17/23 on phones (the pilot of 3 Dec 2026 ran with 1). 3 (order 190): the
@@ -112,33 +112,57 @@ async function saveStatus(db, at, ok, body) {
 }
 
 /**
- * the items of the six lists, newest first per list: [{ url, source, lang, title, date }]; a
- * list page is cached 15 minutes (the news API reads the same); a 403 or 429 stops the reading
+ * the items of the six lists, newest first per list: [{ url, source, lang, title, date }]. Each
+ * page fresh from www (order 190: the 15-minute edge cache of each page on its own mixed moments
+ * when www changed a list, and an item at a page break was on neither page), one after the other
+ * at least ANNOUNCEMENT_GAP_MS apart. A list whose first page www does not answer is a short read
+ * of that list with www's answer (failed); all six failing throws; a 403 or 429 stops the reading.
  */
 export async function readAnnouncementLists(fetcher = outbound, {
-  clock = Date.now, now = Date.now(), budgetMs = ANNOUNCEMENT_LIST_BUDGET_MS,
+  clock = Date.now, now = Date.now(), budgetMs = ANNOUNCEMENT_LIST_BUDGET_MS, sleep = wait,
 } = {}) {
   const files = [];
+  const pace = { last: -Infinity };
+  let firstError = null;
+  /** one list page, fresh, at the plan's pace; the list's path names a refusal */
+  const pageOf = (path) => async (u) => {
+    const gap = ANNOUNCEMENT_GAP_MS - (clock() - pace.last);
+    if (gap > 0) await sleep(gap);
+    pace.last = clock();
+    const resp = await fetcher(u, {
+      headers: { accept: 'text/html', 'user-agent': BROWSER_UA },
+      cache: 'no-store',
+    });
+    if (refused(resp.status)) {
+      throw new ApiError(502, 'source-refused', `www.deutsche-boerse.com answered ${resp.status} for the list ${path}: stopped, tried again at the plan's next run`);
+    }
+    if (!resp.ok) {
+      const e = new ApiError(502, 'source', `${u} answered ${resp.status}`);
+      e.www = resp.status;
+      throw e;
+    }
+    return resp.text();
+  };
   // one list after the other, each page after the one before (polite to www)
   for (let i = 0; i < ANNOUNCEMENT_LISTS.length; i += 1) {
     const { source, lang, path } = ANNOUNCEMENT_LISTS[i];
-    // eslint-disable-next-line no-await-in-loop
-    const read = await readIrList(source, lang, {
-      clock,
-      now,
-      budgetMs,
-      fetchPage: async (u) => {
-        const resp = await fetcher(u, {
-          headers: { accept: 'text/html', 'user-agent': BROWSER_UA },
-          cf: { cacheTtl: 900, cacheEverything: true },
-        });
-        if (refused(resp.status)) {
-          throw new ApiError(502, 'source-refused', `www.deutsche-boerse.com answered ${resp.status} for the list ${path}: stopped, tried again at the plan's next run`);
-        }
-        if (!resp.ok) throw new ApiError(502, 'source', `${u} answered ${resp.status}`);
-        return resp.text();
-      },
-    });
+    let read;
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      read = await readIrList(source, lang, {
+        clock,
+        now,
+        budgetMs,
+        fetchPage: pageOf(path),
+      });
+    } catch (e) {
+      if (!(e instanceof ApiError) || e.code === 'source-refused') throw e;
+      // the first page of this list: a short read of it, the other lists are read (order 190)
+      firstError ||= e;
+      read = {
+        items: [], partial: true, total: null, failed: e.www ?? 502,
+      };
+    }
     files.push({
       name: path,
       header: ['url', 'source', 'lang', 'title', 'date'],
@@ -147,11 +171,13 @@ export async function readAnnouncementLists(fetcher = outbound, {
       })),
       partial: read.partial,
       total: read.total,
+      ...(read.failed ? { failed: read.failed } : {}),
       // order 184: which list, so a short read can be named
       source,
       lang,
     });
   }
+  if (firstError && files.every((f) => f.failed)) throw firstError;
   return { files };
 }
 
@@ -655,9 +681,13 @@ registerConnector('www-announcements', {
   selfSourced: true,
   accepts: [],
   description: 'the three IR lists of www (ad-hoc, voting rights, other regulatory; DE and EN), read in-process; the source cell names www',
-  read: async (file, plan, { env, fetcher } = {}) => {
+  read: async (file, plan, {
+    env, fetcher, clock, sleep,
+  } = {}) => {
     try {
-      return await readAnnouncementLists(fetcher);
+      return await readAnnouncementLists(fetcher, {
+        ...(clock ? { clock } : {}), ...(sleep ? { sleep } : {}),
+      });
     } catch (e) {
       // the readiness line says why (the counts stay the last run's): www refused (stopped) or a
       // list page did not answer (error); the monitor keeps the full message

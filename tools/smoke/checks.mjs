@@ -999,7 +999,7 @@ export function announcementPlanVerdict(s, now = Date.now()) {
   if (!s.ok) return { status: 'FAIL', detail: `${s.stopped || s.error || 'the last run failed'}; ${counts}` };
   // order 184: a list the last run read only partly (its counts are held from the last full read)
   if (Array.isArray(s.partial) && s.partial.length) {
-    const lists = s.partial.map((x) => `${x.list} only partly: ${x.read} of ${x.lastFull ?? x.www ?? '?'} items (last full read ${x.lastFull ?? 'none yet'})`).join(', ');
+    const lists = s.partial.map((x) => `${x.list} only partly: ${x.read} of ${x.lastFull ?? x.www ?? '?'} items (last full read ${x.lastFull ?? 'none yet'}${x.failed ? `; www answered ${x.failed}` : ''})`).join(', ');
     return { status: 'WARN', detail: `last run read ${lists}; counts held from the last full read; ${detail}` };
   }
   if (s.limit) return { status: 'WARN', detail: `pilot: ${s.limit} per list; ${detail}` };

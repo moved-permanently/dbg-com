@@ -421,9 +421,14 @@ export function listReads(files, lastFull = {}) {
     const list = `${f.source} ${f.lang}`;
     const read = (f.records || []).length;
     const www = Number.isInteger(f.total) ? f.total : null;
-    if (f.partial || (www !== null && read < www)) {
+    // order 190: more than www states is short too (pages of different moments)
+    if (f.partial || (www !== null && read !== www)) {
       short.push({
-        list, read, www, lastFull: Number.isInteger(lastFull[list]) ? lastFull[list] : null,
+        list,
+        read,
+        www,
+        lastFull: Number.isInteger(lastFull[list]) ? lastFull[list] : null,
+        ...(f.failed ? { failed: f.failed } : {}),
       });
     } else next[list] = read;
   });
