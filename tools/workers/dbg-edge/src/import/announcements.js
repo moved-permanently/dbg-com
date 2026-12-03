@@ -207,10 +207,10 @@ export function withShareImage(html) {
 }
 
 /** month names by their first three letters, English and German ("Mär", "Mai", "Okt", "Dez") */
-const MONTHS = {
-  jan: 1, feb: 2, mar: 3, mär: 3, apr: 4, may: 5, mai: 5, jun: 6,
-  jul: 7, aug: 8, sep: 9, oct: 10, okt: 10, nov: 11, dec: 12, dez: 12,
-};
+const MONTHS = Object.fromEntries([
+  ['jan', 1], ['feb', 2], ['mar', 3], ['mär', 3], ['apr', 4], ['may', 5], ['mai', 5], ['jun', 6],
+  ['jul', 7], ['aug', 8], ['sep', 9], ['oct', 10], ['okt', 10], ['nov', 11], ['dec', 12], ['dez', 12],
+]);
 
 /**
  * www's date line as an ISO date (order 190): "Erschienen am: 17.09.2026", "Datum: 14. Nov.. 2023
