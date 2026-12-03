@@ -155,3 +155,34 @@ test('the Eurex plan: a later file changing more than a tenth is refused and wri
   assert.match(stopped.error, /www\.eurex\.com answered 403: stopped/);
   assert.equal(calls.length, 1, 'the file was not asked for');
 });
+
+test('runPlans: a minute with the Eurex plan counts the instrument database\'s calls in its subrequests too', async () => {
+  const { runPlans } = await import('../tools/workers/dbg-edge/src/plans.js');
+  const e = env();
+  const counted = { n: 0 };
+  const countingDb = (db) => ({
+    ...db,
+    prepare: (sql) => {
+      const wrapSt = (st) => ({
+        ...st, bind: (...a) => wrapSt(st.bind(...a)), all: () => { counted.n += 1; return st.all(); }, first: () => { counted.n += 1; return st.first(); }, run: () => { counted.n += 1; return st.run(); },
+      });
+      return wrapSt(db.prepare(sql));
+    },
+    batch: (list) => { counted.n += 1; return db.batch(list); },
+  });
+  e.INSTRUMENTS = countingDb(e.INSTRUMENTS);
+  const calls = www(csv(FILE_100));
+  const sheet = [{ plan: 'Eurex: Produktliste', number: '501', connector: 'csv', target: 'eurex-products', columns: 'PRODUCT_ID=symbol; PRODUCT_ISIN=isin; PRODUCT_NAME=name; PRODUCT_TYPE_FLAG=type; CURRENCY=currency; PRODUCT_GROUP=segment', source: 'https://www.eurex.com/ex-en/markets/productSearch', link: 'productlist.csv', every: '1d', active: 'yes' }];
+  const inner = globalThis.fetch;
+  globalThis.fetch = async (req, init) => {
+    const url = typeof req === 'string' ? req : req.url;
+    if (url.includes('/import-plans.json')) { calls.push({ url }); return Response.json({ data: sheet }); }
+    return inner(req, init);
+  };
+  const done = await runPlans(e, new Date('2026-12-03T06:00:00Z'));
+  assert.equal(done.length, 1);
+  assert.equal(done[0].ok, true, done[0].error);
+  const minute = e.IMPORTS.sql.prepare('SELECT subrequests FROM plan_minutes').get();
+  assert.ok(counted.n >= 3, `${counted.n} instrument database calls`);
+  assert.ok(minute.subrequests >= calls.length + counted.n, `${minute.subrequests} counted, ${calls.length} fetches and ${counted.n} instrument calls at least`);
+});
