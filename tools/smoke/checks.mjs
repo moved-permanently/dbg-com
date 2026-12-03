@@ -1013,3 +1013,36 @@ export function announcementNewestVerdict(lists) {
   const which = missing.map((l) => `${l.source} ${l.lang}: ${l.item?.title || 'no item'}`).join('; ');
   return { status: 'FAIL', detail: `${detail}; links to www: ${which}` };
 }
+
+/**
+ * order 175: how deep the publish feed's admin log read reaches (/api/status changesLog, per site
+ * the cron's last full read): OK while it covers the 24-hour window, WARN from 8 of the 10 pages
+ * or without counts yet, FAIL when the page cap cut it (entries of the window may be missing;
+ * /api/changes then says truncatedBy log)
+ */
+export const LOG_PAGE_CAP = 10;
+
+export function changesLogVerdict(log) {
+  const sites = Object.entries(log || {});
+  if (!sites.length) return { status: 'WARN', detail: '/api/status has no changesLog' };
+  const day = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'UTC', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+  const when = (iso) => day.format(new Date(iso)).replace(',', '');
+  let status = 'OK';
+  const parts = sites.map(([site, s]) => {
+    const f = s?.fullRead;
+    if (!f) {
+      if (status === 'OK') status = 'WARN';
+      return `${site} no full read counted yet`;
+    }
+    if (f.cut) {
+      status = 'FAIL';
+      return `${site} cut at ${f.pages} pages (back to ${when(f.oldest)} UTC only)`;
+    }
+    if (f.pages >= LOG_PAGE_CAP - 2 && status === 'OK') status = 'WARN';
+    const per = Math.max(...(f.entriesPerPage || [0])).toLocaleString('en-US');
+    return `${site} ${f.pages} of ${LOG_PAGE_CAP} log pages (${per} entries a page), back to ${when(f.oldest)} UTC`;
+  });
+  return { status, detail: parts.join('; ') };
+}

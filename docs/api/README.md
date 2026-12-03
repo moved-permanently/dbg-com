@@ -1533,6 +1533,9 @@ count on; how to make them reliable is Ben's decision.
   `/import-plans` within the last 5 minutes (rows read, active), and the four connectors are
   registered; invalid rows WARN.
 - Since order 161, Eurex products: `/api/instruments/search?venue=Eurex` counts at least 3,000.
+- Since order 175, the change feed's log read: `/api/status` `changesLog` shows the cron's last
+  full admin log read reaching the whole 24-hour window; WARN from 8 of its 10 pages, FAIL when cut
+  (on 3 Dec 2026 during plan 9600's backfill: dbg-com 3 pages, dbg-eurex 2, 1,000 entries a page).
 - Since order 167, IR announcements: plan 9600 ran in the last hour, with details copied N of M
   (WARN during the pilot and the backfill, FAIL when www stopped it, with www's answer); and the
   newest item of each IR list (DE and EN) has `showcaseUrl`.

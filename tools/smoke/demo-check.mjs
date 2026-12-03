@@ -36,7 +36,7 @@ import {
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
   nextjsProblems, pageContentProblems, changesCacheVerdict, changesAge, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems, eurexPair, serviceStatusProblems, versionVerdict, eurexGermanProblems, eurexGermanIndexProblems,
   bodySearchVerdict, adHocDepthVerdict, searchPagingVerdict, importPlansVerdict, eurexProductsVerdict,
-  announcementPlanVerdict, announcementNewestVerdict,
+  announcementPlanVerdict, announcementNewestVerdict, changesLogVerdict,
   vendorListVerdict, suspensionsVerdict, faultyFileVerdict,
   eurexProductsProblems,
 } from './checks.mjs';
@@ -468,6 +468,15 @@ add('GraphQL: page(path:) content with structured blocks, cost 11', async () => 
   if (problems.length) return fail(problems.join('; '));
   const items = body.data.page.content.items;
   return ok(`${items.length} items, ${items.filter((i) => i.form).length} with a structured form, cost ${rateCost(rate)}`);
+});
+
+// order 175: how deep the cron's admin log read reaches (a cut read would leave entries out)
+add('Changes: the admin log read reaches the whole 24-hour window (pages of 10)', async () => {
+  const { res, body } = await getJson(`${G}/api/status`);
+  if (res.status !== 200) return fail(`HTTP ${res.status}`);
+  const v = changesLogVerdict(body.changesLog);
+  if (v.status === 'FAIL') return fail(v.detail);
+  return v.status === 'WARN' ? warn(v.detail) : ok(v.detail);
 });
 
 add('Changes: a second request a few seconds later answers fast (the cron\'s copy or the cache)', async () => {
