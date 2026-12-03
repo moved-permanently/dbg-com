@@ -23,7 +23,7 @@ test('pictureAlt: www\'s own words stay (the markets & services pages describe t
 });
 
 test('pictureAlt: any other picture keeps www\'s alt as before (a file name is none)', () => {
-  const other = '/resource/image/1859412/uncropped/346/0/a/b/futurama-prague-2-1280x776.png';
+  const other = '/resource/image/1866992/uncropped/330/0/a/b/meeting-08-1280x776.png';
   assert.equal(pictureAlt({ src: other, alt: 'This is an embedded image' }), 'This is an embedded image');
   assert.equal(pictureAlt({ src: other, alt: 'Stagemodul-Test-Image_1920x1080__02.jpg' }), '');
   assert.equal(pictureAlt({ src: other, alt: 'Prague' }), 'Prague');

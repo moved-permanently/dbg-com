@@ -4,7 +4,8 @@
  * the alt "This is an embedded image"; the documents were given an alt saying what the picture
  * shows by hand (order 189), which a re-import lost. Such a picture, by its number (every size www
  * serves of it shares it), keeps the written alt when www's alt is a placeholder, empty or a file
- * name; www's own words stay. Any other picture keeps www's alt (lib/alt-text.js).
+ * name; www's own words stay. Any other picture keeps www's alt (lib/alt-text.js). The two
+ * Prague location pictures with words in them (no alt on www) have one too.
  */
 import { altText } from './alt-text.js';
 import { blobId } from './paths.js';
@@ -22,6 +23,9 @@ const WRITTEN = {
     + '(Abwicklung und Verwahrung, Sicherheiten- und Liquiditätsmanagement), Investment Management '
     + 'Solutions (Software Solutions, ESG-Daten und Research, Index), Fund Services (Fondsabwicklung und '
     + '-distribution, Fondsdaten)',
+  // the Prague location pictures with words in them (order 192)
+  1859412: 'Deutsche Börse Group’s office building in Prague, with the Deutsche Börse name on its roof',
+  1866452: 'The words Deutsche Börse Group on a glass front, people walking behind it',
 };
 
 /**
