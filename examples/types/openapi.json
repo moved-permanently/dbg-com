@@ -5240,6 +5240,39 @@
                       },
                       "error": {
                         "type": "string"
+                      },
+                      "partial": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "list": {
+                              "type": "string"
+                            },
+                            "read": {
+                              "type": "integer"
+                            },
+                            "www": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "lastFull": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "list",
+                            "read",
+                            "www",
+                            "lastFull"
+                          ],
+                          "additionalProperties": false
+                        }
                       }
                     },
                     "required": [

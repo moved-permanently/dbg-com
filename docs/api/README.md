@@ -775,7 +775,9 @@ plans"). Since order 167 `importPlans.announcements` is the IR announcement plan
 (`at`, `ok`, `total` list items, `copied`, `exists`, `released` (handed back to editors, order
 167b), `failed`, `left`, the pilot's `limit` per list,
 `stopped` with www's answer when www refused, `error` when a list page did not answer; neither
-names a URL or host; see docs/feeds.md). Nothing internal: no URLs,
+names a URL or host; since order 184 `partial` names each list the last run read only partly,
+with the items read, what www states and the last full read, while the counts hold that last full
+read; see docs/feeds.md). Nothing internal: no URLs,
 hostnames, tokens or people.
 Cached 30 s, `other` rate-limit group; demo page `/dbg-en/demo/status` (block `status-board`).
 

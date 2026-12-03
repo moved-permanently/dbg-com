@@ -19,10 +19,11 @@
  * Tests: test/announcement-plan.test.mjs.
  */
 import { ApiError } from '../api/errors.js';
-import { readIrList, BACKGROUND_BUDGET_MS } from '../api/news.js';
+import { readIrList, BACKGROUND_BUDGET_MS, showcasePath } from '../api/news.js';
 import { outbound } from '../outbound.js';
 import {
   ANNOUNCEMENT_LISTS, announcementPage, announcementTodo, announcementPathOf, announcementKind,
+  listReads, shortReadCounts,
 } from './announcements.js';
 import { publishPage } from './publish.js';
 import { registerConnector } from './connectors.js';
@@ -122,9 +123,22 @@ export async function readAnnouncementLists(fetcher = outbound, {
       })),
       partial: read.partial,
       total: read.total,
+      // order 184: which list, so a short read can be named
+      source,
+      lang,
     });
   }
   return { files };
+}
+
+/** the stored body of the last run (with lastFull, order 184), or null */
+async function statusBody(db) {
+  try {
+    const row = await db.prepare('SELECT body FROM announcement_status WHERE id = 1').bind().first();
+    return row ? JSON.parse(row.body) : null;
+  } catch (e) {
+    return null;
+  }
 }
 
 /**
@@ -132,13 +146,17 @@ export async function readAnnouncementLists(fetcher = outbound, {
  * path, error } (ok false with www's answer when www refused)
  */
 export async function writeAnnouncements(env, {
-  rows, plan, step = () => {}, fetcher = outbound, sleep = wait, clock = Date.now, now = new Date(),
+  rows, files = [], plan, step = () => {}, fetcher = outbound, sleep = wait, clock = Date.now,
+  now = new Date(),
 }) {
   const db = env.IMPORTS;
   await ensure(db);
   const started = clock();
-  const { results: known } = await db.prepare('SELECT path, state, tries, version FROM announcement_pages')
-    .bind().all();
+  const { results: known } = await db.prepare(`SELECT path, state, tries, version, source, lang
+    FROM announcement_pages`).bind().all();
+  // order 184: the lists this run read only partly, against their last full read
+  const previous = await statusBody(db);
+  const reads = listReads(files, previous?.lastFull || {});
   // done: a page of the site (exists), one copied by this version, one that failed too often
   const done = new Map(known
     .filter((r) => (r.state === 'copied' ? r.version >= ANNOUNCEMENT_VERSION
@@ -213,29 +231,48 @@ export async function writeAnnouncements(env, {
     }
     /* eslint-enable no-await-in-loop */
   }
-  const copied = todo.copied + count.copied;
-  const exists = todo.exists + count.exists;
+  // a short list's missing items are not gone (order 184): its known pages count by their state,
+  // its total stays that of the last full read; nothing of them is read, written or removed
+  const shortKeys = new Set(reads.short.map((x) => x.list));
+  const seen = new Set(rows.map((r) => showcasePath(r.url)?.path).filter(Boolean));
+  const unseen = { copied: 0, exists: 0, released: 0 };
+  known.filter((r) => shortKeys.has(`${r.source} ${r.lang}`) && !seen.has(r.path)).forEach((r) => {
+    if (r.state === 'copied' && r.version >= ANNOUNCEMENT_VERSION) unseen.copied += 1;
+    if (r.state === 'exists' || r.state === 'released') unseen[r.state] += 1;
+  });
+  const counts = shortReadCounts({
+    total: todo.total,
+    copied: todo.copied + count.copied,
+    exists: todo.exists + count.exists,
+    released: todo.released,
+  }, reads.short, unseen);
+  const { copied, exists } = counts;
   const failedBefore = known.filter((r) => r.state === 'failed').length;
   const summary = {
     checked: rows.length,
     added: count.copied,
     changed: 0,
     removed: 0,
-    total: todo.total,
+    total: counts.total,
     copied,
     exists,
-    released: todo.released,
+    released: counts.released,
     failed: failedBefore + count.failed,
-    left: todo.total - copied - exists - todo.released,
+    left: counts.left,
     ...(limit ? { limit } : {}),
     ...(stopped ? { stopped: true } : {}),
+    ...(reads.short.length ? { partial: reads.short } : {}),
   };
+  if (reads.short.length) step('partial', { lists: reads.short });
   await saveStatus(db, new Date(now).toISOString(), !stopped, {
-    ...summary, limit, ...(stopped ? { stopped: publicReason(stopped) } : {}),
+    ...summary,
+    limit,
+    lastFull: reads.lastFull,
+    ...(stopped ? { stopped: publicReason(stopped) } : {}),
   });
   // a German sentence, German counts (run-titles.js, order 168c)
   const title = announcementTitle(plan.plan, {
-    run: count.copied, copied, total: todo.total, exists,
+    run: count.copied, copied, total: counts.total, exists,
   });
   return {
     ok: !stopped, summary, title, path: first, ...(stopped ? { error: stopped } : {}),
@@ -265,6 +302,8 @@ export async function announcementStatus(env) {
       limit: b.limit ?? null,
       ...(b.stopped ? { stopped: b.stopped } : {}),
       ...(b.error ? { error: b.error } : {}),
+      // order 184: the lists the last run read only partly (the counts hold their last full read)
+      ...(Array.isArray(b.partial) && b.partial.length ? { partial: b.partial } : {}),
     };
   } catch {
     return null;

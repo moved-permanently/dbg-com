@@ -293,6 +293,13 @@ showcase, so a list item links to our page once it is live.
 - **Publishing:** stored in D1 `docs` (feed `announcement`), served to the admin service by the
   overlay (`/_overlay/…`, for an announcement path only for such a row), then previewed,
   published and checked on aem.live with the site's key, as order 162's notices are.
+- **A list read only partly** (since order 184): the 20 s budget or a failed page can end a list's
+  paging early (the 14:11 UTC run on 3 Dec 2026 read 150 of the English regulatory list's 190
+  items while www was slow). The run record's `source` step names each list with its items, www's
+  total and whether the read was cut; `/api/status` `importPlans.announcements.partial` names the
+  short lists with their last full read; the counts hold that read (the short list's known pages
+  count by their state), and the readiness line warns. Items missing from a short read are never
+  treated as gone: nothing of them is read, written or removed, and the next full read clears it.
 - **Page version:** `ANNOUNCEMENT_VERSION` (2 since the pilot): a page copied by an older version
   is copied again in the next runs, read from www once more. Only the plan's own pages: a page of
   the site (`exists`) is never read or written. Raise it only when the page itself changes.

@@ -289,3 +289,43 @@ export function announcementTodo(items, done, { perRun = 25, perList = null } = 
     left: seen.size - copied - exists - released,
   };
 }
+
+/**
+ * the lists of a run's reading (order 184): { short: [{ list, read, www, lastFull }], lastFull }.
+ * A list is short when its read was cut (partial: the time budget or a failed page) or it has
+ * fewer items than www states. `lastFull` maps "source lang" to the items of its last full read;
+ * a short read never lowers it.
+ */
+export function listReads(files, lastFull = {}) {
+  const next = { ...lastFull };
+  const short = [];
+  (files || []).forEach((f) => {
+    const list = `${f.source} ${f.lang}`;
+    const read = (f.records || []).length;
+    const www = Number.isInteger(f.total) ? f.total : null;
+    if (f.partial || (www !== null && read < www)) {
+      short.push({
+        list, read, www, lastFull: Number.isInteger(lastFull[list]) ? lastFull[list] : null,
+      });
+    } else next[list] = read;
+  });
+  return { short, lastFull: next };
+}
+
+/**
+ * the counts of a run with short lists (order 184): the items a short list did not show are
+ * counted as at their last full read (its total, or what www states), and its known pages by
+ * their state (`unseen`: the state rows of the short lists that this run did not see); left
+ * follows. Nothing is ever treated as gone.
+ */
+export function shortReadCounts(counts, short, unseen = {}) {
+  const missing = short
+    .reduce((n, s) => n + Math.max(0, (s.lastFull ?? s.www ?? s.read) - s.read), 0);
+  const total = counts.total + missing;
+  const copied = counts.copied + (unseen.copied || 0);
+  const exists = counts.exists + (unseen.exists || 0);
+  const released = (counts.released || 0) + (unseen.released || 0);
+  return {
+    total, copied, exists, released, left: total - copied - exists - released,
+  };
+}

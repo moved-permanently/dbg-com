@@ -243,7 +243,7 @@ test('a list read only partly (order 184): the run record names it, the counts h
   // pure parts
   const files = (de, en, partial = false) => [
     { source: 'dbg-voting-rights', lang: 'de', records: Array(de).fill({}), total: 6, partial },
-    { source: 'dbg-voting-rights', lang: 'en', records: Array(en).fill({}), total: 2 },
+    { source: 'dbg-voting-rights', lang: 'en', records: Array(en).fill({}), total: en },
   ];
   const r1 = listReads(files(6, 2), {});
   assert.deepEqual(r1.short, []);

@@ -336,7 +336,16 @@ async function runConnectorPlan(env, step, { plan, file = null, fetcher = outbou
   // order 167: a connector that reads its source itself (www-announcements: the IR lists)
   if (connector?.selfSourced) {
     const { files } = await connector.read(null, plan, { env, fetcher });
-    step('source', { lists: files.length, items: files.reduce((n, f) => n + f.records.length, 0) });
+    step('source', {
+      lists: files.length,
+      items: files.reduce((n, f) => n + f.records.length, 0),
+      // order 184: per list what was read, what www states and whether the read was cut
+      ...(files.some((f) => f.source) ? {
+        read: files.map((f) => ({
+          list: `${f.source} ${f.lang}`, items: f.records.length, total: f.total ?? null, partial: Boolean(f.partial),
+        })),
+      } : {}),
+    });
     return writeTarget(env, step, { plan, files, fetcher });
   }
   if (!input) {
