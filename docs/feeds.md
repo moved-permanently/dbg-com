@@ -351,7 +351,9 @@ showcase, so a list item links to our page once it is live.
   - **Its date in search:** `/api/search-index.json` and `/api/search` give an announcement copy
     its own date (www's date line, kept per copy in `announcement_pages.published`, noon UTC), not
     the time it was copied: the date a result shows, "newest first" and the date filter. The date
-    of the copies written before comes from their stored copy, without www (at most 500 a run).
+    of the copies written before comes from their stored copy, without www (at most 500 a run;
+    www's forms "17.09.2026", "Datum: 14. Nov.. 2023 10:45", "Oct 15, 2026"; a copy without a date
+    it can read keeps its time and is marked, so it is not read again).
     The sitemap has no lastmod; the change feed shows publish times, as it should.
   - **What stays as it is:** the rest of the gap is www's own spacing (its text in 60 px-spaced
     boxes and the empty layout tables of the EQS text, which the copy leaves out), its scripts, and

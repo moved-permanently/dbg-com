@@ -206,11 +206,15 @@ export function withShareImage(html) {
   return doc.replace('<div class="metadata">', `<div class="metadata">${SHARE_ROW}`);
 }
 
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+/** month names by their first three letters, English and German ("Mär", "Mai", "Okt", "Dez") */
+const MONTHS = {
+  jan: 1, feb: 2, mar: 3, mär: 3, apr: 4, may: 5, mai: 5, jun: 6,
+  jul: 7, aug: 8, sep: 9, oct: 10, okt: 10, nov: 11, dec: 12, dez: 12,
+};
 
 /**
- * www's date line as an ISO date (order 190): "Erschienen am: 17.09.2026", "Release date: Oct 15,
- * 2026" or "15 October 2026"; null when it holds no valid date
+ * www's date line as an ISO date (order 190): "Erschienen am: 17.09.2026", "Datum: 14. Nov.. 2023
+ * 10:45", "Release date: Oct 15, 2026" or "15 October 2026"; null when it holds no valid date
  */
 export function announcementDate(text) {
   const t = String(text || '');
@@ -219,11 +223,11 @@ export function announcementDate(text) {
   let d;
   const de = /(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(t);
   const en = /\b([A-Za-z]{3,9})\.? (\d{1,2}), (\d{4})/.exec(t);
-  const en2 = /\b(\d{1,2}) ([A-Za-z]{3,9})\.? (\d{4})/.exec(t);
+  const en2 = /\b(\d{1,2})\.? ([A-Za-zÄÖÜäöü]{3,9})\.*,? (\d{4})/.exec(t);
   if (de) [, d, m, y] = de.map(Number);
   else if (en || en2) {
     const [mon, day, year] = en ? [en[1], en[2], en[3]] : [en2[2], en2[1], en2[3]];
-    m = MONTHS.indexOf(mon.slice(0, 3).toLowerCase()) + 1;
+    m = MONTHS[mon.slice(0, 3).toLowerCase()] || 0;
     [d, y] = [Number(day), Number(year)];
   }
   if (!y || !m || !d) return null;

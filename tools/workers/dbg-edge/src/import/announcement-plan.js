@@ -272,15 +272,14 @@ async function refreshFigures(db, plan, passes) {
 
 /**
  * the copies' dates (order 190): www's date line of each stored copy that has none yet, as an ISO
- * date in announcement_pages.published (search shows an announcement under it); D1 only, at most
- * 500 a run
+ * date in announcement_pages.published (search shows an announcement under it), or '' when it
+ * holds no date it can read (so it is not read again); D1 only, at most 500 a run
  */
 async function datePages(db) {
   const { results } = await db.prepare(`SELECT p.path, d.html FROM announcement_pages p
     JOIN docs d ON d.path = p.path WHERE p.published IS NULL AND d.feed IN ('announcement', 'announcement-released')
     LIMIT 500`).bind().all();
-  const dated = (results || []).map((r) => [r.path, announcementDate(toplineOf(r.html))])
-    .filter(([, d]) => d);
+  const dated = (results || []).map((r) => [r.path, announcementDate(toplineOf(r.html)) || '']);
   for (let i = 0; i < dated.length; i += 100) {
     // eslint-disable-next-line no-await-in-loop
     await db.batch(dated.slice(i, i + 100).map(([path, d]) => db.prepare('UPDATE announcement_pages SET published = ? WHERE path = ?').bind(d, path)));
