@@ -858,6 +858,48 @@ export function onclickHref(onclick) {
   return /^(https?:\/\/|\/)/.test(href) ? href : '';
 }
 
+/** the shared promos (newsletter, survey) and the lines that lead to www: never a description */
+const NOT_A_DESCRIPTION = /subscribe for monthly insights|newsletter|umfrage|survey|(on|auf) www\.eurex\.com/i;
+
+const LIST_TYPES = {
+  en: { both: 'all futures and options', futures: 'all futures', options: 'all options', other: 'all products' },
+  de: { both: 'alle Futures und Optionen', futures: 'alle Futures', options: 'alle Optionen', other: 'alle Produkte' },
+};
+
+/** a text cut to 160 characters: whole sentences if they make 40 or more, else at a word, with … */
+function fitDescription(text) {
+  if (text.length <= 160) return text;
+  let out = '';
+  for (const s of text.split(/(?<=[.!?])\s+/)) {
+    if (`${out} ${s}`.trim().length > 160) break;
+    out = `${out} ${s}`.trim();
+  }
+  if (out.length >= 40) return out;
+  return `${text.slice(0, 159).replace(/\s+\S*$/, '').replace(/[\s,;:–-]+$/, '')}…`;
+}
+
+/**
+ * a description for a page www gives none (order 169), in the page language: its first real text
+ * (texts in page order, 8 words or more, no promo or line to www), or for a pure result list its
+ * title and list type from the result titles (cards): "STOXX Europe 600 Banks: alle Futures und
+ * Optionen"; '' when there is neither
+ */
+export function pageDescription({ lang, title = '', texts = [], cards = [] }) {
+  const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+  const text = texts.map(clean).find((t) => t.split(' ').length >= 8 && !NOT_A_DESCRIPTION.test(t));
+  if (text) return fitDescription(text);
+  const name = clean(title).replace(/[®™]/g, '');
+  if (!cards.length || !name) return '';
+  const words = LIST_TYPES[lang === 'de' ? 'de' : 'en'];
+  const futures = cards.some((c) => /futures/i.test(c));
+  const options = cards.some((c) => /option/i.test(c));
+  let type = words.other;
+  if (futures && options) type = words.both;
+  else if (futures) type = words.futures;
+  else if (options) type = words.options;
+  return `${name}: ${type}`;
+}
+
 export function pageHeading(title) {
   return String(title || '').split(/\s*\|\s*|\s+I\s+(?=Eurex\b)/)[0].replace(/\s+/g, ' ').trim();
 }

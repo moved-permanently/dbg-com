@@ -33,7 +33,9 @@ import {
 import {
   accordions, newsList, linkList, picture, topline,
 } from './parsers/eurex-misc.js';
-import cleanupTransformer, { PATH_ALIASES, finishPage, pageHeading } from './transformers/eurex-cleanup.js';
+import cleanupTransformer, {
+  PATH_ALIASES, finishPage, pageHeading, pageDescription,
+} from './transformers/eurex-cleanup.js';
 
 const PAGE_TEMPLATE = {
   name: 'eurex',
@@ -178,6 +180,44 @@ function addTheme(main, document, searchResults = false) {
   }
 }
 
+/** blocks whose text never describes the page: navigation, settings, the shared promos */
+const NO_DESCRIPTION_BLOCK = /^(breadcrumb|sub-navigation|metadata|section metadata|teaser \(shapes)/i;
+const blockName = (table) => ((table.querySelector('tr') || {}).textContent || '').trim();
+
+/**
+ * a Description row for a page www gives none (order 169): its own first real text, or for a
+ * pure result list its title and list type (pageDescription); none when there is nothing to say
+ */
+function addDescription(main, document, lang) {
+  const meta = [...main.querySelectorAll('table')].find((t) => /^metadata$/i.test(blockName(t)));
+  if (!meta) return;
+  const rows = [...meta.querySelectorAll('tr')];
+  const has = rows.find((tr) => /^description$/i.test((tr.children[0] || {}).textContent?.trim() || ''));
+  if (has && (has.children[1] || {}).textContent?.trim()) return;
+  const outermost = (el) => {
+    let t = el.closest('table');
+    while (t && t.parentElement && t.parentElement.closest('table')) t = t.parentElement.closest('table');
+    return t;
+  };
+  const skip = (el) => {
+    const t = outermost(el);
+    return !!t && (t === meta || NO_DESCRIPTION_BLOCK.test(blockName(t)));
+  };
+  const texts = [...main.querySelectorAll('p, li')].filter((el) => !skip(el)).map((el) => el.textContent);
+  const cards = [...main.querySelectorAll('table')].filter((t) => /^teaser-grid \(.*results/i.test(blockName(t)))
+    .flatMap((t) => [...t.querySelectorAll('h2, h3')].map((h) => h.textContent));
+  const h1 = main.querySelector('h1');
+  const description = pageDescription({
+    lang, title: h1 ? h1.textContent : pageHeading(document.title), texts, cards,
+  });
+  if (!description) return;
+  if (has) { has.children[1].textContent = description; return; }
+  const tr = document.createElement('tr');
+  ['Description', description].forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.append(td); });
+  const titleRow = rows.find((r) => /^title$/i.test((r.children[0] || {}).textContent?.trim() || ''));
+  if (titleRow) titleRow.after(tr); else (meta.querySelector('tbody') || meta).append(tr);
+}
+
 export default {
   preprocess: (payload) => {
     // whether the www page has the full order book fragment (its noscript iframe), read before
@@ -244,6 +284,7 @@ export default {
     main.appendChild(document.createElement('hr'));
     WebImporter.rules.createMetadata(main, document);
     addTheme(main, document, !!params.searchResults);
+    addDescription(main, document, params.lang);
     WebImporter.rules.transformBackgroundImages(main, document);
     WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
     finishPage(document, main); // images the rules above made (background images) get their DA copies
