@@ -595,6 +595,32 @@ export function contentLanguage(wwwLang, path) {
   return tag.split('-')[0].toLowerCase() === folder.toLowerCase() ? '' : tag;
 }
 
+/**
+ * the German twins of English pages that a German page of ours links where www's German page links
+ * the English one (order 187: www's German MSCI hub links the English MSCI lists; their German
+ * twins are ours since order 183). Not the whole language map: the German nav's language switch and
+ * other German pages link English pages on purpose
+ */
+const GERMAN_TWINS = {
+  '/ex-en/markets/idx/msci/esg': '/ex-de/maerkte/idx/msc/esg',
+  '/ex-en/markets/idx/msci/country': '/ex-de/maerkte/idx/msc/country',
+  '/ex-en/markets/idx/msci/factor': '/ex-de/maerkte/idx/msc/factor',
+  '/ex-en/markets/idx/msci/regional': '/ex-de/maerkte/idx/msc/regional',
+  '/ex-en/markets/idx/msci/sector': '/ex-de/maerkte/idx/msc/sektor',
+};
+
+/**
+ * a link of ours (after rewriteHref) on a page of the given language: on a German page a link to an
+ * English page with a German twin in GERMAN_TWINS leads to the twin, anchor and query kept; every
+ * other link as it is. Tests: test/eurex-twin-href.test.mjs
+ */
+export function twinHref(href, lang = 'en') {
+  if (typeof href !== 'string' || !/^de\b/i.test(String(lang || ''))) return href;
+  const m = /^([^#?]*)(.*)$/.exec(href);
+  const twin = GERMAN_TWINS[m[1].replace(/\/$/, '')];
+  return twin ? `${twin}${m[2]}` : href;
+}
+
 export function rewriteHref(href) {
   if (!href || /^(mailto:|tel:|#|javascript:)/i.test(href)) return href;
   let u;
@@ -1399,7 +1425,7 @@ export default function transform(hookName, element, payload) {
     richHeadings(document, element);
     element.querySelectorAll('a[href]').forEach((a) => {
       if (a.hasAttribute('data-eurex-source')) a.removeAttribute('data-eurex-source');
-      else a.setAttribute('href', rewriteHref(repairHref(a.getAttribute('href'), a.textContent)));
+      else a.setAttribute('href', twinHref(rewriteHref(repairHref(a.getAttribute('href'), a.textContent)), payload.params?.lang));
     });
     // section breaks with nothing between them (parsers that open and close their own section)
     const walker = document.createTreeWalker(element, 5 /* elements + text */);
