@@ -1238,6 +1238,146 @@ export default {
    "meta": "auto"
   },
   {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-m7/ps-m7-auction",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-m7/ps-m7-auction",
+   "en": "/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-m7/ps-m7-auction",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-m7/ps-m7-auction",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-n7/ps-connectivity-services-cee-stock-exchange-group-anbindung",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-n7/ps-connectivity-services-cee-stock-exchange-group-anbindung",
+   "en": "/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-n7/ps-connectivity-services-cee-stock-exchange-group-connectivity",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-n7/ps-connectivity-services-cee-stock-exchange-group-connectivity",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-n7/ps-connectivity-services-eurex-anbindung",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-n7/ps-connectivity-services-eurex-anbindung",
+   "en": "/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-n7/ps-connectivity-services-eurex-connectivity",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-n7/ps-connectivity-services-eurex-connectivity",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-n7/ps-connectivity-services-extranet-services",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-n7/ps-connectivity-services-extranet-services",
+   "en": "/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-n7/ps-connectivity-services-extranet-services",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-n7/ps-connectivity-services-extranet-services",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-n7/ps-connectivity-services-six-repo-anbindung",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-n7/ps-connectivity-services-six-repo-anbindung",
+   "en": "/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-n7/ps-connectivity-services-six-repo-connectivity",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-n7/ps-connectivity-services-six-repo-connectivity",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-n7/ps-connectivity-services-six-swiss-exchange-anbindung",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-n7/ps-connectivity-services-six-swiss-exchange-anbindung",
+   "en": "/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-n7/ps-connectivity-services-six-swiss-exchange-connectivity",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-n7/ps-connectivity-services-six-swiss-exchange-connectivity",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-n7/ps-connectivity-services-time-services",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-n7/ps-connectivity-services-time-services",
+   "en": "/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-n7/ps-connectivity-services-time-services",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-n7/ps-connectivity-services-time-services",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-n7/ps-connectivity-services-tradegate-exchange-anbindung",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-n7/ps-connectivity-services-tradegate-exchange-anbindung",
+   "en": "/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-n7/ps-connectivity-services-tradegate-exchange-connectivity",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-n7/ps-connectivity-services-tradegate-exchange-connectivity",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-n7/ps-connectivity-services-xetra-anbindung",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-n7/ps-connectivity-services-xetra-anbindung",
+   "en": "/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-n7/ps-connectivity-services-xetra-connectivity",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-n7/ps-connectivity-services-xetra-connectivity",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/aktie-und-anleihen/anleihebedingungen-de000a5gs529",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/aktie-und-anleihen/anleihebedingungen-de000a5gs529",
+   "en": "/dbg-en/investor-relations/share-and-bonds/terms-and-conditions-de000a5gs529",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/terms-and-conditions-de000a5gs529",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/financial-reports/annual-report-2018",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/financial-reports/annual-report-2018",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/financial-reports/annual-report-2019",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/financial-reports/annual-report-2019",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/financial-reports/annual-report-2020",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/financial-reports/annual-report-2020",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/master-data-de000a5gs529",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/master-data-de000a5gs529",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/de000a2lqj75",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/de000a2lqj75",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/prospectus-de000a2lqj75",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/prospectus-de000a2lqj75",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/master-data-de000a289n78",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/master-data-de000a289n78",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/prospectus-de000a289n78",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/prospectus-de000a289n78",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/master-data-de000a351zr8",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/master-data-de000a351zr8",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/prospectus-de000a351zr8",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/prospectus-de000a351zr8",
+   "meta": "auto"
+  },
+  {
    "de": "/dbg-de/investor-relations/mitteilungen-und-services/sign-up-service",
    "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/sign-up-service",
    "en": "/dbg-en/investor-relations/announcements-and-services/sign-up-service",
