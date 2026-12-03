@@ -23,6 +23,7 @@ import { searchChanged } from './api/search-cache.js';
 import { outbound } from './outbound.js';
 import { TARGETS, targetNames } from './import/plan-targets.js';
 import { parseMapping, applyMapping } from './import/mapping.js';
+import { fileNameParts } from './import/file-name.js';
 import { CONNECTORS, connectorNames, runConnector } from './import/connectors.js';
 
 export const PLANS_SHEET = 'https://main--dbg-com--moved-permanently.aem.page/import-plans.json';
@@ -369,7 +370,13 @@ export async function runPlan(env, plan, by = 'import plan', now = new Date(), {
       console.error('plan', plan.plan, e);
     }
     result = {
-      ok: false, error: e instanceof ApiError ? e.message : 'internal error', path: null, title: `${plan.plan}: fehlgeschlagen`,
+      ok: false,
+      error: e instanceof ApiError ? e.message : 'internal error',
+      // order 161: the drop answers with the refusal's status (400 refused, 501 not built, 502)
+      code: e instanceof ApiError ? e.code : 'internal',
+      status: e instanceof ApiError ? e.status : 500,
+      path: null,
+      title: `${plan.plan}: fehlgeschlagen`,
     };
   }
   const totalMs = Date.now() - started;
@@ -609,6 +616,28 @@ export async function planList(env, now = new Date()) {
     };
   });
   return { sheet: PLANS_SHEET, items, runner: await runnerMinutes(env) };
+}
+
+/** the largest file the drop takes (order 161) */
+export const DROP_MAX_BYTES = 10 * 1024 * 1024;
+
+/**
+ * POST /api/import/drop (order 161): the plan number in the file's name
+ * (HHMMSS_<plan>_<name>.<ext>) names the plan; its connector reads the file, the mapping and
+ * the target follow, as a plan run with the same steps. A name off the rule, or a number no
+ * connector plan has, is refused (400).
+ */
+export async function dropFile(env, name, bytes, by, now = new Date()) {
+  const parts = fileNameParts(name);
+  if (!parts) {
+    throw new ApiError(400, 'bad-file-name', `${name}: the file name must follow `
+      + 'HHMMSS_<plan number>_<name>.<ext>, like 072122_367_iproduct.csv');
+  }
+  const plan = (await readSheet()).find((p) => p.feed === 'connector' && p.number === parts.number);
+  if (!plan) throw new ApiError(400, 'unknown-plan', `${name}: no plan has the number ${parts.number} (the DA sheet /import-plans)`);
+  if (plan.error) throw new ApiError(400, 'bad-plan', `plan ${parts.number} (${plan.plan}): ${plan.error}`);
+  const result = await runPlan(env, plan, by, now, { file: { name, bytes } });
+  return { ...result, file: parts };
 }
 
 /** POST /api/import/plans/run?plan=: run one plan of the sheet now (also when inactive). */

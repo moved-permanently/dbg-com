@@ -6,6 +6,7 @@ import {
 import {
   PLANS_SHEET_URL, PLANS_REFRESH_MS, planRows, planSummary, fileDateLabel, runPlan, loadPlans,
 } from './plans-core.js';
+import { dropSummary, runDrop } from './drop-core.js';
 import { pollWhileVisible } from '../../scripts/market.js';
 
 /*
@@ -16,8 +17,9 @@ import { pollWhileVisible } from '../../scripts/market.js';
  * search index (GET /api/import/indexed every 3 s, up to about 2.5 minutes; stopped by the next
  * import or by leaving the page). A third panel imports instruments (CSV) straight into the
  * product search, with a "Try a faulty file" button. Then the import plans of the DA sheet
- * /import-plans (refreshed every 30 s while visible) with "Run now" per valid plan. Below: recent
- * imports.
+ * /import-plans (refreshed every 30 s while visible) with "Run now" per valid plan, and since
+ * order 161 the file drop: a file named HHMMSS_<plan number>_<name>.<ext> goes to that plan's
+ * connector, with the same timed steps (drop-core.js). Below: recent imports.
  * Authored content in the block (any rows) is shown under the panels.
  * The import needs the sign-in cookie of the status pages, which exists only on HOST: everywhere
  * else (aem.page previews, localhost) the block shows a note with the link instead of the buttons.
@@ -245,6 +247,70 @@ function planResult(r, plan) {
   return nodes;
 }
 
+/**
+ * the file drop (order 161): drop a file on the zone or choose it; the plan number in its name
+ * routes it (POST /api/import/drop); the plan, connector, timed steps and result, or why it was
+ * refused (nothing written)
+ */
+function buildDrop(live, deps, ctx) {
+  const id = `ic-drop-${Math.random().toString(36).slice(2, 7)}`;
+  const section = el(
+    'section',
+    { class: 'ic-drop', 'aria-labelledby': `${id}-h` },
+    el('h2', { id: `${id}-h` }, 'File drop'),
+    el('p', { class: 'ic-panel-text' }, 'Drop a file named HHMMSS_<plan number>_<name>.<ext>, for example 072122_9900_testdaten.csv. The plan number routes it to that plan of the sheet, whose connector reads it (CSV, or a ZIP of CSV files). One bad row refuses the whole file and nothing is written.'),
+  );
+  if (!live) return section;
+  const input = el('input', {
+    type: 'file', id, class: 'ic-drop-input', accept: '.csv,.txt,.zip,.xls,.pdf',
+  });
+  const zone = el(
+    'label',
+    { for: id, class: 'ic-drop-zone' },
+    el('span', { class: 'ic-drop-hint' }, 'Drop a file here, or choose one'),
+    input,
+  );
+  const timer = el('span', { class: 'ic-timer', 'aria-live': 'polite' });
+  const outcome = el('div', { class: 'ic-outcome', 'aria-live': 'polite' });
+  section.append(zone, el('div', { class: 'ic-actions' }, timer), outcome);
+  const send = async (file) => {
+    if (!file) return;
+    ctx.startImport();
+    outcome.replaceChildren(el('p', { class: 'ic-index-note' }, `File: ${file.name} (${num(file.size)} bytes)`));
+    input.disabled = true;
+    const start = performance.now();
+    const tick = () => { timer.textContent = `Importing … ${seconds(performance.now() - start)}`; };
+    tick();
+    const interval = setInterval(tick, 100);
+    const r = await runDrop(file, deps);
+    clearInterval(interval);
+    timer.textContent = '';
+    input.disabled = false;
+    input.value = '';
+    if (r.result?.steps) outcome.append(timelineNode(r.result.steps));
+    if (r.result?.plan) outcome.append(el('p', { class: 'ic-index-note' }, dropSummary(r.result)));
+    if (r.ok) {
+      outcome.append(el('p', { class: 'ic-result' }, `Done after ${seconds(r.result.totalMs)}${r.result.title ? `: ${r.result.title}` : ''}`));
+    } else {
+      outcome.append(errorNode(r.error, 'to drop a file.'));
+      if (r.result || r.error?.kind === 'input') outcome.append(el('p', { class: 'ic-index-note' }, NOTHING_WRITTEN));
+    }
+    ctx.onImported();
+  };
+  input.addEventListener('change', () => send(input.files?.[0]));
+  zone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    zone.classList.add('is-over');
+  });
+  zone.addEventListener('dragleave', () => zone.classList.remove('is-over'));
+  zone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    zone.classList.remove('is-over');
+    if (!input.disabled) send(e.dataTransfer?.files?.[0]);
+  });
+  return section;
+}
+
 function buildPlans(live, deps, ctx) {
   const id = `ic-plans-${Math.random().toString(36).slice(2, 7)}`;
   const section = el(
@@ -411,6 +477,7 @@ export default async function decorate(block, options = {}) {
     note,
     el('div', { class: 'ic-panels' }, Object.keys(FEEDS).map((feed) => buildPanel(feed, live, deps, ctx))),
     plans.section,
+    buildDrop(live, deps, ctx),
     about.childNodes.length ? about : null,
     runs?.section,
   ].filter(Boolean));

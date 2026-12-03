@@ -24,7 +24,9 @@ import {
 import { sampleEqs, sampleFiguresCsv } from './samples.js';
 import { importInstruments, sampleInstrumentsCsv } from './instruments.js';
 import { scheduleList } from '../schedule.js';
-import { planList, runPlanNow } from '../plans.js';
+import {
+  planList, runPlanNow, dropFile, DROP_MAX_BYTES,
+} from '../plans.js';
 import { auditApi } from '../audit.js';
 import { approvalsApi } from '../approvals.js';
 import { outbound } from '../outbound.js';
@@ -231,7 +233,7 @@ export async function importApi(request, env) {
       const csv = feed === 'figures' ? sampleFiguresCsv(berlinMonth(now)) : sampleInstrumentsCsv(now);
       return reply({ feed, contentType: 'text/csv', body: csv });
     }
-    const known = ['runs', 'indexed', 'schedule', 'plans', 'audit', 'approvals'].includes(what)
+    const known = ['runs', 'indexed', 'schedule', 'plans', 'audit', 'approvals', 'drop'].includes(what)
       || FEEDS.includes(what);
     const sub = (what === 'plans' && feed === 'run') || (what === 'approvals' && feed === 'decide');
     if (!known || (feed !== undefined && !sub)) return reply(errorBody('not-found', `no import at ${pathname}`), 404);
@@ -243,6 +245,22 @@ export async function importApi(request, env) {
     if (what === 'approvals') {
       const result = await approvalsApi(request, env, by, feed);
       return reply(result.body, result.status);
+    }
+    if (what === 'drop') {
+      // order 161: a dropped file, routed by the plan number in its name (plans.js dropFile)
+      if (request.method !== 'POST') return reply(errorBody('method-not-allowed', 'only POST'), 405);
+      const length = Number(request.headers.get('content-length') || 0);
+      const bytes = length > DROP_MAX_BYTES ? null : new Uint8Array(await request.arrayBuffer());
+      if (!bytes || bytes.length > DROP_MAX_BYTES) {
+        return reply(errorBody('too-large', `at most ${DROP_MAX_BYTES / 1024 / 1024} MB per file`), 413);
+      }
+      let name = request.headers.get('x-file-name') || '';
+      try {
+        name = decodeURIComponent(name);
+      } catch { /* refused below as a name off the rule */ }
+      const result = await dropFile(env, name, bytes, by);
+      if (result.ok) return reply(result, 200);
+      return reply({ ...result, error: result.code || 'failed', message: result.error }, result.status || 502);
     }
     if (sub) {
       if (request.method !== 'POST') return reply(errorBody('method-not-allowed', 'only POST'), 405);
