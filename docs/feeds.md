@@ -114,8 +114,9 @@ does not follow the rule, or whose plan number no plan has, is refused when it i
 |---|---|
 | `plan` | the plan's name, shown in the monitor |
 | `number` | the plan number, 1 to 6 digits, once per sheet: the number in a file name routes the file here |
-| `connector` | `csv`, `xls`, `zip-csv` or `pdf-as-is` (`xls` and `pdf-as-is` are registered names, built in order 162) |
-| `target` | where the rows go: `eurex-products` (the product search's Eurex rows) or `noop` (read and count, write nothing) |
+| `connector` | `csv`, `xls`, `zip-csv` or `pdf-as-is` (`xls` and `pdf-as-is` built in order 162) |
+| `target` | where the rows go: `eurex-products` (the product search's Eurex rows), `noop` (read and count, write nothing); order 162: `md-products`, `md-vendors`, `suspensions`, `file-as-is` |
+| `sheet` | an Excel plan's sheet (order 162, for example `Meta data`); without it the first sheet |
 | `columns` | the mapping, `COLUMN=field; COLUMN=field`: which column of the file fills which field of the target |
 | `source` | an https URL (read as is), a public page's URL together with `link` (the file's link on that page, for files whose path changes), or `drop` (only through the file drop in the monitor) |
 | `link` | with a page as source: the end of the file's link, for example `productlist.csv` |
@@ -170,3 +171,66 @@ working connector cannot be replaced. `read()` refuses a file by throwing
 `registerTarget(name, target)` adds one. The run: read the source (or the dropped file), run the
 connector, apply the mapping to every record of every file (a missing column or an empty required
 field refuses the file), then the target writes, or refuses before writing.
+
+## Order 162: vendor list, suspensions, the PDF as it is
+
+Three of DBG's own formats on the interface above, with their plans, targets and pages. Every row
+in the repository is invented ("Testdaten"); the showcase's live data comes from public pages and
+says so.
+
+| Plan | File | Connector | Target | Mapping (`columns`) | Source |
+|---|---|---|---|---|---|
+| 367 | `<time>_367_iproduct.csv` | `csv` | `md-products` | `ID=id; IPRODUCT=name; SORTORDER=sort` | `drop` |
+| 250 | `<time>_250_ip_vendorlist.csv` | `csv` | `md-vendors` | `ID_VENDOR=vendor; ID_IPRODUCT=product` | `drop` |
+| 394 | `<time>_394_Web_Sus_Announcement_<yymmdd>_<n>.xls` | `xls` (sheet `Meta data`) | `suspensions` | `Nr.=nr; ISIN=isin; Name=name; Marktsegment=segment; Wertpapierart=type; Antragstyp=request` | `drop` |
+| 9394 | the daily notice PDF | `pdf-as-is` | `file-as-is` | none | `https://www.cashmarket.deutsche-boerse.com/resource/blob/5801258/092e6535437af33160b28245270c6653/data/Sus_Announcement.pdf`, every `1d` |
+
+### Market data vendor list (plans 367 and 250)
+
+- `import/vendors.js`: `productsFromRows` (ID a number, once; IPRODUCT not empty; SORTORDER a
+  number or empty; `family` and `access` from the name around its last slash: `/Real-time`,
+  `/Delayed`, `/Member Connection` or a sub-vendor), `pairsFromRows` (numbers only, each pair
+  once). One bad row refuses the file; each file replaces its table (`md_products`, `md_pairs`)
+  in one batch and the run says what was added, changed and removed.
+- Names: DBG sent no vendor master file. `matchVendors` gives a vendor number the name and
+  address of a public vendor of Market Data + Services when the number's set of product names
+  equals that public vendor's set and no other public vendor and no other number have the same
+  set (`match: exact`); otherwise the number stays and `reason` says why: `ambiguous` (several
+  public vendors have the set), `shared` (several numbers have one public vendor's set), `none`,
+  `unknown-product` (the vendor file names a product the product file lacks).
+- The public reference: `import/mds-public.js`, built by `tools/mds/public-vendors.mjs` (every
+  vendor page of https://www.mds.deutsche-boerse.com/mds-en/real-time-data/vendorlist, one at a
+  time, 2.5 s apart, stops on 403 or 429) and `tools/mds/snapshot-module.mjs`. Read on 3 Dec
+  2026: 136 vendors, 195 products, 140 requests. 7 vendors have no products listed; 76 share
+  their exact product set with another vendor (28 groups), so the product set alone names at
+  most 53 of the 129 vendors with products.
+- The showcase's files: `tools/mds/build-files.mjs` writes both files in DBG's format from the
+  public reference (`;`, Windows-1252, invented product and vendor numbers), dropped through the
+  file drop. The pages say the data comes from the public vendor list.
+- `GET /api/vendors`, `GET /api/vendors/{id}` (docs/api/README.md); block `vendor-list` (A to Z,
+  search, the Product facet with vendor counts, 10/25/50/All per page) and `vendor-detail`.
+
+### Suspensions (plan 394)
+
+- `import/xls.js`: old Excel (BIFF8 in an OLE2 compound file, the workbook in the mini stream or
+  in regular sectors, string tables continued across records) and `.xlsx` (with `zip.js`), no
+  library: 12.1 KB of source (4.3 KB gzipped) against about 900 KB for SheetJS, loaded only when a
+  plan reads Excel. The test files are written by SheetJS 0.18.5 (an independent writer).
+- `import/suspensions.js`: names trimmed (the file pads them), every ISIN's check digit as for
+  instruments (`validIsin`); one bad row refuses the file. The date and number come from
+  `_<yymmdd>_<n>` in the file name. Each file is a notice page "Aussetzung der Preisfeststellung"
+  at `/dbg-de/feeds/aussetzung/<date>-<n>`, stored in D1 and published by the import itself
+  (preview, publish, check on aem.live; nothing else of the admin API). The current suspensions are
+  the latest day's files, an ISIN once.
+- `GET /api/suspensions`; block `suspension-list` on the pages
+  `/dbg-de/maerkte-services/handel/aussetzung-der-preisfeststellung` and
+  `/dbg-en/markets-services/trading/suspension-of-price-determination`.
+
+### The PDF as it is (pdf-as-is, file-as-is)
+
+The public daily notice "Bekanntmachung Freiverkehr (Open Market) – Aussetzung der
+Preisfeststellung" (same URL every day) is read once a day, one request per run, and kept
+unchanged in D1: only its header (`%PDF-`) is checked and its date read from the creation date of
+its info dictionary. An unchanged file (same SHA-256) is not written again. The Worker serves it on
+the group host at `/dbg-de/feeds/dokumente/sus-announcement.pdf`; the suspension list links it
+with its date.

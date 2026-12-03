@@ -1256,6 +1256,29 @@ Runs one plan of the sheet now, also an inactive one (same auth). Answers the ru
 "plan", "feed", "summary", "title", "path", "url", "steps", "totalMs", "at", "by", "error" }`, 200
 or 502 when the source failed or the file was refused; 404 for a plan the sheet does not have.
 
+## Import Center data (order 162)
+
+What three plans of the Import Center write (docs/feeds.md). Public, read-only, cached 60 s.
+
+### `GET /api/vendors`
+The market data vendor list: `{ "counts": { "vendors", "named", "products", "pairs" }, "products":
+[ { "id", "name", "sort", "family", "access", "vendors" } ], "vendors": [ { "id", "name", "slug",
+"match", "reason", "street", "city", "country", "source", "products": [id] } ], "sources": {
+"names": { "source", "read" }, "files": [ { "plan", "table", "file", "at", "rows" } ] }, "meta" }`.
+Products in the file's order with their vendor counts; vendors A to Z, numbers without a name after
+them. `name` is null unless the vendor's product set matches exactly one public vendor (`match`
+`exact`); otherwise `reason` says why (`ambiguous`, `shared`, `none`, `unknown-product`).
+
+### `GET /api/vendors/{id}`
+One vendor by number or slug, its products by name; 404 for a number the list does not hold.
+
+### `GET /api/suspensions`
+`{ "date", "rows": [ { "nr", "isin", "name", "segment", "type", "request" } ], "notices": [ {
+"date", "seq", "file", "path", "url", "rows" } ], "pdf": { "url", "date", "read", "size",
+"source" } | null, "meta" }`. `rows`: the current suspensions (the latest day's files, an ISIN
+once); `notices`: the last 20 notice pages; `pdf`: the public daily notice, kept as it is, served at
+`https://deutsche-boerse.goeslive.today/dbg-de/feeds/dokumente/sus-announcement.pdf`.
+
 ## Audit trail
 
 Who previewed, published, unpublished, reindexed or synced code, on which page of which brand,
