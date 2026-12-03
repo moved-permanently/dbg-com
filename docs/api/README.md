@@ -777,7 +777,9 @@ plans"). Since order 167 `importPlans.announcements` is the IR announcement plan
 `stopped` with www's answer when www refused, `error` when a list page did not answer; neither
 names a URL or host; since order 184 `partial` names each list the last run read only partly,
 with the items read, what www states and the last full read, while the counts hold that last full
-read; see docs/feeds.md). Nothing internal: no URLs,
+read; since order 190 `sitemap` counts the items only www's group sitemaps list (total, copied,
+exists, released, gone, failed, left, the pilot's `cap`, `read` addresses kept), apart from the
+list items; see docs/feeds.md). Nothing internal: no URLs,
 hostnames, tokens or people.
 Cached 30 s, `other` rate-limit group; demo page `/dbg-en/demo/status` (block `status-board`).
 

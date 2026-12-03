@@ -1199,6 +1199,9 @@ export const OPENAPI = {
               partial: arrayOf(object({
                 list: str, read: int, www: { type: ['integer', 'null'] }, lastFull: { type: ['integer', 'null'] },
               })),
+              sitemap: object({
+                total: int, copied: int, exists: int, released: int, gone: int, failed: int, left: int, cap: { type: ['integer', 'null'] }, read: int,
+              }),
             }, ['at', 'ok', 'copied', 'exists', 'failed']),
           }), { type: 'null' }],
           description: 'since order 161: the Import Center\'s connectors (ready: built; xls and pdf-as-is until order 162 not), the plan targets, and the plan runner\'s last 10 minutes in counts only: rows of /import-plans read, active and invalid, plans run, due and waiting, time, subrequests and how long the longest due plan waited (ms); since order 167 announcements: the IR announcement plan\'s last run (list items in all, details copied, already a page of the site, handed back to editors (order 167b), failed, left, the pilot\'s limit per list, and stopped with www\'s answer when www refused, or error when a list page did not answer; neither names a URL or host), absent before its first run',

@@ -300,6 +300,28 @@ showcase, so a list item links to our page once it is live.
   short lists with their last full read; the counts hold that read (the short list's known pages
   count by their state), and the readiness line warns. Items missing from a short read are never
   treated as gone: nothing of them is read, written or removed, and the next full read clears it.
+- **Items only www's sitemaps list** (since order 190). www's group sitemaps still list older
+  announcements no list on www shows any more (373 on 3 Dec 2026: 183 German, 190 English, about
+  2018-2021). The sheet's `sitemap` column on row 9600 switches them on: empty is off, a number caps
+  how many are ever taken (the pilot: `25`), `all` takes them all.
+  - **The source:** the first run with the column set reads the two sitemap indexes
+    (`/service/sitemap/dbg-de|dbg-en/sitemap_index.xml`) and each file they list (gzip; one per
+    language on 3 Dec), four www requests at the plan's pace, and keeps the announcement details
+    among them in D1 (`announcement_sitemap`: path, www address, list, language, www id). Later runs
+    never read the sitemaps again.
+  - **The order:** the list items first, then the sitemap items in what room is left of the run's
+    25, newest first by www id, at the same pace (2.5 s apart, none started after 150 s, a browser's
+    user agent, the first 403 or 429 stops the run). An item a list shows is a list item, never a
+    sitemap item.
+  - **Gone:** www's 404, 410 or a redirect (seen, not followed) means the page is gone: it is
+    recorded as `gone`, never written and never read again.
+  - **The copy:** the same detail page, existence check, overlay, search type and hand-back as a list
+    item. www files all of these items in the ad-hoc folder whatever their kind (voting rights,
+    managers' transactions, capital market information), so the copy sits there too, with the ad-hoc
+    list in its breadcrumb, as www shows it. The fields a list would give come from the detail page:
+    the date is www's date line, the type is the folder's list, the issuer is in www's title.
+  - **Counts:** the run record and `/api/status` `importPlans.announcements.sitemap` count them
+    apart; the list items' figures do not change. The readiness line warns while any are left.
 - **Page version:** `ANNOUNCEMENT_VERSION` (2 since the pilot): a page copied by an older version
   is copied again in the next runs, read from www once more. Only the plan's own pages: a page of
   the site (`exists`) is never read or written. Raise it only when the page itself changes.

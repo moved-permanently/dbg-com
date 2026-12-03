@@ -5273,6 +5273,53 @@
                           ],
                           "additionalProperties": false
                         }
+                      },
+                      "sitemap": {
+                        "type": "object",
+                        "properties": {
+                          "total": {
+                            "type": "integer"
+                          },
+                          "copied": {
+                            "type": "integer"
+                          },
+                          "exists": {
+                            "type": "integer"
+                          },
+                          "released": {
+                            "type": "integer"
+                          },
+                          "gone": {
+                            "type": "integer"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          },
+                          "left": {
+                            "type": "integer"
+                          },
+                          "cap": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "read": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "total",
+                          "copied",
+                          "exists",
+                          "released",
+                          "gone",
+                          "failed",
+                          "left",
+                          "cap",
+                          "read"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "required": [
