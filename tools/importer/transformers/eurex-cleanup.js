@@ -1274,6 +1274,24 @@ const IMAGE_OVERRIDES = {
   5000702: `${DA_MEDIA}/eurex-forum-2026-tokenization.jpg`,
   5000704: `${DA_MEDIA}/eurex-forum-2026-volatility-in-motion.jpg`,
   5000710: `${DA_MEDIA}/eurex-forum-2026-innovation-risk-ccp.jpg`,
+  // order 195: the 16 pictures of the F7 roadshow, the sustainability Focus Day sessions and the
+  // Derivatives Forum Amsterdam 2023 sessions (photos and session thumbnails JPEG q85)
+  121548: `${DA_MEDIA}/eurex-f7-roadshow-video-screen.jpg`,
+  3355218: `${DA_MEDIA}/eurex-fd-sustainability-reconciling-business.jpg`,
+  3355228: `${DA_MEDIA}/eurex-fd-sustainability-opportunities-esg-trading.jpg`,
+  3355236: `${DA_MEDIA}/eurex-fd-sustainability-climate-impact-portfolio.jpg`,
+  3355238: `${DA_MEDIA}/eurex-fd-sustainability-esg-rules-derivatives.jpg`,
+  3355246: `${DA_MEDIA}/eurex-fd-sustainability-exchanges-change-enabler.jpg`,
+  3355248: `${DA_MEDIA}/eurex-fd-sustainability-energy-markets-outlook.jpg`,
+  3356092: `${DA_MEDIA}/eurex-fd-sustainability-opening-welcome.jpg`,
+  3697840: `${DA_MEDIA}/eurex-forum-amsterdam-2023-save-the-date.jpg`,
+  3701872: `${DA_MEDIA}/eurex-forum-amsterdam-2023-welcome.jpg`,
+  3701876: `${DA_MEDIA}/eurex-forum-amsterdam-2023-keynote-david-feldmann.jpg`,
+  3701878: `${DA_MEDIA}/eurex-forum-amsterdam-2023-fireside-chat.jpg`,
+  3701880: `${DA_MEDIA}/eurex-forum-amsterdam-2023-ifr-whats-next.jpg`,
+  3701884: `${DA_MEDIA}/eurex-forum-amsterdam-2023-can-otc-survive.jpg`,
+  3701890: `${DA_MEDIA}/eurex-forum-amsterdam-2023-client-money-solutions.jpg`,
+  3701892: `${DA_MEDIA}/eurex-forum-amsterdam-2023-growth-opportunities.jpg`,
 };
 
 /** the source id of a www.eurex.com image: /resource/blob/<id>/… and cropped /resource/image/<id>/… */
