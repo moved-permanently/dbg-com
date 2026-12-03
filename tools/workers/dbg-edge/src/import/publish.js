@@ -2,11 +2,17 @@
  * An import's own pages (order 162, as the feed import of index.js does it): the page's markup is
  * stored in D1 docs (the site's overlay serves it to the admin service under /dbg-de/feeds/), then
  * previewed and published with the site API key and checked on aem.live. Only paths under
- * /dbg-de/feeds/ are written here.
+ * /dbg-de/feeds/ are written here, and since order 167 the IR announcement details (one segment
+ * under one of the three IR lists, DE and EN: announcements.js).
  */
 import { ApiError } from '../api/http.js';
 import { outbound } from '../outbound.js';
 import { FEED_PREFIX } from './render.js';
+import { announcementKind } from './announcements.js';
+
+/** a path an import may write: under /dbg-de/feeds/, or an IR announcement detail */
+export const publishable = (path) => String(path).startsWith(FEED_PREFIX)
+  || Boolean(announcementKind(path));
 
 const ADMIN = 'https://admin.hlx.page';
 const SITE = 'moved-permanently/dbg-com/main';
@@ -21,9 +27,8 @@ const admin = (env, op, path, fetcher) => fetcher(`${ADMIN}/${op}/${SITE}${path}
 });
 
 /** stores, previews and publishes one page; { ok, preview, publish } with the admin statuses */
-// eslint-disable-next-line import/prefer-default-export
 export async function publishPage(env, page, feed, step = () => {}, fetcher = outbound) {
-  if (!page.path.startsWith(FEED_PREFIX)) throw new ApiError(500, 'internal', `${page.path} is not under ${FEED_PREFIX}`);
+  if (!publishable(page.path)) throw new ApiError(500, 'internal', `${page.path} is not under ${FEED_PREFIX} nor an IR announcement`);
   await env.IMPORTS.prepare(`INSERT INTO docs (path, feed, title, html, created) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(path) DO UPDATE SET title = excluded.title, html = excluded.html, created = excluded.created`)
     .bind(page.path, feed, page.title, page.html, new Date().toISOString()).run();

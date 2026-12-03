@@ -49,7 +49,7 @@ test('planRows: bad connector rows say why; a plan number twice is an error on t
   const bad = (over) => planRows({ data: [{ ...TEST, ...over }] })[0].error;
   assert.match(bad({ number: '' }), /plan number/);
   assert.match(bad({ number: '12a' }), /plan number/);
-  assert.match(bad({ connector: 'docx' }), /unknown connector "docx" \(known: csv, xls, zip-csv, pdf-as-is\)/);
+  assert.match(bad({ connector: 'docx' }), /unknown connector "docx" \(known: csv, xls, zip-csv, pdf-as-is, www-announcements\)/);
   assert.match(bad({ target: 'pages' }), /unknown target "pages"/);
   assert.match(bad({ source: 'ftp://x/y.csv' }), /source/);
   assert.match(bad({ source: 'http://example.com/x.csv' }), /https/);
@@ -63,8 +63,9 @@ test('planRows: bad connector rows say why; a plan number twice is an error on t
 });
 
 test('the targets: eurex-products and noop; another can register (order 162)', () => {
-  // order 162 registered md-products, md-vendors, suspensions and file-as-is (import/formats.js)
-  assert.deepEqual(targetNames(), ['eurex-products', 'noop', 'md-products', 'md-vendors', 'suspensions', 'file-as-is']);
+  // order 162 registered md-products, md-vendors, suspensions and file-as-is (import/formats.js),
+  // order 167 announcement-pages (import/announcement-plan.js)
+  assert.deepEqual(targetNames(), ['eurex-products', 'noop', 'md-products', 'md-vendors', 'suspensions', 'file-as-is', 'announcement-pages']);
   assert.deepEqual(TARGETS['eurex-products'].required, ['symbol', 'isin', 'name', 'type']);
   registerTarget('testdaten-target', { required: [], write: async () => ({ ok: true }) });
   assert.ok(targetNames().includes('testdaten-target'));

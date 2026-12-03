@@ -32,6 +32,7 @@ import { approvalsApi } from '../approvals.js';
 import { outbound } from '../outbound.js';
 import { bearerOk } from '../secrets.js';
 import { showcaseFile, SHOWCASE_FILES } from './showcase-download.js';
+import { announcementKind } from './announcements.js';
 
 export const SCHEMA = `CREATE TABLE IF NOT EXISTS docs (path TEXT PRIMARY KEY, feed TEXT NOT NULL, title TEXT,
   html TEXT NOT NULL, created TEXT NOT NULL);
@@ -77,13 +78,16 @@ const text = (body, status) => new Response(body, { status, headers: { 'cache-co
 /** GET /_overlay/{path}.html for the admin service. */
 export async function overlay(request, env) {
   const path = new URL(request.url).pathname.slice('/_overlay'.length).replace(/\.html$/, '');
-  if (!path.startsWith(FEED_PREFIX) || !env.IMPORTS) return text('Not Found', 404);
+  // the feed pages, and since order 167 the IR announcement details the plan wrote: any other
+  // path, and an announcement path without such a row, is the site's own content (404 here)
+  const announcement = Boolean(announcementKind(path));
+  if ((!path.startsWith(FEED_PREFIX) && !announcement) || !env.IMPORTS) return text('Not Found', 404);
   // constant time (order 118)
   if (!env.OVERLAY_TOKEN || !(await bearerOk(request, env.OVERLAY_TOKEN))) {
     return text('Unauthorized', 401);
   }
-  const row = await env.IMPORTS.prepare('SELECT html FROM docs WHERE path = ?').bind(path).first();
-  if (!row) return text('Not Found', 404);
+  const row = await env.IMPORTS.prepare('SELECT html, feed FROM docs WHERE path = ?').bind(path).first();
+  if (!row || (announcement && row.feed !== 'announcement')) return text('Not Found', 404);
   return new Response(row.html, {
     headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
   });

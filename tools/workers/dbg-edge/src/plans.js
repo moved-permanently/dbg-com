@@ -27,6 +27,7 @@ import { fileNameParts } from './import/file-name.js';
 import { CONNECTORS, connectorNames, runConnector } from './import/connectors.js';
 // order 162: the xls and pdf-as-is connectors and the vendor list, suspension and file targets
 import './import/formats.js';
+import './import/announcement-plan.js';
 
 export const PLANS_SHEET = 'https://main--dbg-com--moved-permanently.aem.page/import-plans.json';
 const CASH = 'https://www.cashmarket.deutsche-boerse.com';
@@ -94,6 +95,9 @@ function connectorRow(row) {
     source: from || null,
     // order 162: the sheet an Excel plan reads (else the first)
     sheet: row.sheet || null,
+    // order 167: the pilot's cap per list (limit) and the most items one run takes (per run)
+    ...(/^\d{1,4}$/.test(row.limit || '') ? { limit: Number(row.limit) } : {}),
+    ...(/^\d{1,3}$/.test(row.perrun || '') ? { perRun: Number(row.perrun) } : {}),
     feed: 'connector',
     every: row.every || '',
     everyMs: from?.kind === 'drop' ? null : everyMs,
@@ -304,12 +308,35 @@ export function linkOn(html, pageUrl, end) {
 
 const baseName = (url) => decodeURIComponent(new URL(url).pathname.split('/').pop() || 'file');
 
+/** the mapping of the files' records, then the target's writing */
+async function writeTarget(env, step, { plan, files, fetcher }) {
+  const tables = files.filter((f) => f.records);
+  const target = TARGETS[plan.target];
+  const rows = tables.flatMap((f) => (plan.mapping.length
+    ? applyMapping(f, plan.mapping, { required: target.required }) : f.records));
+  step('map', { rows: rows.length });
+  const before = step.list.length;
+  const result = await target.write(env, {
+    rows, files, plan, step, fetcher,
+  });
+  // a target without steps of its own (noop) gets one for its writing
+  if (step.list.length === before) step('write');
+  return result;
+}
+
 /**
  * One run of a connector plan (order 161): the source (a URL, the file a page links, or the
  * dropped file), the connector's reading, the mapping, then the target's writing.
  */
 async function runConnectorPlan(env, step, { plan, file = null, fetcher = outbound }) {
   let input = file;
+  const connector = CONNECTORS[plan.connector];
+  // order 167: a connector that reads its source itself (www-announcements: the IR lists)
+  if (connector?.selfSourced) {
+    const { files } = await connector.read(null, plan, { env, fetcher });
+    step('source', { lists: files.length, items: files.reduce((n, f) => n + f.records.length, 0) });
+    return writeTarget(env, step, { plan, files, fetcher });
+  }
   if (!input) {
     if (plan.source.kind === 'drop') throw new ApiError(400, 'refused', 'this plan reads only a dropped file');
     let { url } = plan.source;
@@ -329,17 +356,7 @@ async function runConnectorPlan(env, step, { plan, file = null, fetcher = outbou
     encoding: tables[0]?.encoding || null,
     delimiter: tables[0]?.delimiter || null,
   });
-  const target = TARGETS[plan.target];
-  const rows = tables.flatMap((f) => (plan.mapping.length
-    ? applyMapping(f, plan.mapping, { required: target.required }) : f.records));
-  step('map', { rows: rows.length });
-  const before = step.list.length;
-  const result = await target.write(env, {
-    rows, files, plan, step,
-  });
-  // a target without steps of its own (noop) gets one for its writing
-  if (step.list.length === before) step('write');
-  return result;
+  return writeTarget(env, step, { plan, files, fetcher });
 }
 
 const RUNNERS = { 'xetra-instruments': runXetra, connector: runConnectorPlan };

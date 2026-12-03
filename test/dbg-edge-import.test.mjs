@@ -119,6 +119,25 @@ test('overlay: only feed paths, only with the overlay token, stored markup as HT
   assert.equal((await get('/dbg-de/feeds/eqs/missing.html', 'Bearer overlay-token')).status, 404);
 });
 
+test('overlay (order 167): an IR announcement detail only when the announcement plan wrote it; the site\'s own pages there stay the site\'s', async () => {
+  const e = env();
+  const mine = '/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen/testdaten-1';
+  const other = '/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen/testdaten-2';
+  const add = (path, feed) => e.IMPORTS.prepare('INSERT INTO docs (path, feed, title, html, created) VALUES (?, ?, ?, ?, ?)')
+    .bind(path, feed, 'Testdaten', `<html>${feed}</html>`, NOW.toISOString()).run();
+  await add(mine, 'announcement');
+  await add(other, 'eqs');
+  const get = (path) => worker.fetch(new Request(`https://deutsche-boerse.goeslive.today/_overlay${path}.html`, {
+    headers: { authorization: 'Bearer overlay-token' },
+  }), e);
+  const ok = await get(mine);
+  assert.equal(ok.status, 200);
+  assert.equal(await ok.text(), '<html>announcement</html>');
+  assert.equal((await get(other)).status, 404, 'a row of another feed under an IR list');
+  assert.equal((await get('/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen')).status, 404, 'the list itself');
+  assert.equal((await get('/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen/testdaten-3')).status, 404);
+});
+
 test('POST /api/import/eqs: store, preview, publish and verify, with timings per step', async () => {
   const calls = withFetch();
   const e = env();
