@@ -1628,6 +1628,17 @@ export function isAccordionLayoutTable(cellsPerRow, accordions) {
  * frame's style within 600 to 4000 px (600 without one); null for no https page.
  * Tests: test/eurex-html-box-frame.test.mjs
  */
+/**
+ * whether an element is a www video player box (figure.eurex-video, .embedded.video, and
+ * .video.teaserStandard in rich text: Project readiness's Readiness Videos, order 199): the cleanup
+ * gives it as its poster and an (MP4) link. Tests: test/eurex-video-box.test.mjs
+ */
+export function isVideoBox(tagName, classes) {
+  const c = new Set(classes || []);
+  if (String(tagName).toUpperCase() === 'FIGURE') return c.has('eurex-video');
+  return (c.has('embedded') && c.has('video')) || (c.has('video') && c.has('teaserStandard'));
+}
+
 export function boxFrame(src, style) {
   let url;
   try { url = new URL(String(src || '')); } catch (e) { return null; }
@@ -1690,8 +1701,13 @@ export default function transform(hookName, element, payload) {
     // images -> the poster (its DA copy) and a link to the video file on www.eurex.com, named
     // after the file; left to the importer, the poster and the link stayed relative. Also the
     // player of www's video cards (figure.eurex-video, Member Section 2.3, order 174): its poster
-    // came twice, once from the background image and once relative around a relative .mp4 link
-    element.querySelectorAll('.embedded.video, figure.eurex-video').forEach((box) => {
+    // came twice, once from the background image and once relative around a relative .mp4 link.
+    // And the .video.teaserStandard boxes of a tab (Project readiness, order 199): only the
+    // outermost player box of a video, so a figure's inner box is not done twice
+    const isBox = (e) => isVideoBox(e.tagName, [...e.classList]);
+    [...element.querySelectorAll('figure, div')].filter((e) => isBox(e))
+      .filter((e) => { for (let a = e.parentElement; a; a = a.parentElement) if (isBox(a)) return false; return true; })
+      .forEach((box) => {
       const video = box.querySelector('video[src]');
       if (!video) return;
       const out = document.createElement('div');
