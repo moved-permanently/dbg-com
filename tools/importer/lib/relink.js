@@ -21,7 +21,9 @@ export function showcaseHref(href, enPaths) {
   if (url.hostname !== HOST) return null;
   const path = trimPath(url.pathname);
   if (!/^\/dbg-(en|de)(\/|$)/.test(path)) return null;
-  const mapped = [...enPaths].find((p) => trimPath(p) === path);
+  // a segment's trailing hyphen is no part of our page's name (annual-report-2019-: order 178)
+  const named = path.replace(/-+(?=\/|$)/g, '');
+  const mapped = [...enPaths].find((p) => trimPath(p) === path || trimPath(p) === named);
   // a DA document named index (www's IMS Index, /ims/index) is served at its folder URL (/ims/)
   const served = mapped ? mapped.replace(/\/index$/i, '/') : null;
   return served ? `${served}${url.search}${url.hash}` : null;

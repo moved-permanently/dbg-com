@@ -30,6 +30,7 @@ import { rowPicture } from '../lib/row-picture.js';
 import { subheadlineStyle } from '../lib/subheadline.js';
 import { spanCells } from '../lib/table-spans.js';
 import { pictureTable } from '../lib/picture-table.js';
+import { quoteCells } from '../lib/quote-row.js';
 
 const CLEAN_ATTRS = ['class', 'style', 'id', 'width', 'height', 'align', 'valign', 'border', 'cellpadding', 'cellspacing'];
 function clean(node) {
@@ -113,7 +114,8 @@ export function flow(root, document, { headings = true } = {}) {
         const pic = document.createElement('div');
         const body = document.createElement('div');
         ps.forEach((p) => (p.querySelector('img') && !text(p) ? pic : body).append(clean(p)));
-        quotes.push([pic, body]);
+        // a quote without a portrait is one cell (lib/quote-row.js, order 178)
+        quotes.push(quoteCells({ picture: pic.childNodes.length ? pic : null, text: body }));
         return;
       }
       if (tag === 'TABLE') { out.push(tableBlock(el, document)); return; }
