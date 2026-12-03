@@ -18,6 +18,7 @@ import { firstTabPath } from './lib/first-tabs.js';
 import { sanitizePath, localPath, WWW } from './lib/paths.js';
 import { fixDeadLink } from './lib/dead-links.js';
 import { decodeEntities, metaText } from './lib/text.js';
+import { pageTitle } from './lib/page-title.js';
 import { blankLine } from './lib/cell-lines.js';
 import { emptyLabelLines } from './lib/labels.js';
 import { componentKind, lineBeforeLabel } from './lib/table-spacing.js';
@@ -83,12 +84,20 @@ function localizeLinks(root, set, url) {
   });
 }
 
-function metadataBlock(document, path, features, { content, url } = {}) {
+function metadataBlock(document, path, features, { content, url, links } = {}) {
   const meta = {};
   const og = document.querySelector('meta[property="og:title"]')?.getAttribute('content');
   const title = og || document.querySelector('title')?.textContent || '';
   // www sends some values encoded twice (Markets &amp;amp; Services)
-  if (title.trim()) meta.Title = decodeEntities(title.trim());
+  // a page www titles with the name of the section it hangs under takes its h1 (lib/page-title.js,
+  // order 171b: the board CVs are titled Aufsichtsrat)
+  const named = pageTitle({
+    title: decodeEntities(title.trim()),
+    h1: content?.querySelector('h1')?.textContent,
+    path,
+    ...links,
+  });
+  if (named) meta.Title = named;
   // none when www sends only whitespace: the page then takes its first paragraph (order 131)
   const desc = metaText(document.querySelector('meta[name="description"]')?.getAttribute('content'));
   if (desc) meta.Description = desc;
@@ -212,6 +221,13 @@ export default {
     const source = params?.originalURL || url;
     const path = sanitizePath(new URL(source).pathname);
     const main = document.body;
+    // the breadcrumb ancestors and the navigation's entries, before the transformers drop the header
+    // (the page's title: lib/page-title.js, order 171b)
+    const entry = (a) => ({ label: a.textContent, href: a.getAttribute('href') });
+    const links = {
+      crumbs: [...document.querySelectorAll('.breadcrumb-brick__item:not([data-js-breadcrumb-dots]) a, li[data-js-breadcrumb-element] a')].map(entry),
+      nav: [...document.querySelectorAll('#main-navigation a, .fly-out-outer-container a')].map(entry),
+    };
     // what the www page starts with, before the parsers replace it (metadata of new pages)
     const features = {
       stage: Boolean(document.querySelector('section.dbg-headline-content-section div.stage-module, [data-module="m01-stage"]')),
@@ -287,7 +303,7 @@ export default {
       h.replaceWith(n);
     });
     result.append(document.createElement('hr'));
-    result.append(metadataBlock(document, path, features, { content: result, url: source }));
+    result.append(metadataBlock(document, path, features, { content: result, url: source, links }));
     executeTransformers('afterTransform', result, payload);
     return [{ element: result, path }];
   },

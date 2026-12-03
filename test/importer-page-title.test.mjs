@@ -78,8 +78,12 @@ test('pageTitle: a nav entry outside the page\'s own folder is no section of it'
 });
 
 test('pageTitle: no h1, no title or no sections leave the title as it is', () => {
-  assert.equal(pageTitle({ title: 'Aufsichtsrat', h1: '', path: `${CG}/cv-x`, nav }), 'Aufsichtsrat');
+  assert.equal(pageTitle({
+    title: 'Aufsichtsrat', h1: '', path: `${CG}/cv-x`, nav,
+  }), 'Aufsichtsrat');
   assert.equal(pageTitle({ title: 'Aufsichtsrat', h1: 'Sigrid Kozmiensky', path: `${CG}/cv-x` }), 'Aufsichtsrat');
-  assert.equal(pageTitle({ title: '', h1: 'Sigrid Kozmiensky', path: `${CG}/cv-x`, nav }), '');
+  assert.equal(pageTitle({
+    title: '', h1: 'Sigrid Kozmiensky', path: `${CG}/cv-x`, nav,
+  }), '');
   assert.equal(pageTitle({}), '');
 });
