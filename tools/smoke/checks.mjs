@@ -842,3 +842,38 @@ export function searchPagingVerdict(fifty, first, second) {
   if (at !== -1) return { status: 'FAIL', detail: `result ${at + 1} differs: ${paged[at]} paged, ${whole[at]} at once` };
   return { status: 'OK', detail: `${fifty.total} results; offsets 0 and 20 by 20 equal the first ${paged.length} of 50` };
 }
+
+const CONNECTOR_NAMES = ['csv', 'xls', 'zip-csv', 'pdf-as-is'];
+
+/**
+ * order 161: the import plans from /api/status importPlans: the runner read the sheet in the last
+ * 5 minutes (rows read), the four connectors are registered (xls and pdf-as-is not built until
+ * order 162); invalid rows WARN
+ */
+export function importPlansVerdict(plans, now = Date.now()) {
+  if (!plans || !Array.isArray(plans.connectors)) return { status: 'FAIL', detail: '/api/status has no importPlans' };
+  const names = plans.connectors.map((c) => c.name);
+  const missing = CONNECTOR_NAMES.filter((n) => !names.includes(n));
+  if (missing.length) return { status: 'FAIL', detail: `connectors not registered: ${missing.join(', ')}` };
+  const [last] = plans.minutes || [];
+  if (!last || now - Date.parse(last.at) > 5 * 60000) {
+    return { status: 'FAIL', detail: `the plan runner has not run since ${last?.at || 'ever'}` };
+  }
+  if (!last.plans) return { status: 'FAIL', detail: 'the runner read no rows of /import-plans' };
+  const list = plans.connectors.map((c) => (c.ready ? c.name : `${c.name} (order 162)`)).join(', ');
+  const detail = `${last.plans} plans read (${last.active} active), connectors ${list}; last minute: `
+    + `${last.ran} run, ${last.waiting} waiting, ${last.subrequests} subrequests`;
+  if (last.invalid) return { status: 'WARN', detail: `${last.invalid} invalid rows in /import-plans; ${detail}` };
+  return { status: 'OK', detail };
+}
+
+/** order 161: the Eurex product list plan keeps the product search's Eurex rows (about 3,060) */
+export const EUREX_PRODUCTS_FLOOR = 3000;
+
+export function eurexProductsVerdict(total) {
+  if (!Number.isInteger(total)) return { status: 'FAIL', detail: 'the product search did not answer a Eurex count' };
+  const text = `${total.toLocaleString('en-US')} Eurex products in the product search`;
+  return total >= EUREX_PRODUCTS_FLOOR
+    ? { status: 'OK', detail: text }
+    : { status: 'FAIL', detail: `${text}, at least ${EUREX_PRODUCTS_FLOOR.toLocaleString('en-US')} expected` };
+}

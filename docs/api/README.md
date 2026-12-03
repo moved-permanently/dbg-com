@@ -756,7 +756,9 @@ old). Per check the answer has `up` (now; `null` before the first run), `uptime2
 `runs24h`, `p50Ms`, `p95Ms`, `lastRunAt` and `lastFailure` (`at`, a short `reason` without URLs);
 `checkedAt` is the newest run, `fresh` false when none happened for 15 minutes; since order 141
 `recentRuns` lists the last 6 runs, newest first (`true` = passed). `darksite` has each brand's
-state (on/off, since). Nothing internal: no URLs, hostnames, tokens or people.
+state (on/off, since). Since order 161 `importPlans` has the Import Center's connectors (`name`,
+`ready`), the plan targets and the plan runner's last 10 minutes in counts only (see "Import
+plans"). Nothing internal: no URLs, hostnames, tokens or people.
 Cached 30 s, `other` rate-limit group; demo page `/dbg-en/demo/status` (block `status-board`).
 
 **Status watch (since order 141).** The workflow "Status watch" (`.github/workflows/status-watch.yaml`)
@@ -1179,11 +1181,75 @@ the database holds twice) removed, with their full-text entries and facet counts
 them (and more than 50) is refused and nothing is written. Steps: `source`, `parse`, `compare`,
 `store`, `verify`.
 
+### Connector plans: the Import Center mechanism (since order 161)
+
+Deutsche Börse's Import Center takes CSV, XLS, ZIP of CSV files and PDF (mostly kept as is) and runs
+more than 300 import plans, each with a connector. The showcase mirrors that: a row of
+`/import-plans` with a `connector` instead of a `feed`. Every example row in the repository is
+invented ("Testdaten"); a run built from a public file names its source.
+
+The columns are in docs/feeds.md, "Import Center": `plan`, `number` (the plan number, once per
+sheet), `connector` (`csv`, `xls`, `zip-csv`, `pdf-as-is`), `target` (`eurex-products` or `noop`),
+`columns` (the mapping `COLUMN=field; …`), `source` (an https URL, a page with `link`, or `drop`),
+`link`, `every`, `active`. The same doc describes the connector and target interfaces, the CSV
+encoding detection (UTF-8 with or without BOM, else Windows-1252) and the ZIP reader. `xls` and
+`pdf-as-is` are registered names that answer 501 until order 162 builds them.
+
+A run: the source (`source` step: the URL, the file the page links, or the dropped file), the
+connector (`read`: files, records, encoding, separator), the mapping (`map`: rows; a missing column
+or an empty required field refuses the file), then the target (`noop`: `write`; `eurex-products`:
+`compare`, `store`, `verify`). www is asked with a browser's user agent, once per file and run; a
+403 or 429 stops the run (no retry until the plan's next run). Test plans (target `noop`) are
+not listed under `GET /api/import/runs`; the others are, with feed `plan-<number>`.
+
+**300+ plans.** The runner runs beside the rest of the one-minute cron:
+- **Selection:** each minute at most 25 due plans (env `PLANS_PER_MINUTE`), the longest due first
+  (a plan that never ran counts as due now), ties by plan number.
+- **No double runs:** the picked plans are claimed in one D1 batch, so a minute that overlaps the
+  previous one does not run them again.
+- **Time:** they run one after the other until 40 s are used (`PLANS_BUDGET_MS`). Unstarted claims
+  are released.
+- **Plans that do not fit** stay due and come first in the next minute. 300 new plans therefore
+  take 12 minutes for their first run, and their intervals keep them spread after that.
+- **Cost:** a plan reading one small file costs 1 fetch and 1 D1 call, plus 1 per minute for the
+  sheet, the last runs, the claims and the minute's figures.
+- **The minute's figures** are kept for a day and listed under `runner`, and in counts only under
+  `GET /api/status` `importPlans`: rows read, active, invalid, run, due, waiting, ms, subrequests,
+  longest due wait.
+- **Tests:** `test/import-plans-scale.test.mjs` (320 plans over two simulated hours).
+
+**Eurex product list** (plan 9500, daily, target `eurex-products`):
+- **Source:** www.eurex.com's public `productlist.csv`, found through the Export link on
+  `https://www.eurex.com/ex-en/markets/productSearch` (its path changes with the file). About
+  3,060 products, `;`, UTF-8 with BOM, CRLF, 45 columns.
+- **What it writes:** it replaces the product search's Eurex rows line by line (ISIN and product
+  ID). F/O becomes Future/Option, and the product group becomes the segment. The stored underlying
+  is kept, because the file has only underlying ISINs.
+- **What it leaves alone:** the DA sheet `/data/eurex-products` of the futures quotes, which needs
+  the www page and fragment of each product.
+- **The guard,** as for Xetra: a file that removes or changes more than a tenth (and 50) is
+  refused. Changes count against the last file the plan accepted, so the first run adopts the
+  file's names ("DAX® Futures" for "Future on DAX INDEX"). Code: `import/eurex-list.js`.
+
 ### `GET /api/import/plans`
 Every row of the sheet with its state (same auth as the imports): `{ "sheet", "items": [ { "plan",
 "feed", "every", "active", "error", "state", "nextAt", "lastRun": { "at", "ok", "ms", "summary":
-{ "fileDate", "checked", "added", "changed", "removed" }, "error" } } ] }`. `state`: `due`,
-`waiting`, `running`, `inactive` or `invalid` (`error` says why).
+{ "fileDate", "checked", "added", "changed", "removed" }, "error" } } ], "runner": [ … ] }`.
+`state`: `due`, `waiting`, `running`, `inactive`, `invalid` (`error` says why) or, since order
+161, `drop` (a plan that only runs from a dropped file). A connector plan also has `number`,
+`connector`, `target`, `source` and `mapping`; `runner` is the last 10 minutes of the runner.
+
+### `POST /api/import/drop` (since order 161)
+A file dropped in the import monitor: the body is the file, its name in `x-file-name` (URL-encoded),
+at most 10 MB (else 413); same auth as the imports. The name must follow
+`HHMMSS_<plan number>_<name>.<ext>` (a suspension file adds `_<yymmdd>_<n>`). The plan number routes
+the file to that connector plan, which runs it with the same steps and records it as a plan run.
+
+- **Answers:** 200 with the run (`ok`, `plan`, `number`, `connector`, `target`, `file`,
+  `summary`, `title`, `steps`, `totalMs`).
+- **400 refused**, with the reason and the steps so far, when one row is bad: nothing is written.
+- **400** for a name off the rule, or a number no plan has, with a clear message.
+- **501** for a connector not built yet; **502** for a target's guard.
 
 ### `POST /api/import/plans/run?plan={name}`
 Runs one plan of the sheet now, also an inactive one (same auth). Answers the run: `{ "ok",
@@ -1385,7 +1451,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 109 checks against the two brand hosts, the headless example and the size-S demo site. The
+the time it took, what it saw), then a summary: 111 checks against the two brand hosts, the headless example and the size-S demo site. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
@@ -1407,6 +1473,10 @@ count on; how to make them reliable is Ben's decision.
   last quote of the session counts; older quotes are `WARN`), the DAX snapshot, news from every
   source, RSS as valid RSS 2.0, the archive of `/dbg-de/demo/geplante-veroeffentlichung`, content
   as JSON, and the query index of each site (at least 150 group and 25 Eurex pages).
+- Since order 161, import plans: `/api/status` `importPlans` shows the runner read
+  `/import-plans` within the last 5 minutes (rows read, active), and the four connectors are
+  registered; invalid rows WARN.
+- Since order 161, Eurex products: `/api/instruments/search?venue=Eurex` counts at least 3,000.
 - Since order 158, IR depth: `/api/news?source=dbg-ad-hoc&lang=de&limit=300` holds at least as
   many entries as www's German ad-hoc list shows at check time (one request to www with a
   browser's agent). If www does not answer or refuses, the floor is 40. WARN when www lists more

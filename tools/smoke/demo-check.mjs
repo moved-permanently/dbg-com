@@ -35,7 +35,7 @@ import {
   newsFeedUrl, viaCount, unprovableRequests, graphqlProblems, oldPending, notLimited, openapiProblems, changesProblems, statusProblems, servedLang, navLinkFor, missingPairs, hasUkFormatter, wwwLinks,
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
   nextjsProblems, pageContentProblems, changesCacheVerdict, changesAge, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems, eurexPair, serviceStatusProblems, versionVerdict, eurexGermanProblems, eurexGermanIndexProblems,
-  bodySearchVerdict, adHocDepthVerdict, searchPagingVerdict,
+  bodySearchVerdict, adHocDepthVerdict, searchPagingVerdict, importPlansVerdict, eurexProductsVerdict,
   eurexProductsProblems,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
@@ -545,6 +545,22 @@ add('Search: pages of 20 equal one page of 50 (clearing, German), the same total
   await sleep(GAP);
   const second = await getJson(`${q}&limit=20&offset=20`);
   const v = searchPagingVerdict(fifty.body, first.body, second.body);
+  return v.status === 'OK' ? ok(v.detail) : fail(v.detail);
+});
+
+// order 161: the Import Center's plans (public counts in /api/status) and the Eurex product list
+add('Import plans: the runner read /import-plans in the last minutes, the four connectors are registered', async () => {
+  const { res, body } = await getJson(`${G}/api/status`);
+  if (res.status !== 200) return fail(`HTTP ${res.status}`);
+  const v = importPlansVerdict(body.importPlans);
+  if (v.status === 'FAIL') return fail(v.detail);
+  return v.status === 'WARN' ? warn(v.detail) : ok(v.detail);
+});
+
+add('Eurex products: the product search holds the Eurex product list (at least 3,000)', async () => {
+  const { res, body } = await getJson(`${G}/api/instruments/search?venue=Eurex&limit=1`);
+  if (res.status !== 200) return fail(`HTTP ${res.status}`);
+  const v = eurexProductsVerdict(body.total);
   return v.status === 'OK' ? ok(v.detail) : fail(v.detail);
 });
 
