@@ -515,6 +515,12 @@ export const IMPORTED = [
   '/ex-en/find/tc/products/credit',
   '/ex-en/trade/trading-hours/thx',
   '/ex-en/markets/int/mon/euribor-derivatives/euribor',
+  // order 183: the German twins www names for our English pages that we did not have
+  '/ex-de/maerkte/idx/msc/esg',
+  '/ex-de/maerkte/idx/msc/country',
+  '/ex-de/maerkte/idx/msc/factor',
+  '/ex-de/maerkte/idx/msc/regional',
+  '/ex-de/maerkte/idx/msc/sektor',
 ];
 
 /** source pages imported under another path: the source's site search is /ex-en/find/search */
