@@ -521,14 +521,14 @@ export const IMPORTED = [
   '/ex-de/maerkte/idx/msc/factor',
   '/ex-de/maerkte/idx/msc/regional',
   '/ex-de/maerkte/idx/msc/sektor',
-  // order 188: the editorial pages of the order 187 coverage (www's own spelling)
+  // order 188: the editorial pages of the order 187 coverage (www's own spelling; not the EU Bond
+  // whitepaper, a gated download form)
   '/ex-en/technology/isv-service-provider',
   '/ex-en/technology/t7',
   '/ex-en/technology/t7-cloud-simulation',
   '/ex-en/technology/co-location-services',
   '/ex-en/markets/idx/msci/focus-day-msci-2024-sessions',
   '/ex-en/markets/idx/daily-opt/Webcast-replay-Navigating-the-volatility-landscape-strategies-across-asset-classes-Daily-Options-and-VSTOXX-recorded-sessions',
-  '/ex-en/markets/int/long-term-interest-rates/eu-bond-whitepaper-download',
   '/ex-en/markets/vol/vstoxx/Focus-Day',
   '/ex-en/markets/eurex-repo/whitepaper',
   '/ex-en/find/news-center/webcast-replays/focus-day-on-buy-side/focus-day-on-buy-side-access-sessions',
