@@ -1,11 +1,15 @@
-/* image-map (order 143): the picture at the column's width, its areas as links on top */
+/* image-map (order 143): the picture at the column's width, its areas as links on top; never
+   wider than the picture itself (order 178: www shows the annual reports' 900 and 930 px maps at
+   their own size, ours stretched them to 1225 px); the areas stay on the picture's box */
 .image-map .image-map-figure {
   position: relative;
+  width: fit-content;
+  max-width: 100%;
 }
 
 .image-map .image-map-figure img {
   display: block;
-  width: 100%;
+  max-width: 100%;
   height: auto;
 }
 
