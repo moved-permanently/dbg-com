@@ -574,6 +574,20 @@ export const IMPORTED = [
   '/ex-en/find/forum/report-dff-2021-public',
   '/ex-en/find/forum/frankfurt-2022/sessions',
   '/ex-en/find/forum/amsterdam-2022/sessions',
+  // order 193: the rest of the Derivatives Forum (event, report and recording pages, 2022 to 2026)
+  '/ex-en/find/forum/amsterdam-2022',
+  '/ex-en/find/forum/frankfurt-2023/report-dff-2023',
+  '/ex-en/find/forum/frankfurt-2023',
+  '/ex-en/find/forum/frankfurt-2023/sessions-dff2023',
+  '/ex-en/find/forum/frankfurt-2024',
+  '/ex-en/find/forum/frankfurt-2024/sessions-dff2024',
+  '/ex-en/find/forum/amsterdam-2024',
+  '/ex-en/find/forum/amsterdam-2024/sessions',
+  '/ex-en/find/forum/frankfurt-2025',
+  '/ex-en/find/forum/amsterdam-2025',
+  '/ex-en/find/forum/madrid-25',
+  '/ex-en/find/forum/frankfurt-2026',
+  '/ex-en/find/forum/frankfurt-2026/sessions-dff2026',
 ];
 
 /** source pages imported under another path: the source's site search is /ex-en/find/search */
