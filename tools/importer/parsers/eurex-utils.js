@@ -247,9 +247,36 @@ export function breaksAsSpaces(html) {
  * row) form one teaser row of that many columns; otherwise 0 and each group stays as it is
  * (order 160)
  */
-export function cardGroupColumns(cardsPerColumn) {
+export function cardGroupColumns(cardsPerColumn, headed = []) {
   const n = (cardsPerColumn || []).length;
+  // merged, all but the first group's heading would be lost (order 193): headed groups stay apart
+  if ((headed || []).some(Boolean)) return 0;
   return n >= 2 && n <= 4 && cardsPerColumn.every((c) => c === 1) ? n : 0;
+}
+
+/**
+ * a card group's own heading (section.dbx-card-group > header .dbx-card-group__heading; order 193:
+ * it was dropped with the header, Frankfurt 2022 sessions lost its Highlights and six streams):
+ * { level, text } at www's level (2 to 4), null without words. Tests:
+ * test/eurex-card-group-heading.test.mjs
+ */
+export function cardGroupHeading(text, tagName) {
+  const words = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!words) return null;
+  const m = /^h([1-6])$/i.exec(String(tagName || ''));
+  const level = m ? Math.min(Math.max(Number(m[1]), 2), 4) : 2;
+  return { level, text: words };
+}
+
+/**
+ * whether a link goes to a video file (.mp4, .webm, .mov, .m4v; order 193: the "(MP4)" link the
+ * cleanup makes of a www video card's player). Tests: test/eurex-card-video-link.test.mjs
+ */
+export function isVideoFileLink(href) {
+  if (!href) return false;
+  let pathname = '';
+  try { pathname = new URL(String(href), 'https://www.eurex.com').pathname; } catch (e) { return false; }
+  return /\.(mp4|webm|mov|m4v)$/i.test(pathname);
 }
 
 export function cardCells(document, card) {
@@ -279,6 +306,13 @@ export function cardCells(document, card) {
     });
   } else if (short && txt(short)) body.append(p(document, txt(short)));
   card.querySelectorAll('a.dbx-link--cta-btn, .space-cta a').forEach((a) => body.append(cta(document, a)));
+  // a video card that plays a file (T7 Release 9.0's screencast): the cleanup left its poster and a
+  // link to the file; the poster is the card's picture, the link stays in its text (order 193)
+  card.querySelectorAll('a[href]').forEach((a) => {
+    const href = a.getAttribute('href');
+    if (!isVideoFileLink(href) || [...body.querySelectorAll('a')].some((x) => x.getAttribute('href') === href)) return;
+    body.append(p(document, a.cloneNode(true)));
+  });
   const cells = [];
   if (img && cardKeepsPicture([...card.classList])) cells.push(img);
   cells.push(body);
