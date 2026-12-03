@@ -23,9 +23,11 @@ main > .section.breadcrumb-container {
 
 .breadcrumb li {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 6px;
   min-height: 23px;
+  white-space: nowrap;
 }
 
 .breadcrumb li[hidden],
@@ -92,6 +94,15 @@ main > .section.breadcrumb-container {
 
 .breadcrumb .breadcrumb-separator {
   display: flex;
+}
+
+/* each item on one line (li above), so the fit measures true widths and the unfitted trail
+   cannot grow taller; only a current page too wide for the trail wraps, once the fit says so
+   (order 165) */
+.breadcrumb .breadcrumb-wrap-last li:last-child,
+.breadcrumb .breadcrumb-wrap-last li:last-child a:any-link {
+  flex-shrink: 1;
+  white-space: normal;
 }
 
 @media (width >= 769px) {

@@ -51,37 +51,50 @@ function collectList(block) {
 }
 
 /**
- * which items of a trail fit (widths: home first; room: the trail width): items are fitted from
- * the last one backwards; the first that does not fit goes with all before it, and the one after
- * it too when the "…" (dotsW) has no room. { hide: leading items hidden, dots: "…" shown }. A
- * trail that fills its width exactly is not cut (order 163: VSTOXX Derivatives at 412 px)
+ * which items of a trail fit (widths: home first, each at its one-line width; room: the trail
+ * width): items are fitted from the last one backwards; the first that does not fit goes with
+ * all before it, and the one after it too when the "…" (dotsW) has no room. The last item, the
+ * current page, always stays: when it does not fit (alone, or beside the "…") it wraps.
+ * { hide: leading items hidden, dots: "…" shown, wrap: the last item wraps }. A trail that fills
+ * its width exactly is not cut (order 163: VSTOXX Derivatives at 412 px)
  */
 export function fitItems(widths, room, gap, dotsW) {
+  const n = widths.length;
   let left = room;
-  for (let i = widths.length - 1; i >= 0; i -= 1) {
+  for (let i = n - 1; i >= 0; i -= 1) {
     const need = widths[i] + gap;
     if (left >= need) {
       left -= need;
+    } else if (i === n - 1) {
+      return { hide: i, dots: i > 0, wrap: true };
+    } else if (left >= dotsW + gap) {
+      return { hide: i + 1, dots: true, wrap: false };
     } else {
-      const next = left < dotsW + gap && i < widths.length - 1 ? 1 : 0;
-      return { hide: i + 1 + next, dots: true };
+      // no room for the "…": the item after the cut goes too, unless it is the current page
+      if (i + 1 === n - 1) return { hide: i + 1, dots: true, wrap: true };
+      return { hide: i + 2, dots: true, wrap: false };
     }
   }
-  return { hide: 0, dots: false };
+  return { hide: 0, dots: false, wrap: false };
 }
 
 function fitTrail(trail, list, dots) {
   const items = [...list.children];
   if (!items.length || !trail.clientWidth) return;
+  // measured on one line: items never shrink or wrap (breadcrumb.css), the last one only after
+  // the fit says so (order 165: a squeezed current page measured narrow, the fit kept it squeezed
+  // and wrapped, and the unfitted first frame was three lines tall)
+  trail.classList.remove('breadcrumb-wrap-last');
   items.forEach((it) => { it.hidden = false; });
   dots.hidden = false;
   const dotsW = dots.offsetWidth;
   dots.hidden = true;
   const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
   const widths = items.map((it) => it.offsetWidth);
-  const { hide, dots: cut } = fitItems(widths, trail.clientWidth, gap, dotsW);
+  const { hide, dots: cut, wrap } = fitItems(widths, trail.clientWidth, gap, dotsW);
   items.forEach((it, i) => { it.hidden = i < hide; });
   dots.hidden = !cut;
+  trail.classList.toggle('breadcrumb-wrap-last', wrap);
 }
 
 function shareUrl() {
