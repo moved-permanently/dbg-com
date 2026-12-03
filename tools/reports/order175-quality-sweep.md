@@ -27,4 +27,13 @@ axe: no violation of any impact on any of the 202 pages at either width.
 | /dbg-de/investor-relations/corporate-governance/cv-greenwood | 87 | 99 | none (as above) |
 | /dbg-de/investor-relations/corporate-governance/cv-jean-pierre-mustier | 88 | 99 | none (as above) |
 
+After the two fixes went live (main 410db0d, 3 Dec 11:30 UTC), Lighthouse mobile, median of 3:
+/dbg-en/demo/status 99 (CLS 0.003), /dbg-en/about-us/deutsche-boerse-group/purpose 93 (CLS 0.002).
+
+/dbg-en/market-data stays at 85-90: the showcase notice (a first-visit dialog every page of the
+showcase shows) is started 1.5 s after load and its text (332 x 72 px at 390) is larger than the
+page's own early text, so Lighthouse takes it as the largest paint at about 3.5-4 s. In a
+throttled Chrome the page's intro paragraph (20,592 px², 0.33 s) stays the largest paint. Showing
+the notice earlier would change every page of both brands: left as it is, a decision to make.
+
 No finding needs the group importer or a document change.
