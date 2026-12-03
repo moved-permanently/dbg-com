@@ -29,3 +29,12 @@ test('pictureAlt: any other picture keeps www\'s alt as before (a file name is n
   assert.equal(pictureAlt({ src: other, alt: 'Prague' }), 'Prague');
   assert.equal(pictureAlt({}), '');
 });
+
+// the Prague pages' two pictures with words in them (order 192): the office building with the
+// Deutsche Börse name on its roof, and the Deutsche Börse Group lettering on a glass front
+test('pictureAlt: the Prague pictures with words in them keep their written alts', () => {
+  assert.equal(pictureAlt({ src: '/resource/image/1859412/uncropped/346/0/a/b/futurama-prague-2-1280x776.png', alt: '' }), 'Deutsche Börse Group’s office building in Prague, with the Deutsche Börse name on its roof');
+  assert.equal(pictureAlt({ src: '/resource/image/1866452/landscape_ratio16x9/1920/1080/a/b/prague-with-db-logo-1280x776.png', alt: '' }), 'The words Deutsche Börse Group on a glass front, people walking behind it');
+  // the photos without words stay decorative
+  assert.equal(pictureAlt({ src: '/resource/image/1866992/uncropped/330/0/a/b/meeting-08-1280x776.png', alt: '' }), '');
+});
