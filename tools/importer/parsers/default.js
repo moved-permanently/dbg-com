@@ -195,6 +195,13 @@ export function flow(root, document, { headings = true } = {}) {
       if (el.matches('.accordion-navigation-container')) { out.push(...accordionNodes(el, document)); return; }
       if (el.matches('.furtherInformation-outer-container')) { out.push(document.createElement('hr'), furtherBlock(el, document)); return; }
       if (/^(P|H[1-6]|UL|OL|BLOCKQUOTE)$/.test(tag)) {
+        // an empty label keeps its height as empty lines (lib/labels.js, order 168); the import
+        // script marks it in preprocess, before the importer drops empty elements
+        if (el.hasAttribute('data-dbg-empty-label')) {
+          const lines = Number(el.getAttribute('data-dbg-empty-label')) || 0;
+          for (let i = 0; i < lines; i += 1) { const line = document.createElement('p'); line.textContent = '\u200b'; out.push(line); }
+          return;
+        }
         if (!text(el) && !el.querySelector('img')) return;
         const level = (/\bp--heading-(\d)\b/.exec(el.className || '') || [])[1];
         // p--heading-1/2 are headings; p--heading-3 stays a paragraph (made bold below)

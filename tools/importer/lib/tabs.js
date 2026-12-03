@@ -15,6 +15,16 @@ export function ownItems(items, element) {
   });
 }
 
+/**
+ * the active panel of this tabs module (order 168): its own active panel, else its first own
+ * panel; an active panel of a nested module does not count (the FWB tab pages hold the history
+ * tab's vertical tabs, whose active panel comes first in the page)
+ */
+export function activePanel(panels, element) {
+  const own = ownItems(panels, element);
+  return own.find((p) => /(^|\s)active(\s|$)/.test(p.className || '')) || own[0] || null;
+}
+
 const TABS = '[data-module="pe14-tabs"]';
 const CARD = '.dbg-grid-container > div:has(> .teaser-content)';
 const CONTACT = '.grid-item:has(> .contact-block.normal-contact)';
@@ -26,6 +36,8 @@ const MAGAZINE = '.row-one-slot:has(.magazine-item)';
  * Strategische Veranstaltungsformate). Unit tests: test/importer-panel-parts.test.mjs.
  */
 export const panelParts = () => [TABS, '.dbg-headline-container', '.contact-big-teaser', '.eurex-document-teaser-container',
-  '.teaserBox.furtherInformation', '.furtherInformation-outer-container', CARD, CONTACT, MAGAZINE, '[data-module="m01-stage"]'];
+  '.teaserBox.furtherInformation', '.furtherInformation-outer-container', CARD, CONTACT, MAGAZINE, '[data-module="m01-stage"]',
+  // order 168: an accordion of the panel (FWB Marktaufsicht: in its dbg-main-after-section)
+  '.accordion-navigation-container'];
 
 export default ownItems;

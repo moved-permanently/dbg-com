@@ -5,7 +5,7 @@ import { ownItems, activePanel } from '../tools/importer/lib/tabs.js';
 // a tiny stand-in for the DOM: a node knows its parent; closest() walks up; contains() checks
 function node(name, cls = '', parent = null) {
   const n = {
-    name, cls, parentElement: parent,
+    name, cls, className: cls, parentElement: parent,
     matches: (sel) => sel === '.content-container' && n.cls.includes('content-container'),
     closest(sel) { for (let x = n; x; x = x.parentElement) if (x.matches(sel)) return x; return null; },
     contains(other) { for (let x = other; x; x = x.parentElement) if (x === n) return true; return false; },

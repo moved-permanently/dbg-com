@@ -19,6 +19,8 @@ import { sanitizePath, localPath, WWW } from './lib/paths.js';
 import { fixDeadLink } from './lib/dead-links.js';
 import { decodeEntities, metaText } from './lib/text.js';
 import { blankLine } from './lib/cell-lines.js';
+import { emptyLabelLines } from './lib/labels.js';
+import { componentKind, lineBeforeLabel } from './lib/table-spacing.js';
 import { headingLevels, titleFirst } from './lib/headings.js';
 import { breakAfterAccordion, nextKind } from './lib/accordion-end.js';
 import { GROUP_END } from './parsers/accordion.js';
@@ -167,6 +169,33 @@ export default {
     // drops empty elements before transform, a zero-width space keeps it (lib/cell-lines.js, order 140)
     document.querySelectorAll('table td p, table th p').forEach((p) => {
       if (blankLine({ text: p.textContent, media: !!p.querySelector('img, picture') }) && p.closest('td, th').textContent.trim()) p.textContent = '\u200b';
+    });
+    // an empty label (a www p--heading-1/2/3 holding only a break) keeps its height as empty lines
+    // (lib/labels.js, order 168): marked here, as the importer drops empty elements before transform
+    // As the older spacing rules see the page (lib/table-spacing.js): the importer drops empty
+    // labels, so a component holding only one is an empty component there; a label is one with text.
+    const comp = (e) => (e?.matches('div.paragraph') ? e : null);
+    const kind = (e) => componentKind(e ? { text: e.textContent, media: !!e.querySelector('img, table, iframe, video') } : null);
+    // every label's context first, then the marks (a mark makes its component non-empty)
+    [...document.querySelectorAll('p[class*="p--heading-"]')].map((p) => {
+      const own = p.closest('div.paragraph');
+      const sole = !!own && !own.textContent.trim() && !own.querySelector('img, table, iframe, video');
+      let afterTable = false; let lineBefore = false;
+      if (sole) {
+        let back = own.previousElementSibling;
+        while (back && !back.matches('div.paragraph') && !back.textContent.trim() && !back.querySelector('img, table')) back = back.previousElementSibling;
+        afterTable = !!comp(back)?.querySelector('table');
+        const prev = comp(own.previousElementSibling);
+        const next = comp(own.nextElementSibling);
+        const label = next?.querySelector(':scope > div > p.p--heading-2:first-child, :scope > p.p--heading-2:first-child');
+        lineBefore = lineBeforeLabel({
+          prev: kind(prev), prevTable: !!prev?.querySelector('table'), empty: true, nextLabel: !!label && !!label.textContent.trim(),
+        });
+      }
+      const inText = !!p.closest('.detailText, .accordion-content') && !p.closest('.contact-big-teaser, .contact-block, .teaser-content, table');
+      return [p, emptyLabelLines(p.className, p.innerHTML, { inText, afterTable, lineBefore })];
+    }).forEach(([p, lines]) => {
+      if (lines) { p.setAttribute('data-dbg-empty-label', String(lines)); p.textContent = '\u200b'; }
     });
     // the cookie tool renders its cookie list into a box of the privacy text (script
     // data-cookiescriptreport): a widget of the tool, not page content (the German pages have none)

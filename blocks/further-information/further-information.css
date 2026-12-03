@@ -186,3 +186,39 @@ main .further-information-wrapper:has(.further-information.links):not(:first-chi
 main > .section.tabs-panel.further-information-container:has(.further-information.band.compact) > div {
   padding-left: 0;
 }
+
+/* variant `band icon-links` (order 168): www's grey "Weitere Informationen" box before the footer
+   (dbg-footer-before-content-section: HV 2021, DB1 Ventures), measured at 1280 / 390: title 30/40
+   (28/32) about 25 px under the box top, the links without the white list box, each an arrow and
+   its text, side by side in 280 px columns 35 px apart (stacked 40 px apart on phones), 25 px
+   to the box bottom; the importer sets it (tools/importer/lib/further-band.js) */
+.further-information.band.icon-links :is(h2, h3) {
+  margin: 18px 0 23px;
+}
+
+.further-information.band.icon-links ul {
+  display: grid;
+  gap: 40px;
+  padding: 0;
+  background-color: transparent;
+}
+
+.further-information.band.icon-links li {
+  border-bottom: 0;
+  padding: 0;
+}
+
+.further-information.band.icon-links li a:any-link {
+  line-height: 24px;
+}
+
+@media (width >= 769px) {
+  .further-information.band.icon-links :is(h2, h3) {
+    margin: 25px 0;
+  }
+
+  .further-information.band.icon-links ul {
+    grid-template-columns: repeat(auto-fill, 280px);
+    gap: 24px 35px;
+  }
+}

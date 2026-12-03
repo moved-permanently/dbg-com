@@ -8,13 +8,13 @@
 import { text } from './utils.js';
 import { listBlock, ctas } from './news-list.js';
 import defaultParse, { flow } from './default.js';
-import { isGroupEnd } from './accordion.js';
+import { isGroupEnd, accordionNodes } from './accordion.js';
 import { profileBlock } from './profile.js';
 import { furtherBlock } from './further-information.js';
 import teaserGridParse from './teaser-grid.js';
 import { contactGridBlock } from './contact-grid.js';
 import cardsParse from './cards.js';
-import { ownItems, panelParts as panelModules } from '../lib/tabs.js';
+import { ownItems, activePanel, panelParts as panelModules } from '../lib/tabs.js';
 import stageParse from './stage.js';
 
 const CARD = '.dbg-grid-container > div:has(> .teaser-content)';
@@ -84,6 +84,14 @@ function panelParts(panel, document) {
       return;
     }
     if (el.matches('.teaserBox.furtherInformation, .furtherInformation-outer-container')) { parts.push([furtherBlock(el, document)]); return; }
+    // an accordion of the panel (order 168: FWB Marktaufsicht); one inside a document teaser or
+    // another taken part goes with it
+    if (el.matches('.accordion-navigation-container')) {
+      if (el.closest('.eurex-document-teaser-container, .contact-big-teaser, .teaserBox') || el.parentElement.closest('.accordion-navigation-container')) return;
+      const nodes = accordionNodes(el.cloneNode(true), document).filter((n) => !isGroupEnd(n));
+      if (nodes.length) parts.push(nodes);
+      return;
+    }
     const holder = document.createElement('div');
     const clone = el.cloneNode(true);
     holder.append(clone);
@@ -107,7 +115,8 @@ export default function parse(element, { document }) {
       return [p];
     });
     const out = [WebImporter.Blocks.createBlock(document, { name: 'tabs', cells: strip })];
-    const panel = element.querySelector('.content-container.active') || element.querySelector('.content-container');
+    // the module's own active panel, not a nested module's (order 168: the FWB tab pages)
+    const panel = activePanel([...element.querySelectorAll('.content-container')], element);
     if (panel) panelParts(panel, document).forEach((nodes) => out.push(document.createElement('hr'), ...nodes));
     element.replaceWith(...out);
     return;
