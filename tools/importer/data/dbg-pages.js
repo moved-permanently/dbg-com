@@ -1378,6 +1378,97 @@ export default {
    "meta": "auto"
   },
   {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/final-terms-de000a460qr6",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/final-terms-de000a460qr6",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/final-terms-de000a5gs5n4",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/final-terms-de000a5gs5n4",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/master-data-de000a351zs6",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/master-data-de000a351zs6",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/master-data-de000a351zt4",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/master-data-de000a351zt4",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/master-data-de000a3h2465",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/master-data-de000a3h2465",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/master-data-de000a3mqqv5",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/master-data-de000a3mqqv5",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/master-data-de000a3mqxz2",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/master-data-de000a3mqxz2",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/master-data-de000a460qr6",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/master-data-de000a460qr6",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/master-data-de000a5gs5n4",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/master-data-de000a5gs5n4",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/prospectus-de000a351zs6",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/prospectus-de000a351zs6",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/prospectus-de000a351zt4",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/prospectus-de000a351zt4",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/prospectus-de000a3mqqv5",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/prospectus-de000a3mqqv5",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/share-and-bonds/prospectus-de000a3mqxz2",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/prospectus-de000a3mqxz2",
+   "meta": "auto"
+  },
+  {
    "de": "/dbg-de/investor-relations/mitteilungen-und-services/sign-up-service",
    "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/sign-up-service",
    "en": "/dbg-en/investor-relations/announcements-and-services/sign-up-service",
