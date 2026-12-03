@@ -779,7 +779,8 @@ names a URL or host; since order 184 `partial` names each list the last run read
 with the items read, what www states and the last full read, while the counts hold that last full
 read; since order 190 `sitemap` counts the items only www's group sitemaps list (total, copied,
 exists, released, gone, failed, left, the pilot's `cap`, `read` addresses kept), apart from the
-list items; see docs/feeds.md). Nothing internal: no URLs,
+list items; and `refresh` the copies of the older page version that get the IR sign-up teaser
+from their stored copy (total, refreshed, failed this run, left, the pilot's `cap`); see docs/feeds.md). Nothing internal: no URLs,
 hostnames, tokens or people.
 Cached 30 s, `other` rate-limit group; demo page `/dbg-en/demo/status` (block `status-board`).
 

@@ -5320,6 +5320,37 @@
                           "read"
                         ],
                         "additionalProperties": false
+                      },
+                      "refresh": {
+                        "type": "object",
+                        "properties": {
+                          "total": {
+                            "type": "integer"
+                          },
+                          "refreshed": {
+                            "type": "integer"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          },
+                          "left": {
+                            "type": "integer"
+                          },
+                          "cap": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "total",
+                          "refreshed",
+                          "failed",
+                          "left",
+                          "cap"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "required": [

@@ -322,6 +322,24 @@ showcase, so a list item links to our page once it is live.
     the date is www's date line, the type is the folder's list, the issuer is in www's title.
   - **Counts:** the run record and `/api/status` `importPlans.announcements.sitemap` count them
     apart; the list items' figures do not change. The readiness line warns while any are left.
+- **The IR sign-up teaser** (page version 3, order 190). www shows "Unser Anmeldeservice" / "Our
+  Sign-up Service" at the top of its footer on every IR announcement detail (434 px at 1280, about
+  500 px at 390: the near-constant gap the pilot measured, list and sitemap copies alike). The IR
+  pages of the site and the hand-imported notice end with it as a teaser block; a copy now does
+  too, in the form most IR pages have (the picture from the site's media, the link to our sign-up
+  page).
+  - **Older copies:** a copy of page version 2 (its text is current) counts as copied and gets the
+    teaser from its stored copy, previewed and published again: no www read. Only with the sheet's
+    `refresh` column on row 9600: empty is off, a number caps how many are ever refreshed (the
+    pilot), `all` refreshes the rest. After the run's copies, in the time left, at most 50 a run;
+    the sitemap items first, then the list items, each newest first by www id. A copy below
+    version 2 is copied from www again, as before.
+  - **Counts:** `/api/status` `importPlans.announcements.refresh` (total, refreshed, failed this
+    run, left, cap); the readiness line warns while copies wait.
+  - **What stays as it is:** the rest of the gap is www's own spacing (its text in 60 px-spaced
+    boxes and the empty layout tables of the EQS text, which the copy leaves out), its scripts, and
+    the table styling of the site's table block on phones (www lays the voting rights tables out
+    536 px wide with taller rows, the copy 728 px wide in a box that scrolls sideways).
 - **Page version:** `ANNOUNCEMENT_VERSION` (2 since the pilot): a page copied by an older version
   is copied again in the next runs, read from www once more. Only the plan's own pages: a page of
   the site (`exists`) is never read or written. Raise it only when the page itself changes.
