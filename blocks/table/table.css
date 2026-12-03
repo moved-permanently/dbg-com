@@ -175,6 +175,14 @@ body:not(.eurex) main > .section > .table-wrapper:has(> .table.spaced):not(:last
     width: 728px;
     max-width: none;
   }
+
+  /* a voting rights notice's tables (wide auto) share the narrowest width the widest of them
+     can take, at most 728 px, as www's outer table (table.js, wide-width.js, order 194: BlackRock
+     5634284 at 390: 536 px); at least the column */
+  main > .section > .table-wrapper .table.wide.auto {
+    width: var(--table-wide-auto-width, 728px);
+    min-width: 100%;
+  }
 }
 
 /* links in cells keep a 24 px target (WCAG 2.5.8, order 143: More Logins' stacked links were 22 px

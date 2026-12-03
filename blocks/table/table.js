@@ -16,6 +16,7 @@
  * @variants block: (none) — table-styling-1 look; w-<n>-<n>… column widths; col-blue-<n>
  */
 import { isLayoutTable } from './layout.js';
+import { sharedWidth } from './wide-width.js';
 /**
  * true when a cell of the row holds two link paragraphs one after the other (Impressum: the
  * social media links); cells: per cell, for each paragraph, whether it is a link paragraph.
@@ -31,7 +32,39 @@ const isLinkParagraph = (p) => {
   return links.length === 1 && p.textContent.trim() === links[0].textContent.trim();
 };
 
+// a voting rights notice's tables (variant wide auto) share one width below 769 px: the narrowest
+// the widest of them can take, as www's outer table (wide-width.js, order 194). Each table is
+// measured once, when it is first laid out (its section is hidden while it loads), after the
+// fonts; the width goes to --table-wide-auto-width on main (table.css).
+const WIDE_AUTO = 'main .table.wide.auto';
+function shareWidths() {
+  const main = document.querySelector('main');
+  const tables = [...document.querySelectorAll(WIDE_AUTO)];
+  tables.forEach((t) => {
+    if (t.dataset.minWidth || !t.getClientRects().length || window.innerWidth >= 769) return;
+    const prev = t.style.width;
+    t.style.width = 'min-content';
+    const w = t.getBoundingClientRect().width;
+    t.style.width = prev;
+    if (w) t.dataset.minWidth = String(Math.ceil(w));
+  });
+  const width = `${sharedWidth(tables.map((t) => Number(t.dataset.minWidth || 0)))}px`;
+  if (main && main.style.getPropertyValue('--table-wide-auto-width') !== width) {
+    main.style.setProperty('--table-wide-auto-width', width);
+  }
+}
+let wideObserver;
+function watchWide(block) {
+  if (!window.ResizeObserver) return;
+  wideObserver = wideObserver || new ResizeObserver((entries) => {
+    if (!entries.some((e) => e.contentRect.width && !e.target.dataset.minWidth)) return;
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(shareWidths);
+  });
+  wideObserver.observe(block);
+}
+
 export default function decorate(block) {
+  if (block.classList.contains('wide') && block.classList.contains('auto')) watchWide(block);
   const rows = [...block.children];
   // a layout table (label beside text: the company history's timeline) is no data table for
   // assistive technology: no table roles, the look unchanged (layout.js, order 143); group only
