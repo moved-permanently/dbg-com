@@ -191,8 +191,8 @@ test('readAnnouncementLists: each list read whole on a slow location (3 s a page
     const n = u.searchParams.get('pageNum');
     return new Response(page(list, n === null ? PAGES[0].slice(0, 10) : (PAGES[Number(n)] || [])), { status: 200 });
   };
-  const { files } = await readAnnouncementLists(fetcher, { clock: () => t, now: NOW });
-  assert.equal(ANNOUNCEMENT_LIST_BUDGET_MS, 20000);
+  const { files } = await readAnnouncementLists(fetcher, { clock: () => t, now: NOW, sleep: async (ms) => { t += ms; } });
+  assert.equal(ANNOUNCEMENT_LIST_BUDGET_MS, 60000);
   assert.deepEqual(files.map((f) => [f.records.length, f.partial]), Array(6).fill([109, false]));
 });
 
