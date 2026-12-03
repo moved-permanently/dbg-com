@@ -1004,16 +1004,32 @@ export function announcementPlanVerdict(s, now = Date.now()) {
   }
   if (s.limit) return { status: 'WARN', detail: `pilot: ${s.limit} per list; ${detail}` };
   if (s.left > 0) return { status: 'WARN', detail: `backfill: ${s.left.toLocaleString('en-US')} left; ${detail}` };
-  // order 190: the items only www's sitemaps list, apart from the list items
+  // order 190: the items only www's sitemaps list, apart from the list items, and the copies
+  // waiting for the IR sign-up teaser; either warns while some are left
+  const lines = [];
   const m = s.sitemap;
   if (m) {
-    const line = `sitemap items: ${m.copied} of ${m.total} copied${m.gone ? `, ${m.gone} gone` : ''}`
-      + `${m.exists ? `, ${m.exists} already a page of the site` : ''}${m.failed ? `, ${m.failed} failed` : ''}`
-      + `${m.left > 0 ? `, ${m.left} left` : ''}${m.cap ? ` (pilot: at most ${m.cap})` : ''}`;
-    if (m.left > 0) return { status: 'WARN', detail: `${line}; ${detail}` };
-    return { status: 'OK', detail: `${detail}; ${line}` };
+    lines.push({
+      left: m.left > 0,
+      text: `sitemap items: ${m.copied} of ${m.total} copied${m.gone ? `, ${m.gone} gone` : ''}`
+        + `${m.exists ? `, ${m.exists} already a page of the site` : ''}${m.failed ? `, ${m.failed} failed` : ''}`
+        + `${m.left > 0 ? `, ${m.left} left` : ''}${m.cap ? ` (pilot: at most ${m.cap})` : ''}`,
+    });
   }
-  return { status: 'OK', detail };
+  const f = s.refresh;
+  if (f) {
+    lines.push({
+      left: f.left > 0,
+      text: `sign-up teaser: ${f.refreshed} of ${f.total} copies refreshed`
+        + `${f.failed ? `, ${f.failed} failed this run` : ''}${f.left > 0 ? `, ${f.left} left` : ''}`
+        + `${f.cap ? ` (pilot: at most ${f.cap})` : ''}`,
+    });
+  }
+  if (!lines.length) return { status: 'OK', detail };
+  const waiting = lines.filter((l) => l.left).map((l) => l.text);
+  const done = lines.filter((l) => !l.left).map((l) => l.text);
+  if (waiting.length) return { status: 'WARN', detail: [...waiting, detail, ...done].join('; ') };
+  return { status: 'OK', detail: [detail, ...done].join('; ') };
 }
 
 /**

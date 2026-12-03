@@ -24,6 +24,7 @@ import { outbound } from '../outbound.js';
 import {
   ANNOUNCEMENT_LISTS, announcementPage, announcementTodo, announcementPathOf, announcementKind,
   listReads, shortReadCounts, parseSitemap, sitemapAnnouncements, sitemapTodo, goneStatus,
+  withSignupTeaser, refreshTodo,
 } from './announcements.js';
 import { publishPage } from './publish.js';
 import { registerConnector } from './connectors.js';
@@ -40,11 +41,19 @@ export const ANNOUNCEMENT_PER_RUN = 25;
  */
 export const ANNOUNCEMENT_LIST_BUDGET_MS = BACKGROUND_BUDGET_MS;
 /**
- * the page's version: a page copied by an older one is copied again (read from www once more,
- * our own pages only). 2: tables fit the phone unless www nests them in its layout table, and the
- * notice text at www's 17/23 on phones (the pilot of 3 Dec 2026 ran with 1)
+ * the page's version. 2: tables fit the phone unless www nests them in its layout table, and the
+ * notice text at www's 17/23 on phones (the pilot of 3 Dec 2026 ran with 1). 3 (order 190): the
+ * IR sign-up teaser www shows above its footer, as the page's last section.
  */
-export const ANNOUNCEMENT_VERSION = 2;
+export const ANNOUNCEMENT_VERSION = 3;
+/**
+ * the oldest version whose text is current: a page copied before it is copied again (read from
+ * www once more, our own pages only); one from it on counts as copied, and with the plan's refresh
+ * column gets what the later versions add from its stored copy, without reading www (order 190)
+ */
+export const ANNOUNCEMENT_TEXT_VERSION = 2;
+/** the most copies one run refreshes (no www read: the stored copy, previewed and published) */
+export const REFRESH_PER_RUN = 50;
 const MAX_TRIES = 3;
 const PREVIEW = 'https://main--dbg-com--moved-permanently.aem.page';
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
@@ -65,7 +74,7 @@ async function ensure(db) {
   await db.prepare(TABLE).run();
   // the table of the first pilot run had no version column (its pages are version 1); order 190
   // adds where an item came from (list, or sitemap: www's sitemaps only)
-  const columns = ['version INTEGER NOT NULL DEFAULT 1', "origin TEXT NOT NULL DEFAULT 'list'"];
+  const columns = ['version INTEGER NOT NULL DEFAULT 1', "origin TEXT NOT NULL DEFAULT 'list'", 'refreshed TEXT'];
   for (let i = 0; i < columns.length; i += 1) {
     try {
       // eslint-disable-next-line no-await-in-loop
@@ -188,6 +197,52 @@ async function statusBody(db) {
 }
 
 /**
+ * the copies of an older page version whose text is current get what the page version adds (order
+ * 190: the IR sign-up teaser) from their stored copy, previewed and published: no www read. Only
+ * with the plan's refresh column (a cap over every copy ever refreshed, or all), after the copies
+ * of the run, in the time left and at most REFRESH_PER_RUN. { total, refreshed, failed, left, cap }
+ * or null without the column
+ */
+async function refreshCopies(env, {
+  plan, stopped, started, clock, fetcher, step, now,
+}) {
+  if (plan.refresh === undefined || plan.refresh === null || plan.refresh === '') return null;
+  const db = env.IMPORTS;
+  const cap = plan.refresh === 'all' ? null : Number(plan.refresh);
+  const { results } = await db.prepare(`SELECT path, lang, state, version, origin, refreshed
+    FROM announcement_pages`).bind().all();
+  const todo = refreshTodo(results || [], {
+    from: ANNOUNCEMENT_TEXT_VERSION, to: ANNOUNCEMENT_VERSION, perRun: REFRESH_PER_RUN, cap,
+  });
+  const done = { refreshed: 0, failed: 0 };
+  for (let i = 0; i < todo.take.length && !stopped; i += 1) {
+    if (clock() - started > ANNOUNCEMENT_BUDGET_MS) break;
+    const x = todo.take[i];
+    /* eslint-disable no-await-in-loop */
+    const doc = await db.prepare('SELECT title, html FROM docs WHERE path = ? AND feed = ?')
+      .bind(x.path, 'announcement').first();
+    if (doc) {
+      const page = { path: x.path, title: doc.title, html: withSignupTeaser(doc.html, x.lang) };
+      const published = await publishPage(env, page, 'announcement', () => {}, fetcher);
+      if (published.ok) {
+        await db.prepare('UPDATE announcement_pages SET version = ?, refreshed = ? WHERE path = ?')
+          .bind(ANNOUNCEMENT_VERSION, new Date(now).toISOString(), x.path).run();
+        done.refreshed += 1;
+      } else done.failed += 1;
+      step('refresh', { path: x.path, preview: published.preview ?? null, publish: published.publish ?? null });
+    }
+    /* eslint-enable no-await-in-loop */
+  }
+  return {
+    total: todo.total,
+    refreshed: todo.refreshed + done.refreshed,
+    failed: done.failed,
+    left: todo.left - done.refreshed,
+    cap,
+  };
+}
+
+/**
  * the target's writing: the details without a page, copied and published; { ok, summary, title,
  * path, error } (ok false with www's answer when www refused)
  */
@@ -205,7 +260,7 @@ export async function writeAnnouncements(env, {
   const reads = listReads(files, previous?.lastFull || {});
   // done: a page of the site (exists), one copied by this version, one that failed too often
   const done = new Map(known
-    .filter((r) => (r.state === 'copied' ? r.version >= ANNOUNCEMENT_VERSION
+    .filter((r) => (r.state === 'copied' ? r.version >= ANNOUNCEMENT_TEXT_VERSION
       : r.state === 'exists' || r.state === 'released' || r.tries >= MAX_TRIES))
     .map((r) => [r.path, r.state]));
   const tries = new Map(known.map((r) => [r.path, r.tries]));
@@ -247,7 +302,7 @@ export async function writeAnnouncements(env, {
     ...known.filter((r) => (r.origin || 'list') !== 'sitemap').map((r) => r.path),
   ]);
   const sitemapDone = new Map(known
-    .filter((r) => (r.state === 'copied' ? r.version >= ANNOUNCEMENT_VERSION
+    .filter((r) => (r.state === 'copied' ? r.version >= ANNOUNCEMENT_TEXT_VERSION
       : ['exists', 'released', 'gone'].includes(r.state) || r.tries >= MAX_TRIES))
     .map((r) => [r.path, r.state === 'failed' ? 'failed' : r.state]));
   const sitemapCap = plan.sitemap === 'all' ? null : Number(plan.sitemap);
@@ -348,6 +403,10 @@ export async function writeAnnouncements(env, {
     }
     /* eslint-enable no-await-in-loop */
   }
+  // order 190: the older copies get the IR sign-up teaser (only with the refresh column)
+  const refresh = await refreshCopies(env, {
+    plan, stopped, started, clock, fetcher, step, now,
+  });
   // a short list's missing items are not gone (order 184): its known pages count by their state,
   // its total stays that of the last full read; nothing of them is read, written or removed
   const shortKeys = new Set(reads.short.map((x) => x.list));
@@ -355,7 +414,7 @@ export async function writeAnnouncements(env, {
   const unseen = { copied: 0, exists: 0, released: 0 };
   known.filter((r) => (r.origin || 'list') !== 'sitemap' && shortKeys.has(`${r.source} ${r.lang}`)
     && !seen.has(r.path)).forEach((r) => {
-    if (r.state === 'copied' && r.version >= ANNOUNCEMENT_VERSION) unseen.copied += 1;
+    if (r.state === 'copied' && r.version >= ANNOUNCEMENT_TEXT_VERSION) unseen.copied += 1;
     if (r.state === 'exists' || r.state === 'released') unseen[r.state] += 1;
   });
   const counts = shortReadCounts({
@@ -373,7 +432,7 @@ export async function writeAnnouncements(env, {
     const { results: now2 } = await db.prepare(`SELECT path, state, tries, version FROM announcement_pages
       WHERE origin = 'sitemap'`).bind().all();
     (now2 || []).forEach((r) => {
-      if (r.state === 'copied' && r.version >= ANNOUNCEMENT_VERSION) after.set(r.path, 'copied');
+      if (r.state === 'copied' && r.version >= ANNOUNCEMENT_TEXT_VERSION) after.set(r.path, 'copied');
       else if (['exists', 'released', 'gone'].includes(r.state)) after.set(r.path, r.state);
       else if (r.state === 'failed' && r.tries >= MAX_TRIES) after.set(r.path, 'failed');
     });
@@ -408,6 +467,7 @@ export async function writeAnnouncements(env, {
     ...(stopped ? { stopped: true } : {}),
     ...(reads.short.length ? { partial: reads.short } : {}),
     ...(sitemap ? { sitemap } : {}),
+    ...(refresh ? { refresh } : {}),
   };
   if (reads.short.length) step('partial', { lists: reads.short });
   await saveStatus(db, new Date(now).toISOString(), !stopped, {
@@ -453,6 +513,8 @@ export async function announcementStatus(env) {
       ...(Array.isArray(b.partial) && b.partial.length ? { partial: b.partial } : {}),
       // order 190: the items only www's sitemaps list, apart from the list items
       ...(b.sitemap ? { sitemap: b.sitemap } : {}),
+      // order 190: the copies of the older page version that get the IR sign-up teaser
+      ...(b.refresh ? { refresh: b.refresh } : {}),
     };
   } catch {
     return null;

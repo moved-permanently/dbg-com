@@ -11,7 +11,8 @@
  * no scripts, styles or attributes beyond href), tables as the site's table blocks as the
  * hand-imported notices have them, links absolute to www (attached PDFs stay www's files). Then the
  * IR breadcrumb, the source line in the page language, and the metadata (Template announcement,
- * lang, Description from the first sentence, the IR sidebar contact).
+ * lang, Description from the first sentence, the IR sidebar contact). Since order 190 the page ends
+ * with the IR sign-up teaser www shows above its footer, as the IR pages of the site have it.
  * Pure functions; the plan's reading and writing: announcement-plan.js.
  * Tests: test/announcements.test.mjs.
  */
@@ -194,6 +195,71 @@ const dateLine = (date, lang) => new Intl.DateTimeFormat(lang === 'de' ? 'de-DE'
   timeZone: 'Europe/Berlin', day: lang === 'de' ? '2-digit' : 'numeric', month: lang === 'de' ? '2-digit' : 'short', year: 'numeric',
 }).format(date);
 
+/** the IR sign-up teaser's picture: the site's media (an overlay page has none of its own) */
+const SIGNUP_PICTURE = 'https://main--dbg-com--moved-permanently.aem.live/media_1a5def5d227ff85b150bdc1444ef6e5f2fc036856.png';
+const SIGNUP = {
+  de: {
+    title: 'Unser Anmeldeservice',
+    points: ['Investor-Relations-Updates direkt in Ihr Postfach', 'Einfache und kostenlose Registrierung',
+      'Monatliche Handelsstatistiken und wichtige Kennzahlen'],
+    href: `${DE.hub[0]}/sign-up-service`,
+    button: 'JETZT ANMELDEN',
+  },
+  en: {
+    title: 'Our Sign-up Service',
+    points: ['Receive Investor Relations updates delivered directly to your inbox', 'Quick and free registration',
+      'Monthly trade statistics and key business figures'],
+    href: `${EN.hub[0]}/sign-up-service`,
+    button: 'SIGN ME UP',
+  },
+};
+
+/**
+ * the IR sign-up teaser (order 190): www shows it above the footer of every IR announcement detail,
+ * the IR pages of the site end with it as a teaser block; this is the form most of them have
+ */
+export function signupTeaser(lang) {
+  const s = SIGNUP[lang === 'en' ? 'en' : 'de'];
+  return block('teaser', [[
+    `<picture><img src="${SIGNUP_PICTURE}" alt=""></picture>`,
+    `<h2>${s.title}</h2><ul>${s.points.map((p) => `<li>${p}</li>`).join('')}</ul>`
+      + `<p><strong><a href="${s.href}">${s.button}</a></strong></p>`,
+  ]]);
+}
+
+/**
+ * a stored copy written before order 190 with the sign-up teaser as its last section, as
+ * announcementPage writes it now; a copy that has it, or a document without main, unchanged
+ */
+export function withSignupTeaser(html, lang) {
+  const doc = String(html || '');
+  if (doc.includes('<div class="teaser">') || !doc.includes('</main>')) return doc;
+  return doc.replace('</main>', `<div>${signupTeaser(lang)}</div>\n</main>`);
+}
+
+/**
+ * which copies a run refreshes (order 190): copied by a page version from `from` (its text is
+ * current) up to before `to`, the sitemap items first, then the list items, each newest first by
+ * www id; at most perRun, and the cap (the pilot) counts every copy ever refreshed.
+ * { take, total, refreshed, left }
+ */
+export function refreshTodo(rows, {
+  from, to, perRun = 50, cap = null,
+} = {}) {
+  const id = (p) => Number(String(p).split('-').pop()) || 0;
+  const first = (r) => (r.origin === 'sitemap' ? 0 : 1);
+  const waiting = rows.filter((r) => r.state === 'copied' && r.version >= from && r.version < to)
+    .sort((a, b) => first(a) - first(b) || id(b.path) - id(a.path));
+  const refreshed = rows.filter((r) => r.refreshed).length;
+  const room = Math.max(0, Math.min(perRun, cap === null ? Infinity : cap - refreshed));
+  return {
+    take: waiting.slice(0, room),
+    total: waiting.length + refreshed,
+    refreshed,
+    left: waiting.length,
+  };
+}
+
 /**
  * the generated page of a list item and its www detail: { path, title, description, html };
  * throws when the item is not an IR announcement or the page is no detail
@@ -233,6 +299,7 @@ export function announcementPage({ item, html, now = new Date() }) {
       `<p class="announcement-source">${source}</p>`,
       meta,
     ].join('\n'),
+    signupTeaser(kind.lang),
   ];
   return {
     path: at.path,
