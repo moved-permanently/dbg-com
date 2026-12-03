@@ -1086,7 +1086,10 @@ export function pageDescription({
   lang, title = '', texts = [], cards = [], labels = [], lines = [],
 }) {
   const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
-  const text = texts.map(clean).find((t) => t.split(' ').length >= 8 && !NOT_A_DESCRIPTION.test(t));
+  // real text: 8 words, or 20 CJK characters (Chinese has no spaces between words, order 174)
+  const cjk = (t) => (t.match(/[㐀-鿿豈-﫿]/g) || []).length;
+  const text = texts.map(clean)
+    .find((t) => (t.split(' ').length >= 8 || cjk(t) >= 20) && !NOT_A_DESCRIPTION.test(t));
   if (text) return fitDescription(text);
   const name = clean(title).replace(/[®™]/g, '');
   if ((!cards.length && !labels.length) || !name) return '';
