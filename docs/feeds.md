@@ -344,10 +344,15 @@ showcase, so a list item links to our page once it is live.
     window `/api/changes` reads (at most 10 pages of 1,000). The plan refreshes nothing in a run
     while dbg-com's last full log read needed 8 pages or more, or was cut; `refresh.waiting` and
     the readiness line say so, and the refreshes go on as older entries leave the window.
-  - **In search:** a refreshed copy's `lastModified` is the refresh's time (every copy had its copy
-    time already, not the announcement's date), and its index `image` is the teaser's picture (the
-    first picture of a page without one of its own, as on the IR pages); its title, description
-    and type do not change.
+  - **The share image** (page version 4): a copy sets `Image` to `/default-meta-image.png` in its
+    metadata, as www's notices have none of their own; without it, the teaser's picture (the
+    page's first) had become its og:image and its image in the query index. The refresh brings
+    the copies of version 3 first, before the run's copies (at most 50 a run), then the rest.
+  - **Its date in search:** `/api/search-index.json` and `/api/search` give an announcement copy
+    its own date (www's date line, kept per copy in `announcement_pages.published`, noon UTC), not
+    the time it was copied: the date a result shows, "newest first" and the date filter. The date
+    of the copies written before comes from their stored copy, without www (at most 500 a run).
+    The sitemap has no lastmod; the change feed shows publish times, as it should.
   - **What stays as it is:** the rest of the gap is www's own spacing (its text in 60 px-spaced
     boxes and the empty layout tables of the EQS text, which the copy leaves out), its scripts, and
     the table styling of the site's table block on phones (www lays the voting rights tables out
