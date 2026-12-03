@@ -1,0 +1,44 @@
+/**
+ * An import's own pages (order 162, as the feed import of index.js does it): the page's markup is
+ * stored in D1 docs (the site's overlay serves it to the admin service under /dbg-de/feeds/), then
+ * previewed and published with the site API key and checked on aem.live. Only paths under
+ * /dbg-de/feeds/ are written here.
+ */
+import { ApiError } from '../api/http.js';
+import { outbound } from '../outbound.js';
+import { FEED_PREFIX } from './render.js';
+
+const ADMIN = 'https://admin.hlx.page';
+const SITE = 'moved-permanently/dbg-com/main';
+const LIVE = 'https://main--dbg-com--moved-permanently.aem.live';
+
+const admin = (env, op, path, fetcher) => fetcher(`${ADMIN}/${op}/${SITE}${path}`, {
+  method: 'POST',
+  headers: {
+    authorization: `token ${env.ADMIN_API_KEY}`,
+    'x-content-source-authorization': `Bearer ${env.OVERLAY_TOKEN}`,
+  },
+});
+
+/** stores, previews and publishes one page; { ok, preview, publish } with the admin statuses */
+// eslint-disable-next-line import/prefer-default-export
+export async function publishPage(env, page, feed, step = () => {}, fetcher = outbound) {
+  if (!page.path.startsWith(FEED_PREFIX)) throw new ApiError(500, 'internal', `${page.path} is not under ${FEED_PREFIX}`);
+  await env.IMPORTS.prepare(`INSERT INTO docs (path, feed, title, html, created) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(path) DO UPDATE SET title = excluded.title, html = excluded.html, created = excluded.created`)
+    .bind(page.path, feed, page.title, page.html, new Date().toISOString()).run();
+  step('store', { path: page.path });
+  if (!env.ADMIN_API_KEY) return { ok: false, preview: null, publish: null };
+  const preview = await admin(env, 'preview', page.path, fetcher);
+  step('preview', { status: preview.status });
+  if (!preview.ok) return { ok: false, preview: preview.status, publish: null };
+  const live = await admin(env, 'live', page.path, fetcher);
+  step('publish', { status: live.status });
+  if (live.ok) {
+    const check = await fetcher(`${LIVE}${page.path}`, { headers: { 'cache-control': 'no-cache' } });
+    step('verify', { status: check.status });
+  }
+  return {
+    ok: live.ok, preview: preview.status, publish: live.status, live: `${LIVE}${page.path}`,
+  };
+}

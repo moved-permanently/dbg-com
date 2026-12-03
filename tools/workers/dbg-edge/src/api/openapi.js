@@ -81,6 +81,7 @@ export const OPENAPI = {
     { name: 'content', description: 'Published pages as JSON, and their archive' },
     { name: 'graphql', description: 'Read-only GraphQL over the routes above' },
     { name: 'status', description: 'Dark site state and this description' },
+    { name: 'imports', description: 'Data the Import Center\'s plans write (order 162): the market data vendor list, suspensions of price determination' },
     { name: 'docs', description: 'Read-only copies of the API documentation, the TypeScript types, the headless example\'s source and the SBOMs, built into the Worker with each deploy' },
   ],
   paths: {
@@ -470,6 +471,101 @@ export const OPENAPI = {
               }],
             }],
             meta: META_EXAMPLE('Service Status of www.deutsche-boerse.com (automatically generated messages; times CE(S)T)'),
+          }),
+          ...COMMON,
+        },
+      },
+    },
+    '/api/vendors': {
+      get: {
+        operationId: 'getVendors',
+        tags: ['imports'],
+        summary: 'The market data vendor list: information products and vendors (order 162)',
+        description: 'Written by two Import Center plans: 367 (`<time>_367_iproduct.csv`: ID, IPRODUCT, SORTORDER) and 250 (`<time>_250_ip_vendorlist.csv`: ID_VENDOR, ID_IPRODUCT); each file replaces its list. Products in the file\'s order with their vendor counts (`family` and `access` are the name before and after its last slash: Real-time, Delayed, Member Connection or a sub-vendor). The vendor file holds numbers only: a number gets a `name` (and the address) from the public vendor list of Market Data + Services only when its set of product names equals exactly one public vendor\'s and no other number has that set (`match` exact); otherwise `name` is null and `reason` says why (ambiguous, shared, none, unknown-product). Vendors A to Z, numbers without a name after them. On the showcase the two files are built from the public vendor list (invented numbers).',
+        responses: {
+          ...NOT_MODIFIED,
+          200: json(ref('Vendors'), {
+            counts: {
+              vendors: 2, named: 1, products: 2, pairs: 3,
+            },
+            products: [
+              {
+                id: 1001, name: 'Xetra® Core Level 1/Real-time', sort: 1, family: 'Xetra® Core Level 1', access: 'Real-time', vendors: 2,
+              },
+              {
+                id: 1002, name: 'Xetra® Core Level 1/Delayed', sort: 2, family: 'Xetra® Core Level 1', access: 'Delayed', vendors: 1,
+              },
+            ],
+            vendors: [
+              {
+                id: 500017, name: 'ARIVA.DE AG', slug: 'ariva-de-ag-500017', match: 'exact', reason: null, street: 'Neufeldtstraße 9', city: '24118 Kiel', country: 'Germany', source: 'https://www.mds.deutsche-boerse.com/mds-en/real-time-data/vendorlist/ARIVA.DE-AG-1739678', products: [1001, 1002],
+              },
+              {
+                id: 500042, name: null, slug: 'vendor-500042', match: 'ambiguous', reason: '3 public vendors have these products: A, B, C', street: null, city: null, country: null, source: null, products: [1001],
+              },
+            ],
+            sources: {
+              names: { source: 'https://www.mds.deutsche-boerse.com/mds-en/real-time-data/vendorlist', read: '2026-12-03T00:40:00.000Z' },
+              files: [{
+                plan: 250, table: 'md_pairs', file: '091500_250_ip_vendorlist.csv', at: '2026-12-03T09:15:02.000Z', rows: 3,
+              }],
+            },
+            meta: META_EXAMPLE('DBG Import Center, plans 367 (information products) and 250 (vendor products); vendor names and addresses matched from the public vendor list of Market Data + Services'),
+          }),
+          ...COMMON,
+        },
+      },
+    },
+    '/api/vendors/{id}': {
+      get: {
+        operationId: 'getVendor',
+        tags: ['imports'],
+        summary: 'One vendor of the vendor list with its products by name (order 162)',
+        description: 'By its vendor number or its slug (`ariva-de-ag-500017`, `vendor-500042`). A number the list does not hold is 404.',
+        parameters: [pathParam('id', { type: 'string', pattern: '^[a-z0-9-]{1,90}$' }, '500017', 'vendor number or slug')],
+        responses: {
+          ...NOT_MODIFIED,
+          200: json(ref('Vendor'), {
+            id: 500017,
+            name: 'ARIVA.DE AG',
+            slug: 'ariva-de-ag-500017',
+            match: 'exact',
+            reason: null,
+            street: 'Neufeldtstraße 9',
+            city: '24118 Kiel',
+            country: 'Germany',
+            source: 'https://www.mds.deutsche-boerse.com/mds-en/real-time-data/vendorlist/ARIVA.DE-AG-1739678',
+            products: [{
+              id: 1001, name: 'Xetra® Core Level 1/Real-time', family: 'Xetra® Core Level 1', access: 'Real-time',
+            }],
+            sources: { names: { source: 'https://www.mds.deutsche-boerse.com/mds-en/real-time-data/vendorlist', read: '2026-12-03T00:40:00.000Z' }, files: [] },
+            meta: META_EXAMPLE('DBG Import Center, plans 367 (information products) and 250 (vendor products); vendor names and addresses matched from the public vendor list of Market Data + Services'),
+          }),
+          404: { $ref: '#/components/responses/NotFound' },
+          ...COMMON,
+        },
+      },
+    },
+    '/api/suspensions': {
+      get: {
+        operationId: 'getSuspensions',
+        tags: ['imports'],
+        summary: 'Current suspensions of price determination, the notices and the daily PDF (order 162)',
+        description: 'Plan 394 reads `<time>_394_Web_Sus_Announcement_<yymmdd>_<n>.xls` (sheet "Meta data": Nr., ISIN, Name, Marktsegment, Wertpapierart, Antragstyp; every ISIN\'s check digit checked, one bad row refuses the file) and publishes a notice page per file under /dbg-de/feeds/aussetzung/. `rows` are the current suspensions: the latest day\'s files, an ISIN once. `pdf` is the public daily notice of the Open Market, kept as it is by a daily plan (one request a day) and served on the group host with its date (from the PDF\'s creation date).',
+        responses: {
+          ...NOT_MODIFIED,
+          200: json(ref('Suspensions'), {
+            date: '2026-12-02',
+            rows: [{
+              nr: 1, isin: 'SG1Q02920318', name: 'PLACE HOLDINGS SD -,05', segment: 'Freiverkehr', type: 'Aktie', request: 'Aussetzung',
+            }],
+            notices: [{
+              date: '2026-12-02', seq: 1, file: '090000_394_Web_Sus_Announcement_261202_1.xls', path: '/dbg-de/feeds/aussetzung/2026-12-02-1', url: 'https://deutsche-boerse.goeslive.today/dbg-de/feeds/aussetzung/2026-12-02-1', rows: 1,
+            }],
+            pdf: {
+              url: 'https://deutsche-boerse.goeslive.today/dbg-de/feeds/dokumente/sus-announcement.pdf', date: '2026-12-02', read: '2026-12-03T06:00:01.000Z', size: 12372, source: 'https://www.cashmarket.deutsche-boerse.com/resource/blob/5801258/092e6535437af33160b28245270c6653/data/Sus_Announcement.pdf',
+            },
+            meta: META_EXAMPLE('DBG Import Center, plan 394 (suspension files) and the public daily notice PDF (Bekanntmachung Freiverkehr)'),
           }),
           ...COMMON,
         },
@@ -961,6 +1057,60 @@ export const OPENAPI = {
         runId: strOrNull,
         runUrl: strOrNull,
         deployedAt: strOrNull,
+      }),
+      VendorProduct: object({
+        id: int, name: str, sort: { type: ['integer', 'null'] }, family: str, access: strOrNull, vendors: int,
+      }),
+      VendorMatch: { type: 'string', enum: ['exact', 'ambiguous', 'shared', 'none', 'unknown-product'] },
+      VendorSources: object({
+        names: object({ source: str, read: str }),
+        files: arrayOf(object({
+          plan: { type: ['integer', 'null'] }, table: str, file: strOrNull, at: str, rows: int,
+        })),
+      }),
+      VendorSummary: object({
+        id: int, name: strOrNull, slug: str, match: ref('VendorMatch'), reason: strOrNull, street: strOrNull, city: strOrNull, country: strOrNull, source: strOrNull, products: arrayOf(int),
+      }),
+      Vendors: object({
+        counts: object({
+          vendors: int, named: int, products: int, pairs: int,
+        }),
+        products: arrayOf(ref('VendorProduct')),
+        vendors: arrayOf(ref('VendorSummary')),
+        sources: ref('VendorSources'),
+        meta: ref('Meta'),
+      }),
+      Vendor: object({
+        id: int,
+        name: strOrNull,
+        slug: str,
+        match: ref('VendorMatch'),
+        reason: strOrNull,
+        street: strOrNull,
+        city: strOrNull,
+        country: strOrNull,
+        source: strOrNull,
+        products: arrayOf(object({
+          id: int, name: strOrNull, family: strOrNull, access: strOrNull,
+        })),
+        sources: ref('VendorSources'),
+        meta: ref('Meta'),
+      }),
+      SuspensionRow: object({
+        nr: { type: ['integer', 'null'] }, isin: str, name: str, segment: str, type: str, request: str,
+      }),
+      Suspensions: object({
+        date: strOrNull,
+        rows: arrayOf(ref('SuspensionRow')),
+        notices: arrayOf(object({
+          date: str, seq: int, file: str, path: strOrNull, url: strOrNull, rows: int,
+        })),
+        pdf: {
+          oneOf: [{ type: 'null' }, object({
+            url: str, date: strOrNull, read: str, size: int, source: strOrNull,
+          })],
+        },
+        meta: ref('Meta'),
       }),
       ServiceStatus: object({
         lang: { type: 'string', enum: ['de', 'en'] },

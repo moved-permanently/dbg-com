@@ -33,6 +33,7 @@ import {
 import { outbound } from './outbound.js';
 import { alternatesFor, withAlternates } from './alternates.js';
 import { refreshChangesCopy } from './changes-copy.js';
+import { FILES_PREFIX, servedFile } from './import/suspension-store.js';
 
 export { originFor };
 
@@ -120,6 +121,12 @@ async function handle(request, env, ctx) {
   }
   if (url.pathname.startsWith('/api/')) return tagged(await conditional(request, await api(request, env, ctx)), rate);
   const group = brands(env).find((b) => b.brand === 'dbg');
+  // order 162: files an import plan keeps as they are (the daily notice PDF), on the group host
+  if (url.pathname.startsWith(FILES_PREFIX) && ['GET', 'HEAD'].includes(request.method)
+    && (!group || group.host === url.hostname.toLowerCase())) {
+    const file = await servedFile(url.pathname, env);
+    if (file) return file;
+  }
   if (url.pathname.startsWith(GATED_PREFIX) && group && group.host !== url.hostname.toLowerCase()) {
     return redirect(`https://${group.host}${url.pathname}${url.search}`);
   }

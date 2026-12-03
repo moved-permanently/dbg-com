@@ -33,6 +33,8 @@ test('planRows: a connector row with its number, connector, target, mapping and 
       { from: 'PRODUCT_TYPE_FLAG', to: 'type' }, { from: 'CURRENCY', to: 'currency' }, { from: 'PRODUCT_GROUP', to: 'segment' },
     ],
     source: { kind: 'link', url: 'https://www.eurex.com/ex-en/markets/productSearch', link: 'productlist.csv' },
+    // order 162: the sheet an Excel plan reads (none here)
+    sheet: null,
     feed: 'connector',
     every: '1d',
     everyMs: 86400000,
@@ -61,7 +63,8 @@ test('planRows: bad connector rows say why; a plan number twice is an error on t
 });
 
 test('the targets: eurex-products and noop; another can register (order 162)', () => {
-  assert.deepEqual(targetNames(), ['eurex-products', 'noop']);
+  // order 162 registered md-products, md-vendors, suspensions and file-as-is (import/formats.js)
+  assert.deepEqual(targetNames(), ['eurex-products', 'noop', 'md-products', 'md-vendors', 'suspensions', 'file-as-is']);
   assert.deepEqual(TARGETS['eurex-products'].required, ['symbol', 'isin', 'name', 'type']);
   registerTarget('testdaten-target', { required: [], write: async () => ({ ok: true }) });
   assert.ok(targetNames().includes('testdaten-target'));

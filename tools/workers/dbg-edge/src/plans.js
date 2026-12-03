@@ -25,6 +25,8 @@ import { TARGETS, targetNames } from './import/plan-targets.js';
 import { parseMapping, applyMapping } from './import/mapping.js';
 import { fileNameParts } from './import/file-name.js';
 import { CONNECTORS, connectorNames, runConnector } from './import/connectors.js';
+// order 162: the xls and pdf-as-is connectors and the vendor list, suspension and file targets
+import './import/formats.js';
 
 export const PLANS_SHEET = 'https://main--dbg-com--moved-permanently.aem.page/import-plans.json';
 const CASH = 'https://www.cashmarket.deutsche-boerse.com';
@@ -90,6 +92,8 @@ function connectorRow(row) {
     target: row.target,
     mapping,
     source: from || null,
+    // order 162: the sheet an Excel plan reads (else the first)
+    sheet: row.sheet || null,
     feed: 'connector',
     every: row.every || '',
     everyMs: from?.kind === 'drop' ? null : everyMs,

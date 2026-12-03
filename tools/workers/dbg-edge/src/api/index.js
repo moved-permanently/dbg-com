@@ -27,6 +27,8 @@ import { atomFeed, changes } from '../changes.js';
 import { statusApi } from '../status.js';
 import { limitRequest } from '../ratelimit.js';
 import { brands } from '../origins.js';
+import { vendorsApi, vendorApi } from '../import/vendor-store.js';
+import { suspensionsApi } from '../import/suspension-store.js';
 import { stableInternalPath } from '../paths.js';
 
 // D1 refuses work when too many requests queue up; that is temporary, not an internal error
@@ -49,6 +51,10 @@ const ROUTES = [
   [/^\/api\/status$/, (m, url, env) => statusApi(env), '/api/status'],
   // order 144: www's Service Status (Reports, Systems, Interfaces)
   [/^\/api\/service-status$/, (m, url) => serviceStatus(url), '/api/service-status'],
+  // order 162: the Import Center's vendor list (plans 367, 250) and suspensions (plan 394, the PDF)
+  [/^\/api\/vendors$/, (m, url, env) => vendorsApi(env), '/api/vendors'],
+  [/^\/api\/vendors\/([a-z0-9-]{1,90})$/, (m, url, env) => vendorApi(m[1], env), '/api/vendors/{id}'],
+  [/^\/api\/suspensions$/, (m, url, env) => suspensionsApi(env), '/api/suspensions'],
 ];
 
 /**
