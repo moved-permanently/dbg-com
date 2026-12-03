@@ -1148,6 +1148,8 @@ const IMAGE_ALT_FIXES = {
   2418464: 'Member Section 2.0 timeline, November to May: circulars (initial announcement and information updates), go-live of version 2.0 in February and an update in May, migration to the Member Section 2.0 URLs and of user accounts (central coordinator deputy, company contacts), support videos, a webinar on request, user guide and FAQs',
   3479184: 'Two-factor authentication timeline: 14 April decommissioning of the ForgeRock Authenticator app, 17 April available in production, 28 April deadline to log in to avoid a password reset, 29 April password reset required',
   2929272: 'TSL enhancements timeline: 31 January preliminary release notes for T7 Release 10.1, April documentation for simulation, 2 May start of the TSL migration in simulation, June documentation for production, 27 June start of the TSL migration phase, 25 July go-live of the new TSL configuration',
+  // order 188: the connectivity FAQ's session table, which www calls "Connectiovity FAQ7"
+  2445228: 'Order functionality by session type: standard, lean, persistent and non-persistent orders, short order message layouts, quotes and maintaining orders of another session of the same business unit on low-frequency regular-trading and high-frequency sessions, not on low-frequency back-office sessions; order book restatement on all three',
 };
 
 /**
