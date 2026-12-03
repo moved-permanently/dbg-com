@@ -588,6 +588,12 @@ export const IMPORTED = [
   '/ex-en/find/forum/madrid-25',
   '/ex-en/find/forum/frankfurt-2026',
   '/ex-en/find/forum/frankfurt-2026/sessions-dff2026',
+  // order 195: the last editorial candidates of the coverage that are pages
+  '/ex-en/help',
+  '/ex-en/support/f7/f7-roadshow',
+  '/ex-en/find/about-us/sustainability/fd-session-sustainability',
+  '/ex-en/find/forum/amsterdam-2023',
+  '/ex-en/find/forum/amsterdam-2023/sessions',
 ];
 
 /** source pages imported under another path: the source's site search is /ex-en/find/search */
