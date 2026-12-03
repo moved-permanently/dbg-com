@@ -1474,7 +1474,7 @@ node tools/smoke/demo-check.mjs
 
 It checks the live parts the demo needs, one spaced request after the other (`--gap 400` ms) with a
 short timeout each (`--timeout 10000` ms), and prints one line per check (`OK`, `WARN` or `FAIL`,
-the time it took, what it saw), then a summary: 111 checks against the two brand hosts, the headless example and the size-S demo site. The
+the time it took, what it saw), then a summary: 113 checks against the two brand hosts, the headless example and the size-S demo site. The
 exit code is 1 when any check failed. GitHub Actions runs it by itself (workflow "Demo
 readiness check", `.github/workflows/demo-check.yaml`): every 6 hours at 00:17, 06:17, 12:17 and
 18:17 UTC, 90 s after every successful "Deploy dbg-edge", and by hand; the job summary lists the
@@ -1500,6 +1500,12 @@ count on; how to make them reliable is Ben's decision.
   `/import-plans` within the last 5 minutes (rows read, active), and the four connectors are
   registered; invalid rows WARN.
 - Since order 161, Eurex products: `/api/instruments/search?venue=Eurex` counts at least 3,000.
+- Since order 162, vendor list: `/api/vendors` holds at least 100 vendors once plans 367 and 250
+  have read their files (with how many are named from the public vendor list); WARN before the
+  first drop.
+- Since order 162, suspensions: `/api/suspensions` answers the current list with its date and
+  the daily notice PDF with its date; WARN before the first suspension file and when the PDF was
+  read more than 4 days ago.
 - Since order 158, IR depth: `/api/news?source=dbg-ad-hoc&lang=de&limit=300` holds at least as
   many entries as www's German ad-hoc list shows at check time (one request to www with a
   browser's agent). If www does not answer or refuses, the floor is 40. WARN when www lists more

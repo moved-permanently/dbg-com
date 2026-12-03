@@ -36,6 +36,7 @@ import {
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
   nextjsProblems, pageContentProblems, changesCacheVerdict, changesAge, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems, eurexPair, serviceStatusProblems, versionVerdict, eurexGermanProblems, eurexGermanIndexProblems,
   bodySearchVerdict, adHocDepthVerdict, searchPagingVerdict, importPlansVerdict, eurexProductsVerdict,
+  vendorListVerdict, suspensionsVerdict,
   eurexProductsProblems,
 } from './checks.mjs';
 import { keptPaths } from './kept-on-www.mjs';
@@ -562,6 +563,23 @@ add('Eurex products: the product search holds the Eurex product list (at least 3
   if (res.status !== 200) return fail(`HTTP ${res.status}`);
   const v = eurexProductsVerdict(body.total);
   return v.status === 'OK' ? ok(v.detail) : fail(v.detail);
+});
+
+// order 162: the Import Center's vendor list (plans 367, 250), suspensions (394) and the daily PDF
+add('Vendor list: the vendor count from the dropped files, names matched from the public vendor list', async () => {
+  const { res, body } = await getJson(`${G}/api/vendors`);
+  if (res.status !== 200) return fail(`HTTP ${res.status}`);
+  const v = vendorListVerdict(body);
+  if (v.status === 'FAIL') return fail(v.detail);
+  return v.status === 'WARN' ? warn(v.detail) : ok(v.detail);
+});
+
+add('Suspensions: the current list read, the daily notice PDF with its date', async () => {
+  const { res, body } = await getJson(`${G}/api/suspensions`);
+  if (res.status !== 200) return fail(`HTTP ${res.status}`);
+  const v = suspensionsVerdict(body);
+  if (v.status === 'FAIL') return fail(v.detail);
+  return v.status === 'WARN' ? warn(v.detail) : ok(v.detail);
 });
 
 /* ---------- since order 125: the public copies of the documentation, the types and the example ---------- */

@@ -877,3 +877,36 @@ export function eurexProductsVerdict(total) {
     ? { status: 'OK', detail: text }
     : { status: 'FAIL', detail: `${text}, at least ${EUREX_PRODUCTS_FLOOR.toLocaleString('en-US')} expected` };
 }
+
+/** order 162: the market data vendor list (Import Center plans 367 and 250) holds about 129 vendors */
+export const VENDORS_FLOOR = 100;
+
+export function vendorListVerdict(body) {
+  if (!body?.counts) return { status: 'FAIL', detail: '/api/vendors did not answer a vendor list' };
+  const {
+    vendors = 0, named = 0, products = 0, pairs = 0,
+  } = body.counts;
+  if (!body.sources?.files?.length) {
+    return { status: 'WARN', detail: 'the vendor list files (plans 367 and 250) have not been dropped yet' };
+  }
+  const detail = `${vendors} vendors (${named} named from the public vendor list), ${products} products, `
+    + `${pairs.toLocaleString('en-US')} vendor products`;
+  return vendors >= VENDORS_FLOOR
+    ? { status: 'OK', detail }
+    : { status: 'FAIL', detail: `${detail}; at least ${VENDORS_FLOOR} vendors expected` };
+}
+
+/** order 162: the current suspensions (plan 394) and the daily notice PDF (read once a day) */
+export function suspensionsVerdict(body, now = Date.now()) {
+  if (!body || !Array.isArray(body.rows)) return { status: 'FAIL', detail: '/api/suspensions did not answer a list' };
+  const n = body.rows.length;
+  const notices = body.notices?.length || 0;
+  const list = notices
+    ? `${n} suspension${n === 1 ? '' : 's'} of ${body.date} (${notices} notice${notices === 1 ? '' : 's'})`
+    : 'no suspension file (plan 394) dropped yet';
+  if (!body.pdf) return { status: 'WARN', detail: `${list}; no daily notice PDF read yet` };
+  const age = Math.floor((now - Date.parse(body.pdf.read)) / 86400000);
+  const pdf = `daily notice PDF of ${body.pdf.date}, read ${String(body.pdf.read).slice(0, 10)}`;
+  if (age > 4) return { status: 'WARN', detail: `${list}; ${pdf}: read ${age} days ago` };
+  return { status: notices ? 'OK' : 'WARN', detail: `${list}; ${pdf}` };
+}

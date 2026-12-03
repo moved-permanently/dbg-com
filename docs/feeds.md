@@ -202,11 +202,13 @@ says so.
   vendor page of https://www.mds.deutsche-boerse.com/mds-en/real-time-data/vendorlist, one at a
   time, 2.5 s apart, stops on 403 or 429) and `tools/mds/snapshot-module.mjs`. Read on 3 Dec
   2026: 136 vendors, 195 products, 140 requests. 7 vendors have no products listed; 76 share
-  their exact product set with another vendor (28 groups), so the product set alone names at
-  most 53 of the 129 vendors with products.
-- The showcase's files: `tools/mds/build-files.mjs` writes both files in DBG's format from the
-  public reference (`;`, Windows-1252, invented product and vendor numbers), dropped through the
-  file drop. The pages say the data comes from the public vendor list.
+  their exact product set with another vendor; of the 129 vendors with products, the product set
+  names 60, and 69 keep their number (`ambiguous`: several public vendors have the same set).
+- The showcase's files: `import/showcase-files.js` builds both files in DBG's format from the
+  public reference (`;`, Windows-1252, invented product and vendor numbers);
+  `GET /api/import/sample/vendor-products` and `vendor-pairs` hand them out (linked beside the
+  monitor's file drop), `tools/mds/build-files.mjs` writes them to disk. The pages say the data
+  comes from the public vendor list.
 - `GET /api/vendors`, `GET /api/vendors/{id}` (docs/api/README.md); block `vendor-list` (A to Z,
   search, the Product facet with vendor counts, 10/25/50/All per page) and `vendor-detail`.
 
@@ -222,6 +224,10 @@ says so.
   at `/dbg-de/feeds/aussetzung/<date>-<n>`, stored in D1 and published by the import itself
   (preview, publish, check on aem.live; nothing else of the admin API). The current suspensions are
   the latest day's files, an ISIN once.
+- The showcase's file: `GET /api/import/sample/suspensions`
+  (`090000_394_Web_Sus_Announcement_261202_1.xls`, old Excel written by SheetJS) holds the one
+  row of the public daily notice of 2 Dec 2026; Marktsegment, Wertpapierart and Antragstyp are
+  not in the notice and were added.
 - `GET /api/suspensions`; block `suspension-list` on the pages
   `/dbg-de/maerkte-services/handel/aussetzung-der-preisfeststellung` and
   `/dbg-en/markets-services/trading/suspension-of-price-determination`.
