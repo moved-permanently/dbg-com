@@ -29,3 +29,11 @@ test('imageAlt: the order 188 pictures with words get them in the page language'
   assert.equal(imageAlt(blob(3944432), '', 'en'), '');
   assert.equal(imageAlt(blob(3712000), '', 'en'), '');
 });
+
+// www calls the connectivity FAQ's session table "Connectiovity FAQ7" (its file name, misspelt):
+// a correction with what the table says, on the new co-location page and the two connectivity pages
+test('imageAlt: the connectivity FAQ table gets its words instead of its file name', () => {
+  const alt = imageAlt(blob(2445228, 'Connectivity-FAQ7.png'), 'Connectiovity FAQ7', 'en');
+  assert.match(alt, /^Order functionality by session type/);
+  assert.doesNotMatch(alt, /FAQ7/);
+});
