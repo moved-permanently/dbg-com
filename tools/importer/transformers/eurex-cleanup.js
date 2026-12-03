@@ -1086,8 +1086,10 @@ const IMAGE_OVERRIDES = {
   3833144: `${DA_MEDIA}/eurex-ftse-partnership-request-information.png`,
   3909794: `${DA_MEDIA}/eurex-ftse-epra-dynamic-cactus.jpg`,
   3978416: `${DA_MEDIA}/eurex-ftse-all-world-leaf.jpg`,
-  // order 191: the 83 pictures of the Korean, archive and Derivatives Forum pages (photos and
-  // session thumbnails JPEG q85, timelines, stream lists, logos, buttons and diagrams PNG, at most 1920 px)
+  // order 191: the 83 pictures of the Korean, archive and Derivatives Forum pages, and the Release
+  // 6.0 page's roadmap teaser from www.deutsche-boerse.com (122976); photos and session thumbnails
+  // JPEG q85, timelines, stream lists, logos, buttons and diagrams PNG, at most 1920 px
+  122976: `${DA_MEDIA}/eurex-archive-roadmap-workshop-eurex.jpg`,
   123592: `${DA_MEDIA}/eurex-archive-timeline-t7release6-1.png`,
   132308: `${DA_MEDIA}/eurex-archive-timeline-t7release6.png`,
   1741838: `${DA_MEDIA}/eurex-forum-2020-pic-df-ffm-sponsor.png`,
@@ -1280,6 +1282,8 @@ const IMAGE_ALT_FIXES = {
   2929272: 'TSL enhancements timeline: 31 January preliminary release notes for T7 Release 10.1, April documentation for simulation, 2 May start of the TSL migration in simulation, June documentation for production, 27 June start of the TSL migration phase, 25 July go-live of the new TSL configuration',
   // order 188: the connectivity FAQ's session table, which www calls "Connectiovity FAQ7"
   2445228: 'Order functionality by session type: standard, lean, persistent and non-persistent orders, short order message layouts, quotes and maintaining orders of another session of the same business unit on low-frequency regular-trading and high-frequency sessions, not on low-frequency back-office sessions; order book restatement on all three',
+  // order 191: www's English words for the DAX price chart, on the Korean and Taiwanese DAX pages
+  2260722: { ko: 'DAX 지수의 과거 가격 추이 차트', zh: 'DAX指數歷史價格走勢圖' },
   // order 191: the 2021 forum's stream list, which www calls "Streams_Derivatives Forum"
   2352496: 'Stream 1: Markets & Regulation. Stream 2: Derivatives & Portfolio Management. Stream 3: Liquidity & Collateral Management. Stream 4: Technology & Innovation. Stream 5: Responsible Investing',
 };
