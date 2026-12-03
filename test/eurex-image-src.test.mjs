@@ -57,6 +57,17 @@ test('imageSrc: the images of the order 160 pages come from DA media', () => {
   );
 });
 
+test('imageSrc: the images of the order 163 pages come from DA media', () => {
+  assert.equal(
+    imageSrc('https://www.eurex.com/resource/blob/2262896/a8f4ce7a9ee11db534862f4535179ccd/data/W94_corporate-overview-DE.png'),
+    `${DA}/eurex-w94-corporate-overview-de.png`,
+  );
+  assert.equal(
+    imageSrc('https://www.eurex.com/resource/blob/3712118/e5957ed66cb9520754c06308ceaa7041/data/NL_FTSE_Wales_2000x400.jpg'),
+    `${DA}/eurex-ftse-wales-banner.jpg`,
+  );
+});
+
 test('imageSrc: other www.eurex.com images keep their address, with a filename the preview accepts', () => {
   assert.equal(
     imageSrc('https://www.eurex.com/resource/blob/1/abc/data/My Image (1).JPG'),
