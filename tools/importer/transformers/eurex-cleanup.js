@@ -1310,6 +1310,9 @@ const IMAGE_OVERRIDES = {
   4790608: `${DA_MEDIA}/eurex-t7-release-14-1-focus-call-q-a.png`,
   5105002: `${DA_MEDIA}/eurex-t7-release-15-0-focus-call.jpg`,
   5558818: `${DA_MEDIA}/eurex-t7-release-15-0-focus-call-q-a.jpg`,
+  // order 199: Project readiness's Readiness Videos posters (from cashmarket.deutsche-boerse.com)
+  5045812: `${DA_MEDIA}/eurex-project-readiness-web-gui-focus-call.png`,
+  5045820: `${DA_MEDIA}/eurex-project-readiness-web-gui-focus-call-q-a.png`,
 };
 
 /** the source id of a www.eurex.com image: /resource/blob/<id>/… and cropped /resource/image/<id>/… */
