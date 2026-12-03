@@ -21,7 +21,6 @@ import { decodeEntities, metaText } from './lib/text.js';
 import { pageTitle } from './lib/page-title.js';
 import { claimParts } from './lib/claim-parts.js';
 import { pictureAlt } from './lib/picture-alts.js';
-import { altText } from './lib/alt-text.js';
 import { blankLine } from './lib/cell-lines.js';
 import { emptyLabelLines } from './lib/labels.js';
 import { componentKind, lineBeforeLabel } from './lib/table-spacing.js';
@@ -309,10 +308,13 @@ export default {
     });
     // a picture with a written alt keeps it where www's alt is a placeholder, in every block and in
     // running text (lib/picture-alts.js, order 192: the references pages' business areas picture)
+    // order 194: www's placeholder is no alt in running text either, and a written alt is in the
+    // page's language
+    const lang = path.startsWith('/dbg-en') ? 'en' : 'de';
     result.querySelectorAll('img').forEach((img) => {
-      const alt = img.getAttribute('alt');
-      const written = pictureAlt({ src: img.getAttribute('src'), alt });
-      if (written !== altText(alt)) img.setAttribute('alt', written);
+      const alt = img.getAttribute('alt') ?? '';
+      const written = pictureAlt({ src: img.getAttribute('src'), alt, lang });
+      if (written !== alt) img.setAttribute('alt', written);
     });
     result.append(document.createElement('hr'));
     result.append(metadataBlock(document, path, features, { content: result, url: source, links }));
