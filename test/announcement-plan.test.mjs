@@ -287,3 +287,69 @@ test('a list read only partly (order 184): the run record names it, the counts h
   });
   assert.equal((await announcementStatus(e)).partial, undefined);
 });
+
+test('sitemap items (order 190): read once and kept, copied after the list items at the same pace, a 404 or redirect is gone and never written, the pilot cap holds, the list figures stay apart', async () => {
+  const { gzipSync } = await import('node:zlib');
+  const e = env();
+  const SITEMAP = (lang) => `https://www.deutsche-boerse.com/service/sitemap/dbg-${lang}/sitemap_index.xml`;
+  const file = (lang) => `http://www.deutsche-boerse.com/service-sitemap-dbg-${lang}-sitemap1.xml.gz`;
+  const AD = 'https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/ad-hoc-meldungen';
+  // the German sitemap: one current list item (5) and four older items; 7 is gone (404), 8 redirects
+  const urlset = `<urlset>${[5, 6, 7, 8, 9].map((n) => `<url><loc>${AD}/Testdaten-${n}</loc></url>`).join('')}</urlset>`;
+  let now = 0;
+  const calls = [];
+  const fetcher = async (url, init = {}) => {
+    calls.push({ url, at: now, redirect: init.redirect || null });
+    now += 300;
+    const u = new URL(url);
+    if (u.pathname.endsWith('sitemap_index.xml')) {
+      const lang = u.pathname.includes('/dbg-de/') ? 'de' : 'en';
+      return new Response(`<sitemapindex><sitemap><loc>${file(lang)}</loc></sitemap></sitemapindex>`);
+    }
+    if (u.pathname.endsWith('.xml.gz')) return new Response(gzipSync(u.pathname.includes('dbg-de') ? urlset : '<urlset></urlset>'));
+    if (u.host === 'www.deutsche-boerse.com') {
+      const n = Number(u.pathname.split('-').pop());
+      if (n === 7) return new Response('no', { status: 404 });
+      if (n === 8) return new Response('', { status: 301, headers: { location: 'https://www.deutsche-boerse.com/dbg-de' } });
+      return new Response(detail(n), { status: 200 });
+    }
+    if (u.host === 'main--dbg-com--moved-permanently.aem.page') return new Response('', { status: 404 });
+    return new Response('{}', { status: 200 });
+  };
+  const sleep = async (ms) => { now += ms; };
+  const clock = () => now;
+  const list = [5, 4].map((n) => ({ ...row(n), url: `${AD}/Testdaten-${n}`, source: 'dbg-ad-hoc' }));
+  const r = await writeAnnouncements(e, {
+    rows: list, plan: plan({ sitemap: 3 }), step: step(), fetcher, sleep, clock,
+  });
+  assert.equal(calls.filter((c) => /sitemap/.test(c.url)).length, 4, 'two indexes, two files, once');
+  assert.deepEqual([r.summary.total, r.summary.copied, r.summary.left], [2, 2, 0], 'the list figures as before');
+  assert.deepEqual(r.summary.sitemap, {
+    total: 4, copied: 1, exists: 0, released: 0, gone: 2, failed: 0, left: 1, cap: 3, read: 5,
+  });
+  const www = calls.filter((c) => /ad-hoc-meldungen\/Testdaten-/.test(c.url));
+  assert.deepEqual(www.map((c) => c.url.split('-').pop()), ['5', '4', '9', '8', '7'], 'the list items first, then the sitemap items newest first');
+  www.slice(1).forEach((c, i) => assert.ok(c.at - www[i].at >= ANNOUNCEMENT_GAP_MS));
+  assert.ok(www.slice(2).every((c) => c.redirect === 'manual'), 'a redirect is seen, not followed');
+  const docs = e.IMPORTS.sql.prepare("SELECT path FROM docs WHERE path LIKE '%testdaten-7' OR path LIKE '%testdaten-8'").all();
+  assert.equal(docs.length, 0, 'gone is never written');
+  assert.deepEqual((await announcementStatus(e)).sitemap, r.summary.sitemap);
+  // the next run: no sitemap read, the pilot cap reached
+  calls.length = 0;
+  const r2 = await writeAnnouncements(e, {
+    rows: list, plan: plan({ sitemap: 3 }), step: step(), fetcher, sleep, clock,
+  });
+  assert.equal(calls.filter((c) => /sitemap/.test(c.url)).length, 0);
+  assert.equal(calls.filter((c) => c.url.startsWith('https://www.')).length, 0);
+  assert.deepEqual([r2.summary.sitemap.copied, r2.summary.sitemap.left], [1, 1]);
+  // all: the last one
+  const r3 = await writeAnnouncements(e, {
+    rows: list, plan: plan({ sitemap: 'all' }), step: step(), fetcher, sleep, clock,
+  });
+  assert.deepEqual([r3.summary.sitemap.copied, r3.summary.sitemap.left, r3.summary.sitemap.cap], [2, 0, null]);
+  // without the column the plan neither reads nor reports sitemap items
+  const r4 = await writeAnnouncements(env(), {
+    rows: list, plan: plan(), step: step(), ...world(),
+  });
+  assert.equal(r4.summary.sitemap, undefined);
+});
