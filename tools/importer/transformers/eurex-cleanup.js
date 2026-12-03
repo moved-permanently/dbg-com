@@ -834,6 +834,27 @@ const IMAGE_OVERRIDES = {
   5611070: `${DA_MEDIA}/eurex-fx-portfolio-margining-product-scope.png`,
   5611240: `${DA_MEDIA}/eurex-fx-portfolio-margining-offset-matrix.png`,
   5611250: `${DA_MEDIA}/eurex-fx-portfolio-margining-calculation-example.png`,
+  // order 169: the images of the 30 new pages (photos JPEG q85, diagrams PNG, at most 1920 px)
+  1580026: `${DA_MEDIA}/eurex-ibor-faq-eonia-recalibration.jpg`,
+  2254506: `${DA_MEDIA}/eurex-trading-phases-tc.png`,
+  2284114: `${DA_MEDIA}/eurex-ctd-account-set-up.png`,
+  2284116: `${DA_MEDIA}/eurex-ctd-basket.png`,
+  2553638: `${DA_MEDIA}/eurex-fx-maledives.jpg`,
+  2556716: `${DA_MEDIA}/eurex-market-data-order-entry-switches-timeline.jpg`,
+  2581544: `${DA_MEDIA}/eurex-next-generation-etd-contracts-timeline.jpg`,
+  2779802: `${DA_MEDIA}/eurex-euro-stoxx-50-trf-transition-timeline.png`,
+  2781128: `${DA_MEDIA}/eurex-rrs-1-1-timeline.png`,
+  3527458: `${DA_MEDIA}/eurex-buy-side-trading-disclosure-timeline.png`,
+  3529170: `${DA_MEDIA}/eurex-fee-identification-code-video-cover.jpg`,
+  3711998: `${DA_MEDIA}/eurex-repo-connection-bridge-banner.jpg`,
+  3813264: `${DA_MEDIA}/eurex-ddq-timeline.png`,
+  3961048: `${DA_MEDIA}/eurex-sky-sun-clouds-visual.jpg`,
+  3964788: `${DA_MEDIA}/eurex-otc-clear-lake-spotlight.jpg`,
+  4010870: `${DA_MEDIA}/eurex-focus-day-thumbnail-part-one.jpg`,
+  4010872: `${DA_MEDIA}/eurex-focus-day-thumbnail-part-two.jpg`,
+  4079134: `${DA_MEDIA}/eurex-fx-maledives-listed-fx.jpg`,
+  4197630: `${DA_MEDIA}/eurex-futurization-focus-day-thumbnail-part-1.jpg`,
+  4197636: `${DA_MEDIA}/eurex-futurization-focus-day-thumbnail-part-2.jpg`,
   // order 165: the images of the 30 new pages (photos JPEG q85, diagrams PNG, at most 1920 px)
   127250: `${DA_MEDIA}/eurex-factset-logo.jpg`,
   2557474: `${DA_MEDIA}/eurex-t7-release-9-1-timeline.jpg`,
@@ -878,6 +899,26 @@ const IMAGE_ALTS = {
   4859942: 'Parameter zur Berechnung des ESU-Entgelts je Produktgruppe, von Aktienoptionen (OSTK) bis zu neuen Assetklassen: Toleranzfaktor 0,25, aggressiver und passiver Volumenfaktor, Nicht-MM-Grundfreibetrag und MQ-Basisbetrag nach Qualität der quotierten Geld-Brief-Spanne, je für alle Transaktionen, Standard-Orders und Transaktionen ohne Marktdatenaktualisierung',
 };
 
+Object.assign(IMAGE_ALTS, {
+  // order 169: the diagrams of the new pages that www leaves without alt
+  2284116: 'New CTD basket (DE + FR): average haircut 2.50%, term 2Y to 33Y, 24 securities (16 Schatz, Bobl, Bund and Buxl, 8 OATs); trade types CTD Tom Next, Spot Next, Corp Next, Flex Term and the March, September and December futures delivery dates',
+  2284114: 'Account set-up: securities go from the GC Pooling CTD basket to the source account or dedicated futures delivery account, and from there to futures delivery',
+  2254506: '交易時段：盤前交易、公開競價、持續交易及盤後交易，歐洲中部時間 01:00 至 22:30（新加坡時間 08:00 至翌日 05:30）；選定流動性期貨產品交易時間延長',
+  3529170: 'Readiness video: Managing Fee Complexity (Fee Identification Code) – Buy-side Trading Disclosure, Focus Call',
+});
+
+/**
+ * corrections that win over www's own alt where it is wrong (order 169: the due diligence
+ * timeline was called "Mandatory Interface Encryption timeline -01", two timelines
+ * "dr-test_timeline", the buy-side timeline just "Buy-side")
+ */
+const IMAGE_ALT_FIXES = {
+  3813264: 'Annual DDQ timeline: 15 January the support page is available and the submission period starts, 9 February it ends',
+  2781128: 'RRS 1.1 timeline: 25 July available in simulation, 3 September available in production, Q3 2023 historical transaction clean-up wave 1',
+  2779802: 'Transition timeline by calendar week, June to December: circulars and newsflashes in week 37, calculation date in week 41, production from week 42',
+  3527458: 'Buy-side trading disclosure timeline: 14 August cloud simulation, 11 September available in simulation; to be announced: buy-side broker and client registration, start of fee differentiation, available in production',
+};
+
 /** alt texts that name nothing: the CMS's "This is an embedded image", Office's "Picture1", "Grafik 3" */
 const PLACEHOLDER_ALT = /^(this is an embedded image|(picture|image|grafik|bild|abbildung)\s*\d*)$/i;
 
@@ -886,6 +927,7 @@ const PLACEHOLDER_ALT = /^(this is an embedded image|(picture|image|grafik|bild|
  * (decorative); a placeholder alt counts as none (order 165)
  */
 export function imageAlt(src, alt) {
+  if (IMAGE_ALT_FIXES[imageId(src)]) return IMAGE_ALT_FIXES[imageId(src)];
   const own = String(alt || '').trim();
   return (own && !PLACEHOLDER_ALT.test(own) ? own : '') || IMAGE_ALTS[imageId(src)] || '';
 }
