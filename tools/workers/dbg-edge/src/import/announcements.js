@@ -1,0 +1,245 @@
+/**
+ * IR announcement details on the showcase (order 167): an import plan copies the detail page of
+ * every item the three IR lists show (ad-hoc, voting rights notifications, other regulatory
+ * announcements; DE and EN) from www.deutsche-boerse.com and publishes it under the path the list
+ * item points to on www, lower-cased the way showcaseUrl is (news.js showcasePath). At Deutsche
+ * Börse these come from a disclosure service, not from editors: a new item in the list gets its
+ * page without anybody touching it.
+ *
+ * What is kept is what www shows: the title, www's date line, the summary (text-highlight) and the
+ * text with its tables (www's detailText, sanitized by page-content.js: text markup, links, tables;
+ * no scripts, styles or attributes beyond href), tables as the site's table blocks as the
+ * hand-imported notices have them, links absolute to www (attached PDFs stay www's files). Then the
+ * IR breadcrumb, the source line in the page language, and the metadata (Template announcement,
+ * lang, Description from the first sentence, the IR sidebar contact).
+ * Pure functions; the plan's reading and writing: announcement-plan.js.
+ * Tests: test/announcements.test.mjs.
+ */
+import { ApiError } from '../api/errors.js';
+import { sanitizeHtml, plainText } from '../api/page-content.js';
+import { decode } from '../api/text.js';
+import { showcasePath } from '../api/news.js';
+
+const DE = { home: '/dbg-de', ir: 'Investor Relations', hub: ['/dbg-de/investor-relations/mitteilungen-und-services', 'Mitteilungen & Services'] };
+const EN = { home: '/dbg-en', ir: 'Investor Relations', hub: ['/dbg-en/investor-relations/announcements-and-services', 'Announcements & Services'] };
+
+/** the three lists in both languages: { source, lang, path, title } */
+export const ANNOUNCEMENT_LISTS = [
+  ['dbg-ad-hoc', 'de', 'ad-hoc-meldungen', 'Ad-hoc-Meldungen'],
+  ['dbg-ad-hoc', 'en', 'ad-hoc-announcements', 'Ad-hoc Announcements'],
+  ['dbg-voting-rights', 'de', 'stimmrechtsmitteilungen', 'Stimmrechtsmitteilungen'],
+  ['dbg-voting-rights', 'en', 'notifications-of-major-holdings', 'Notifications of Major Holdings'],
+  ['dbg-regulatory', 'de', 'sonstige-regulatorische-meldungen', 'Sonstige regulatorische Meldungen'],
+  ['dbg-regulatory', 'en', 'other-regulatory-announcements', 'Other Regulatory Announcements'],
+].map(([source, lang, name, title]) => ({
+  source, lang, path: `${(lang === 'de' ? DE : EN).hub[0]}/${name}`, title,
+}));
+
+/** { source, lang, list } of a detail path (one segment under a list), else null */
+export function announcementKind(path) {
+  const p = String(path || '');
+  const list = ANNOUNCEMENT_LISTS.find((l) => p.startsWith(`${l.path}/`));
+  if (!list) return null;
+  const rest = p.slice(list.path.length + 1);
+  if (!/^[a-z0-9-]+$/.test(rest)) return null;
+  return { source: list.source, lang: list.lang, list };
+}
+
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
+}[c]));
+const textOf = (h) => decode(String(h).replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<[^>]+>/g, ' '))
+  .replace(/\s+/g, ' ').trim();
+
+/** the inner HTML of the first <div> whose class list has `cls` (balanced on div), or null */
+function divWithClass(html, cls) {
+  const m = new RegExp(`<div[^>]*class="[^"]*\\b${cls}\\b[^"]*"[^>]*>`).exec(html);
+  if (!m) return null;
+  const start = m.index + m[0].length;
+  const tag = /<\/?div\b[^>]*>/g;
+  tag.lastIndex = start;
+  let depth = 1;
+  let t = tag.exec(html);
+  while (t) {
+    depth += t[0][1] === '/' ? -1 : 1;
+    if (!depth) return html.slice(start, t.index);
+    t = tag.exec(html);
+  }
+  return null;
+}
+
+/** www's detail page: { title, topline, highlight, detail (HTML) }, or null when it is none */
+export function parseAnnouncement(html) {
+  const page = String(html || '');
+  const h1 = /<h1[^>]*class="[^"]*dbg-page-title[^"]*"[^>]*>([\s\S]*?)<\/h1>/.exec(page);
+  const detail = divWithClass(page, 'detailText');
+  if (!h1 || detail === null) return null;
+  return {
+    title: textOf(h1[1]),
+    topline: textOf(divWithClass(page, 'topline') || ''),
+    highlight: textOf(divWithClass(page, 'text-highlight') || ''),
+    detail: detail.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, ''),
+  };
+}
+
+/** abbreviations of www's disclosure texts that end in a full stop but not a sentence */
+const ABBREVIATIONS = new Set(['abs', 'abschn', 'art', 'bzw', 'ca', 'co', 'corp', 'dr', 'gem', 'ggf', 'inc', 'lit', 'ltd', 'mio', 'mrd', 'nr', 'no', 'prof', 'sec', 'sog', 'st', 'vgl', 'ziff']);
+
+/**
+ * the first sentence of a text, at most 200 characters: up to the first full stop, question or
+ * exclamation mark that is followed by the end or a capital letter, is not an abbreviation's
+ * ("EUR 600 Mio. und", "Art. 5 Abs. 1") and has at least three words before it ("Testdaten AG."
+ * alone is a name); an issuer line the disclosure service repeats ("X AG X AG: …") is said once
+ */
+export function firstSentence(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim().replace(/^(.{3,80}?)(?: \1)+(?=[:\s])/, '$1');
+  const end = [...t.matchAll(/([\p{L}\p{N}]*)[.!?](?=$|\s+[\p{Lu}])/gu)]
+    .filter((m) => !ABBREVIATIONS.has(m[1].toLowerCase()))
+    .map((m) => m.index + m[0].length)
+    .find((i) => t.slice(0, i).split(' ').length >= 3);
+  const out = end ? t.slice(0, end) : t;
+  if (out.length <= 200) return out;
+  return `${out.slice(0, 199).replace(/\s+\S*$/, '')}…`;
+}
+
+const block = (name, rows) => `<div class="${name}">${rows.map((cells) => `<div>${cells.map((c) => `<div>${c}</div>`).join('')}</div>`).join('')}</div>`;
+
+/**
+ * www's HTML without its layout tables (class noDataTable: www wraps a whole EQS text in one, and
+ * puts empty ones after it): their own table, tbody, tr and td tags go, their content and the data
+ * tables in them stay. Runs before sanitizing, which drops the classes.
+ */
+function unwrapLayoutTables(html) {
+  const tables = [];
+  return html.replace(/<(\/?)(table|thead|tbody|tfoot|tr|td|th)\b[^>]*>/gi, (tag, close, name) => {
+    const isTable = name.toLowerCase() === 'table';
+    if (isTable && !close) tables.push(/\bnoDataTable\b/.test(tag));
+    const layout = tables.at(-1) === true;
+    if (isTable && close) tables.pop();
+    return layout ? '' : tag;
+  });
+}
+
+/** sanitized HTML with each <table> as a table block (rows and cells as divs), innermost first */
+function withTableBlocks(html) {
+  const innermost = /<table\b[^>]*>((?:(?!<table\b)[\s\S])*?)<\/table>/gi;
+  let out = html;
+  for (let round = 0; round < 10 && /<table\b/i.test(out); round += 1) {
+    out = out.replace(innermost, (_, inner) => {
+      const rows = [...inner.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)]
+        .map(([, tr]) => [...tr.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(([, c]) => c.trim()))
+        .filter((cells) => cells.length);
+      return rows.length ? block('table spaced wide auto', rows) : '';
+    });
+  }
+  return out;
+}
+
+const same = (a, b) => a.replace(/\s+/g, ' ').trim().toLowerCase() === b.replace(/\s+/g, ' ').trim().toLowerCase();
+
+/**
+ * the description: the first sentence of the text's first line that says something. www's EQS
+ * texts are lines without full stops (the issuer, the heading, the date): a line of fewer than
+ * four words ("Deutsche Börse AG") or equal to the title is skipped. Else the summary, else the
+ * title.
+ */
+function describe(detail, highlight, title) {
+  const line = plainText(detail).split('\n')
+    .find((l) => l.split(' ').length >= 4 && !same(l, title));
+  return firstSentence(line || highlight || title);
+}
+
+const dateLine = (date, lang) => new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', {
+  timeZone: 'Europe/Berlin', day: lang === 'de' ? '2-digit' : 'numeric', month: lang === 'de' ? '2-digit' : 'short', year: 'numeric',
+}).format(date);
+
+/**
+ * the generated page of a list item and its www detail: { path, title, description, html };
+ * throws when the item is not an IR announcement or the page is no detail
+ */
+export function announcementPage({ item, html, now = new Date() }) {
+  const at = showcasePath(item.url);
+  const kind = at && announcementKind(at.path);
+  if (!kind) throw new ApiError(400, 'refused', `${item.url} is not an IR announcement`);
+  const parsed = parseAnnouncement(html);
+  if (!parsed) throw new ApiError(502, 'source', `${item.url} shows no announcement (no title or text)`);
+  const L = kind.lang === 'de' ? DE : EN;
+  const body = withTableBlocks(sanitizeHtml(unwrapLayoutTables(parsed.detail), item.url));
+  const title = parsed.title || item.title || '';
+  const description = describe(parsed.detail, parsed.highlight, title);
+  const breadcrumb = block('breadcrumb', [[`<ul><li><a href="${L.home}">Deutsche Börse Group</a></li>`
+    + `<li><a href="${L.home}/investor-relations">${L.ir}</a></li>`
+    + `<li><a href="${L.hub[0]}">${esc(L.hub[1])}</a></li>`
+    + `<li><a href="${kind.list.path}">${esc(kind.list.title)}</a></li></ul>`]]);
+  const source = kind.lang === 'de'
+    ? `Quelle: <a href="${esc(item.url)}">www.deutsche-boerse.com</a> (Originalmeldung), automatisch übernommen am ${dateLine(now, 'de')}`
+    : `Source: <a href="${esc(item.url)}">www.deutsche-boerse.com</a> (original announcement), copied automatically on ${dateLine(now, 'en')}`;
+  const meta = block('metadata', [
+    ['Title', esc(title)],
+    ['Template', 'announcement'],
+    ['lang', kind.lang],
+    ['Description', esc(description)],
+    ['sidebar-contact', '/fragments/sidebar-contact-ir'],
+  ]);
+  const sections = [
+    breadcrumb,
+    [
+      `<h1>${esc(title)}</h1>`,
+      parsed.topline ? block('topline', [[esc(parsed.topline)]]) : '',
+      parsed.highlight ? block('text-highlight', [[esc(parsed.highlight)]]) : '',
+      body,
+      `<p class="announcement-source">${source}</p>`,
+      meta,
+    ].join('\n'),
+  ];
+  return {
+    path: at.path,
+    title,
+    description,
+    html: `<!DOCTYPE html>
+<html><head><title>${esc(title)}</title></head><body><header></header><main>
+${sections.map((s) => `<div>${s}</div>`).join('\n')}
+</main><footer></footer></body></html>`,
+  };
+}
+
+/**
+ * which items a run takes: { take: [{ ...item, path }], total, copied, exists, left }; `done`
+ * maps a path to its state ('copied', 'exists'). The lists are taken in turn, each newest first,
+ * at most perRun in all; perList (the pilot) caps how many of each list are ever copied.
+ */
+export function announcementTodo(items, done, { perRun = 25, perList = null } = {}) {
+  const lists = new Map();
+  let copied = 0;
+  let exists = 0;
+  const seen = new Set();
+  items.forEach((item) => {
+    const at = showcasePath(item.url);
+    if (!at || !announcementKind(at.path) || seen.has(at.path)) return;
+    seen.add(at.path);
+    const state = done.get(at.path);
+    if (state === 'copied') copied += 1;
+    if (state === 'exists') exists += 1;
+    const key = `${item.source} ${item.lang}`;
+    if (!lists.has(key)) lists.set(key, { open: [], used: 0 });
+    const list = lists.get(key);
+    if (state) list.used += 1;
+    else list.open.push({ ...item, path: at.path });
+  });
+  lists.forEach((l) => {
+    l.open.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    if (perList !== null) l.open.splice(Math.max(0, perList - l.used));
+  });
+  const take = [];
+  const queues = [...lists.values()].map((l) => l.open);
+  while (take.length < perRun && queues.some((q) => q.length)) {
+    queues.forEach((q) => { if (q.length && take.length < perRun) take.push(q.shift()); });
+  }
+  return {
+    take,
+    total: seen.size,
+    copied,
+    exists,
+    left: seen.size - copied - exists,
+  };
+}
