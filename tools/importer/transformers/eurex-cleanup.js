@@ -543,6 +543,37 @@ export const IMPORTED = [
   '/ex-en/find/tc/transaction-fees',
   '/ex-de/maerkte/Eurex-Repo/Select-Invest',
   '/ex-de/hilfe',
+  // order 191: the Korean section, initiative archive and Derivatives Forum pages of the coverage
+  '/ex-en/find/kr/trading-hours-statistics',
+  '/ex-en/find/kr/about-us',
+  '/ex-en/find/kr/products/stoxx',
+  '/ex-en/find/kr/products/dax',
+  '/ex-en/find/kr/products/msci',
+  '/ex-en/find/kr/products/dailyoptions',
+  '/ex-en/find/kr/products/ltir',
+  '/ex-en/find/kr/products/trf',
+  '/ex-en/find/kr/products',
+  '/ex-en/find/kr/exchange-membership/clearing-license',
+  '/ex-en/find/kr/exchange-membership/clearing-license/eurex-derivatives-clearing-license',
+  '/ex-en/find/kr/exchange-membership/trader-admission',
+  '/ex-en/find/kr/exchange-membership/admission-requirements',
+  '/ex-en/find/kr/exchange-membership/clearing-license/becoming-a-client',
+  '/ex-en/find/kr/exchange-membership',
+  '/ex-en/find/kr/transaction-fees',
+  '/ex-en/find/kr',
+  '/ex-en/support/initiatives/archive/t7fx-platform',
+  '/ex-en/support/initiatives/archive/sftp-upload-change-of-ip-addresses',
+  '/ex-en/support/initiatives/archive/t7release60',
+  '/ex-en/support/initiatives/archive/t7release61',
+  '/ex-en/support/initiatives/archive/t7release81',
+  '/ex-en/support/initiatives/archive/release81',
+  '/ex-en/find/forum/report-dff-2020',
+  '/ex-en/find/forum/frankfurt2020',
+  '/ex-en/find/forum/frankfurt2021/recording',
+  '/ex-en/find/forum/frankfurt2021',
+  '/ex-en/find/forum/report-dff-2021-public',
+  '/ex-en/find/forum/frankfurt-2022/sessions',
+  '/ex-en/find/forum/amsterdam-2022/sessions',
 ];
 
 /** source pages imported under another path: the source's site search is /ex-en/find/search */
@@ -604,7 +635,8 @@ export function repairHref(href, text) {
 
 /**
  * the Content Language metadata value of a page whose text is not in its folder's language
- * (/ex-en, /ex-de): the Taiwanese pages (/tc/) are Traditional Chinese for Taiwan, zh-TW, whatever
+ * (/ex-en, /ex-de): the Taiwanese pages (/tc/) are Traditional Chinese for Taiwan, zh-TW, the Korean
+ * ones (/kr/, order 191) ko-KR, whatever
  * www declares (zh-CN, zh or en; order 174); else www's html lang when it is not the folder's.
  * Empty when www says the folder language.
  */
@@ -612,6 +644,8 @@ export function contentLanguage(wwwLang, path) {
   const folder = (/^\/ex-(en|de)(\/|$)/i.exec(path || '') || [])[1];
   if (!folder) return '';
   if (/\/tc(\/|$)/.test(path)) return 'zh-TW';
+  // the Korean section (/kr/, order 191) is Korean for Korea, as the Taiwanese one is Chinese
+  if (/\/kr(\/|$)/.test(path)) return 'ko-KR';
   const tag = String(wwwLang || '').trim();
   if (!/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(tag)) return '';
   return tag.split('-')[0].toLowerCase() === folder.toLowerCase() ? '' : tag;
