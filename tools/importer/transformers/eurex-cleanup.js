@@ -756,6 +756,21 @@ const IMAGE_OVERRIDES = {
   4749594: `${DA_MEDIA}/eurex-trf-focus-day-thumbnail-part-6.jpg`,
   4798298: `${DA_MEDIA}/eurex-t7-release-14-1-timeline.png`,
   5105030: `${DA_MEDIA}/eurex-t7-release-15-0-timeline.png`,
+  // order 163: the images of the 30 new pages (photos and video pictures as JPEG q85, diagrams as PNG)
+  2262896: `${DA_MEDIA}/eurex-w94-corporate-overview-de.png`,
+  2264094: `${DA_MEDIA}/eurex-w199-zero-hassle.png`,
+  2719078: `${DA_MEDIA}/eurex-stoxx-bank-futures-white-steel.jpg`,
+  3712118: `${DA_MEDIA}/eurex-ftse-wales-banner.jpg`,
+  3804386: `${DA_MEDIA}/eurex-micro-video-euro-stoxx-50-part-1.jpg`,
+  3818120: `${DA_MEDIA}/eurex-micro-video-euro-stoxx-50-part-2.jpg`,
+  3818122: `${DA_MEDIA}/eurex-micro-video-euro-stoxx-50-part-3.jpg`,
+  3836602: `${DA_MEDIA}/eurex-micro-video-euro-stoxx-50-part-4.jpg`,
+  3857794: `${DA_MEDIA}/eurex-micro-video-euro-stoxx-50-part-5.jpg`,
+  3994664: `${DA_MEDIA}/eurex-stoxx-europe-600-financial-district.jpg`,
+  4077654: `${DA_MEDIA}/eurex-stoxx-us-ice.jpg`,
+  5611070: `${DA_MEDIA}/eurex-fx-portfolio-margining-product-scope.png`,
+  5611240: `${DA_MEDIA}/eurex-fx-portfolio-margining-offset-matrix.png`,
+  5611250: `${DA_MEDIA}/eurex-fx-portfolio-margining-calculation-example.png`,
 };
 
 /** the source id of a www.eurex.com image: /resource/blob/<id>/… and cropped /resource/image/<id>/… */
