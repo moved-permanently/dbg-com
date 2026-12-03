@@ -409,6 +409,37 @@ export const IMPORTED = [
   '/ex-en/markets/idx/micro-product-suite/Educational-video-series-by-Tariq-Dennison',
   '/ex-en/markets/idx/mini-dax/broker-list',
   '/ex-en/markets/int/credit-index-futures/products',
+  // order 165: the next 30, most inbound links first, DE/EN pairs where www pairs them
+  '/ex-en/markets/vol/macro-events',
+  '/ex-en/rules-regs/sanctions/publication-of-sanctions',
+  '/ex-en/markets/idx/country/vse',
+  '/ex-en/markets/idx/ftse/ftse-partnership',
+  '/ex-en/markets/int/long-term-interest-rates/fix-opt',
+  '/ex-en/markets/idx/ftse/ftse-all-world',
+  '/ex-en/markets/idx/ftse/ftse-epra',
+  '/ex-en/support/initiatives/archive/t7-release-9-1',
+  '/ex-en/technology/connecting-to-the-exchange',
+  '/ex-de/handel/margin-calculators/eurexotc-clear-prisma-margin-calculator/prisma-online-margin-calculator',
+  '/ex-en/markets/idx/stx/sectors/esf',
+  '/ex-de/maerkte/idx/stx/esf',
+  '/ex-en/markets/idx/stx/sectors/eso',
+  '/ex-de/maerkte/idx/stx/eso',
+  '/ex-en/markets/idx/stx/sectors/sif',
+  '/ex-de/maerkte/idx/stx/sif',
+  '/ex-en/markets/idx/stx/sectors/sio',
+  '/ex-de/maerkte/idx/stx/sio',
+  '/ex-en/markets/equ/equity-trf/etrf',
+  '/ex-de/maerkte/vol/vstoxx/vstoxx-futures-und-optionen',
+  '/ex-de/maerkte/idx/stx/esg',
+  '/ex-en/privacy-notice',
+  '/ex-en/rules-regs/regulations/mifid-mifir/dea-dma',
+  '/ex-en/rules-regs/regulations/mifid-mifir/post-trade-transparency',
+  '/ex-en/markets/idx/stx/select',
+  '/ex-de/maerkte/idx/stx/select',
+  '/ex-en/markets/idx/stx/stoxx-europe-600/products',
+  '/ex-de/maerkte/idx/stx/bmc',
+  '/ex-en/disclaimer',
+  '/ex-de/disclaimer',
 ];
 
 /** source pages imported under another path: the source's site search is /ex-en/find/search */
@@ -771,6 +802,16 @@ const IMAGE_OVERRIDES = {
   5611070: `${DA_MEDIA}/eurex-fx-portfolio-margining-product-scope.png`,
   5611240: `${DA_MEDIA}/eurex-fx-portfolio-margining-offset-matrix.png`,
   5611250: `${DA_MEDIA}/eurex-fx-portfolio-margining-calculation-example.png`,
+  // order 165: the images of the 30 new pages (photos JPEG q85, diagrams PNG, at most 1920 px)
+  127250: `${DA_MEDIA}/eurex-factset-logo.jpg`,
+  2557474: `${DA_MEDIA}/eurex-t7-release-9-1-timeline.jpg`,
+  2610958: `${DA_MEDIA}/eurex-t7-release-9-1-video-thumbnail.jpg`,
+  2801734: `${DA_MEDIA}/eurex-prisma-online-margin-calculator.jpg`,
+  3833136: `${DA_MEDIA}/eurex-ftse-partnership-blow-ball.jpg`,
+  3833142: `${DA_MEDIA}/eurex-ftse-partnership-key-elements.png`,
+  3833144: `${DA_MEDIA}/eurex-ftse-partnership-request-information.png`,
+  3909794: `${DA_MEDIA}/eurex-ftse-epra-dynamic-cactus.jpg`,
+  3978416: `${DA_MEDIA}/eurex-ftse-all-world-leaf.jpg`,
 };
 
 /** the source id of a www.eurex.com image: /resource/blob/<id>/… and cropped /resource/image/<id>/… */
@@ -789,11 +830,24 @@ export function imageSrc(src) {
  */
 const IMAGE_ALTS = {
   2264094: 'One interface. Gigs of info. Zero hassle. Meet the new and free Eurex public reference data API.',
+  // order 165: the FTSE partnership page's mail button and key-elements diagram, the disclaimer's
+  // market data logo, the Prisma online margin calculator's results screen
+  3833144: 'Request more information now',
+  3833142: 'Eurex FTSE Partnership Program, open to all Eurex members. Products and objectives: complement Eurex\'s equity and index liquidity pool with FTSE derivatives (FTSE futures and options, declared dividend index futures, total return futures) and a significant order book share. Scope: a new long-term partnership model for FTSE flow and liquidity providers, collaboration with global sell-side institutions, rewards for early commitments and order book volumes, a long-term competitive incentive scheme for order book liquidity providers, deep liquidity and lowest execution costs. Incentives: performance-based programs for flow providers and for liquidity providers, turning into a long-term reward phase after three years.',
+  127250: 'FactSet',
+  2801734: 'Prisma online margin calculator: the results screen of a margin calculation',
 };
 
-/** an image's alt: www's own if it has one, else the words we know it shows, else '' (decorative) */
+/** alt texts that name nothing: the CMS's "This is an embedded image", Office's "Picture1", "Grafik 3" */
+const PLACEHOLDER_ALT = /^(this is an embedded image|(picture|image|grafik|bild|abbildung)\s*\d*)$/i;
+
+/**
+ * an image's alt: www's own if it says something, else the words we know it shows, else ''
+ * (decorative); a placeholder alt counts as none (order 165)
+ */
 export function imageAlt(src, alt) {
-  return String(alt || '').trim() || IMAGE_ALTS[imageId(src)] || '';
+  const own = String(alt || '').trim();
+  return (own && !PLACEHOLDER_ALT.test(own) ? own : '') || IMAGE_ALTS[imageId(src)] || '';
 }
 
 /** the page title without the site suffix (" | Eurex Product Search", " I Eurex"), for an h1 */
@@ -833,8 +887,7 @@ export function finishPage(document, root) {
   });
   root.querySelectorAll('img[src]').forEach((img) => {
     const src = img.getAttribute('src');
-    const alt = imageAlt(src, img.getAttribute('alt'));
-    if (alt) img.setAttribute('alt', alt);
+    img.setAttribute('alt', imageAlt(src, img.getAttribute('alt')));
     img.setAttribute('src', imageSrc(src));
   });
 }
