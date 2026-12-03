@@ -1,0 +1,48 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { pageDescription } from '../tools/importer/transformers/eurex-cleanup.js';
+
+// order 169: when www gives a page no description, the page's own first real text becomes it, or
+// for a pure result list its title and list type, in the page language; never the newsletter
+// teaser, which Edge Delivery took on the English sector lists ("Subscribe for monthly insights")
+test('pageDescription: the first real text of the page', () => {
+  assert.equal(pageDescription({
+    lang: 'de',
+    title: 'STOXX® Select Indizes',
+    texts: ['Produkte', 'STOXX® Select Indizes messen die Entwicklung der Aktien mit den höchsten Dividendenzahlungen.'],
+  }), 'STOXX® Select Indizes messen die Entwicklung der Aktien mit den höchsten Dividendenzahlungen.');
+});
+
+test('pageDescription: never the newsletter teaser or a line to www', () => {
+  assert.equal(pageDescription({
+    lang: 'en',
+    title: 'EURO STOXX® Sector Index Futures',
+    texts: ['Subscribe for monthly insights on Fixed Income, Equity, Equity Index, Repo, Volatility, product news and events.', 'All 23 results on www.eurex.com for this product list'],
+    cards: ['EURO STOXX® Banks Futures (FESB)', 'EURO STOXX® Automobiles & Parts Futures (FESA)'],
+  }), 'EURO STOXX Sector Index Futures: all futures');
+});
+
+test('pageDescription: a pure result list gets its title and list type in the page language', () => {
+  const cards = ['STOXX® Europe 600 Banks Futures (FSTB)', 'STOXX® Europe 600 Banks Options (OSTB)'];
+  assert.equal(pageDescription({ lang: 'de', title: 'STOXX® Europe 600 Banks', texts: [], cards }), 'STOXX Europe 600 Banks: alle Futures und Optionen');
+  assert.equal(pageDescription({ lang: 'en', title: 'STOXX® Europe 600 Banks', texts: [], cards }), 'STOXX Europe 600 Banks: all futures and options');
+  assert.equal(pageDescription({ lang: 'de', title: 'STOXX® Select Indizes', cards: ['STOXX® Select Dividend 30 Index Optionen (OSD3)'] }), 'STOXX Select Indizes: alle Optionen');
+  assert.equal(pageDescription({ lang: 'en', title: 'Government bonds', cards: ['Euro-Bund Futures (FGBL)', 'Euro-BTP Futures (FBTP)'] }), 'Government bonds: all futures');
+  assert.equal(pageDescription({ lang: 'en', title: 'Podcast', cards: ['Episode 1: VSTOXX in times of stress'] }), 'Podcast: all products');
+});
+
+test('pageDescription: a long text ends at a sentence or a word, within 160 characters', () => {
+  const long = 'The reference data API offers a central source for any kind of Eurex reference data. It covers products, instruments, trading hours and holidays across all markets, and it is free of charge for everyone who signs up.';
+  const d = pageDescription({ lang: 'en', title: 'Reference data API', texts: [long] });
+  assert.equal(d, 'The reference data API offers a central source for any kind of Eurex reference data.');
+  const oneSentence = 'Eurex members and their clients can trade a broad range of futures and options on European and global benchmarks including equity indexes, interest rates, volatility, currencies and commodities without delay';
+  const e = pageDescription({ lang: 'en', title: 'Markets', texts: [oneSentence] });
+  assert.ok(e.length <= 160, e);
+  assert.ok(e.endsWith('…'), e);
+  assert.ok(oneSentence.startsWith(e.slice(0, -1)), e);
+});
+
+test('pageDescription: nothing to say gives nothing', () => {
+  assert.equal(pageDescription({ lang: 'en', title: 'Sitemap', texts: ['Sitemap'] }), '');
+  assert.equal(pageDescription({ lang: 'de', title: '', texts: [], cards: [] }), '');
+});
