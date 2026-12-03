@@ -1014,6 +1014,16 @@ Object.assign(IMAGE_ALTS, {
   // order 172: the T7 Release 12.1 timeline and the 11.0 video cover, both without alt on www
   3720278: 'T7 Release 12.1 timeline: December preliminary release notes, 26 February cloud simulation, March final release notes, 21 March focus call, 25 March available in simulation, 13 May available in production',
   3242036: 'Readiness video: T7 Release 11.0 Focus Call',
+  // order 181: the pictures www calls "Dies ist ein eingebettetes Bild" on English pages
+  3960846: 'Eurex execution mechanisms by transparency level: on-exchange on-book (the central limit order book with matching, PLP and Eurex Improve), off-book (Eurex EnLight) and off-venue (TES, with TPIP), each with what it offers',
+  4244984: 'Eurex trading phases and hours: pre-trading from 01:00 CET (08:00 Singapore time), pre-opening and opening auction from 01:10, continuous trading from 01:15 to 22:00, post-trading until 22:30; regular trading hours from 08:00 CET, clearing and risk throughout',
+  5334130: 'FLEX trading process in four steps: bilateral agreement on the trade parameters, the trade entered in TES, the counterparty confirms, the trade is cleared by Eurex',
+  2262818: 'Eurex trading hours for select liquid futures as of December 2018: pre-trading from 01:00 CET (08:00 Singapore time), opening auction, continuous trading from 01:15 to 22:00 CET, post-trading until 22:30; the then current Eurex trading hours 08:00 to 22:00 CET',
+  3021820: 'Eurex Repo average outstanding volume and average term adjusted volume per month, October 2025 to October 2026, in billion EUR, for GC Pooling and for Special and GC Repo',
+  3040002: 'Eurex Repo in October 2026: daily average outstanding volume of 1,161.7 billion EUR and term adjusted volume of 534.4 billion EUR across all markets, the largest and longest trades, and the highs and lows of the STOXX GC Pooling indices',
+  2264234: 'Eurex corporate structure: Deutsche Börse AG holds 75% of European Energy Exchange AG and all of Eurex Global Derivatives AG and Eurex Frankfurt AG, which operates Eurex Deutschland and holds all of Eurex Clearing AG and Eurex Repo GmbH',
+  4023562: 'Static volatility thresholds per TSL product group, from 2.5 for money market index futures to 30 for index dividend and volatility index futures, with the products exempted',
+  4023560: 'Static and dynamic volatility interruption ranges around the reference prices over time, with how the static ranges are set and handled',
 });
 
 /**
@@ -1036,8 +1046,11 @@ const IMAGE_ALT_FIXES = {
   2929272: 'TSL enhancements timeline: 31 January preliminary release notes for T7 Release 10.1, April documentation for simulation, 2 May start of the TSL migration in simulation, June documentation for production, 27 June start of the TSL migration phase, 25 July go-live of the new TSL configuration',
 };
 
-/** alt texts that name nothing: the CMS's "This is an embedded image", Office's "Picture1", "Grafik 3" */
-const PLACEHOLDER_ALT = /^(this is an embedded image|untitled|(picture|image|grafik|bild|abbildung)\s*\d*)$/i;
+/**
+ * alt texts that name nothing: the CMS's "This is an embedded image" (in German too, "Dies ist ein
+ * eingebettetes Bild", on English pages; order 181), Office's "Picture1", "Grafik 3"
+ */
+const PLACEHOLDER_ALT = /^(this is an embedded image|dies ist ein eingebettetes bild|untitled|(picture|image|grafik|bild|abbildung)\s*\d*)$/i;
 
 /**
  * an image's alt: www's own if it says something, else the words we know it shows, else ''
