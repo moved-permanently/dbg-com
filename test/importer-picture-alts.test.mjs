@@ -75,3 +75,17 @@ test('pictureAlt: a written alt wins over a single word of www\'s (intro)', () =
   // a picture without a written alt keeps www's word
   assert.equal(pictureAlt({ src: '/resource/image/1866992/x/330/0/a/b/meeting-08.png', alt: 'intro' }), 'intro');
 });
+
+// order 196: a weak alt from www (lib/weak-alt.js: a file-name token, a generic word, a credit, the
+// page title or the heading above repeated, the same alt on another picture) counts as none: the
+// picture's written alt, else empty
+test('pictureAlt: a weak alt gives the written alt, or none', () => {
+  assert.equal(pictureAlt({ src: '/resource/image/4314688/x/a.jpg', alt: 'SimCorp', weak: true }), 'SimCorp');
+  assert.match(pictureAlt({
+    src: '/resource/image/5337928/x/jp.jpg', alt: 'martinjoppen.de', weak: true, lang: 'en',
+  }), /J\.P\. Morgan Asset Management/);
+  assert.equal(pictureAlt({ src: '/resource/image/4319992/x/simcorp-stage-keyvisual.jpg', alt: 'SimCorp', weak: true }), '');
+  assert.equal(pictureAlt({ src: '/resource/image/4035716/x/eckert.jpg', alt: 'Heike Eckert', weak: true }), '');
+  // not weak: www's words stay as before
+  assert.equal(pictureAlt({ src: '/resource/image/4319992/x/simcorp-stage-keyvisual.jpg', alt: 'SimCorp' }), 'SimCorp');
+});
