@@ -513,11 +513,15 @@ export async function writeAnnouncements(env, {
   // its total stays that of the last full read; nothing of them is read, written or removed
   const shortKeys = new Set(reads.short.map((x) => x.list));
   const seen = new Set(rows.map((r) => showcasePath(r.url)?.path).filter(Boolean));
-  const unseen = { copied: 0, exists: 0, released: 0 };
+  // per list (order 190: each short list adds at most what it is missing)
+  const unseen = {};
   known.filter((r) => (r.origin || 'list') !== 'sitemap' && shortKeys.has(`${r.source} ${r.lang}`)
     && !seen.has(r.path)).forEach((r) => {
-    if (r.state === 'copied' && r.version >= ANNOUNCEMENT_TEXT_VERSION) unseen.copied += 1;
-    if (r.state === 'exists' || r.state === 'released') unseen[r.state] += 1;
+    const key = `${r.source} ${r.lang}`;
+    unseen[key] ||= { copied: 0, exists: 0, released: 0 };
+    const u = unseen[key];
+    if (r.state === 'copied' && r.version >= ANNOUNCEMENT_TEXT_VERSION) u.copied += 1;
+    if (r.state === 'exists' || r.state === 'released') u[r.state] += 1;
   });
   const counts = shortReadCounts({
     total: todo.total,

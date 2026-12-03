@@ -442,12 +442,25 @@ export function listReads(files, lastFull = {}) {
  * follows. Nothing is ever treated as gone.
  */
 export function shortReadCounts(counts, short, unseen = {}) {
-  const missing = short
-    .reduce((n, s) => n + Math.max(0, (s.lastFull ?? s.www ?? s.read) - s.read), 0);
+  const gap = (s) => Math.max(0, (s.lastFull ?? s.www ?? s.read) - s.read);
+  const missing = short.reduce((n, s) => n + gap(s), 0);
+  // order 190: a short list adds at most what it is missing against its last full read (its
+  // known copies include items www has removed since); per list when `unseen` is keyed by list
+  const perList = short.some((s) => unseen[s.list] && typeof unseen[s.list] === 'object');
+  const groups = perList ? short.map((s) => [gap(s), unseen[s.list] || {}]) : [[missing, unseen]];
+  const add = { copied: 0, exists: 0, released: 0 };
+  groups.forEach(([room, u]) => {
+    let left = room;
+    ['copied', 'exists', 'released'].forEach((k) => {
+      const n = Math.min(left, u[k] || 0);
+      add[k] += n;
+      left -= n;
+    });
+  });
   const total = counts.total + missing;
-  const copied = counts.copied + (unseen.copied || 0);
-  const exists = counts.exists + (unseen.exists || 0);
-  const released = (counts.released || 0) + (unseen.released || 0);
+  const copied = counts.copied + add.copied;
+  const exists = counts.exists + add.exists;
+  const released = (counts.released || 0) + add.released;
   return {
     total, copied, exists, released, left: total - copied - exists - released,
   };
