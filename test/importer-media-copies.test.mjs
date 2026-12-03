@@ -79,10 +79,18 @@ test('imageSize: the width and height of a PNG, JPEG or GIF', () => {
 
 test('largestCopies: a copy of another shape (another crop) does not replace the first found', () => {
   assert.deepEqual(largestCopies([
-    { id: '2593118', path: '/media-da/media/static/2593118-header-80x21.jpg', width: 1600, height: 420 },
-    { id: '2593118', path: '/media-da/media/static/2593118-header.jpg', width: 1920, height: 1080 },
-    { id: '2611452', path: '/media-da/media/landing/2611452-business-ares-en.png', width: 346, height: 189 },
-    { id: '2611452', path: '/media-da/media/static/2611452-business-ares-en.png', width: 1280, height: 700 },
+    {
+      id: '2593118', path: '/media-da/media/static/2593118-header-80x21.jpg', width: 1600, height: 420,
+    },
+    {
+      id: '2593118', path: '/media-da/media/static/2593118-header.jpg', width: 1920, height: 1080,
+    },
+    {
+      id: '2611452', path: '/media-da/media/landing/2611452-business-ares-en.png', width: 346, height: 189,
+    },
+    {
+      id: '2611452', path: '/media-da/media/static/2611452-business-ares-en.png', width: 1280, height: 700,
+    },
   ]), {
     2593118: '/media-da/media/static/2593118-header-80x21.jpg',
     2611452: '/media-da/media/static/2611452-business-ares-en.png',
