@@ -92,3 +92,20 @@ test('vendorSlug: the name in lower case with dashes, then the number', () => {
   assert.equal(vendorSlug('Börse Stuttgart GmbH', 12), 'boerse-stuttgart-gmbh-12');
   assert.equal(vendorSlug(null, 7002), 'vendor-7002');
 });
+
+// order 162b: DBG's real product file has SORTORDER values of 12 to 14 digits (most 13 or 14);
+// numbers up to 15 digits stay safe integers (below 2^53) and are read, 16 digits are refused
+test('productsFromRows and pairsFromRows: numbers of up to 15 digits, 16 refused', () => {
+  const p = productsFromRows([
+    { id: '123456789', name: 'Testbörse Level 1/Real-time', sort: '1234567890123' },
+    { id: '987654321', name: 'Testbörse Level 1/Delayed', sort: '12345678901234' },
+    { id: '555', name: 'Testindizes/Real-time', sort: '999999999999999' },
+  ]);
+  assert.deepEqual(p.map((x) => x.sort), [1234567890123, 12345678901234, 999999999999999]);
+  assert.ok(p.every((x) => Number.isSafeInteger(x.sort)));
+  assert.equal(p[0].id, 123456789);
+  assert.throws(() => productsFromRows([{ id: '1', name: 'A', sort: '1234567890123456' }]), /row 2: SORTORDER "1234567890123456" is no number/);
+  assert.throws(() => productsFromRows([{ id: '1234567890123456', name: 'A', sort: '1' }]), /row 2: ID "1234567890123456" is no number/);
+  assert.deepEqual(pairsFromRows([{ vendor: '123456789012345', product: '12345678901234' }]), [{ vendor: 123456789012345, product: 12345678901234 }]);
+  assert.throws(() => pairsFromRows([{ vendor: '1234567890123456', product: '1' }]), /ID_VENDOR "1234567890123456" is no number/);
+});
