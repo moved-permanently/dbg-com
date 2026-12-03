@@ -18,7 +18,7 @@ test('imageAlt: a corrected alt wins over a wrong one from www', () => {
 test('imageAlt: the diagrams of the order 169 pages without alt get their words', () => {
   assert.match(imageAlt(blob(2284116, 'W30_CTD1_rgro.png'), ''), /^New CTD basket \(DE \+ FR\)/);
   assert.match(imageAlt(blob(2284114, 'W31_account-set-up_gro.png'), ''), /^Account set-up: /);
-  assert.match(imageAlt(blob(2254506, 'W49_trading-phases-TC.png'), ''), /交易時段/);
+  assert.match(imageAlt(blob(2254506, 'W49_trading-phases-TC.png'), '', 'zh-TW'), /交易時段/);
   assert.match(imageAlt(blob(3529170, 'coverfeecode.jpg'), ''), /^Readiness video: /);
   assert.equal(imageAlt(blob(4197630, 'Thumbnail-Part-1.jpg'), ''), '');
 });

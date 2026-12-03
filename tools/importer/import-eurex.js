@@ -307,9 +307,12 @@ export default {
     addTheme(main, document, !!params.searchResults);
     addDescription(main, document, params.lang);
     addContentLanguage(main, document, new URL(params.originalURL).pathname.toLowerCase());
+    // the pictures' words in the page's language (order 183): the content language where it is
+    // not the folder's (the Taiwanese pages), else the page language
+    const altLang = contentLanguage(document.documentElement.getAttribute('lang'), new URL(params.originalURL).pathname.toLowerCase()) || params.lang;
     WebImporter.rules.transformBackgroundImages(main, document);
     WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
-    finishPage(document, main); // images the rules above made (background images) get their DA copies
+    finishPage(document, main, altLang); // images the rules above made (background images) get their DA copies
     // one h1 per page: a source page without any (Rules & Regs, Corporate actions, Product search)
     // gets its title as h1, after the breadcrumb and sub-navigation like the other pages
     if (!main.querySelector('h1')) {
@@ -323,7 +326,7 @@ export default {
         if (navs.length) navs[navs.length - 1].after(h1); else main.prepend(h1);
         // the headings below were settled without an h1 (Corporate actions kept its card h3s,
         // Lighthouse heading-order): settle them again under the new h1
-        finishPage(document, main);
+        finishPage(document, main, altLang);
       }
     }
 
@@ -331,7 +334,7 @@ export default {
       executeTransformers('afterTransform', element, payload, earlyTransformers);
       WebImporter.rules.transformBackgroundImages(element, document);
       WebImporter.rules.adjustImageUrls(element, url, params.originalURL);
-      finishPage(document, element);
+      finishPage(document, element, altLang);
     });
 
     const rawPath = new URL(params.originalURL).pathname

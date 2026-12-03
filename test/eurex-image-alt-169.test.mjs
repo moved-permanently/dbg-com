@@ -14,7 +14,7 @@ test('imageAlt: the forum key figures, the speakers link and three diagrams get 
   assert.equal(imageAlt(blob(5105426, 'see-all-speakers-link.jpg'), PLACEHOLDER), 'See all speakers');
   assert.match(imageAlt(blob(3714106, 'visual.png'), PLACEHOLDER), /^Volatility interruption: /);
   assert.match(imageAlt(blob(4788574, 'workflow.png'), PLACEHOLDER), /^Sponsored access workflow: /);
-  assert.match(imageAlt(blob(4859942, 'W66-ESU-DE.png'), PLACEHOLDER), /^Parameter zur Berechnung des ESU-Entgelts/);
+  assert.match(imageAlt(blob(4859942, 'W66-ESU-DE.png'), PLACEHOLDER, 'de'), /^Parameter zur Berechnung des ESU-Entgelts/);
 });
 
 test('imageAlt: a portrait with the placeholder alt becomes decorative', () => {

@@ -985,7 +985,9 @@ export function imageSrc(src) {
 
 /**
  * the words of www pictures that carry text but have no alt, by source id (order 163: the
- * reference data API banner is www's only content of its link, which then had no name)
+ * reference data API banner is www's only content of its link, which then had no name). An entry
+ * is English text, or one text per language ({ de, en }, zh for the Taiwanese pages) where a
+ * picture is used on pages of other languages too (order 183, altText)
  */
 const IMAGE_ALTS = {
   2264094: 'One interface. Gigs of info. Zero hassle. Meet the new and free Eurex public reference data API.',
@@ -993,8 +995,12 @@ const IMAGE_ALTS = {
   // market data logo, the Prisma online margin calculator's results screen
   3833144: 'Request more information now',
   3833142: 'Eurex FTSE Partnership Program, open to all Eurex members. Products and objectives: complement Eurex\'s equity and index liquidity pool with FTSE derivatives (FTSE futures and options, declared dividend index futures, total return futures) and a significant order book share. Scope: a new long-term partnership model for FTSE flow and liquidity providers, collaboration with global sell-side institutions, rewards for early commitments and order book volumes, a long-term competitive incentive scheme for order book liquidity providers, deep liquidity and lowest execution costs. Incentives: performance-based programs for flow providers and for liquidity providers, turning into a long-term reward phase after three years.',
-  127250: 'FactSet',
-  2801734: 'Prisma online margin calculator: the results screen of a margin calculation',
+  127250: { de: 'FactSet', en: 'FactSet' },
+  // order 183: used on a German page only, where the English words were live
+  2801734: {
+    de: 'Prisma-Online-Margin-Rechner: das Ergebnisfenster einer Margin-Berechnung',
+    en: 'Prisma online margin calculator: the results screen of a margin calculation',
+  },
   // order 169: published pages that kept www's placeholder alt (forum key figures and speakers
   // link, the volatility interruption, sponsored access and German ESU parameter diagrams)
   5105274: 'Derivatives Insights Asia 2026 in figures: 197 total unique attendees, 6 sessions, 26 speakers, 10 sponsors and partners',
@@ -1002,14 +1008,14 @@ const IMAGE_ALTS = {
   5105426: 'See all speakers',
   3714106: 'Volatility interruption: each potential new trade price is checked against the previous trades in a short and a long lookback time window; a price inside the allowed deviation of both windows (T1) is executed, a price outside either window (T2, T3) triggers a volatility interruption',
   4788574: 'Sponsored access workflow: buyside firm A, its IT infrastructure in the Equinix data center, the T7 limit and risk controls at Eurex, Eurex Clearing and the sponsored access provider (FCM), connected by the six steps described below',
-  4859942: 'Parameter zur Berechnung des ESU-Entgelts je Produktgruppe, von Aktienoptionen (OSTK) bis zu neuen Assetklassen: Toleranzfaktor 0,25, aggressiver und passiver Volumenfaktor, Nicht-MM-Grundfreibetrag und MQ-Basisbetrag nach Qualität der quotierten Geld-Brief-Spanne, je für alle Transaktionen, Standard-Orders und Transaktionen ohne Marktdatenaktualisierung',
+  4859942: { de: 'Parameter zur Berechnung des ESU-Entgelts je Produktgruppe, von Aktienoptionen (OSTK) bis zu neuen Assetklassen: Toleranzfaktor 0,25, aggressiver und passiver Volumenfaktor, Nicht-MM-Grundfreibetrag und MQ-Basisbetrag nach Qualität der quotierten Geld-Brief-Spanne, je für alle Transaktionen, Standard-Orders und Transaktionen ohne Marktdatenaktualisierung' },
 };
 
 Object.assign(IMAGE_ALTS, {
   // order 169: the diagrams of the new pages that www leaves without alt
   2284116: 'New CTD basket (DE + FR): average haircut 2.50%, term 2Y to 33Y, 24 securities (16 Schatz, Bobl, Bund and Buxl, 8 OATs); trade types CTD Tom Next, Spot Next, Corp Next, Flex Term and the March, September and December futures delivery dates',
   2284114: 'Account set-up: securities go from the GC Pooling CTD basket to the source account or dedicated futures delivery account, and from there to futures delivery',
-  2254506: '交易時段：盤前交易、公開競價、持續交易及盤後交易，歐洲中部時間 01:00 至 22:30（新加坡時間 08:00 至翌日 05:30）；選定流動性期貨產品交易時間延長',
+  2254506: { zh: '交易時段：盤前交易、公開競價、持續交易及盤後交易，歐洲中部時間 01:00 至 22:30（新加坡時間 08:00 至翌日 05:30）；選定流動性期貨產品交易時間延長' },
   3529170: 'Readiness video: Managing Fee Complexity (Fee Identification Code) – Buy-side Trading Disclosure, Focus Call',
   // order 172: the T7 Release 12.1 timeline and the 11.0 video cover, both without alt on www
   3720278: 'T7 Release 12.1 timeline: December preliminary release notes, 26 February cloud simulation, March final release notes, 21 March focus call, 25 March available in simulation, 13 May available in production',
@@ -1018,7 +1024,10 @@ Object.assign(IMAGE_ALTS, {
   3960846: 'Eurex execution mechanisms by transparency level: on-exchange on-book (the central limit order book with matching, PLP and Eurex Improve), off-book (Eurex EnLight) and off-venue (TES, with TPIP), each with what it offers',
   4244984: 'Eurex trading phases and hours: pre-trading from 01:00 CET (08:00 Singapore time), pre-opening and opening auction from 01:10, continuous trading from 01:15 to 22:00, post-trading until 22:30; regular trading hours from 08:00 CET, clearing and risk throughout',
   5334130: 'FLEX trading process in four steps: bilateral agreement on the trade parameters, the trade entered in TES, the counterparty confirms, the trade is cleared by Eurex',
-  2262818: 'Eurex trading hours for select liquid futures as of December 2018: pre-trading from 01:00 CET (08:00 Singapore time), opening auction, continuous trading from 01:15 to 22:00 CET, post-trading until 22:30; the then current Eurex trading hours 08:00 to 22:00 CET',
+  2262818: {
+    en: 'Eurex trading hours for select liquid futures as of December 2018: pre-trading from 01:00 CET (08:00 Singapore time), opening auction, continuous trading from 01:15 to 22:00 CET, post-trading until 22:30; the then current Eurex trading hours 08:00 to 22:00 CET',
+    de: 'Eurex-Handelszeiten für ausgewählte liquide Futures ab Dezember 2018: Pre-Trading ab 01:00 MEZ (08:00 Uhr Singapur-Zeit), Eröffnungsauktion, fortlaufender Handel von 01:15 bis 22:00 MEZ, Post-Trading bis 22:30; die damaligen Eurex-Handelszeiten 08:00 bis 22:00 MEZ',
+  },
   3021820: 'Eurex Repo average outstanding volume and average term adjusted volume per month, October 2025 to October 2026, in billion EUR, for GC Pooling and for Special and GC Repo',
   3040002: 'Eurex Repo in October 2026: daily average outstanding volume of 1,161.7 billion EUR and term adjusted volume of 534.4 billion EUR across all markets, the largest and longest trades, and the highs and lows of the STOXX GC Pooling indices',
   2264234: 'Eurex corporate structure: Deutsche Börse AG holds 75% of European Energy Exchange AG and all of Eurex Global Derivatives AG and Eurex Frankfurt AG, which operates Eurex Deutschland and holds all of Eurex Clearing AG and Eurex Repo GmbH',
@@ -1053,13 +1062,26 @@ const IMAGE_ALT_FIXES = {
 const PLACEHOLDER_ALT = /^(this is an embedded image|dies ist ein eingebettetes bild|untitled|(picture|image|grafik|bild|abbildung)\s*\d*)$/i;
 
 /**
- * an image's alt: www's own if it says something, else the words we know it shows, else ''
- * (decorative); a placeholder alt counts as none (order 165)
+ * an alt-table entry's text for a page language (order 183): a plain entry is English, an entry
+ * per language ({ de, en, zh }) gives the page's own language; '' when there is none, so a page
+ * never gets words in another language. Tests: test/eurex-image-alt-lang.test.mjs
  */
-export function imageAlt(src, alt) {
-  if (IMAGE_ALT_FIXES[imageId(src)]) return IMAGE_ALT_FIXES[imageId(src)];
+export function altText(entry, lang = 'en') {
+  const primary = String(lang || 'en').toLowerCase().split('-')[0];
+  if (typeof entry === 'string') return primary === 'en' ? entry : '';
+  return (entry && typeof entry === 'object' && entry[primary]) || '';
+}
+
+/**
+ * an image's alt on a page of the given language: www's own if it says something, else the words
+ * we know it shows in that language, else '' (decorative); a placeholder alt counts as none (order
+ * 165); a correction of www's own alt (IMAGE_ALT_FIXES) applies in its language only
+ */
+export function imageAlt(src, alt, lang = 'en') {
+  const fix = altText(IMAGE_ALT_FIXES[imageId(src)], lang);
+  if (fix) return fix;
   const own = String(alt || '').trim();
-  return (own && !PLACEHOLDER_ALT.test(own) ? own : '') || IMAGE_ALTS[imageId(src)] || '';
+  return (own && !PLACEHOLDER_ALT.test(own) ? own : '') || altText(IMAGE_ALTS[imageId(src)], lang);
 }
 
 /** the page title without the site suffix (" | Eurex Product Search", " I Eurex"), for an h1 */
@@ -1153,9 +1175,10 @@ export function pageHeading(title) {
 /**
  * heading levels without gaps (an h3 card title right after the page h1 becomes an h2, one h1)
  * and the images' addresses (DA media copies); run again by the import script after its last
- * rules, which turn CSS background images into images (the PLP video teaser)
+ * rules, which turn CSS background images into images (the PLP video teaser); the alts in the
+ * page language (lang, order 183)
  */
-export function finishPage(document, root) {
+export function finishPage(document, root, lang = 'en') {
   // an empty heading (www's result lists: Notifizierte Anleihen, Sanktionsverfahren) would not
   // reach the document but would be the parent of the result titles below it (h1, then h3)
   root.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((h) => {
@@ -1175,7 +1198,7 @@ export function finishPage(document, root) {
   });
   root.querySelectorAll('img[src]').forEach((img) => {
     const src = img.getAttribute('src');
-    img.setAttribute('alt', imageAlt(src, img.getAttribute('alt')));
+    img.setAttribute('alt', imageAlt(src, img.getAttribute('alt'), lang));
     img.setAttribute('src', imageSrc(src));
   });
 }
