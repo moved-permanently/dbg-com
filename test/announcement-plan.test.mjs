@@ -8,8 +8,9 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { SCHEMA } from '../tools/workers/dbg-edge/src/import/index.js';
 import {
-  writeAnnouncements, announcementStatus, ANNOUNCEMENT_GAP_MS, ANNOUNCEMENT_VERSION,
+  writeAnnouncements, announcementStatus, ANNOUNCEMENT_GAP_MS, ANNOUNCEMENT_VERSION, ANNOUNCEMENT_TEXT_VERSION,
 } from '../tools/workers/dbg-edge/src/import/announcement-plan.js';
+import { signupTeaser } from '../tools/workers/dbg-edge/src/import/announcements.js';
 
 function d1() {
   const db = new DatabaseSync(':memory:');
@@ -136,7 +137,7 @@ test('writeAnnouncements: the pilot (limit per list) copies at most that many of
   assert.equal(w2.calls.filter((c) => c.url.startsWith('https://www.')).length, 1);
 });
 
-test('writeAnnouncements: a page copied by an older version of the page (ANNOUNCEMENT_VERSION) is copied again; a page of the site (exists) never', async () => {
+test('writeAnnouncements: a page copied by an older version of the text (below ANNOUNCEMENT_TEXT_VERSION) is copied again; a page of the site (exists) never', async () => {
   const e = env();
   await writeAnnouncements(e, {
     rows: [row(1)], plan: plan(), step: step(), ...world(),
@@ -145,8 +146,8 @@ test('writeAnnouncements: a page copied by an older version of the page (ANNOUNC
   await writeAnnouncements(e, {
     rows: [row(1), row(2)], plan: plan(), step: step(), fetcher: w0.fetcher, sleep: w0.sleep, clock: w0.clock,
   });
-  e.IMPORTS.sql.prepare('UPDATE announcement_pages SET version = ? WHERE path = ?').run(ANNOUNCEMENT_VERSION - 1, path(1));
-  e.IMPORTS.sql.prepare('UPDATE announcement_pages SET version = ? WHERE path = ?').run(ANNOUNCEMENT_VERSION - 1, path(2));
+  e.IMPORTS.sql.prepare('UPDATE announcement_pages SET version = ? WHERE path = ?').run(ANNOUNCEMENT_TEXT_VERSION - 1, path(1));
+  e.IMPORTS.sql.prepare('UPDATE announcement_pages SET version = ? WHERE path = ?').run(ANNOUNCEMENT_TEXT_VERSION - 1, path(2));
   const w = world({ existing: [path(1), path(2)] });
   const r = await writeAnnouncements(e, {
     rows: [row(1), row(2)], plan: plan(), step: step(), fetcher: w.fetcher, sleep: w.sleep, clock: w.clock,
@@ -352,4 +353,59 @@ test('sitemap items (order 190): read once and kept, copied after the list items
     rows: list, plan: plan(), step: step(), ...world(),
   });
   assert.equal(r4.summary.sitemap, undefined);
+});
+
+test('the sign-up teaser (order 190): a new copy has it; a copy of the older page version gets it from its stored document, no www read, with the refresh column (the cap counts over runs, all does the rest); without the column nothing is refreshed and the older copies still count as copied', async () => {
+  assert.equal(ANNOUNCEMENT_VERSION, ANNOUNCEMENT_TEXT_VERSION + 1);
+  const e = env();
+  await writeAnnouncements(e, {
+    rows: [row(1), row(2), row(3)], plan: plan(), step: step(), ...world(),
+  });
+  const html = (n) => e.IMPORTS.sql.prepare('SELECT html FROM docs WHERE path = ?').get(path(n)).html;
+  assert.ok(html(1).includes(`<div>${signupTeaser('de')}</div>\n</main>`), 'a new copy has it');
+  // the copies written before order 190: page version 2, no teaser
+  const teaser = `<div>${signupTeaser('de')}</div>\n`;
+  [1, 2, 3].forEach((n) => {
+    e.IMPORTS.sql.prepare('UPDATE docs SET html = ? WHERE path = ?').run(html(n).replace(teaser, ''), path(n));
+    e.IMPORTS.sql.prepare('UPDATE announcement_pages SET version = ? WHERE path = ?').run(ANNOUNCEMENT_TEXT_VERSION, path(n));
+  });
+  const rows = [row(1), row(2), row(3)];
+  // without the column: nothing read, nothing written, the figures as before
+  const w0 = world();
+  const r0 = await writeAnnouncements(e, {
+    rows, plan: plan(), step: step(), fetcher: w0.fetcher, sleep: w0.sleep, clock: w0.clock,
+  });
+  assert.equal(w0.calls.length, 0);
+  assert.deepEqual([r0.summary.copied, r0.summary.left, r0.summary.refresh], [3, 0, undefined]);
+  // the pilot: two
+  const w = world();
+  const r = await writeAnnouncements(e, {
+    rows, plan: plan({ refresh: 2 }), step: step(), fetcher: w.fetcher, sleep: w.sleep, clock: w.clock,
+  });
+  assert.equal(w.calls.filter((c) => c.url.startsWith('https://www.')).length, 0, 'www is not read');
+  const admin = w.calls.filter((c) => c.url.startsWith('https://admin.hlx.page/')).map((c) => c.url.replace('https://admin.hlx.page/', '').replace('/moved-permanently/dbg-com/main', ''));
+  assert.deepEqual(admin, [`preview${path(3)}`, `live${path(3)}`, `preview${path(2)}`, `live${path(2)}`], 'newest first by www id (not by the list\'s date)');
+  assert.deepEqual(r.summary.refresh, {
+    total: 3, refreshed: 2, failed: 0, left: 1, cap: 2,
+  });
+  assert.deepEqual([r.summary.copied, r.summary.left], [3, 0], 'the list figures as before');
+  assert.ok(html(3).includes(teaser) && html(2).includes(teaser) && !html(1).includes(teaser));
+  const v = e.IMPORTS.sql.prepare('SELECT path, version, refreshed FROM announcement_pages ORDER BY path').all();
+  assert.deepEqual(v.map((x) => [x.version, Boolean(x.refreshed)]), [[2, false], [3, true], [3, true]]);
+  assert.deepEqual((await announcementStatus(e)).refresh, r.summary.refresh);
+  // the cap holds over runs; all does the rest
+  const w2 = world();
+  const r2 = await writeAnnouncements(e, {
+    rows, plan: plan({ refresh: 2 }), step: step(), fetcher: w2.fetcher, sleep: w2.sleep, clock: w2.clock,
+  });
+  assert.equal(w2.calls.length, 0);
+  assert.deepEqual([r2.summary.refresh.refreshed, r2.summary.refresh.left], [2, 1]);
+  const r3 = await writeAnnouncements(e, {
+    rows, plan: plan({ refresh: 'all' }), step: step(), ...world(),
+  });
+  assert.deepEqual(r3.summary.refresh, {
+    total: 3, refreshed: 3, failed: 0, left: 0, cap: null,
+  });
+  assert.ok(html(1).includes(teaser));
+  assert.equal((html(1).match(/class="teaser"/g) || []).length, 1, 'once');
 });
