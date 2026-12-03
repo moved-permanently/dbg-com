@@ -32,6 +32,7 @@ export default {
  "124292": "/media-da/media/static/124292-db-aktuell-handel-verrechnung-verwahrung-grafik-de.jpg",
  "124434": "/media-da/media/static/124434-db-up-to-date-marktplatz-four-cables-to-america-en.jpg",
  "124448": "/media-da/media/static/124448-organigram-de.png",
+ "124454": "/media-da/media/static/124454-participations.png",
  "124458": "/media-da/media/static/124458-organigram-en.png",
  "125978": "/media-da/media/static/125978-dax-index-family.jpg",
  "126096": "/media-da/media/article/126096-dax-indexfamilie.jpg",

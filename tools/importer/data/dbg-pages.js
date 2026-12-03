@@ -1007,6 +1007,118 @@ export default {
    "meta": "auto"
   },
   {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/about-us/contact/supplier-portal/onboarding",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/contact/Supplier-Portal/Onboarding",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/ifr-d",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/ifr-d",
+   "en": "/dbg-en/about-us/regulation/regulation-tcd/ifr-d",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-tcd/ifr-d",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/listing-act",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/listing-act",
+   "en": "/dbg-en/about-us/regulation/regulation-tcd/listing-act",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-tcd/listing-act",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/mifid-mifir",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/mifid-mifir",
+   "en": "/dbg-en/about-us/regulation/regulation-tcd/mifid-mifir",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-tcd/mifid-mifir",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/ogaw-v-und-aifmd",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/ogaw-v-und-aifmd",
+   "en": "/dbg-en/about-us/regulation/regulation-tcd/ucits",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-tcd/ucits",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/recovery-resolution",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/recovery-resolution",
+   "en": "/dbg-en/about-us/regulation/regulation-tcd/recovery-resolution",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-tcd/recovery-resolution",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/reg-topic-hft",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/reg-topic-hft",
+   "en": "/dbg-en/about-us/regulation/regulation-tcd/reg-topic-hft",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-tcd/reg-topic-hft",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/retail-investment-strategie",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/retail-investment-strategie",
+   "en": "/dbg-en/about-us/regulation/regulation-tcd/retail-investment-strategy",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-tcd/retail-investment-strategy",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/zukunftsfinanzierungsgesetz",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/zukunftsfinanzierungsgesetz",
+   "en": "/dbg-en/about-us/regulation/regulation-tcd/future-financing-act",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-tcd/future-financing-act",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulierung-nachhaltiger-finanzen/csrd",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulierung-nachhaltiger-finanzen/csrd",
+   "en": "/dbg-en/about-us/regulation/regulation-sustainable-finance/csrd",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-sustainable-finance/csrd",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulierung-nachhaltiger-finanzen/gbs",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulierung-nachhaltiger-finanzen/gbs",
+   "en": "/dbg-en/about-us/regulation/regulation-sustainable-finance/gbs",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-sustainable-finance/gbs",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulierung-nachhaltiger-finanzen/offenlegungsverordnung-sfdr",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulierung-nachhaltiger-finanzen/offenlegungsverordnung-sfdr",
+   "en": "/dbg-en/about-us/regulation/regulation-sustainable-finance/sfdr",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-sustainable-finance/sfdr",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulierung-nachhaltiger-finanzen/taxonomieverordnung",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulierung-nachhaltiger-finanzen/taxonomieverordnung",
+   "en": "/dbg-en/about-us/regulation/regulation-sustainable-finance/sustainable-taxonomy",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-sustainable-finance/sustainable-taxonomy",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-indices-esg/esg-benchmarks",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-indices-esg/esg-benchmarks",
+   "en": "/dbg-en/about-us/regulation/regulation-indices-esg/esg-benchmarks",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-indices-esg/esg-benchmarks",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-indices-esg/regulation-esg-ratings",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-indices-esg/regulation-esg-ratings",
+   "en": "/dbg-en/about-us/regulation/regulation-indices-esg/regulation-esg-ratings",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-indices-esg/regulation-esg-ratings",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/deutsche-boerse-group/organisation/organisation",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/deutsche-boerse-group/organisation/organisation",
+   "en": "/dbg-en/about-us/deutsche-boerse-group/organisation/subsidiaries",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/deutsche-boerse-group/organisation/subsidiaries",
+   "meta": "auto"
+  },
+  {
    "de": "/dbg-de/investor-relations/mitteilungen-und-services/sign-up-service",
    "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/sign-up-service",
    "en": "/dbg-en/investor-relations/announcements-and-services/sign-up-service",
