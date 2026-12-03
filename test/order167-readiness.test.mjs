@@ -42,3 +42,11 @@ test('announcementNewestVerdict: the newest item of each list has its page on th
   assert.equal(announcementNewestVerdict(lists).status, 'OK');
   assert.equal(announcementNewestVerdict([{ source: 'dbg-ad-hoc', lang: 'de', item: null }]).status, 'FAIL');
 });
+
+test('announcementPlanVerdict (order 167b): paths handed back to editors are named and do not count as left', () => {
+  const v = announcementPlanVerdict(status({
+    limit: null, copied: 997, exists: 1, released: 1, left: 0,
+  }), NOW);
+  assert.equal(v.status, 'OK');
+  assert.match(v.detail, /997 of 999 details copied, 1 already a page of the site, 1 handed back to editors/);
+});
