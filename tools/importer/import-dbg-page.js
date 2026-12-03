@@ -15,12 +15,16 @@ import parsers from './parsers/index.js';
 import PAGES from './data/dbg-pages.js';
 import DE_PATHS from './data/dbg-de-paths.js';
 import { firstTabPath } from './lib/first-tabs.js';
-import { sanitizePath, localPath, WWW } from './lib/paths.js';
+import {
+  sanitizePath, localPath, WWW, blobId,
+} from './lib/paths.js';
 import { fixDeadLink } from './lib/dead-links.js';
 import { decodeEntities, metaText } from './lib/text.js';
 import { pageTitle } from './lib/page-title.js';
 import { claimParts } from './lib/claim-parts.js';
 import { pictureAlt } from './lib/picture-alts.js';
+import { weakAltKind } from './lib/weak-alt.js';
+import { altText } from './lib/alt-text.js';
 import { blankLine } from './lib/cell-lines.js';
 import { emptyLabelLines } from './lib/labels.js';
 import { componentKind, lineBeforeLabel } from './lib/table-spacing.js';
@@ -311,9 +315,27 @@ export default {
     // order 194: www's placeholder is no alt in running text either, and a written alt is in the
     // page's language
     const lang = path.startsWith('/dbg-en') ? 'en' : 'de';
-    result.querySelectorAll('img').forEach((img) => {
+    // order 196: a weak alt (a file-name token, a generic word, a credit, the page title or the
+    // heading right above repeated, the same alt on another picture of the page) counts as none
+    // (lib/weak-alt.js)
+    const pics = [...result.querySelectorAll('img')];
+    const order = [...result.querySelectorAll('img, h1, h2, h3, h4, h5, h6')];
+    const h1 = result.querySelector('h1')?.textContent.trim() || '';
+    const title = document.querySelector('head title')?.textContent.trim() || '';
+    const weak = pics.map((img) => {
       const alt = img.getAttribute('alt') ?? '';
-      const written = pictureAlt({ src: img.getAttribute('src'), alt, lang });
+      const id = blobId(img.getAttribute('src')) || img.getAttribute('src');
+      const heading = order.slice(0, order.indexOf(img)).reverse().find((e) => /^H\d$/.test(e.tagName))?.textContent.trim() || '';
+      const others = pics.filter((o) => (blobId(o.getAttribute('src')) || o.getAttribute('src')) !== id).map((o) => o.getAttribute('alt') || '');
+      return !!weakAltKind({
+        alt: altText(alt), title, h1, heading, others,
+      });
+    });
+    pics.forEach((img, i) => {
+      const alt = img.getAttribute('alt') ?? '';
+      const written = pictureAlt({
+        src: img.getAttribute('src'), alt, lang, weak: weak[i],
+      });
       if (written !== alt) img.setAttribute('alt', written);
     });
     result.append(document.createElement('hr'));

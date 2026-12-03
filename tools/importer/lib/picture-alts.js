@@ -16,12 +16,16 @@ import WRITTEN from './written-alts.js';
 
 /**
  * the alt of a www picture
- * @param {{src?: string, alt?: string, lang?: string}} [p] the picture's address, www's alt and the
- *   page's language (de, en: for a picture with an alt in each)
+ * @param {{src?: string, alt?: string, lang?: string, weak?: boolean}} [p] the picture's address,
+ *   www's alt, the page's language (de, en: for a picture with an alt in each), and whether www's
+ *   alt is weak (lib/weak-alt.js: it then counts as none)
  * @returns {string}
  */
-export function pictureAlt({ src = '', alt = '', lang = 'de' } = {}) {
-  const own = altText(alt);
+export function pictureAlt({
+  src = '', alt = '', lang = 'de', weak = false,
+} = {}) {
+  // a weak alt (lib/weak-alt.js, order 196) counts as none
+  const own = weak ? '' : altText(alt);
   const entry = WRITTEN[blobId(src)];
   const written = entry && typeof entry === 'object' ? entry[lang] || entry.de : entry;
   // a single word of www's (the annual reports' "intro") says nothing either (order 194)

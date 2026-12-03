@@ -276,4 +276,49 @@ export default {
     + 'äußerer Umstände im Jahr 2021 ein sehr gutes Ergebnis erzielt und unsere '
     + 'Wachstums- und Profitabilitätsziele erreicht. Das ist – einmal mehr – Beweis für '
     + 'die Stärke unseres diversifizierten Geschäftsmodells.“',
+  // order 196: pictures behind weak www alts (credits, repeated or file-name alts) that carry words
+  // or name what they show; the logos and portraits keep their names
+  5400784: {
+    de: 'Ein Segler von Team Malizia am Mast der Malizia 4, auf dem Segel die Logos von 360T, Clearstream und Deutsche Börse Group',
+    en: 'A Team Malizia sailor at the mast of Malizia 4, the sail showing the 360T, Clearstream and Deutsche Börse Group logos',
+  },
+  4990650: {
+    de: 'Podiumsdiskussion beim Derivatives Forum Frankfurt, dahinter: „Build the future of financial markets. Build yours. Careers in Finance, Trading & IT“',
+    en: 'Panel discussion at the Derivatives Forum Frankfurt, behind it: "Build the future of financial markets. Build yours. Careers in Finance, Trading & IT"',
+  },
+  5337928: {
+    de: 'J.P. Morgan Asset Management läutet die Glocke auf dem Parkett, dahinter: „Home of active ETFs“',
+    en: 'J.P. Morgan Asset Management rings the bell on the trading floor, behind it: "Home of active ETFs"',
+  },
+  5337924: {
+    de: 'Eine Veranstaltung von Citi auf dem Parkett der Frankfurter Wertpapierbörse',
+    en: 'A Citi event on the trading floor of the Frankfurt Stock Exchange',
+  },
+  3522742: {
+    de: 'Kopfhörer-Symbol: „Enjoy with headphones“',
+    en: 'Headphones icon: "Enjoy with headphones"',
+  },
+  1596586: 'We at Deutsche Börse Group create trust in the markets of today and tomorrow.',
+  4314698: '360T',
+  4320192: 'Clearstream',
+  4314696: 'Crypto Finance',
+  4320190: 'Deutsche Börse Group',
+  4314694: 'EEX Group',
+  4320188: 'Eurex',
+  4320186: 'ISS STOXX',
+  4314690: 'Quantitative Brokers',
+  4314688: 'SimCorp',
+  1866454: 'Deutsche Börse Group',
+  1858936: 'The Cube',
+  4068926: 'The Cube',
+  5460604: 'Frankfurt/Main',
+  1873204: 'Frankfurt/Main',
+  4668442: 'Stephan Leithner, CEO of Deutsche Börse Group',
+  5019530: 'Stephan Leithner, CEO of Deutsche Börse Group',
+  5460672: 'Stephan Leithner, CEO of Deutsche Börse Group',
+  4668440: 'Dr. Stephan Leithner, CEO der Deutsche Börse Group',
+  5019528: 'Dr. Stephan Leithner, CEO der Deutsche Börse Group',
+  5361672: 'Dr. Stephan Leithner, CEO der Deutsche Börse Group',
+  2948338: 'Christoph Böhm',
+  1451954: 'Christoph Böhm',
 };
