@@ -5,7 +5,8 @@
  * breadcrumb ancestor, or the navigation's entry for another page in the page's own folder: the
  * CVs sit beside the Aufsichtsrat page) and the h1 names something else (it does not contain the
  * title), the title is the h1. A page titled with its own name keeps it: its own entry is no
- * other page.
+ * other page. A title in lower case only (a keyword, an address: the Brexit pages' "brexit")
+ * is the h1 too (order 192).
  */
 const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 const key = (s) => norm(s).toLowerCase();
@@ -25,7 +26,11 @@ export function pageTitle({
   const given = String(title ?? '');
   const own = norm(title);
   const head = norm(h1);
-  if (!own || !head || key(head).includes(key(own))) return given;
+  if (!own || !head) return given;
+  // a title without a capital letter is a keyword or an address, not a title (order 192: the
+  // Brexit pages are titled "brexit", explainers "exchange-markets"): the page takes its h1
+  if (/\p{L}/u.test(own) && own === own.toLowerCase() && head !== head.toLowerCase()) return head;
+  if (key(head).includes(key(own))) return given;
   const self = pathOf(path);
   const other = (l) => pathOf(l.href) !== self;
   const sections = [
