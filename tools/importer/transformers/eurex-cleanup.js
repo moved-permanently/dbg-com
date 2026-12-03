@@ -470,6 +470,26 @@ export const IMPORTED = [
   '/ex-en/support/initiatives/archive/Next-Generation-ETD-Contracts',
   '/ex-en/support/initiatives/archive/passive-liquidity-protection',
   '/ex-en/support/initiatives/archive/release7',
+  // order 172: the last linked pages nobody had looked at (T7 Release 13.1, TSL: PATH_ALIASES)
+  '/ex-en/support/initiatives/archive/release71',
+  '/ex-en/support/initiatives/archive/release8',
+  '/ex-en/support/initiatives/archive/self-match-prevention',
+  '/ex-en/support/initiatives/archive/Short-Code-Algo-ID-Upload-GUI',
+  '/ex-en/support/initiatives/archive/t7-gui-launcher',
+  '/ex-en/support/initiatives/archive/t7-market-on-close',
+  '/ex-en/support/initiatives/archive/t7-release-10-0',
+  '/ex-en/support/initiatives/archive/t7-release-10-1',
+  '/ex-en/support/initiatives/archive/t7-release-11-1',
+  '/ex-en/support/initiatives/archive/t7-release-8-1',
+  '/ex-en/support/initiatives/archive/t7-release11-0',
+  '/ex-en/support/initiatives/archive/t7-release13',
+  '/ex-en/support/initiatives/archive/t7release120',
+  '/ex-en/support/initiatives/archive/t7release121',
+  '/ex-en/support/initiatives/archive/t7release70',
+  '/ex-en/support/initiatives/archive/t7release71',
+  '/ex-en/support/initiatives/archive/t7release80',
+  '/ex-en/support/initiatives/archive/t7release90',
+  '/ex-en/support/initiatives/archive/trading-hour-extension',
 ];
 
 /** source pages imported under another path: the source's site search is /ex-en/find/search */
@@ -481,6 +501,11 @@ export const PATH_ALIASES = {
   '/ex-en/support/initiatives/T7-Release-14.0': '/ex-en/support/initiatives/t7-release-14-0',
   // order 169: the same for "1.1", and the capitals of "MiFIR"
   '/ex-en/support/initiatives/archive/Regulatory-Reporting-Solution-RRS-1.1-for-non-MiFIR-firms': '/ex-en/support/initiatives/archive/regulatory-reporting-solution-rrs-1-1-for-non-mifir-firms',
+  // order 172: "13.1" as for 14.0; the TSL page without www's trailing hyphen; Connection fees is
+  // www's second address of Connecting to the exchange (the same page, word for word)
+  '/ex-en/support/initiatives/archive/T7-Release-13.1': '/ex-en/support/initiatives/archive/t7-release-13-1',
+  '/ex-en/support/initiatives/archive/transaction-size-limits-tsl-enhancements-': '/ex-en/support/initiatives/archive/transaction-size-limits-tsl-enhancements',
+  '/ex-en/technology/connection-fees': '/ex-en/technology/connecting-to-the-exchange',
 };
 
 /** www.eurex.com pages that moved: the old address answers 404 */
@@ -866,6 +891,20 @@ const IMAGE_OVERRIDES = {
   4079134: `${DA_MEDIA}/eurex-fx-maledives-listed-fx.jpg`,
   4197630: `${DA_MEDIA}/eurex-futurization-focus-day-thumbnail-part-1.jpg`,
   4197636: `${DA_MEDIA}/eurex-futurization-focus-day-thumbnail-part-2.jpg`,
+  // order 172: the timelines and video pictures of the 21 initiative archive pages
+  2300900: `${DA_MEDIA}/eurex-t7-release-9-0-video-thumbnail.jpg`,
+  2556722: `${DA_MEDIA}/eurex-self-match-prevention-timeline.jpg`,
+  2624426: `${DA_MEDIA}/eurex-t7-release-10-0-timeline.jpg`,
+  2815708: `${DA_MEDIA}/eurex-t7-release-10-1-timeline.png`,
+  2929272: `${DA_MEDIA}/eurex-tsl-enhancements-timeline.png`,
+  3038374: `${DA_MEDIA}/eurex-t7-release-11-0-timeline.png`,
+  3242036: `${DA_MEDIA}/eurex-t7-release-11-0-focus-call-video-cover.jpg`,
+  3273556: `${DA_MEDIA}/eurex-t7-release-11-1-timeline.png`,
+  3539032: `${DA_MEDIA}/eurex-t7-release-12-0-timeline.png`,
+  3664432: `${DA_MEDIA}/eurex-short-code-algo-id-gui-timeline.png`,
+  3720278: `${DA_MEDIA}/eurex-t7-release-12-1-timeline.png`,
+  3972456: `${DA_MEDIA}/eurex-t7-release-13-0-timeline.png`,
+  4157000: `${DA_MEDIA}/eurex-t7-release-13-1-timeline.png`,
   // order 165: the images of the 30 new pages (photos JPEG q85, diagrams PNG, at most 1920 px)
   127250: `${DA_MEDIA}/eurex-factset-logo.jpg`,
   2557474: `${DA_MEDIA}/eurex-t7-release-9-1-timeline.jpg`,
@@ -916,6 +955,9 @@ Object.assign(IMAGE_ALTS, {
   2284114: 'Account set-up: securities go from the GC Pooling CTD basket to the source account or dedicated futures delivery account, and from there to futures delivery',
   2254506: '交易時段：盤前交易、公開競價、持續交易及盤後交易，歐洲中部時間 01:00 至 22:30（新加坡時間 08:00 至翌日 05:30）；選定流動性期貨產品交易時間延長',
   3529170: 'Readiness video: Managing Fee Complexity (Fee Identification Code) – Buy-side Trading Disclosure, Focus Call',
+  // order 172: the T7 Release 12.1 timeline and the 11.0 video cover, both without alt on www
+  3720278: 'T7 Release 12.1 timeline: December preliminary release notes, 26 February cloud simulation, March final release notes, 21 March focus call, 25 March available in simulation, 13 May available in production',
+  3242036: 'Readiness video: T7 Release 11.0 Focus Call',
 });
 
 /**
@@ -928,6 +970,9 @@ const IMAGE_ALT_FIXES = {
   2781128: 'RRS 1.1 timeline: 25 July available in simulation, 3 September available in production, Q3 2023 historical transaction clean-up wave 1',
   2779802: 'Transition timeline by calendar week, June to December: circulars and newsflashes in week 37, calculation date in week 41, production from week 42',
   3527458: 'Buy-side trading disclosure timeline: 14 August cloud simulation, 11 September available in simulation; to be announced: buy-side broker and client registration, start of fee differentiation, available in production',
+  // order 172: the T7 Release 10.1 timeline was called "T7 R10.0 Timeline", the TSL one "dr-test_timeline"
+  2815708: 'T7 Release 10.1 timeline: 1 April cloud simulation, 2 May available in simulation, 25 June connection test, 27 June available in production',
+  2929272: 'TSL enhancements timeline: 31 January preliminary release notes for T7 Release 10.1, April documentation for simulation, 2 May start of the TSL migration in simulation, June documentation for production, 27 June start of the TSL migration phase, 25 July go-live of the new TSL configuration',
 };
 
 /** alt texts that name nothing: the CMS's "This is an embedded image", Office's "Picture1", "Grafik 3" */

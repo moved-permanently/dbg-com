@@ -19,13 +19,13 @@ test('rewriteHref: RRS 1.1 under a path Edge Delivery can serve', () => {
   assert.equal(rewriteHref(`${W}/ex-en/support/initiatives/archive/Regulatory-Reporting-Solution-RRS-1.1-for-non-MiFIR-firms`), '/ex-en/support/initiatives/archive/regulatory-reporting-solution-rrs-1-1-for-non-mifir-firms');
 });
 
-test('rewriteHref: forms, widgets, lists and the next in line of order 169 stay on www', () => {
+// (Release 7.1, next in line in 169, is ours since order 172)
+test('rewriteHref: forms, widgets and lists of order 169 stay on www', () => {
   [
     '/ex-en/markets/int/credit-index-futures/download-center-cif-form',
     '/ex-en/markets/idx/trf/-The-expanding-universe-of-Total-Return-Futures-',
     '/ex-de/ressourcen/kontakte-de/regionale-sales-kontakte/buyside',
     '/ex-en/markets/eurex-repo/repo-circulars',
     '/ex-de/maerkte/idx/vse/atx',
-    '/ex-en/support/initiatives/archive/release71',
   ].forEach((p) => assert.equal(rewriteHref(`${W}${p}`), `${W}${p}`));
 });
