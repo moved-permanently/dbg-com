@@ -836,6 +836,14 @@ const IMAGE_ALTS = {
   3833142: 'Eurex FTSE Partnership Program, open to all Eurex members. Products and objectives: complement Eurex\'s equity and index liquidity pool with FTSE derivatives (FTSE futures and options, declared dividend index futures, total return futures) and a significant order book share. Scope: a new long-term partnership model for FTSE flow and liquidity providers, collaboration with global sell-side institutions, rewards for early commitments and order book volumes, a long-term competitive incentive scheme for order book liquidity providers, deep liquidity and lowest execution costs. Incentives: performance-based programs for flow providers and for liquidity providers, turning into a long-term reward phase after three years.',
   127250: 'FactSet',
   2801734: 'Prisma online margin calculator: the results screen of a margin calculation',
+  // order 169: published pages that kept www's placeholder alt (forum key figures and speakers
+  // link, the volatility interruption, sponsored access and German ESU parameter diagrams)
+  5105274: 'Derivatives Insights Asia 2026 in figures: 197 total unique attendees, 6 sessions, 26 speakers, 10 sponsors and partners',
+  5285452: 'Derivatives Insights US 2026 in figures: 91 total unique attendees, 5 sessions, 19 speakers, 7 sponsors and partners',
+  5105426: 'See all speakers',
+  3714106: 'Volatility interruption: each potential new trade price is checked against the previous trades in a short and a long lookback time window; a price inside the allowed deviation of both windows (T1) is executed, a price outside either window (T2, T3) triggers a volatility interruption',
+  4788574: 'Sponsored access workflow: buyside firm A, its IT infrastructure in the Equinix data center, the T7 limit and risk controls at Eurex, Eurex Clearing and the sponsored access provider (FCM), connected by the six steps described below',
+  4859942: 'Parameter zur Berechnung des ESU-Entgelts je Produktgruppe, von Aktienoptionen (OSTK) bis zu neuen Assetklassen: Toleranzfaktor 0,25, aggressiver und passiver Volumenfaktor, Nicht-MM-Grundfreibetrag und MQ-Basisbetrag nach Qualität der quotierten Geld-Brief-Spanne, je für alle Transaktionen, Standard-Orders und Transaktionen ohne Marktdatenaktualisierung',
 };
 
 /** alt texts that name nothing: the CMS's "This is an embedded image", Office's "Picture1", "Grafik 3" */
