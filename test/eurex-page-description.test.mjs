@@ -98,6 +98,17 @@ test('pageDescription: notices, files and products named from all card lines', (
   }), 'Addresses: all contacts');
 });
 
+// order 174: Chinese text has no spaces between words; a CJK text of 20 characters or more is
+// real text (the TC LTIR page took an English link line, "Notified Bonds | Deliverable Bonds …")
+test('pageDescription: a Chinese paragraph counts as real text', () => {
+  assert.equal(pageDescription({
+    lang: 'en',
+    title: '歐洲长期利率',
+    texts: ['歐洲期貨交易所的長期利率衍生品涵蓋德國、法國、義大利和西班牙政府債券期貨及期權。', 'Notified Bonds | Deliverable Bonds and Conversion Factors'],
+  }), '歐洲期貨交易所的長期利率衍生品涵蓋德國、法國、義大利和西班牙政府債券期貨及期權。');
+  assert.equal(pageDescription({ lang: 'en', title: 'x', texts: ['短文本'] }), '');
+});
+
 test('pageDescription: nothing to say gives nothing', () => {
   assert.equal(pageDescription({ lang: 'en', title: 'Sitemap', texts: ['Sitemap'] }), '');
   assert.equal(pageDescription({
