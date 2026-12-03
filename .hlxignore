@@ -33,3 +33,5 @@ tools/alerts/*
 tools/eurex-de/*
 # the workflow permissions reader (order 142): tests only, never served
 tools/ci/*
+# the vendor list tools (order 162): run locally, never served
+tools/mds/*
