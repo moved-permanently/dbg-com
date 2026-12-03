@@ -51,3 +51,14 @@ test('claimParts: a child that holds a claimed element is opened in turn', () =>
   assert.deepEqual(claimParts(box, [inner]).map((n) => n.name), ['text', 'after']);
   assert.equal(text.parentElement, row);
 });
+
+// the further-information box beside the text is a block of its own (Company history: its
+// chronology link): it stays for the further-information instance after the text containers
+test('claimParts: only the children `part` takes; the others stay for the blocks after it', () => {
+  const box = node('document teaser 2');
+  node('row-with-description', box);
+  node('furtherInformation', box);
+  const inner = node('tabs 2', box);
+  const part = (c) => c.name === 'row-with-description';
+  assert.deepEqual(claimParts(box, [inner], { part }).map((n) => n.name), ['row-with-description']);
+});
