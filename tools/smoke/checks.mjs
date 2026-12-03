@@ -1022,6 +1022,7 @@ export function announcementPlanVerdict(s, now = Date.now()) {
       left: f.left > 0,
       text: `sign-up teaser: ${f.refreshed} of ${f.total} copies refreshed`
         + `${f.failed ? `, ${f.failed} failed this run` : ''}${f.left > 0 ? `, ${f.left} left` : ''}`
+        + `${f.waiting ? `, waiting for room in the change log (${f.waiting.logPages} of ${f.waiting.maxPages} pages)` : ''}`
         + `${f.cap ? ` (pilot: at most ${f.cap})` : ''}`,
     });
   }

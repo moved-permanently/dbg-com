@@ -17,7 +17,21 @@
  * Tests: test/dbg-edge-changes-copy.test.mjs.
  */
 
-import { SITES, readSiteLog } from './changes-log.js';
+import { SITES, readSiteLog, MAX_LOG_PAGES } from './changes-log.js';
+
+export { MAX_LOG_PAGES };
+
+/**
+ * room in a site's admin log for more publishes of the import plan's refreshes (order 190): its
+ * last full read (the 24 h window) needed fewer than MAX_LOG_PAGES - keep pages and was not cut,
+ * so /api/changes keeps reading the whole window. { pages, room }; no copy yet: room
+ */
+export function logRoom(copy, { keep = 2 } = {}) {
+  const f = copy?.fullLog;
+  if (!f) return { pages: null, room: true };
+  const pages = (f.pages || []).length;
+  return { pages, room: !f.cut && pages < MAX_LOG_PAGES - keep };
+}
 
 export const COPY_MAX_AGE_S = 180;
 const HOUR = 3600 * 1000;

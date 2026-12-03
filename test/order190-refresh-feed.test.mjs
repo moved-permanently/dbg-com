@@ -108,6 +108,10 @@ test('the plan refreshes only with room in the change log: at 8 of 10 pages none
   };
   const w = { fetcher, clock: () => now, sleep: async (ms) => { now += ms; } };
   const page = (n) => `${AD}/testdaten-${n}`;
+  // the plan's first run makes its tables
+  await writeAnnouncements(env, {
+    rows: [], plan: { plan: 'IR', number: 9600 }, step: () => {}, ...w,
+  });
   [1, 2].forEach((n) => {
     IMPORTS.sql.prepare(`INSERT INTO announcement_pages (path, url, source, lang, state, tries, status, error, at, version)
       VALUES (?, ?, 'dbg-ad-hoc', 'de', 'copied', 0, 200, NULL, '2026-12-03T05:00:00Z', ?)`).run(page(n), `https://www.deutsche-boerse.com${page(n)}`, ANNOUNCEMENT_TEXT_VERSION);

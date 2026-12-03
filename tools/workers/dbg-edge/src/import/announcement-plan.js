@@ -27,6 +27,7 @@ import {
   withSignupTeaser, refreshTodo,
 } from './announcements.js';
 import { publishPage } from './publish.js';
+import { readCopies, logRoom, MAX_LOG_PAGES } from '../changes-copy.js';
 import { registerConnector } from './connectors.js';
 import { registerTarget } from './plan-targets.js';
 import { announcementTitle } from './run-titles.js';
@@ -204,7 +205,7 @@ async function statusBody(db) {
  * or null without the column
  */
 async function refreshCopies(env, {
-  plan, stopped, started, clock, fetcher, step, now,
+  plan, stopped, started, clock, fetcher, step,
 }) {
   if (plan.refresh === undefined || plan.refresh === null || plan.refresh === '') return null;
   const db = env.IMPORTS;
@@ -214,10 +215,15 @@ async function refreshCopies(env, {
   const todo = refreshTodo(results || [], {
     from: ANNOUNCEMENT_TEXT_VERSION, to: ANNOUNCEMENT_VERSION, perRun: REFRESH_PER_RUN, cap,
   });
+  // each refresh adds log entries to the 24 h window /api/changes reads (at most MAX_LOG_PAGES
+  // pages): none this run while the change log's last full read leaves no room (order 190)
+  const log = logRoom((await readCopies(env))?.['dbg-com']);
+  const take = log.room ? todo.take : [];
+  if (!log.room) step('refresh', { waiting: 'change log', logPages: log.pages });
   const done = { refreshed: 0, failed: 0 };
-  for (let i = 0; i < todo.take.length && !stopped; i += 1) {
+  for (let i = 0; i < take.length && !stopped; i += 1) {
     if (clock() - started > ANNOUNCEMENT_BUDGET_MS) break;
-    const x = todo.take[i];
+    const x = take[i];
     /* eslint-disable no-await-in-loop */
     const doc = await db.prepare('SELECT title, html FROM docs WHERE path = ? AND feed = ?')
       .bind(x.path, 'announcement').first();
@@ -225,8 +231,9 @@ async function refreshCopies(env, {
       const page = { path: x.path, title: doc.title, html: withSignupTeaser(doc.html, x.lang) };
       const published = await publishPage(env, page, 'announcement', () => {}, fetcher);
       if (published.ok) {
+        // the time of the publish: /api/changes leaves the publish out by it
         await db.prepare('UPDATE announcement_pages SET version = ?, refreshed = ? WHERE path = ?')
-          .bind(ANNOUNCEMENT_VERSION, new Date(now).toISOString(), x.path).run();
+          .bind(ANNOUNCEMENT_VERSION, new Date().toISOString(), x.path).run();
         done.refreshed += 1;
       } else done.failed += 1;
       step('refresh', { path: x.path, preview: published.preview ?? null, publish: published.publish ?? null });
@@ -239,6 +246,7 @@ async function refreshCopies(env, {
     failed: done.failed,
     left: todo.left - done.refreshed,
     cap,
+    ...(log.room ? {} : { waiting: { logPages: log.pages, maxPages: MAX_LOG_PAGES } }),
   };
 }
 
@@ -415,7 +423,7 @@ export async function writeAnnouncements(env, {
   }
   // order 190: the older copies get the IR sign-up teaser (only with the refresh column)
   const refresh = await refreshCopies(env, {
-    plan, stopped, started, clock, fetcher, step, now,
+    plan, stopped, started, clock, fetcher, step,
   });
   // a short list's missing items are not gone (order 184): its known pages count by their state,
   // its total stays that of the last full read; nothing of them is read, written or removed

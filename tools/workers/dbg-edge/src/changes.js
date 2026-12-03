@@ -40,6 +40,33 @@ const CACHE_S = 60;
 export const changeType = (e) => (e.brand === 'dbg' && announcementKind(e.path) ? 'announcement' : 'page');
 export const CHANGE_TYPES = ['page', 'announcement', 'all'];
 
+/**
+ * how close to the plan's refresh of a path a publish of it is that refresh (order 190): a refresh
+ * publishes the copy's unchanged text again with the IR sign-up teaser, so it is no change
+ */
+export const REFRESH_WINDOW_MS = 10 * 60000;
+
+/** the entries without the plan's refreshes ([{ path, at }]): publishes within REFRESH_WINDOW_MS */
+export function withoutRefreshes(items, refreshes) {
+  if (!refreshes?.length) return items;
+  const byPath = new Map();
+  refreshes.forEach((r) => byPath.set(r.path, [...(byPath.get(r.path) || []), Date.parse(r.at)]));
+  return items.filter((e) => e.action !== 'publish' || !(byPath.get(e.path) || [])
+    .some((t) => Math.abs(Date.parse(e.at) - t) <= REFRESH_WINDOW_MS));
+}
+
+/** the plan's refreshes since `fromMs` (order 190), [] before its table exists or without D1 */
+async function refreshesSince(env, fromMs) {
+  if (!env.IMPORTS) return [];
+  try {
+    const { results } = await env.IMPORTS.prepare(`SELECT path, refreshed AS at FROM announcement_pages
+      WHERE refreshed IS NOT NULL AND refreshed >= ?`).bind(new Date(fromMs - REFRESH_WINDOW_MS).toISOString()).all();
+    return results || [];
+  } catch {
+    return [];
+  }
+}
+
 /** the request's filters: { since (ISO), brands, lang, type, clamped }; ApiError 400 when bad */
 export function changesQuery(url, now = Date.now()) {
   const p = url.searchParams;
@@ -180,7 +207,10 @@ export async function changes(url, env, ctx = null) {
     : await Promise.all(sites.map((s) => siteChanges(env, s, from, now, ctx)));
   const readAt = copy ? copy.readAt : Math.min(...parts.map((p) => p.readAt ?? now));
   const ageSeconds = copy ? copy.ageSeconds : Math.max(0, Math.round((now - readAt) / 1000));
-  const { items, total } = selectChanges(parts.flatMap((p) => p.items), query, { withTotal: true });
+  // order 190: the import plan's refreshes are no change
+  const refreshes = await refreshesSince(env, from);
+  const entries = withoutRefreshes(parts.flatMap((p) => p.items), refreshes);
+  const { items, total } = selectChanges(entries, query, { withTotal: true });
   const truncatedBy = truncationReasons({
     clamped: query.clamped, total, shown: items.length, logCut: parts.some((p) => p.truncated),
   });
