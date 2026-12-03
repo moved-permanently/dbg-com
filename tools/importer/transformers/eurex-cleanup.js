@@ -783,6 +783,19 @@ export function imageSrc(src) {
   return IMAGE_OVERRIDES[imageId(src)] || safeImageUrl(src);
 }
 
+/**
+ * the words of www pictures that carry text but have no alt, by source id (order 163: the
+ * reference data API banner is www's only content of its link, which then had no name)
+ */
+const IMAGE_ALTS = {
+  2264094: 'One interface. Gigs of info. Zero hassle. Meet the new and free Eurex public reference data API.',
+};
+
+/** an image's alt: www's own if it has one, else the words we know it shows, else '' (decorative) */
+export function imageAlt(src, alt) {
+  return String(alt || '').trim() || IMAGE_ALTS[imageId(src)] || '';
+}
+
 /** the page title without the site suffix (" | Eurex Product Search", " I Eurex"), for an h1 */
 /** the address of a www link button (<button onclick="window.location.href='…'">), else '' */
 export function onclickHref(onclick) {
@@ -818,7 +831,12 @@ export function finishPage(document, root) {
     n.append(...h.childNodes);
     h.replaceWith(n);
   });
-  root.querySelectorAll('img[src]').forEach((img) => img.setAttribute('src', imageSrc(img.getAttribute('src'))));
+  root.querySelectorAll('img[src]').forEach((img) => {
+    const src = img.getAttribute('src');
+    const alt = imageAlt(src, img.getAttribute('alt'));
+    if (alt) img.setAttribute('alt', alt);
+    img.setAttribute('src', imageSrc(src));
+  });
 }
 
 function isContactTable(table) {

@@ -83,6 +83,14 @@ export function isHeaderRow(cells, { tone = false } = {}) {
   return tone || filled.every((c) => c.bold);
 }
 
+/**
+ * the roles of a header row's cells by their texts: filled cells are column headers, an empty one
+ * stays a cell (order 163: an empty column header is announced as nothing, axe empty-table-header)
+ */
+export function headerRoles(texts) {
+  return texts.map((t) => (String(t || '').trim() ? 'columnheader' : 'cell'));
+}
+
 /** the whole text of a cell is bold (strong or b around all of it) */
 function boldCell(cell) {
   const text = cell.textContent.replace(/\s+/g, '');
@@ -98,7 +106,8 @@ function markHeaders(table) {
   const tone = table.matches('.head-navy, .head-green');
   const parts = cells.map((c) => ({ text: c.textContent, bold: boldCell(c) }));
   if (!isHeaderRow(parts, { tone })) return;
-  cells.forEach((c) => c.setAttribute('role', 'columnheader'));
+  const roles = headerRoles(parts.map((p) => p.text));
+  cells.forEach((c, i) => { if (roles[i] === 'columnheader') c.setAttribute('role', 'columnheader'); });
 }
 
 /**
