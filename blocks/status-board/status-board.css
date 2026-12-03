@@ -79,3 +79,24 @@
   font-size: 14px;
   color: var(--data-muted);
 }
+
+/* order 175: until the first answer the board keeps the height it will have (the summary line,
+   caption and head, one row per check, the dark-site and version lines), so the table does not
+   move the page when it fills (CLS 0.411 before); measured live /dbg-en/demo/status at 1280 / 390 */
+.status-board:not(.is-loaded) {
+  min-height: calc(174px + var(--status-rows, 14) * 40px);
+}
+
+.status-board:not(.is-loaded) .status-board-summary {
+  min-height: 23px;
+}
+
+@media (width < 769px) {
+  .status-board:not(.is-loaded) {
+    min-height: calc(262px + var(--status-rows, 14) * 48px);
+  }
+
+  .status-board:not(.is-loaded) .status-board-summary {
+    min-height: 46px;
+  }
+}

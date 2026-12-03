@@ -3,6 +3,13 @@
  * The state is said in words (not by colour alone). Unit tests: test/status-board.test.mjs.
  */
 
+/**
+ * the rows the board reserves before /api/status answers (order 175): one per check of the
+ * Worker's probe list (tools/workers/dbg-edge/src/status.js CHECKS; test/status-board-rows.test.mjs
+ * keeps them in step), so the first answer does not move the page (CLS 0.411 before)
+ */
+export const STATUS_ROWS = 14;
+
 const LABELS = {
   en: {
     up: 'Up', down: 'Down', unknown: 'No run yet', of: 'of', checks: 'checks up', checked: 'checked', every: 'every {n} minutes', dark: 'Dark site', off: 'off', on: 'on', since: 'since', brands: { dbg: 'Deutsche Börse Group', eurex: 'Eurex' },

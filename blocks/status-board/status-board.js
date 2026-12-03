@@ -9,7 +9,7 @@ import { fetchApi } from '../../scripts/api.js';
 import {
   el, pageLang, renderError, renderSource,
 } from '../../scripts/market.js';
-import { statusView, versionText } from './status-core.js';
+import { statusView, versionText, STATUS_ROWS } from './status-core.js';
 
 const HEAD = {
   en: ['Check', 'Now', 'Uptime 24 h', 'p50', 'p95', 'Last failure'],
@@ -21,6 +21,8 @@ export default function decorate(block) {
   loadCSS(`${window.hlx.codeBasePath}/styles/data-blocks.css`);
   const lang = pageLang().startsWith('de') ? 'de' : 'en';
   block.textContent = '';
+  // order 175: the height of the filled board is kept until the first answer (no layout shift)
+  block.style.setProperty('--status-rows', STATUS_ROWS);
   const summary = el('p', 'status-board-summary');
   summary.setAttribute('role', 'status');
   const table = el('table', 'status-board-table');
@@ -71,6 +73,7 @@ export default function decorate(block) {
       renderError(block, error, lang, tbody.children.length > 0);
     } finally {
       block.removeAttribute('aria-busy');
+      block.classList.add('is-loaded');
     }
   }
   load();
