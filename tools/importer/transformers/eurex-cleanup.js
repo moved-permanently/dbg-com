@@ -1292,6 +1292,24 @@ const IMAGE_OVERRIDES = {
   3701884: `${DA_MEDIA}/eurex-forum-amsterdam-2023-can-otc-survive.jpg`,
   3701890: `${DA_MEDIA}/eurex-forum-amsterdam-2023-client-money-solutions.jpg`,
   3701892: `${DA_MEDIA}/eurex-forum-amsterdam-2023-growth-opportunities.jpg`,
+  // order 197: the 17 posters of the T7 Releases 10.0 to 15.0 Readiness Videos tabs (as www, PNG or JPEG)
+  2617080: `${DA_MEDIA}/eurex-t7-release-10-0-etd-trading-video.jpg`,
+  2780034: `${DA_MEDIA}/eurex-t7-release-10-0-video.png`,
+  3682666: `${DA_MEDIA}/eurex-t7-release-12-0-focus-call-1.png`,
+  3682668: `${DA_MEDIA}/eurex-t7-release-12-0-focus-call-2.png`,
+  3682670: `${DA_MEDIA}/eurex-t7-release-12-0-focus-call-q-a.png`,
+  3705672: `${DA_MEDIA}/eurex-t7-release-12-0-focus-call-regulatory.png`,
+  3900422: `${DA_MEDIA}/eurex-t7-release-12-1-focus-call.png`,
+  3907670: `${DA_MEDIA}/eurex-t7-release-12-1-focus-call-q-a.png`,
+  3924406: `${DA_MEDIA}/eurex-t7-release-12-1-market-wide-smpt.png`,
+  3935270: `${DA_MEDIA}/eurex-t7-release-12-1-market-wide-smp-preview.png`,
+  3935272: `${DA_MEDIA}/eurex-t7-release-12-1-non-standard-options-volatility-strategies.png`,
+  4111786: `${DA_MEDIA}/eurex-t7-release-13-0-focus-call.jpg`,
+  4111790: `${DA_MEDIA}/eurex-t7-release-13-0-focus-call-q-a.jpg`,
+  4790606: `${DA_MEDIA}/eurex-t7-release-14-1-focus-call.png`,
+  4790608: `${DA_MEDIA}/eurex-t7-release-14-1-focus-call-q-a.png`,
+  5105002: `${DA_MEDIA}/eurex-t7-release-15-0-focus-call.jpg`,
+  5558818: `${DA_MEDIA}/eurex-t7-release-15-0-focus-call-q-a.jpg`,
 };
 
 /** the source id of a www.eurex.com image: /resource/blob/<id>/… and cropped /resource/image/<id>/… */
