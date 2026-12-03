@@ -1119,6 +1119,125 @@ export default {
    "meta": "auto"
   },
   {
+   "de": "/dbg-de/ueber-uns/regulierung/list-of-public-authorities-and-associations",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/list-of-public-authorities-and-associations",
+   "en": "/dbg-en/about-us/regulation/list-of-public-authorities-and-associations",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/list-of-public-authorities-and-associations",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/publikationen/studien",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/publikationen/studien",
+   "en": "/dbg-en/about-us/regulation/publications/studies",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/publications/studies",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/publikationen/white-paper",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/publikationen/white-paper",
+   "en": "/dbg-en/about-us/regulation/publications/white-papers",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/publications/white-papers",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-df/reg-digitaler-euro",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-df/reg-digitaler-euro",
+   "en": "/dbg-en/about-us/regulation/regulation-df/reg-digital-euro",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-df/reg-digital-euro",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-df/reg-new-technologies-dlt",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-df/reg-new-technologies-dlt",
+   "en": "/dbg-en/about-us/regulation/regulation-df/dlt-blockchain",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-df/dlt-blockchain",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-post-trading/t-1-settlement-zyklus",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-post-trading/t-1-settlement-zyklus",
+   "en": "/dbg-en/about-us/regulation/regulation-post-trading/t-1-settlement-cycle",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-post-trading/t-1-settlement-cycle",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/nachhaltigkeit/nachhaltigkeitsstrategie/mitarbeitende",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/nachhaltigkeit/nachhaltigkeitsstrategie/mitarbeitende",
+   "en": "/dbg-en/about-us/sustainability/sustainability-strategy/employees",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/sustainability/sustainability-strategy/employees",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/nachhaltigkeit/nachhaltigkeitsstrategie/stakeholder-engagement",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/nachhaltigkeit/nachhaltigkeitsstrategie/stakeholder-engagement",
+   "en": "/dbg-en/about-us/sustainability/sustainability-strategy/stakeholder-engagement",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/sustainability/sustainability-strategy/stakeholder-engagement",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/nachhaltigkeit/nachhaltigkeitsstrategie/sustainability-related-business",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/nachhaltigkeit/nachhaltigkeitsstrategie/sustainability-related-business",
+   "en": "/dbg-en/about-us/sustainability/sustainability-strategy/sustainability-related-business",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/sustainability/sustainability-strategy/sustainability-related-business",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/nachhaltigkeit/nachhaltigkeitsstrategie/unternehmerisches-handeln",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/nachhaltigkeit/nachhaltigkeitsstrategie/unternehmerisches-handeln",
+   "en": "/dbg-en/about-us/sustainability/sustainability-strategy/entrepreneurial-action",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/sustainability/sustainability-strategy/entrepreneurial-action",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/vorstand-overview/vorstand/vorstand-verguetungsbericht",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/vorstand-overview/vorstand/vorstand-verguetungsbericht",
+   "en": "/dbg-en/investor-relations/corporate-governance/executive-board-overview/executive-board/remuneration-report",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/executive-board-overview/executive-board/remuneration-report",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/finanzberichte/annual-thirteen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/finanzberichte/annual-thirteen",
+   "en": null,
+   "enUrl": null,
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/financial-reports/annual-thirteen",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/financial-reports/annual-thirteen",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/finanzberichte/annual-twelve",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/finanzberichte/annual-twelve",
+   "en": null,
+   "enUrl": null,
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/financial-reports/annual-twelve",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/financial-reports/annual-twelve",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/finanzberichte/geschaeftsbericht-2021",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/finanzberichte/geschaeftsbericht-2021",
+   "en": "/dbg-en/investor-relations/financial-reports/annual-report-2021",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/financial-reports/annual-report-2021",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/finanzberichte/unternehmensbericht-2017",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/finanzberichte/unternehmensbericht-2017",
+   "en": "/dbg-en/investor-relations/financial-reports/annual-report-2017",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/financial-reports/annual-report-2017",
+   "meta": "auto"
+  },
+  {
    "de": "/dbg-de/investor-relations/mitteilungen-und-services/sign-up-service",
    "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/sign-up-service",
    "en": "/dbg-en/investor-relations/announcements-and-services/sign-up-service",
