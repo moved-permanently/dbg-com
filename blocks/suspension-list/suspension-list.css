@@ -1,0 +1,38 @@
+/* suspension-list (order 162): current suspensions of price determination */
+.suspension-list .suspension-list-table {
+  overflow-x: auto;
+}
+
+.suspension-list table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.suspension-list caption {
+  margin: 0 0 8px;
+  font-family: var(--ff-bold);
+  text-align: left;
+}
+
+.suspension-list th,
+.suspension-list td {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--grey-mid);
+  text-align: left;
+  vertical-align: top;
+}
+
+.suspension-list th {
+  font-family: var(--ff-bold);
+  font-weight: 400;
+}
+
+.suspension-list tbody tr:nth-child(odd) {
+  background: #f5f5f5;
+}
+
+.suspension-list .suspension-list-pdf a,
+.suspension-list .suspension-list-notices a {
+  color: var(--primary-color);
+  text-decoration: underline;
+}

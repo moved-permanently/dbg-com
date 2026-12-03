@@ -1,0 +1,106 @@
+/* vendor-list (order 162): the market data vendor list */
+.vendor-list .vendor-list-controls {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.vendor-list .vendor-list-field {
+  display: grid;
+  gap: 4px;
+}
+
+.vendor-list .vendor-list-label {
+  font-family: var(--ff-bold);
+  font-size: 0.875rem;
+}
+
+.vendor-list input,
+.vendor-list select {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--grey-dark);
+  border-radius: 0;
+  background: #fff;
+  font: inherit;
+}
+
+.vendor-list .vendor-list-letters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 12px;
+}
+
+.vendor-list .vendor-list-letter,
+.vendor-list .vendor-list-page {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--grey-mid);
+  background: #fff;
+  color: var(--primary-color);
+  font: inherit;
+  cursor: pointer;
+}
+
+.vendor-list .vendor-list-letter[aria-pressed='true'] {
+  border-color: var(--primary-color);
+  background: var(--primary-color);
+  color: #fff;
+}
+
+.vendor-list .vendor-list-letter:disabled,
+.vendor-list .vendor-list-page:disabled {
+  color: var(--grey-dark);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.vendor-list .vendor-list-count {
+  margin: 0 0 8px;
+  font-family: var(--ff-bold);
+}
+
+.vendor-list .vendor-list-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vendor-list .vendor-list-item,
+.vendor-list .vendor-list-empty {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--grey-mid);
+}
+
+.vendor-list .vendor-list-item:first-child,
+.vendor-list .vendor-list-empty {
+  border-top: 1px solid var(--grey-mid);
+}
+
+.vendor-list .vendor-list-name {
+  font-family: var(--ff-bold);
+  color: var(--primary-color);
+}
+
+.vendor-list .vendor-list-where,
+.vendor-list .vendor-list-reason {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  color: var(--grey-dark);
+}
+
+.vendor-list .vendor-list-pager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 0;
+}
+
+@media (width >= 769px) {
+  .vendor-list .vendor-list-controls {
+    grid-template-columns: 2fr 2fr 1fr;
+    align-items: end;
+  }
+}

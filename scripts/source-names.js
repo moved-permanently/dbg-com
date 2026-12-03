@@ -21,6 +21,11 @@ const DE = {
   // order 145: www's Service Status (/api/service-status)
   'Service Status of www.deutsche-boerse.com (automatically generated messages; times CE(S)T)':
     'Service-Status von www.deutsche-boerse.com (automatisch generierte Meldungen; Uhrzeiten ME(S)Z)',
+  // order 162: the Import Center's vendor list and suspensions (/api/vendors, /api/suspensions)
+  'DBG Import Center, plans 367 (information products) and 250 (vendor products); vendor names and addresses matched from the public vendor list of Market Data + Services':
+    'DBG Import Center, Pläne 367 (Informationsprodukte) und 250 (Vendor-Produkte); Namen und Adressen der Vendoren aus der öffentlichen Vendor-Liste von Market Data + Services zugeordnet',
+  'DBG Import Center, plan 394 (suspension files) and the public daily notice PDF (Bekanntmachung Freiverkehr)':
+    'DBG Import Center, Plan 394 (Aussetzungsdateien) und die öffentliche tägliche Bekanntmachung als PDF (Bekanntmachung Freiverkehr)',
 };
 
 /** the source text in the page language: German names on German pages, the API text otherwise */

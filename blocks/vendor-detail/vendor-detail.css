@@ -1,0 +1,37 @@
+/* vendor-detail (order 162): one vendor of the market data vendor list */
+.vendor-detail .vendor-detail-info {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 0 0 24px;
+}
+
+.vendor-detail .vendor-detail-info dt {
+  font-family: var(--ff-bold);
+}
+
+.vendor-detail .vendor-detail-info dd {
+  margin: 0;
+}
+
+.vendor-detail .vendor-detail-reason {
+  color: var(--grey-dark);
+}
+
+.vendor-detail .vendor-detail-products {
+  padding-left: 17px;
+  list-style-type: square;
+}
+
+.vendor-detail .vendor-detail-products li::marker {
+  color: var(--primary-color);
+}
+
+.vendor-detail .vendor-detail-access {
+  color: var(--grey-dark);
+}
+
+.vendor-detail .vendor-detail-links a {
+  color: var(--primary-color);
+  text-decoration: underline;
+}
