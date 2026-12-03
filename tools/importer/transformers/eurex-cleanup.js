@@ -839,8 +839,24 @@ export function finishPage(document, root) {
   });
 }
 
+const PHONE_LINE = /(^|\s)T\s*\+\d/;
+
+/**
+ * whether a table's filled cells ({ text, mail: holds a mailto link }) are contact boxes: a mail
+ * link and a phone line in it, and at least half of the cells a contact. A table of records with
+ * one contact column (order 163: the Mini-DAX broker list, region | broker | contact) stays a table
+ */
+export function isContactGrid(cells) {
+  if (!cells.some((c) => c.mail) || !cells.some((c) => PHONE_LINE.test(c.text))) return false;
+  const contacts = cells.filter((c) => c.mail || PHONE_LINE.test(c.text)).length;
+  return contacts * 2 >= cells.length;
+}
+
 function isContactTable(table) {
-  return !!table.querySelector('a[href^="mailto:"]') && /(^|\s)T\s*\+\d/.test(txt(table));
+  return isContactGrid([...table.querySelectorAll('td')].filter((td) => txt(td)).map((td) => ({
+    text: txt(td),
+    mail: !!td.querySelector('a[href^="mailto:"]'),
+  })));
 }
 
 function contactCards(document, table) {
