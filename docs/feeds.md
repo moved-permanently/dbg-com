@@ -300,6 +300,14 @@ showcase, so a list item links to our page once it is live.
   short lists with their last full read; the counts hold that read (the short list's known pages
   count by their state), and the readiness line warns. Items missing from a short read are never
   treated as gone: nothing of them is read, written or removed, and the next full read clears it.
+- **List reads** (order 190). Each list page comes fresh from www, one after the other at the
+  plan's pace (2.5 s apart, 60 s a list): the 15-minute edge cache of each page on its own mixed
+  moments when www changed a list (3 Dec 2026, evening: www removed voting-rights items, and an
+  item at a page break was on neither page we held). A read with fewer or more items than www
+  states is a short read (counts held from the last full read). A list whose first page www does
+  not answer (a 404 at 19:26 and 22:26 that day) is a short read of that list with www's answer
+  (`partial[].failed`, named in the readiness line); the other lists are read, and only all six
+  failing, or a 403 or 429, stops the run. An item www no longer lists is never treated as gone.
 - **Items only www's sitemaps list** (since order 190). www's group sitemaps still list older
   announcements no list on www shows any more (373 on 3 Dec 2026: 183 German, 190 English, about
   2018-2021). The sheet's `sitemap` column on row 9600 switches them on: empty is off, a number caps

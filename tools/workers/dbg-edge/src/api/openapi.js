@@ -1197,7 +1197,7 @@ export const OPENAPI = {
               stopped: str,
               error: str,
               partial: arrayOf(object({
-                list: str, read: int, www: { type: ['integer', 'null'] }, lastFull: { type: ['integer', 'null'] },
+                list: str, read: int, www: { type: ['integer', 'null'] }, lastFull: { type: ['integer', 'null'] }, failed: int,
               })),
               sitemap: object({
                 total: int, copied: int, exists: int, released: int, gone: int, failed: int, left: int, cap: { type: ['integer', 'null'] }, read: int,

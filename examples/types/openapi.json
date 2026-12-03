@@ -5263,13 +5263,17 @@
                                 "integer",
                                 "null"
                               ]
+                            },
+                            "failed": {
+                              "type": "integer"
                             }
                           },
                           "required": [
                             "list",
                             "read",
                             "www",
-                            "lastFull"
+                            "lastFull",
+                            "failed"
                           ],
                           "additionalProperties": false
                         }
