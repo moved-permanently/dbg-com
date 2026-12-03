@@ -145,5 +145,5 @@ test('a plan run with 800 changed, 200 new and 50 removed Xetra rows: few D1 que
   // the run record in the import monitor, as before
   const runs = await (await call(e, '/api/import/runs')).json();
   assert.deepEqual([runs.items[0].feed, runs.items[0].ok, runs.items[0].by], ['xetra', true, 'import token']);
-  assert.match(runs.items[0].title, /^Xetra-Instrumentliste vom 01\.12\.2026: 8,650 geprüft, 200 neu, 800 geändert, 50 entfernt$/);
+  assert.match(runs.items[0].title, /^Xetra-Instrumentliste vom 01\.12\.2026: 8\.650 geprüft, 200 neu, 800 geändert, 50 entfernt$/);
 });
