@@ -409,3 +409,71 @@ test('the sign-up teaser (order 190): a new copy has it; a copy of the older pag
   assert.ok(html(1).includes(teaser));
   assert.equal((html(1).match(/class="teaser"/g) || []).length, 1, 'once');
 });
+
+test('the sitemaps stay read once (order 190, the 19:26 and 19:41 runs of 3 Dec): a list page www does not answer keeps what the plan stored (when the sitemaps were read, the last full reads); kept addresses count as read whatever the status says; a sitemap www does not answer at the first read is said in /api/status, not thrown', async () => {
+  const { gzipSync } = await import('node:zlib');
+  const { CONNECTORS } = await import('../tools/workers/dbg-edge/src/import/connectors.js');
+  const AD = 'https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/ad-hoc-meldungen';
+  const urlset = `<urlset>${[5, 6].map((n) => `<url><loc>${AD}/Testdaten-${n}</loc></url>`).join('')}</urlset>`;
+  let indexStatus = 200;
+  let now = 0;
+  const calls = [];
+  const fetcher = async (url) => {
+    calls.push(url);
+    now += 300;
+    const u = new URL(url);
+    if (u.pathname.endsWith('sitemap_index.xml')) {
+      if (indexStatus !== 200) return new Response('no', { status: indexStatus });
+      return new Response(`<sitemapindex><sitemap><loc>http://www.deutsche-boerse.com/s-${u.pathname.includes('dbg-de') ? 'de' : 'en'}.xml.gz</loc></sitemap></sitemapindex>`);
+    }
+    if (u.pathname.endsWith('.xml.gz')) return new Response(gzipSync(u.pathname.includes('-de') ? urlset : '<urlset></urlset>'));
+    if (u.host === 'www.deutsche-boerse.com') return new Response(detail(Number(u.pathname.split('-').pop())));
+    if (u.host === 'main--dbg-com--moved-permanently.aem.page') return new Response('', { status: 404 });
+    return new Response('{}');
+  };
+  const w = { fetcher, clock: () => now, sleep: async (ms) => { now += ms; } };
+  const list = [{ ...row(4), url: `${AD}/Testdaten-4`, source: 'dbg-ad-hoc' }];
+  const sitemapReads = () => calls.filter((c) => /sitemap|\.xml\.gz/.test(c)).length;
+  // a sitemap www does not answer at the first read: said, not thrown; the list items are copied
+  const e = env();
+  indexStatus = 404;
+  const r0 = await writeAnnouncements(e, {
+    rows: list, plan: plan({ sitemap: 1 }), step: step(), ...w,
+  });
+  assert.equal(r0.ok, false);
+  assert.match(r0.error, /sitemap/);
+  assert.equal(r0.summary.copied, 1);
+  const s0 = await announcementStatus(e);
+  assert.equal(s0.ok, false);
+  assert.match(s0.stopped, /answered 404 for a sitemap/);
+  assert.doesNotMatch(JSON.stringify(s0), /https?:|deutsche-boerse\.com/);
+  // the next run reads them
+  indexStatus = 200;
+  calls.length = 0;
+  const r1 = await writeAnnouncements(e, {
+    rows: list, plan: plan({ sitemap: 1 }), step: step(), ...w,
+  });
+  assert.equal(r1.ok, true);
+  assert.equal(sitemapReads(), 4);
+  assert.equal(r1.summary.sitemap.read, 2);
+  // a list page www does not answer: the connector keeps what the plan stored
+  await assert.rejects(CONNECTORS['www-announcements'].read(null, plan(), { env: e, fetcher: async () => new Response('no', { status: 404 }) }), /answered 404/);
+  const stored = JSON.parse(e.IMPORTS.sql.prepare('SELECT body FROM announcement_status WHERE id = 1').get().body);
+  assert.ok(stored.sitemapReadAt, 'when the sitemaps were read');
+  assert.ok(stored.lastFull, 'the last full reads (order 184)');
+  assert.match(stored.error, /a list page of www answered 404/);
+  calls.length = 0;
+  const r2 = await writeAnnouncements(e, {
+    rows: list, plan: plan({ sitemap: 1 }), step: step(), ...w,
+  });
+  assert.equal(sitemapReads(), 0, 'not read again');
+  assert.equal(r2.summary.sitemap.read, 2);
+  // a status without the read time (the 19:26 run's): the kept addresses count as read
+  e.IMPORTS.sql.prepare('UPDATE announcement_status SET body = ?').run(JSON.stringify({ total: 1, copied: 1 }));
+  calls.length = 0;
+  const r3 = await writeAnnouncements(e, {
+    rows: list, plan: plan({ sitemap: 1 }), step: step(), ...w,
+  });
+  assert.equal(sitemapReads(), 0, 'kept addresses: read');
+  assert.deepEqual([r3.ok, r3.summary.sitemap.read, r3.summary.sitemap.copied], [true, 2, 1]);
+});
