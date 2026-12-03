@@ -153,6 +153,8 @@ add('Search: ISIN DE0007164600 (SAP) found', async () => {
   if (body.meta?.mock) return warn(`${what}; simulated (mock), not Eurex`);
   if (f.status === 'fresh') return ok(`${what}; fresh (${f.ageMinutes} min old, market open; ${f.rule})`);
   if (f.status === 'closed') return ok(`${what}; market closed, last quote ${body.meta.asOf} (session end ${f.lastClose})`);
+  // order 173: a thin market's book may not change for hours (www's own state, not our copy)
+  if (f.status === 'unchanged') return ok(`${what}; www shows no ${product} order change since ${f.since} (${f.ageMinutes} min, market open; ${f.rule})`);
   if (f.status === 'missing') return warn(`${what}; no quote time`);
   return warn(`${what}; stale: ${f.ageMinutes} min old, market ${f.open ? 'open' : 'closed'} (${f.rule})`);
 }));

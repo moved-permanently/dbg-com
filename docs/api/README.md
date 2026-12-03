@@ -1516,6 +1516,10 @@ count on; how to make them reliable is Ben's decision.
     when an order changes; on 3 Dec 2026 at 03:00-03:20 CET it was 15-24 minutes old, once 42.
   - **Outside the hours:** a quote from anywhere in the last session counts. FBEU's book changes
     rarely: on 2 Dec its last change was at 17:26, the close at 19:00.
+  - **A thin market (since order 173, FBEU only):** with the market open, a quote from today or
+    the last session is `OK` with "www shows no FBEU order change since …". On 3 Dec at 09:57 CET
+    www's own order book fragment still said 17:26 of the evening before, with the same rows as our
+    copy: www's state, not a lag of ours. A quote from before the last session still warns.
   - Older quotes are `WARN`, and each line names its rule. Then the DAX snapshot, news from every
   source, RSS as valid RSS 2.0, the archive of `/dbg-de/demo/geplante-veroeffentlichung`, content
   as JSON, and the query index of each site (at least 150 group and 25 Eurex pages).

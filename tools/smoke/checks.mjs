@@ -22,6 +22,20 @@ export const EUREX_SESSIONS = {
   FGBL: { open: '01:10', close: '22:00', day: '08:00' },
   FBEU: { open: '08:00', close: '19:00', day: '08:00' },
 };
+/**
+ * thin markets (order 173): www's order book of these products may not change for hours with the
+ * market open (FBEU on 3 Dec 2026: no order change from 17:26 the evening before to past 09:57,
+ * www's own fragment and our copy alike)
+ */
+export const EUREX_THIN = new Set(['FBEU']);
+const sinceFmt = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Berlin', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'short',
+});
+/** "2 Dec, 17:26 CET" */
+const sinceText = (ms) => {
+  const p = Object.fromEntries(sinceFmt.formatToParts(new Date(ms)).map(({ type, value }) => [type, value]));
+  return `${p.day} ${p.month}, ${p.hour}:${p.minute} ${p.timeZoneName}`;
+};
 const minutesOf = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 const HOLIDAYS = new Set([
   '2026-01-01', '2026-04-03', '2026-04-06', '2026-05-01', '2026-12-24', '2026-12-25', '2026-12-31',
@@ -79,6 +93,8 @@ function lastSession(ms, session) {
  * - closed: the market is closed (or opened less than the limit ago) and the quote is from the
  *   last session, anywhere in it (an illiquid product's book may stop changing hours before the
  *   close: FBEU's last change on 2 Dec was at 17:26, the close 19:00)
+ * - unchanged (order 173, the thin products of EUREX_THIN): the market is open and the quote is
+ *   from today or the last session; www shows no order change since `since`
  * - stale: older than that; missing: no valid time
  */
 export function quoteFreshness(asOf, now = new Date(), {
@@ -106,6 +122,17 @@ export function quoteFreshness(asOf, now = new Date(), {
   if ((!open || justOpened) && last && t >= last.start) {
     return {
       status: 'closed', ...base, ageMinutes, ...lastClose,
+    };
+  }
+  // a thin market (order 173): open, and www's book has not changed since today or the last session
+  if (open && EUREX_THIN.has(product) && last && t >= last.start && t <= nowMs) {
+    return {
+      status: 'unchanged',
+      ...base,
+      rule: `a thin market: www's order book changes only when an order changes (${hours.open}-${hours.close} CET)`,
+      ageMinutes,
+      since: sinceText(t),
+      ...lastClose,
     };
   }
   return {
