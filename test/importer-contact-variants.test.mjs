@@ -23,3 +23,11 @@ test('no column class: cols-4; missing input stays safe', () => {
   assert.deepEqual(contactVariants('grid-item', ['contact-block normal-contact']), ['cols-4', 'contact', 'person']);
   assert.deepEqual(contactVariants(undefined, undefined), ['cols-4', 'contact', 'person']);
 });
+
+// order 189: the QSB / QAR tabs show their two contact persons with the portrait above the text
+// (www .contact-block.column-view.normal-contact); our person cards put it beside the text from
+// 769 px, which left the text 50 px wide in a quarter column (the phone number ran 312 px tall)
+test('contactVariants: column-view person tiles are column', () => {
+  assert.deepEqual(contactVariants('grid-item grid3Col', ['contact-block column-view normal-contact', 'contact-block column-view normal-contact']), ['cols-4', 'contact', 'person', 'column']);
+  assert.deepEqual(contactVariants('grid-item grid3Col', ['contact-block normal-contact']), ['cols-4', 'contact', 'person']);
+});
