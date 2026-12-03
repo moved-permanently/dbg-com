@@ -85,6 +85,17 @@ export function selectChanges(list, {
   return withTotal ? { items, total: matched.length } : items;
 }
 
+/**
+ * why an answer is truncated (order 175): since (clamped to 7 days back), limit (more than 200
+ * matched: ask with a later since or a filter), log (the admin log read stopped at its page cap,
+ * so entries of the window may be missing); [] when it is complete
+ */
+export function truncationReasons({
+  clamped, total, shown, logCut,
+}) {
+  return [clamped && 'since', total > shown && 'limit', logCut && 'log'].filter(Boolean);
+}
+
 const xml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
 }[c]));
@@ -170,10 +181,14 @@ export async function changes(url, env, ctx = null) {
   const readAt = copy ? copy.readAt : Math.min(...parts.map((p) => p.readAt ?? now));
   const ageSeconds = copy ? copy.ageSeconds : Math.max(0, Math.round((now - readAt) / 1000));
   const { items, total } = selectChanges(parts.flatMap((p) => p.items), query, { withTotal: true });
+  const truncatedBy = truncationReasons({
+    clamped: query.clamped, total, shown: items.length, logCut: parts.some((p) => p.truncated),
+  });
   return {
     body: {
       since: query.since,
-      truncated: query.clamped || total > items.length || parts.some((p) => p.truncated),
+      truncated: truncatedBy.length > 0,
+      truncatedBy,
       items,
     },
     // asOf: when the logs were read; ageSeconds: how long ago (0 for a read just now)

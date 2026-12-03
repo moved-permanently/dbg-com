@@ -399,6 +399,7 @@ export const OPENAPI = {
           200: json(ref('Changes'), {
             since: '2026-12-01T10:00:00.000Z',
             truncated: false,
+            truncatedBy: [],
             items: [{
               brand: 'dbg', action: 'publish', path: '/dbg-de/demo/geplante-veroeffentlichung', url: 'https://deutsche-boerse.goeslive.today/dbg-de/demo/geplante-veroeffentlichung', lang: 'de', at: '2026-12-01T16:31:02.000Z', type: 'page',
             }],
@@ -598,6 +599,16 @@ export const OPENAPI = {
               }],
               announcements: {
                 at: '2026-12-03T14:30:00.000Z', ok: true, total: 999, copied: 30, exists: 1, released: 0, failed: 0, left: 968, limit: 5,
+              },
+            },
+            changesLog: {
+              'dbg-com': {
+                readAt: '2026-12-03T10:30:00.000Z',
+                windowFrom: '2026-12-02T10:00:00.000Z',
+                entries: 412,
+                fullRead: {
+                  at: '2026-12-03T10:00:00.000Z', pages: 3, entriesPerPage: [1000, 1000, 380], oldest: '2026-12-02T10:00:04.000Z', newest: '2026-12-03T10:00:00.000Z', cut: false,
+                },
               },
             },
             meta: META_EXAMPLE('Probes of the showcase Worker (every 5 minutes)'),
@@ -1042,7 +1053,15 @@ export const OPENAPI = {
         type: { type: 'string', enum: ['page', 'announcement'], description: 'since order 167b: announcement for an IR notice the import plan 9600 copies from www (a detail under the ad-hoc, voting rights or other regulatory list, DE and EN), else page' },
       }),
       Changes: object({
-        since: str, truncated: bool, items: arrayOf(ref('Change')), meta: ref('Meta'),
+        since: str,
+        truncated: bool,
+        truncatedBy: {
+          type: 'array',
+          items: { type: 'string', enum: ['since', 'limit', 'log'] },
+          description: 'since order 175: why the answer is truncated ([] when complete): since (an older since was clamped to 7 days back), limit (more than 200 matched; ask with a later since or a filter), log (the admin log read stopped at its 10-page cap, so entries of the window may be missing)',
+        },
+        items: arrayOf(ref('Change')),
+        meta: ref('Meta'),
       }),
       StatusCheck: object({
         id: str,
@@ -1180,6 +1199,19 @@ export const OPENAPI = {
             }, ['at', 'ok', 'copied', 'exists', 'failed']),
           }), { type: 'null' }],
           description: 'since order 161: the Import Center\'s connectors (ready: built; xls and pdf-as-is until order 162 not), the plan targets, and the plan runner\'s last 10 minutes in counts only: rows of /import-plans read, active and invalid, plans run, due and waiting, time, subrequests and how long the longest due plan waited (ms); since order 167 announcements: the IR announcement plan\'s last run (list items in all, details copied, already a page of the site, handed back to editors (order 167b), failed, left, the pilot\'s limit per list, and stopped with www\'s answer when www refused, or error when a list page did not answer; neither names a URL or host), absent before its first run',
+        },
+        changesLog: {
+          ...mapOf(object({
+            readAt: str,
+            windowFrom: str,
+            entries: int,
+            fullRead: {
+              oneOf: [object({
+                at: str, pages: int, entriesPerPage: arrayOf(int), oldest: strOrNull, newest: strOrNull, cut: bool,
+              }), { type: 'null' }],
+            },
+          }, ['readAt', 'windowFrom', 'entries', 'fullRead'])),
+          description: 'since order 175: per site (dbg-com, dbg-eurex) the cron\'s copy of the publish feed in counts and times only: when it was read, where its 24-hour window starts, how many feed entries it holds, and its last full admin log read (pages read, log entries per page, the oldest and newest log entry reached, cut: the 10-page cap stopped it, so the window may lack entries); empty before the copy exists',
         },
         meta: ref('Meta'),
       }),

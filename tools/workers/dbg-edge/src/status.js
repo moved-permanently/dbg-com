@@ -22,6 +22,7 @@ import { futures } from './api/eurex.js';
 import { darkState } from './darksite.js';
 import { outbound } from './outbound.js';
 import { importPlansStatus } from './plans.js';
+import { readCopies, copyLogStatus } from './changes-copy.js';
 
 export const EVERY_MINUTES = 5;
 /** how many runs of each check /api/status lists (half an hour: the status watch every 30 min) */
@@ -204,6 +205,8 @@ export async function statusApi(env) {
       darksite,
       // order 161: the import plans' connectors and the runner's last minutes, in counts only
       importPlans: await importPlansStatus(env).catch(() => null),
+      // order 175: how deep the publish feed's admin log read reaches, in counts and times only
+      changesLog: copyLogStatus(await readCopies(env)),
     },
     meta: {
       source: 'Probes of the showcase Worker (every 5 minutes)', asOf: new Date(now).toISOString(), delayMinutes: null, mock: false,

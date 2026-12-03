@@ -39,7 +39,14 @@ export function refreshPlan(copy, now) {
 
 const key = (e) => `${e.brand}|${e.action}|${e.path}|${e.at}`;
 
-/** the copy after a read: { fromMs, readAt, fullAt, truncated, items }, newest first, the window */
+const logOf = (fresh, now) => ({
+  at: new Date(now).toISOString(), pages: fresh.log?.pages || [], cut: Boolean(fresh.log?.cut),
+});
+
+/**
+ * the copy after a read: { fromMs, readAt, fullAt, truncated, items, fullLog, lastLog }, newest
+ * first, the window; fullLog: the counts of the last full read (order 175), lastLog of this read
+ */
 export function mergeCopy(copy, fresh, { now, fromMs, full }) {
   const seen = new Set();
   const items = [...(fresh.items || []), ...(full ? [] : copy?.items || [])]
@@ -51,7 +58,34 @@ export function mergeCopy(copy, fresh, { now, fromMs, full }) {
     fullAt: full ? now : copy?.fullAt ?? null,
     truncated: Boolean(fresh.truncated),
     items,
+    fullLog: full ? logOf(fresh, now) : copy?.fullLog ?? null,
+    lastLog: logOf(fresh, now),
   };
+}
+
+/**
+ * the public counts of the copies (order 175, in /api/status): per site when it was read, where
+ * its window starts, how many feed entries it holds, and its last full read: pages, log entries
+ * per page, the oldest and newest entry reached, cut (the 10-page cap stopped it); nothing else
+ */
+export function copyLogStatus(copies) {
+  return Object.fromEntries(Object.entries(copies || {}).map(([site, c]) => {
+    const f = c.fullLog;
+    const times = (f?.pages || []).flatMap((p) => [p.oldest, p.newest]).filter(Boolean).sort();
+    return [site, {
+      readAt: new Date(c.readAt).toISOString(),
+      windowFrom: new Date(c.fromMs).toISOString(),
+      entries: (c.items || []).length,
+      fullRead: f ? {
+        at: f.at,
+        pages: f.pages.length,
+        entriesPerPage: f.pages.map((p) => p.entries),
+        oldest: times[0] ?? null,
+        newest: times.at(-1) ?? null,
+        cut: f.cut,
+      } : null,
+    }];
+  }));
 }
 
 const SITE_OF = { dbg: 'dbg-com', eurex: 'dbg-eurex' };

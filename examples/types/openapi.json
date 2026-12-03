@@ -1359,6 +1359,7 @@
                 "example": {
                   "since": "2026-12-01T10:00:00.000Z",
                   "truncated": false,
+                  "truncatedBy": [],
                   "items": [
                     {
                       "brand": "dbg",
@@ -2002,6 +2003,25 @@
                       "failed": 0,
                       "left": 968,
                       "limit": 5
+                    }
+                  },
+                  "changesLog": {
+                    "dbg-com": {
+                      "readAt": "2026-12-03T10:30:00.000Z",
+                      "windowFrom": "2026-12-02T10:00:00.000Z",
+                      "entries": 412,
+                      "fullRead": {
+                        "at": "2026-12-03T10:00:00.000Z",
+                        "pages": 3,
+                        "entriesPerPage": [
+                          1000,
+                          1000,
+                          380
+                        ],
+                        "oldest": "2026-12-02T10:00:04.000Z",
+                        "newest": "2026-12-03T10:00:00.000Z",
+                        "cut": false
+                      }
                     }
                   },
                   "meta": {
@@ -4210,6 +4230,18 @@
           "truncated": {
             "type": "boolean"
           },
+          "truncatedBy": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "since",
+                "limit",
+                "log"
+              ]
+            },
+            "description": "since order 175: why the answer is truncated ([] when complete): since (an older since was clamped to 7 days back), limit (more than 200 matched; ask with a later since or a filter), log (the admin log read stopped at its 10-page cap, so entries of the window may be missing)"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -4223,6 +4255,7 @@
         "required": [
           "since",
           "truncated",
+          "truncatedBy",
           "items",
           "meta"
         ],
@@ -5233,6 +5266,79 @@
             ],
             "description": "since order 161: the Import Center's connectors (ready: built; xls and pdf-as-is until order 162 not), the plan targets, and the plan runner's last 10 minutes in counts only: rows of /import-plans read, active and invalid, plans run, due and waiting, time, subrequests and how long the longest due plan waited (ms); since order 167 announcements: the IR announcement plan's last run (list items in all, details copied, already a page of the site, handed back to editors (order 167b), failed, left, the pilot's limit per list, and stopped with www's answer when www refused, or error when a list page did not answer; neither names a URL or host), absent before its first run"
           },
+          "changesLog": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "readAt": {
+                  "type": "string"
+                },
+                "windowFrom": {
+                  "type": "string"
+                },
+                "entries": {
+                  "type": "integer"
+                },
+                "fullRead": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string"
+                        },
+                        "pages": {
+                          "type": "integer"
+                        },
+                        "entriesPerPage": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer"
+                          }
+                        },
+                        "oldest": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "newest": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cut": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "pages",
+                        "entriesPerPage",
+                        "oldest",
+                        "newest",
+                        "cut"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "readAt",
+                "windowFrom",
+                "entries",
+                "fullRead"
+              ],
+              "additionalProperties": false
+            },
+            "description": "since order 175: per site (dbg-com, dbg-eurex) the cron's copy of the publish feed in counts and times only: when it was read, where its 24-hour window starts, how many feed entries it holds, and its last full admin log read (pages read, log entries per page, the oldest and newest log entry reached, cut: the 10-page cap stopped it, so the window may lack entries); empty before the copy exists"
+          },
           "meta": {
             "$ref": "#/components/schemas/Meta"
           }
@@ -5245,6 +5351,7 @@
           "checks",
           "darksite",
           "importPlans",
+          "changesLog",
           "meta"
         ],
         "additionalProperties": false

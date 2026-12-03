@@ -13,6 +13,23 @@ export const SITES = {
   'dbg-eurex': { brand: 'eurex', host: 'https://eurex.goeslive.today', key: 'LOG_KEY_EUREX' },
 };
 const MAX_PAGES = 10;
+/** the log read's page cap (order 175: exported for its counts) */
+export const MAX_LOG_PAGES = MAX_PAGES;
+
+const isoOf = (t) => {
+  const d = new Date(Number.isFinite(Number(t)) ? Number(t) : t);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+};
+
+/**
+ * one log page in counts (order 175): { entries (all of them, previews too), oldest, newest };
+ * nothing else of the entries
+ */
+export function logPageStats(entries) {
+  const list = Array.isArray(entries) ? entries : [];
+  const times = list.map((e) => isoOf(e?.timestamp)).filter(Boolean).sort();
+  return { entries: list.length, oldest: times[0] ?? null, newest: times.at(-1) ?? null };
+}
 
 export const minute = (t, up = false) => {
   const m = up ? Math.ceil(t / 60000) : Math.floor(t / 60000);
@@ -57,7 +74,9 @@ export function changeEntries(entries, site) {
 
 /**
  * one site's feed entries between fromMs and toMs (the next full minute), page by page up to
- * MAX_PAGES: { items, truncated }. Only the feed's own fields leave here (changeEntries): nothing
+ * MAX_PAGES: { items, truncated, log: { pages: [logPageStats], cut } } (order 175: the counts of
+ * each page read, cut when the cap stopped it). Only the feed's own fields leave here
+ * (changeEntries): nothing
  * personal of the log reaches a cache or the copy (order 142, changes-copy.js).
  */
 export async function readSiteLog(env, site, fromMs, toMs) {
@@ -66,10 +85,17 @@ export async function readSiteLog(env, site, fromMs, toMs) {
     if (!resp.ok) throw new ApiError(502, 'upstream', `the ${site} log answered ${resp.status}`);
     const body = await resp.json();
     const mine = changeEntries(body.entries, site);
+    const stats = logPageStats(body.entries);
     const next = body.links?.next;
-    if (!next || page + 1 >= MAX_PAGES) return { items: mine, truncated: Boolean(next) };
+    if (!next || page + 1 >= MAX_PAGES) {
+      return { items: mine, truncated: Boolean(next), log: { pages: [stats], cut: Boolean(next) } };
+    }
     const rest = await read(next, page + 1);
-    return { items: [...mine, ...rest.items], truncated: rest.truncated };
+    return {
+      items: [...mine, ...rest.items],
+      truncated: rest.truncated,
+      log: { pages: [stats, ...rest.log.pages], cut: rest.log.cut },
+    };
   };
   const from = new Date(fromMs).toISOString();
   return read(`${LOG}/${site}/main?from=${encodeURIComponent(from)}&to=${encodeURIComponent(minute(toMs, true))}`, 0);

@@ -795,7 +795,7 @@ systems (search, intranet, archives). Built from the admin log of each site (`db
 `from`/`to`; no other admin calls). One entry per publish or unpublish of a page:
 
 ```json
-{ "since": "2026-12-01T10:00:00.000Z", "truncated": false,
+{ "since": "2026-12-01T10:00:00.000Z", "truncated": false, "truncatedBy": [],
   "items": [ { "brand": "dbg", "action": "publish", "path": "/dbg-de/demo/geplante-veroeffentlichung",
     "url": "https://deutsche-boerse.goeslive.today/dbg-de/demo/geplante-veroeffentlichung", "lang": "de",
     "at": "2026-12-01T16:31:02.000Z", "type": "page" } ],
@@ -820,6 +820,12 @@ systems (search, intranet, archives). Built from the admin log of each site (`db
 - `since`: only changes after this time; default the last 24 hours, at most 7 days back (an older
   `since` starts 7 days back and sets `truncated: true`, as more than 200 entries do). Newest first,
   at most 200 entries. Invalid `since`, `brand` or `lang`: 400. Without the log keys: 503.
+- **`truncatedBy`** (since order 175) says why an answer is truncated, `[]` when it is complete:
+  `limit` (more than 200 matched: ask again with a later `since` or a filter; nothing is missing
+  from what is shown), `log` (the admin log read stopped at its 10-page cap, so entries of the
+  window may be missing), `since` (an older `since` was clamped to 7 days back). `/api/status`
+  `changesLog` shows per site how deep the cron's last full log read reached: pages read, log
+  entries per page, the oldest and newest log entry reached and `cut` (counts and times only).
 - Cached 60 s; the log reads too: one read per site is kept 60 s from when it was read, keyed by
   the site and the hour the window starts in (the read starts at that hour and is cut to each
   answer's `since`), so many pollers cost one read per site, location and minute. Counted in the
