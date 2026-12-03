@@ -1241,8 +1241,10 @@ export default function transform(hookName, element, payload) {
     });
     // embedded videos (Member Section releases): the player with its poster as two background
     // images -> the poster (its DA copy) and a link to the video file on www.eurex.com, named
-    // after the file; left to the importer, the poster and the link stayed relative
-    element.querySelectorAll('.embedded.video').forEach((box) => {
+    // after the file; left to the importer, the poster and the link stayed relative. Also the
+    // player of www's video cards (figure.eurex-video, Member Section 2.3, order 174): its poster
+    // came twice, once from the background image and once relative around a relative .mp4 link
+    element.querySelectorAll('.embedded.video, figure.eurex-video').forEach((box) => {
       const video = box.querySelector('video[src]');
       if (!video) return;
       const out = document.createElement('div');
