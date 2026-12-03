@@ -115,3 +115,27 @@ test('announcementTodo: the items without a page yet, newest first per list, at 
   const pilot = announcementTodo(all, done, { perRun: 25, perList: 5 });
   assert.equal(pilot.take.length, 3 + 5, 'DE: 5 minus the two done; EN: 5');
 });
+
+test('announcementPathOf (order 167b): what an editor pastes (the showcase URL, the www URL, aem.page or aem.live, the path) gives the copy\'s path; anything else null', async () => {
+  const { announcementPathOf } = await import('../tools/workers/dbg-edge/src/import/announcements.js');
+  const PATH = '/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen/testdaten-inc-wilmington-5634286';
+  assert.equal(announcementPathOf(`https://deutsche-boerse.goeslive.today${PATH}`), PATH);
+  assert.equal(announcementPathOf(`  https://deutsche-boerse.goeslive.today${PATH}?x=1#top `), PATH);
+  assert.equal(announcementPathOf(WWW_DE), PATH, 'www\'s mixed-case URL, lower-cased as showcaseUrl');
+  assert.equal(announcementPathOf(`https://main--dbg-com--moved-permanently.aem.page${PATH}`), PATH);
+  assert.equal(announcementPathOf(`https://main--dbg-com--moved-permanently.aem.live${PATH}.html`), PATH);
+  assert.equal(announcementPathOf(PATH), PATH);
+  assert.equal(announcementPathOf('/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen/Testdaten-Inc.-Wilmington-5634286'), PATH, 'www\'s path');
+  assert.equal(announcementPathOf('/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen'), null, 'the list');
+  assert.equal(announcementPathOf('https://example.com/dbg-de/investor-relations/mitteilungen-und-services/stimmrechtsmitteilungen/x-1'), null, 'another host');
+  assert.equal(announcementPathOf('/dbg-de/media/x-1'), null);
+  assert.equal(announcementPathOf(''), null);
+});
+
+test('announcementTodo (order 167b): a path handed back to editors (released) is never taken again and counts as released, not as left', () => {
+  const items = [0, 1, 2].map((i) => ({ source: 'dbg-ad-hoc', lang: 'de', url: `https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/ad-hoc-meldungen/T-${i}`, date: `2026-11-0${i + 1}` }));
+  const released = new Map([['/dbg-de/investor-relations/mitteilungen-und-services/ad-hoc-meldungen/t-1', 'released']]);
+  const t = announcementTodo(items, released, { perRun: 25 });
+  assert.deepEqual(t.take.map((x) => x.path.split('/').pop()), ['t-2', 't-0']);
+  assert.deepEqual([t.total, t.copied, t.exists, t.released, t.left], [3, 0, 0, 1, 2]);
+});
