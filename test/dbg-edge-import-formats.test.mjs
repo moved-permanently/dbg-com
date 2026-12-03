@@ -162,3 +162,28 @@ test('the showcase files for the drop: downloads in DBG\'s names that the plans 
   assert.equal(r.ok, true, r.error);
   assert.deepEqual((await get(e, '/api/suspensions')).body.rows.map((x) => [x.isin, x.name]), [['SG1Q02920318', 'PLACE HOLDINGS SD -,05']]);
 });
+
+// order 166b: a faulty showcase file beside the three (plan 394, DBG's naming): the public row of
+// 2 Dec plus invented rows (Testdaten), one with a wrong ISIN check digit. Dropping it is refused
+// with the row and the reason, and the current suspensions stay exactly as they were.
+test('the faulty showcase file: offered, refused with its row and reason, the suspension list unchanged', async () => {
+  const e = env();
+  const sample = async (name) => {
+    const res = await worker.fetch(new Request(`https://deutsche-boerse.goeslive.today/api/import/sample/${name}`), e);
+    return { res, bytes: new Uint8Array(await res.arrayBuffer()) };
+  };
+  const good = await sample('suspensions');
+  assert.equal((await drop(e, susPlan, good.res.headers.get('x-file-name'), good.bytes)).ok, true);
+  const before = (await get(e, '/api/suspensions')).body;
+  const posts = admin.filter((a) => a.startsWith('POST')).length;
+  const faulty = await sample('suspensions-faulty');
+  assert.equal(faulty.res.status, 200);
+  const name = faulty.res.headers.get('x-file-name');
+  assert.match(name, /^\d{6}_394_Web_Sus_Announcement_\d{6}_\d+\.xls$/);
+  assert.match(faulty.res.headers.get('content-disposition'), new RegExp(`filename="${name}"`));
+  const r = await drop(e, susPlan, name, faulty.bytes);
+  assert.equal(r.ok, false);
+  assert.match(r.error, /row 4: XT000TEST058 is no valid ISIN \(format or check digit\)/);
+  assert.deepEqual((await get(e, '/api/suspensions')).body, before, 'the list exactly as before');
+  assert.equal(admin.filter((a) => a.startsWith('POST')).length, posts, 'nothing published');
+});
