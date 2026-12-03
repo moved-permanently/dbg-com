@@ -761,7 +761,8 @@ old). Per check the answer has `up` (now; `null` before the first run), `uptime2
 state (on/off, since). Since order 161 `importPlans` has the Import Center's connectors (`name`,
 `ready`), the plan targets and the plan runner's last 10 minutes in counts only (see "Import
 plans"). Since order 167 `importPlans.announcements` is the IR announcement plan's last run
-(`at`, `ok`, `total` list items, `copied`, `exists`, `failed`, `left`, the pilot's `limit` per list,
+(`at`, `ok`, `total` list items, `copied`, `exists`, `released` (handed back to editors, order
+167b), `failed`, `left`, the pilot's `limit` per list,
 `stopped` with www's answer when www refused, `error` when a list page did not answer; neither
 names a URL or host; see docs/feeds.md). Nothing internal: no URLs,
 hostnames, tokens or people.

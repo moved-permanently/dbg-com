@@ -15,6 +15,10 @@
  * /api/import/approvals four-eyes publishing (../approvals.js),
  * GET /api/import/indexed?path= says whether the published page is in the
  * query index yet (so the site search finds it) and keeps how long that took after the run.
+ * GET /api/import/announcements lists the IR announcements handed back to editors, POST
+ * { path, undo } hands one back or takes it back (order 167b, announcement-plan.js).
+ * Since order 167 the overlay also answers for the IR announcement details plan 9600 copied (only
+ * docs rows of feed announcement: a handed-back copy is announcement-released, so 404).
  */
 import { ApiError, errorBody } from '../api/http.js';
 import { verifySession } from '../gate.js';
@@ -33,6 +37,7 @@ import { outbound } from '../outbound.js';
 import { bearerOk } from '../secrets.js';
 import { showcaseFile, SHOWCASE_FILES } from './showcase-download.js';
 import { announcementKind } from './announcements.js';
+import { releaseAnnouncement, releasedAnnouncements } from './announcement-plan.js';
 
 export const SCHEMA = `CREATE TABLE IF NOT EXISTS docs (path TEXT PRIMARY KEY, feed TEXT NOT NULL, title TEXT,
   html TEXT NOT NULL, created TEXT NOT NULL);
@@ -240,7 +245,7 @@ export async function importApi(request, env) {
       const csv = feed === 'figures' ? sampleFiguresCsv(berlinMonth(now)) : sampleInstrumentsCsv(now);
       return reply({ feed, contentType: 'text/csv', body: csv });
     }
-    const known = ['runs', 'indexed', 'schedule', 'plans', 'audit', 'approvals', 'drop'].includes(what)
+    const known = ['runs', 'indexed', 'schedule', 'plans', 'audit', 'approvals', 'drop', 'announcements'].includes(what)
       || FEEDS.includes(what);
     const sub = (what === 'plans' && feed === 'run') || (what === 'approvals' && feed === 'decide');
     if (!known || (feed !== undefined && !sub)) return reply(errorBody('not-found', `no import at ${pathname}`), 404);
@@ -252,6 +257,13 @@ export async function importApi(request, env) {
     if (what === 'approvals') {
       const result = await approvalsApi(request, env, by, feed);
       return reply(result.body, result.status);
+    }
+    if (what === 'announcements') {
+      // order 167b: a copied IR announcement handed back to editors (or taken back)
+      if (request.method === 'GET') return reply({ released: await releasedAnnouncements(env) });
+      if (request.method !== 'POST') return reply(errorBody('method-not-allowed', 'GET or POST'), 405);
+      const body = await request.json().catch(() => ({}));
+      return reply(await releaseAnnouncement(env, body.path, by, { undo: body.undo === true }));
     }
     if (what === 'drop') {
       // order 161: a dropped file, routed by the plan number in its name (plans.js dropFile)

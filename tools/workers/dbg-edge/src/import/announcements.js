@@ -45,6 +45,30 @@ export function announcementKind(path) {
   return { source: list.source, lang: list.lang, list };
 }
 
+const OWN_HOSTS = ['deutsche-boerse.goeslive.today', 'main--dbg-com--moved-permanently.aem.page',
+  'main--dbg-com--moved-permanently.aem.live'];
+
+/**
+ * the copy's path of what an editor pastes (order 167b): the showcase, aem.page or aem.live URL,
+ * www's URL (lower-cased as showcaseUrl), or a path; null when it is no IR announcement detail
+ */
+export function announcementPathOf(input) {
+  const text = String(input || '').trim();
+  if (!text) return null;
+  let url;
+  try {
+    url = new URL(text, 'https://www.deutsche-boerse.com');
+  } catch {
+    return null;
+  }
+  const own = OWN_HOSTS.includes(url.host);
+  if (!own && url.host !== 'www.deutsche-boerse.com') return null;
+  const raw = url.pathname.replace(/\.html$/, '').replace(/\/+$/, '');
+  const path = own && /^[a-z0-9/-]+$/.test(raw) ? raw
+    : showcasePath(`https://www.deutsche-boerse.com${raw}`)?.path;
+  return path && announcementKind(path) ? path : null;
+}
+
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
 }[c]));
@@ -222,14 +246,16 @@ ${sections.map((s) => `<div>${s}</div>`).join('\n')}
 }
 
 /**
- * which items a run takes: { take: [{ ...item, path }], total, copied, exists, left }; `done`
- * maps a path to its state ('copied', 'exists'). The lists are taken in turn, each newest first,
- * at most perRun in all; perList (the pilot) caps how many of each list are ever copied.
+ * which items a run takes: { take: [{ ...item, path }], total, copied, exists, released, left };
+ * `done` maps a path to its state ('copied', 'exists', 'released': handed back to editors). The
+ * lists are taken in turn, each newest first, at most perRun in all; perList (the pilot) caps how
+ * many of each list are ever copied.
  */
 export function announcementTodo(items, done, { perRun = 25, perList = null } = {}) {
   const lists = new Map();
   let copied = 0;
   let exists = 0;
+  let released = 0;
   const seen = new Set();
   items.forEach((item) => {
     const at = showcasePath(item.url);
@@ -238,6 +264,7 @@ export function announcementTodo(items, done, { perRun = 25, perList = null } = 
     const state = done.get(at.path);
     if (state === 'copied') copied += 1;
     if (state === 'exists') exists += 1;
+    if (state === 'released') released += 1;
     const key = `${item.source} ${item.lang}`;
     if (!lists.has(key)) lists.set(key, { open: [], used: 0 });
     const list = lists.get(key);
@@ -258,6 +285,7 @@ export function announcementTodo(items, done, { perRun = 25, perList = null } = 
     total: seen.size,
     copied,
     exists,
-    left: seen.size - copied - exists,
+    released,
+    left: seen.size - copied - exists - released,
   };
 }

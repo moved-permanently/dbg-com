@@ -194,3 +194,46 @@ test('readAnnouncementLists: each list read whole on a slow location (3 s a page
   assert.equal(ANNOUNCEMENT_LIST_BUDGET_MS, 20000);
   assert.deepEqual(files.map((f) => [f.records.length, f.partial]), Array(6).fill([109, false]));
 });
+
+test('hand a copied announcement back to editors (order 167b), an invented path: the overlay answers 404 for it, the plan never takes it again, undo makes it the plan\'s again and the next run copies it anew', async () => {
+  const { default: worker } = await import('../tools/workers/dbg-edge/src/index.js');
+  const e = {
+    ...env(), IMPORT_TOKEN: 'import-token', ORIGINS: 'deutsche-boerse.goeslive.today=main--dbg-com--moved-permanently.aem.live',
+  };
+  const w = world();
+  await writeAnnouncements(e, {
+    rows: [row(7)], plan: plan(), step: step(), fetcher: w.fetcher, sleep: w.sleep, clock: w.clock,
+  });
+  const overlay = (p) => worker.fetch(new Request(`https://deutsche-boerse.goeslive.today/_overlay${p}.html`, { headers: { authorization: 'Bearer overlay-token' } }), e);
+  assert.equal((await overlay(path(7))).status, 200, 'the copy is served');
+  const api = (body, auth = 'Bearer import-token') => worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/import/announcements', {
+    method: body ? 'POST' : 'GET', headers: { authorization: auth, 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}),
+  }), e);
+  assert.equal((await api({ path: path(7) }, 'Bearer wrong')).status, 401, 'signed in or the import token only');
+  assert.equal((await api({ path: '/dbg-de/media/testdaten-1' })).status, 400);
+  // the editor pastes the showcase address
+  const handed = await api({ path: `https://deutsche-boerse.goeslive.today${path(7)}` });
+  assert.equal(handed.status, 200);
+  assert.deepEqual(await handed.json().then((b) => [b.path, b.state, b.copy, b.by]), [path(7), 'released', true, 'import token']);
+  assert.equal((await overlay(path(7))).status, 404, 'the DA document is served after its preview');
+  const listed = await (await api()).json();
+  assert.deepEqual(listed.released.map((r) => r.path), [path(7)]);
+  // the next run reads nothing for it, and counts it
+  const w2 = world();
+  const r = await writeAnnouncements(e, {
+    rows: [row(7)], plan: plan(), step: step(), fetcher: w2.fetcher, sleep: w2.sleep, clock: w2.clock,
+  });
+  assert.equal(w2.calls.length, 0);
+  assert.deepEqual([r.summary.released, r.summary.left, r.summary.copied], [1, 0, 0]);
+  assert.equal((await announcementStatus(e)).released, 1);
+  // undo: the plan's again, copied anew at the next run
+  const undone = await (await api({ path: path(7), undo: true })).json();
+  assert.deepEqual([undone.state, undone.copy], ['copied', true]);
+  assert.equal((await overlay(path(7))).status, 200);
+  const w3 = world({ existing: [path(7)] });
+  const r3 = await writeAnnouncements(e, {
+    rows: [row(7)], plan: plan(), step: step(), fetcher: w3.fetcher, sleep: w3.sleep, clock: w3.clock,
+  });
+  assert.equal(r3.summary.added, 1, 'read from www again and republished (its own copy, not a page of the site)');
+  assert.equal((await api({ path: path(7), undo: true })).status, 409, 'not handed back now');
+});

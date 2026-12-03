@@ -7,6 +7,7 @@ import {
   PLANS_SHEET_URL, PLANS_REFRESH_MS, planRows, planSummary, fileDateLabel, runPlan, loadPlans,
 } from './plans-core.js';
 import { dropSummary, runDrop } from './drop-core.js';
+import { release, loadReleased, releaseOutcome } from './release-core.js';
 import { pollWhileVisible } from '../../scripts/market.js';
 
 /*
@@ -19,7 +20,8 @@ import { pollWhileVisible } from '../../scripts/market.js';
  * product search, with a "Try a faulty file" button. Then the import plans of the DA sheet
  * /import-plans (refreshed every 30 s while visible) with "Run now" per valid plan, and since
  * order 161 the file drop: a file named HHMMSS_<plan number>_<name>.<ext> goes to that plan's
- * connector, with the same timed steps (drop-core.js). Below: recent imports.
+ * connector, with the same timed steps (drop-core.js), and since order 167b "Hand an announcement
+ * back to editors" (release-core.js). Below: recent imports.
  * Authored content in the block (any rows) is shown under the panels.
  * The import needs the sign-in cookie of the status pages, which exists only on HOST: everywhere
  * else (aem.page previews, localhost) the block shows a note with the link instead of the buttons.
@@ -327,6 +329,82 @@ function buildDrop(live, deps, ctx) {
   return section;
 }
 
+/**
+ * order 167b: hand one IR announcement copied by plan 9600 back to editors (the overlay answers
+ * 404 for it, the DA document is served after its preview), or take it back (release-core.js)
+ */
+function buildRelease(live, deps) {
+  const id = `ic-release-${Math.random().toString(36).slice(2, 7)}`;
+  const section = el(
+    'section',
+    { class: 'ic-drop ic-release', 'aria-labelledby': `${id}-h` },
+    el('h2', { id: `${id}-h` }, 'Hand an announcement back to editors'),
+    el('p', { class: 'ic-panel-text' }, 'Plan 9600 copies the IR announcements (ad-hoc, voting rights, other regulatory) from www and serves them ahead of Document Authoring. To take one over in DA: hand its path back here, then preview and publish the DA document at that path. The plan never copies it again; Undo makes it the plan\'s again.'),
+  );
+  if (!live) return section;
+  const fetchFn = deps.fetchFn || undefined;
+  const input = el('input', {
+    type: 'text', id: `${id}-path`, class: 'ic-release-input', placeholder: '/dbg-de/investor-relations/mitteilungen-und-services/…', autocomplete: 'off', spellcheck: 'false',
+  });
+  const button = el('button', { type: 'submit', class: 'button' }, 'Hand back');
+  const form = el(
+    'form',
+    { class: 'ic-release-form' },
+    el('label', { for: `${id}-path` }, 'Announcement: its address on the showcase or on www, or its path'),
+    input,
+    el('div', { class: 'ic-actions' }, button),
+  );
+  const outcome = el('div', { class: 'ic-outcome', 'aria-live': 'polite' });
+  const list = el('div', { class: 'ic-release-list' });
+  section.append(form, outcome, list);
+  const show = async () => {
+    const r = await loadReleased(fetchFn);
+    if (r.error) {
+      list.replaceChildren(errorNode(r.error, 'to see the announcements handed back.'));
+      return;
+    }
+    if (!r.rows.length) {
+      list.replaceChildren(el('p', { class: 'ic-index-note' }, 'No announcement has been handed back.'));
+      return;
+    }
+    list.replaceChildren(el('h3', {}, 'Handed back'), el('ul', {}, ...r.rows.map((row) => {
+      const undo = el('button', { type: 'button', class: 'button secondary' }, 'Undo');
+      undo.addEventListener('click', async () => {
+        undo.disabled = true;
+        const u = await release(row.path, { undo: true }, fetchFn);
+        outcome.replaceChildren(u.ok ? el('p', { class: 'ic-result' }, releaseOutcome(u.result)) : errorNode(u.error, 'to take it back.'));
+        await show();
+      });
+      return el(
+        'li',
+        {},
+        el('a', { href: row.da, target: '_blank', rel: 'noopener' }, row.path),
+        ` · ${row.by} · ${row.at} `,
+        undo,
+      );
+    })));
+  };
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!input.value.trim()) return;
+    button.disabled = true;
+    const r = await release(input.value, {}, fetchFn);
+    button.disabled = false;
+    if (r.ok) {
+      input.value = '';
+      outcome.replaceChildren(
+        el('p', { class: 'ic-result' }, releaseOutcome(r.result)),
+        el('p', { class: 'ic-index-note' }, el('a', { href: `https://da.live/edit#/moved-permanently/dbg-com${r.result.path}`, target: '_blank', rel: 'noopener' }, 'Open the DA document')),
+      );
+    } else {
+      outcome.replaceChildren(errorNode(r.error, 'to hand it back.'));
+    }
+    await show();
+  });
+  show();
+  return section;
+}
+
 function buildPlans(live, deps, ctx) {
   const id = `ic-plans-${Math.random().toString(36).slice(2, 7)}`;
   const section = el(
@@ -494,6 +572,7 @@ export default async function decorate(block, options = {}) {
     el('div', { class: 'ic-panels' }, Object.keys(FEEDS).map((feed) => buildPanel(feed, live, deps, ctx))),
     plans.section,
     buildDrop(live, deps, ctx),
+    buildRelease(live, deps),
     about.childNodes.length ? about : null,
     runs?.section,
   ].filter(Boolean));

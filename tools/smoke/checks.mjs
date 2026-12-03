@@ -965,7 +965,8 @@ export function announcementPlanVerdict(s, now = Date.now()) {
   if (!s || !s.at) return { status: 'FAIL', detail: 'the announcement plan has not run (no plan 9600 in /import-plans, or not active)' };
   const age = Math.round((now - Date.parse(s.at)) / 60000);
   const counts = `${(s.copied || 0).toLocaleString('en-US')} of ${(s.total || 0).toLocaleString('en-US')} details copied`
-    + `${s.exists ? `, ${s.exists} already a page of the site` : ''}${s.failed ? `, ${s.failed} failed` : ''}`;
+    + `${s.exists ? `, ${s.exists} already a page of the site` : ''}`
+    + `${s.released ? `, ${s.released} handed back to editors` : ''}${s.failed ? `, ${s.failed} failed` : ''}`;
   const detail = `${counts}; last run ${age} min ago`;
   if (age > 60) return { status: 'FAIL', detail: `the plan has not run for ${age} min; ${counts}` };
   if (!s.ok) return { status: 'FAIL', detail: `${s.stopped || s.error || 'the last run failed'}; ${counts}` };

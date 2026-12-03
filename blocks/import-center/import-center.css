@@ -394,6 +394,34 @@
   cursor: pointer;
 }
 
+/* order 167b: hand an announcement back to editors (the path field and the list) */
+.import-center .ic-release-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+
+.import-center .ic-release-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px;
+  border: 1px solid var(--grey-mid);
+  border-radius: 0;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 14px;
+}
+
+.import-center .ic-release-list ul {
+  padding-left: 1.2em;
+}
+
+.import-center .ic-release-list li {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
 .import-center .ic-drop-zone.is-over {
   border-color: var(--secondary-color);
   background: #f3f9ff;
