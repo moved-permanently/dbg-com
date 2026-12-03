@@ -171,3 +171,26 @@ test('the connector www-announcements: a list page www does not answer fails the
   assert.match(r.stopped, /www answered 429/);
   assert.doesNotMatch(JSON.stringify(r), /https?:|deutsche-boerse\.com/);
 });
+
+test('readAnnouncementLists: each list read whole on a slow location (3 s a page): the plan has the background budget, not the visitor\'s 6 s (the first backfill run saw 964 of 999)', async () => {
+  const { readAnnouncementLists, ANNOUNCEMENT_LIST_BUDGET_MS } = await import('../tools/workers/dbg-edge/src/import/announcement-plan.js');
+  const NOW = Date.parse('2026-12-03T05:00:00Z');
+  const fmt = (d) => d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', timeZone: 'UTC' });
+  const days = (n, from = 0) => Array.from({ length: n }, (_, i) => new Date(NOW - (from + i * 9) * 86400000));
+  const PAGES = [days(50), days(50, 450), days(9, 900)];
+  const page = (path, list) => `<html><body><form class="hits-sl-header" action="${path}/3384616!search"></form>
+  <h1 class="hits-sl-result-count">109 results</h1>
+  ${list.map((d, i) => `<div class="search-result-hit"><p class="search-hit-teaser-date">${fmt(d)}</p>
+  <a class="search-hit-download-title" href="${path}/Testdaten-${d.getTime()}-${i}">Testdaten ${fmt(d)}</a></div>`).join('')}</body></html>`;
+  let t = 0;
+  const fetcher = async (url) => {
+    t += 3000;
+    const u = new URL(url);
+    const list = u.pathname.replace(/\/3384616!search$/, '');
+    const n = u.searchParams.get('pageNum');
+    return new Response(page(list, n === null ? PAGES[0].slice(0, 10) : (PAGES[Number(n)] || [])), { status: 200 });
+  };
+  const { files } = await readAnnouncementLists(fetcher, { clock: () => t, now: NOW });
+  assert.equal(ANNOUNCEMENT_LIST_BUDGET_MS, 20000);
+  assert.deepEqual(files.map((f) => [f.records.length, f.partial]), Array(6).fill([109, false]));
+});
