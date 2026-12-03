@@ -23,11 +23,13 @@ test('contentLanguage: the Taiwanese section of order 188 is zh-TW', () => {
   assert.equal(contentLanguage('en', '/ex-en/find/tc/exchange-membership/trader-admission'), 'zh-TW');
 });
 
-// what the fetch showed is no page of ours: forms, lists, download lists, an app, 404s
+// what the fetch showed is no page of ours: forms (the EU Bond whitepaper is a gated download
+// form: its form became a "Form on www.eurex.com" link), lists, download lists, an app, 404s
 test('rewriteHref: the order 188 candidates that are no pages stay on www', () => {
   [
     '/ex-en/markets/idx/stx/euro-stoxx-50-derivatives/download-center-euro-stoxx-50',
     '/ex-en/markets/int/whitepaper-interest-rate-futures-2025',
+    '/ex-en/markets/int/long-term-interest-rates/eu-bond-whitepaper-download',
     '/ex-en/markets/vol/vstoxx/vstoxx-podcast',
     '/ex-en/markets/int/credit-index-futures/indicative-us-closing-prices',
     '/ex-en/find/tc/events',
