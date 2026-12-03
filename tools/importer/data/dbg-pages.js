@@ -1481,6 +1481,118 @@ export default {
    "en": "/dbg-en/about-us/regulation/regulation-hd/remit",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-hd/remit",
    "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/about-us/regulation/regulation-hd/reg-ftt",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-hd/reg-ftt",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/deutsche-boerse-group/db1-ventures",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/deutsche-boerse-group/db1-ventures",
+   "en": "/dbg-en/about-us/deutsche-boerse-group/db1-ventures",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/deutsche-boerse-group/db1-ventures",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/hauptversammlung-2021",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/hauptversammlung-2021",
+   "en": "/dbg-en/investor-relations/annual-general-meeting-2021",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/annual-general-meeting-2021",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/handel/frankfurter-wertpapierboerse/historie-der-fwb",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/handel/frankfurter-wertpapierboerse/historie-der-fwb",
+   "en": "/dbg-en/markets-services/trading/frankfurt-stock-exchange/history-of-the-frankfurt-stock-exchange",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/trading/frankfurt-stock-exchange/history-of-the-frankfurt-stock-exchange",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/deutsche-boerse-group/values",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/deutsche-boerse-group/values",
+   "en": "/dbg-en/about-us/deutsche-boerse-group/values",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/deutsche-boerse-group/values",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/media/news-stories/explainers/wissen-finanzmarkt/aktien-alter-vorsorgen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/explainers/wissen-finanzmarkt/aktien-alter-vorsorgen",
+   "en": "/dbg-en/media/news-stories/explainers/financial-market-know-how/targeting-share-investments",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/explainers/financial-market-know-how/targeting-share-investments",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/media/news-stories/explainers/wissen-finanzmarkt/boerse-maerkte-handel",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/explainers/wissen-finanzmarkt/boerse-maerkte-handel",
+   "en": "/dbg-en/media/news-stories/explainers/financial-market-know-how/exchanges-make-for-organized-markets",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/explainers/financial-market-know-how/exchanges-make-for-organized-markets",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/media/news-stories/explainers/wissen-finanzmarkt/boersengeschichte",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/explainers/wissen-finanzmarkt/boersengeschichte",
+   "en": "/dbg-en/media/news-stories/explainers/financial-market-know-how/exchange-history",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/explainers/financial-market-know-how/exchange-history",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/media/news-stories/explainers/wissen-finanzmarkt/derivate",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/explainers/wissen-finanzmarkt/derivate",
+   "en": "/dbg-en/media/news-stories/explainers/financial-market-know-how/derivatives",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/explainers/financial-market-know-how/derivatives",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/media/news-stories/explainers/wissen-finanzmarkt/finanzbildung",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/explainers/wissen-finanzmarkt/finanzbildung",
+   "en": "/dbg-en/media/news-stories/explainers/financial-market-know-how/financial-education",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/explainers/financial-market-know-how/financial-education",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/media/news-stories/explainers/wissen-finanzmarkt/marktdaten",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/explainers/wissen-finanzmarkt/marktdaten",
+   "en": "/dbg-en/media/news-stories/explainers/financial-market-know-how/market-data",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/explainers/financial-market-know-how/market-data",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/media/news-stories/explainers/wissen-finanzmarkt/zentralverwahrer-clearstream",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/media/news-stories/explainers/wissen-finanzmarkt/zentralverwahrer-clearstream",
+   "en": "/dbg-en/media/news-stories/explainers/financial-market-know-how/central-securities-depositories-clearstream",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/media/news-stories/explainers/financial-market-know-how/central-securities-depositories-clearstream",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/deutsche-boerse-group/purpose",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/deutsche-boerse-group/purpose",
+   "en": "/dbg-en/about-us/deutsche-boerse-group/purpose",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/deutsche-boerse-group/purpose",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/aktie-und-anleihen/aktionaersstruktur/geografische-aktionaersstruktur",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/aktie-und-anleihen/aktionaersstruktur/geografische-aktionaersstruktur",
+   "en": "/dbg-en/investor-relations/share-and-bonds/shareholder-structure/geographical-shareholderstructure",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/shareholder-structure/geographical-shareholderstructure",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/aktie-und-anleihen/analysten-analystinnen/analystenschaetzungen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/aktie-und-anleihen/analysten-analystinnen/analystenschaetzungen",
+   "en": "/dbg-en/investor-relations/share-and-bonds/analysts/analysts-estimates",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/share-and-bonds/analysts/analysts-estimates",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-achim-karle",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-achim-karle",
+   "meta": "auto"
   }
  ]
 };
