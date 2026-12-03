@@ -1,6 +1,6 @@
-# Group site comparison ledger (order 152, updated in orders 155, 185 and 189)
+# Group site comparison ledger (order 152, updated in orders 155, 185, 189 and 192)
 
-All 631 pages of the Deutsche Börse Group showcase (dbg-de, dbg-en) against www.deutsche-boerse.com, page height in px at 1280 and 390 px viewport width, ours / www in percent. The 999 IR announcement copies of plan 9600 are not part of it.
+All 644 pages of the Deutsche Börse Group showcase (dbg-de, dbg-en) against www.deutsche-boerse.com, page height in px at 1280 and 390 px viewport width, ours / www in percent. The 999 IR announcement copies of plan 9600 are not part of it.
 
 - **matches**: both widths within about 10 % (90-110 %).
 - **from www**: the difference comes from www itself (redirect, error page, hidden tab or profile text, lazy-load placeholders).
@@ -13,14 +13,16 @@ Order 185 added the 253 editorial pages of the group index that were not in the 
 
 Order 189 added the 30 editorial pages it imported from www's sitemap (Markets & Services 25, About us 5), same measure, www measured in order 189.
 
-**ours and open: 1 page** (order 189).
+Order 192 added the 13 it imported next (About us 9, Media 2, the letterhead DE/EN), same measure, www measured in order 192. Four of them are not uploaded: they are www's second addresses of the first tabs of pages we have (Benchmark DE/EN, EMIR DE/EN).
+
+**ours and open: 0 pages** (order 192).
 
 | Class | Pages |
 |---|---|
-| decided | 33 |
+| decided | 35 |
 | from www | 34 |
-| matches | 563 |
-| ours and open | 1 |
+| matches | 575 |
+| ours and open | 0 |
 
 | Page | ours 1280 | www 1280 | % | ours 390 | www 390 | % | www source | class | note |
 |---|---|---|---|---|---|---|---|---|---|
@@ -252,6 +254,7 @@ Order 189 added the 30 editorial pages it imported from www's sitemap (Markets &
 | /dbg-de/meta/datenschutz | 6377 | 6328 | 101 | 11119 | 11126 | 100 | order 152 | matches |  |
 | /dbg-de/meta/disclaimer | 2704 | 2717 | 100 | 5204 | 5220 | 100 | order 148 | matches |  |
 | /dbg-de/meta/impressum | 4908 | 5215 | 94 | 6312 | 6705 | 94 | order 152 | matches |  |
+| /dbg-de/meta/letterhead | 938 | 1068 | 88 | 1195 | 1320 | 91 | order 192 | decided | the accordion's tables run 1225 px wide, www's text column 1015 px, so their rows wrap less; same content |
 | /dbg-de/meta/urheberrechte | 1349 | 1297 | 104 | 2224 | 2180 | 102 | order 148 | matches |  |
 | /dbg-de/meta/weitere-logins-55326 | 1165 | 1195 | 97 | 1389 | 1436 | 97 | order 148 | matches |  |
 | /dbg-de/produktsuche | 1784 |  |  | 3837 |  |  | - | decided | our own page (showcase), no www page |
@@ -317,6 +320,7 @@ Order 189 added the 30 editorial pages it imported from www's sitemap (Markets &
 | /dbg-de/ueber-uns/regulierung/regulation-hd/regulation-srd-ii | 1385 | 1398 | 99 | 2452 | 2477 | 99 | order 185 | matches |  |
 | /dbg-de/ueber-uns/regulierung/regulation-hd/remit | 1532 | 1478 | 104 | 3182 | 3201 | 99 | order 185 | matches |  |
 | /dbg-de/ueber-uns/regulierung/regulation-indices-esg | 3250 | 3223 | 101 | 5943 | 5949 | 100 | order 127 | matches |  |
+| /dbg-de/ueber-uns/regulierung/regulation-indices-esg/benchmark-verordnung | 1754 | 1729 | 101 | 4110 | 4090 | 100 | order 192 | matches | not uploaded: www's second address of the first tab of /dbg-de/ueber-uns/regulierung/regulation-indices-esg, which shows the same text |
 | /dbg-de/ueber-uns/regulierung/regulation-indices-esg/esg-benchmarks | 1641 | 1612 | 102 | 3720 | 3712 | 100 | order 185 | matches |  |
 | /dbg-de/ueber-uns/regulierung/regulation-indices-esg/regulation-esg-ratings | 1288 | 1305 | 99 | 2503 | 2528 | 99 | order 185 | matches |  |
 | /dbg-de/ueber-uns/regulierung/regulation-post-trading | 2616 | 2589 | 101 | 4149 | 4177 | 99 | order 152 | matches | www opens /dbg-de/ueber-uns/regulierung/regulation-post-trading/csdr |
@@ -327,8 +331,10 @@ Order 189 added the 30 editorial pages it imported from www's sitemap (Markets &
 | /dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/mifid-mifir | 1511 | 1486 | 102 | 3322 | 3302 | 101 | order 185 | matches |  |
 | /dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/ogaw-v-und-aifmd | 1753 | 1778 | 99 | 3704 | 3729 | 99 | order 185 | matches |  |
 | /dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/recovery-resolution | 1085 | 1060 | 102 | 2028 | 2004 | 101 | order 185 | matches |  |
+| /dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/recovery-resolution/recovery-resolution-newsmarch2020 | 2384 | 2478 | 96 | 5565 | 5677 | 98 | order 192 | matches |  |
 | /dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/reg-topic-hft | 1287 | 1262 | 102 | 2600 | 2580 | 101 | order 185 | matches |  |
 | /dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/retail-investment-strategie | 1766 | 1782 | 99 | 3184 | 3295 | 97 | order 185 | matches |  |
+| /dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/tc-emir | 1753 | 1770 | 99 | 3749 | 3774 | 99 | order 192 | matches | not uploaded: www's second address of the first tab of /dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data, which shows the same text |
 | /dbg-de/ueber-uns/regulierung/regulation-trading-clearing-data/zukunftsfinanzierungsgesetz | 1356 | 1369 | 99 | 2525 | 2550 | 99 | order 185 | matches |  |
 | /dbg-de/ueber-uns/regulierung/regulierung-nachhaltiger-finanzen | 2825 | 2798 | 101 | 4935 | 4941 | 100 | order 152 | matches | www opens /dbg-de/ueber-uns/regulierung/regulierung-nachhaltiger-finanzen/csddd |
 | /dbg-de/ueber-uns/regulierung/regulierung-nachhaltiger-finanzen/csrd | 1237 | 1212 | 102 | 2896 | 2876 | 101 | order 185 | matches |  |
@@ -357,6 +363,8 @@ Order 189 added the 30 editorial pages it imported from www's sitemap (Markets &
 | /dbg-en/about-us/deutsche-boerse-group/executive-board | 4611 | 4634 | 100 | 6235 | 6343 | 98 | order 152 | matches |  |
 | /dbg-en/about-us/deutsche-boerse-group/group-websites | 4477 | 4458 | 100 | 5133 | 5161 | 99 | order 131 | matches |  |
 | /dbg-en/about-us/deutsche-boerse-group/location-cork/cork-culture | 1056 | 1073 | 98 | 1717 | 1647 | 104 | order 189 | matches |  |
+| /dbg-en/about-us/deutsche-boerse-group/location-prague/prague-employee-benefits | 1830 | 1830 | 100 | 2830 | 2674 | 106 | order 192 | matches | www shows the Prague location page under this address and under prague-employee-profiles (same text; the location page itself is not in www's sitemap) |
+| /dbg-en/about-us/deutsche-boerse-group/location-prague/prague-employee-profiles | 1830 | 1830 | 100 | 2830 | 2674 | 106 | order 192 | matches | same text as prague-employee-benefits (see there) |
 | /dbg-en/about-us/deutsche-boerse-group/locations | 3125 | 3130 | 100 | 3525 | 3578 | 99 | order 152 | matches |  |
 | /dbg-en/about-us/deutsche-boerse-group/organisation | 3467 | 3467 | 100 | 3602 | 3635 | 99 | order 131 | matches |  |
 | /dbg-en/about-us/deutsche-boerse-group/organisation/subsidiaries | 2037 | 2000 | 102 | 1856 | 1806 | 103 | order 185 | matches |  |
@@ -386,6 +394,7 @@ Order 189 added the 30 editorial pages it imported from www's sitemap (Markets &
 | /dbg-en/about-us/regulation/regulation-hd/regulation-srd-ii | 1316 | 1333 | 99 | 2304 | 2329 | 99 | order 185 | matches |  |
 | /dbg-en/about-us/regulation/regulation-hd/remit | 1436 | 1383 | 104 | 2876 | 2914 | 99 | order 185 | matches |  |
 | /dbg-en/about-us/regulation/regulation-indices-esg | 3107 | 3080 | 101 | 5461 | 5487 | 100 | order 127 | matches |  |
+| /dbg-en/about-us/regulation/regulation-indices-esg/benchmark | 1651 | 1626 | 102 | 3708 | 3688 | 101 | order 192 | matches | not uploaded: www's second address of the first tab of /dbg-en/about-us/regulation/regulation-indices-esg, which shows the same text |
 | /dbg-en/about-us/regulation/regulation-indices-esg/esg-benchmarks | 1542 | 1512 | 102 | 3364 | 3403 | 99 | order 185 | matches |  |
 | /dbg-en/about-us/regulation/regulation-indices-esg/regulation-esg-ratings | 1216 | 1233 | 99 | 2283 | 2308 | 99 | order 185 | matches |  |
 | /dbg-en/about-us/regulation/regulation-post-trading | 2504 | 2477 | 101 | 3849 | 3869 | 99 | order 127 | matches |  |
@@ -396,11 +405,14 @@ Order 189 added the 30 editorial pages it imported from www's sitemap (Markets &
 | /dbg-en/about-us/regulation/regulation-sustainable-finance/sfdr | 1077 | 1052 | 102 | 2246 | 2226 | 101 | order 185 | matches |  |
 | /dbg-en/about-us/regulation/regulation-sustainable-finance/sustainable-taxonomy | 1077 | 1052 | 102 | 2248 | 2228 | 101 | order 185 | matches |  |
 | /dbg-en/about-us/regulation/regulation-tcd | 3112 | 3127 | 100 | 5049 | 5119 | 99 | order 152 | matches | www opens /dbg-en/about-us/regulation/regulation-tcd/emir |
+| /dbg-en/about-us/regulation/regulation-tcd/emir | 1656 | 1673 | 99 | 3295 | 3320 | 99 | order 192 | matches | not uploaded: www's second address of the first tab of /dbg-en/about-us/regulation/regulation-tcd, which shows the same text |
 | /dbg-en/about-us/regulation/regulation-tcd/future-financing-act | 1282 | 1299 | 99 | 2327 | 2352 | 99 | order 185 | matches |  |
 | /dbg-en/about-us/regulation/regulation-tcd/ifr-d | 1529 | 1539 | 99 | 2771 | 2825 | 98 | order 185 | matches |  |
 | /dbg-en/about-us/regulation/regulation-tcd/listing-act | 1468 | 1497 | 98 | 2987 | 3012 | 99 | order 185 | matches |  |
 | /dbg-en/about-us/regulation/regulation-tcd/mifid-mifir | 1361 | 1368 | 99 | 2948 | 2928 | 101 | order 185 | matches |  |
+| /dbg-en/about-us/regulation/regulation-tcd/mifid-mifir/mifid-mifir-virtual/mifid-i-to-mifid-ii/transaction-reporting | 3381 | 3303 | 102 | 6062 | 6108 | 99 | order 192 | matches |  |
 | /dbg-en/about-us/regulation/regulation-tcd/recovery-resolution | 967 | 965 | 100 | 1884 | 1887 | 100 | order 185 | matches |  |
+| /dbg-en/about-us/regulation/regulation-tcd/recovery-resolution/recovery-resolution-news-march2020 | 2264 | 2302 | 98 | 5093 | 5173 | 98 | order 192 | matches |  |
 | /dbg-en/about-us/regulation/regulation-tcd/reg-topic-hft | 1169 | 1144 | 102 | 2314 | 2294 | 101 | order 185 | matches |  |
 | /dbg-en/about-us/regulation/regulation-tcd/retail-investment-strategy | 1696 | 1689 | 100 | 3018 | 3060 | 99 | order 185 | matches |  |
 | /dbg-en/about-us/regulation/regulation-tcd/ucits | 1529 | 1550 | 99 | 3340 | 3365 | 99 | order 185 | matches |  |
@@ -607,13 +619,14 @@ Order 189 added the 30 editorial pages it imported from www's sitemap (Markets &
 | /dbg-en/markets-services/trading/frankfurt-stock-exchange/supervisory-bodies | 2022 | 2108 | 96 | 3751 | 3842 | 98 | order 185 | matches |  |
 | /dbg-en/markets-services/trading/ps-rules-regulations | 2141 | 2118 | 101 | 2780 | 2808 | 99 | order 140 | matches |  |
 | /dbg-en/markets-services/trading/ps-trading-models-services/ps-models-cash-market | 648 | 696 | 93 | 1572 | 1646 | 96 | order 189 | matches |  |
-| /dbg-en/markets-services/trading/ps-trading-models-services/ps-models-derivatives-market | 3212 | 3694 | 87 | 5497 | 5709 | 96 | order 189 | ours and open | nested tabs: www lists the inner tabs (Eurex, Eurex Repo, EEX group) stacked and repeats the title block in the panel; ours draws them as headings |
+| /dbg-en/markets-services/trading/ps-trading-models-services/ps-models-derivatives-market | 3344 | 3694 | 91 | 5679 | 5709 | 99 | order 189 | matches | order 192: the intro above the Eurex / Eurex Repo / EEX group tabs is back (the importer dropped it); both tab sets are in-page tabs, and www shows the page again inside its own Derivatives market tab, as ours does; the rest is the panels' text column (www 1015 px wide) |
 | /dbg-en/markets-services/trading/ps-trading-models-services/ps-models-fx-360t | 2471 | 2440 | 101 | 4815 | 4813 | 100 | order 189 | matches |  |
 | /dbg-en/markets-services/trading/ps-trading-news | 2249 | 2220 | 101 | 2823 | 2848 | 99 | order 140 | matches |  |
 | /dbg-en/markets-services/trading/ps-trading-statistics | 2243 | 2214 | 101 | 2906 | 2963 | 98 | order 140 | matches |  |
 | /dbg-en/markets-services/trading/suspension-of-price-determination | 588 |  |  | 893 |  |  | - | decided | our suspension list (order 162); www has no page at this address (404) |
 | /dbg-en/markets-services/trading/trading-venues | 2976 | 2962 | 100 | 3447 | 3481 | 99 | order 140 | matches |  |
 | /dbg-en/media | 3764 | 3675 | 102 | 5842 | 5861 | 100 | order 152 | matches |  |
+| /dbg-en/media/europes-capital-market-boost | 2300 | 2267 | 101 | 5343 | 5770 | 93 | order 192 | matches |  |
 | /dbg-en/media/group-at-a-glance | 3164 | 3162 | 100 | 6271 | 6295 | 100 | order 131 | matches |  |
 | /dbg-en/media/group-at-a-glance/m-statistics | 2829 | 2827 | 100 | 3673 | 3719 | 99 | order 143 | matches |  |
 | /dbg-en/media/group-at-a-glance/media-company-figures | 2312 | 2283 | 101 | 2889 | 2922 | 99 | order 143 | matches |  |
@@ -648,9 +661,11 @@ Order 189 added the 30 editorial pages it imported from www's sitemap (Markets &
 | /dbg-en/media/news-stories/press-releases/maximilian-weissenrieder-to-become-head-of-cash-market-at-deutsche-b-rse-group-5740718 | 2445 | 2332 | 105 | 3994 | 2982 | 134 | order 146 | from www | redirect to www.deutsche-boerse-cash-market.com |
 | /dbg-en/media/news-stories/press-releases/october-2026-figures-at-eurex-5692332 | 3864 | 2332 | 166 | 5967 | 2982 | 200 | order 148 | from www | redirect to www.deutsche-boerse-cash-market.com |
 | /dbg-en/media/news-stories/presse-sm | 3331 | 3478 | 96 | 3868 | 4047 | 96 | order 143 | matches |  |
+| /dbg-en/media/securing-joined-up-markets-in-a-fractured-world | 2091 | 2074 | 101 | 4247 | 4267 | 100 | order 192 | matches |  |
 | /dbg-en/meta/disclaimer | 2581 | 2669 | 97 | 4870 | 4970 | 98 | order 148 | matches |  |
 | /dbg-en/meta/imprint | 4884 | 5185 | 94 | 6378 | 6641 | 96 | order 148 | matches |  |
 | /dbg-en/meta/intellectual-property-rights-and-rights-of-use | 1268 | 1266 | 100 | 2092 | 2108 | 99 | order 148 | matches |  |
+| /dbg-en/meta/letterhead | 938 | 1068 | 88 | 1195 | 1320 | 91 | order 192 | decided | the accordion's tables run 1225 px wide, www's text column 1015 px, so their rows wrap less; same content |
 | /dbg-en/meta/more-logins-82830 | 1189 | 1173 | 101 | 1389 | 1381 | 101 | order 148 | matches |  |
 | /dbg-en/meta/privacy-notice | 5785 | 6130 | 94 | 9626 | 9963 | 97 | order 148 | matches |  |
 | /dbg-en/product-search | 1784 |  |  | 3837 |  |  | - | decided | our own page (showcase), no www page |
