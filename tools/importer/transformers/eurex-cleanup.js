@@ -1015,6 +1015,22 @@ const IMAGE_OVERRIDES = {
   2865496: `${DA_MEDIA}/eurex-member-section-2-7-timeline.jpg`,
   3019090: `${DA_MEDIA}/eurex-member-section-2-9-timeline.png`,
   3479184: `${DA_MEDIA}/eurex-member-section-two-factor-authentication-timeline.png`,
+  // order 188: the pictures of the new editorial pages (photos and slides JPEG q85, text graphics PNG)
+  2254936: `${DA_MEDIA}/eurex-tc-msci-derivatives-thumbnail.png`,
+  2680882: `${DA_MEDIA}/eurex-tc-micro-futures-video-thumbnail.jpg`,
+  3214280: `${DA_MEDIA}/eurex-tc-training-course-1-thumbnail.png`,
+  3712000: `${DA_MEDIA}/eurex-vstoxx-skydiver-banner.jpg`,
+  3712002: `${DA_MEDIA}/eurex-daily-options-dolphin-banner.jpg`,
+  3742208: `${DA_MEDIA}/eurex-focus-day-2023-daily-options-thumbnail.jpg`,
+  3742210: `${DA_MEDIA}/eurex-focus-day-2023-vstoxx-thumbnail.jpg`,
+  3861766: `${DA_MEDIA}/eurex-tc-thx-video-euro-stoxx-50-index.jpg`,
+  3861772: `${DA_MEDIA}/eurex-tc-thx-video-euro-stoxx-50-futures.jpg`,
+  3861780: `${DA_MEDIA}/eurex-tc-thx-video-euro-stoxx-50-trading-hours.jpg`,
+  3866362: `${DA_MEDIA}/eurex-tc-thx-video-micro-euro-stoxx-50-futures.jpg`,
+  3944432: `${DA_MEDIA}/eurex-daily-options-dolphins.jpg`,
+  4166870: `${DA_MEDIA}/eurex-focus-day-2024-msci-derivatives-thumbnail.jpg`,
+  4166876: `${DA_MEDIA}/eurex-focus-day-2024-msci-trf-thumbnail.jpg`,
+  4765234: `${DA_MEDIA}/eurex-focus-day-volatility-2025-thumbnail.jpg`,
   // order 165: the images of the 30 new pages (photos JPEG q85, diagrams PNG, at most 1920 px)
   127250: `${DA_MEDIA}/eurex-factset-logo.jpg`,
   2557474: `${DA_MEDIA}/eurex-t7-release-9-1-timeline.jpg`,
@@ -1087,6 +1103,20 @@ Object.assign(IMAGE_ALTS, {
   2264234: 'Eurex corporate structure: Deutsche Börse AG holds 75% of European Energy Exchange AG and all of Eurex Global Derivatives AG and Eurex Frankfurt AG, which operates Eurex Deutschland and holds all of Eurex Clearing AG and Eurex Repo GmbH',
   4023562: 'Static volatility thresholds per TSL product group, from 2.5 for money market index futures to 30 for index dividend and volatility index futures, with the products exempted',
   4023560: 'Static and dynamic volatility interruption ranges around the reference prices over time, with how the static ranges are set and handled',
+  // order 188: the pictures with words on the new pages, which www leaves without alt (the
+  // Taiwanese ones in Chinese, the Focus Day slides in English; the plain photos stay decorative)
+  2254936: { zh: '切換到MSCI衍生品的全球發源地' },
+  2680882: { zh: '什么是Eurex微型期货合约' },
+  3214280: { zh: 'Eurex培訓系列：課程1 全球金融市場概要' },
+  3861766: { zh: '視頻：什麼是歐洲STOXX 50指數？' },
+  3861772: { zh: '視頻：歐洲STOXX 50期貨如何運作？' },
+  3861780: { zh: '視頻：何時可以交易歐洲STOXX 50期貨？' },
+  3866362: { zh: '視頻：什麼是微型歐洲STOXX 50期貨（FSXE）？' },
+  3742208: 'Focus Day 2023, Part 1: Daily Options',
+  3742210: 'Focus Day 2023, Part 2: VSTOXX',
+  4166870: 'Focus Day 2024, Part 1: MSCI Derivatives',
+  4166876: 'Focus Day 2024, Part 2: MSCI Total Return Futures',
+  4765234: 'Focus Day Volatility 2025',
 });
 
 /**
