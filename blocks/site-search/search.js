@@ -292,11 +292,12 @@ export function search(entries, state = {}, now = Date.now()) {
     if (inBrand && inType) items.push({ entry, score: s, ...(body ? { body: true } : {}) });
   });
   const byDate = !words.length || sort === 'date';
-  // the page language first (languageView marks the other language), then score or date; by
-  // relevance the announcements after the editorial pages (order 167: about 1,000 notices must
-  // not push the Dividende or Hauptversammlung pages down)
-  const tier = (x) => (x.entry.other ? 2 : 0)
-    + (!byDate && x.entry.type === 'announcement' ? 1 : 0);
+  // by relevance the announcements after every editorial page, also one in the other language
+  // (order 167: about 1,000 notices must not push the Dividende or Hauptversammlung pages down);
+  // within each, the page language first (languageView marks the other language), then score or
+  // date
+  const tier = (x) => (!byDate && x.entry.type === 'announcement' ? 2 : 0)
+    + (x.entry.other ? 1 : 0);
   items.sort((a, b) => tier(a) - tier(b) || (byDate
     ? b.entry.date - a.entry.date || b.score - a.score
     : b.score - a.score || b.entry.date - a.entry.date));
