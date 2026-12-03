@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { imageWidth, largestCopies } from '../tools/importer/lib/media-copies.js';
+import { imageWidth, imageSize, largestCopies } from '../tools/importer/lib/media-copies.js';
 
 // order 192: the importer keys its picture lookup (data/dbg-media.js) on www's picture number.
 // The financial markets solutions references picture (2611452 / 2611454) is in DA twice: the
@@ -66,4 +66,25 @@ test('largestCopies: copies of the same width (or none) keep the first found, as
     9000001: '/media-da/media/static/9000001-a.svg',
   });
   assert.deepEqual(largestCopies([]), {});
+});
+
+// a file of another crop is another picture, not a copy (the inclusion pages' banner 2593118 is
+// 1600 x 420 beside its 1920 x 1080 picture): the widest copy of the first found's shape is taken
+test('imageSize: the width and height of a PNG, JPEG or GIF', () => {
+  assert.deepEqual(imageSize(png(1280, 700)), { width: 1280, height: 700 });
+  assert.deepEqual(imageSize(jpeg(1600, 420)), { width: 1600, height: 420 });
+  assert.deepEqual(imageSize(gif(185, 138)), { width: 185, height: 138 });
+  assert.deepEqual(imageSize(Buffer.from('%PDF-1.7 and more')), { width: 0, height: 0 });
+});
+
+test('largestCopies: a copy of another shape (another crop) does not replace the first found', () => {
+  assert.deepEqual(largestCopies([
+    { id: '2593118', path: '/media-da/media/static/2593118-header-80x21.jpg', width: 1600, height: 420 },
+    { id: '2593118', path: '/media-da/media/static/2593118-header.jpg', width: 1920, height: 1080 },
+    { id: '2611452', path: '/media-da/media/landing/2611452-business-ares-en.png', width: 346, height: 189 },
+    { id: '2611452', path: '/media-da/media/static/2611452-business-ares-en.png', width: 1280, height: 700 },
+  ]), {
+    2593118: '/media-da/media/static/2593118-header-80x21.jpg',
+    2611452: '/media-da/media/static/2611452-business-ares-en.png',
+  });
 });
