@@ -11,3 +11,10 @@ test('panelParts: the modules a page-tab panel takes, the picture slider among t
   ['.dbg-headline-container', '.eurex-document-teaser-container', '.contact-big-teaser'].forEach((s) => assert.ok(parts.includes(s), s));
   assert.equal(new Set(parts).size, parts.length);
 });
+
+// order 168: an accordion in a page-tab panel (FWB Marktaufsicht / Supervisory bodies: "HÜSt
+// überwacht den Handel" and two more items, in the panel's dbg-main-after-section) was not taken:
+// the pages ended at 62-68 % of www's height
+test('panelParts: an accordion of the panel is among the modules', () => {
+  assert.ok(panelParts().includes('.accordion-navigation-container'));
+});
