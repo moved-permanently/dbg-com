@@ -490,6 +490,31 @@ export const IMPORTED = [
   '/ex-en/support/initiatives/archive/t7release80',
   '/ex-en/support/initiatives/archive/t7release90',
   '/ex-en/support/initiatives/archive/trading-hour-extension',
+  // order 174: the next list, the www pages our pages from 165 to 172 link to
+  '/ex-en/clear',
+  '/ex-en/support/initiatives/archive/member-section-release-march2024',
+  '/ex-en/support/initiatives/archive/member-section-release-february2024',
+  '/ex-en/support/initiatives/archive/member-section-release-december2023',
+  '/ex-en/support/initiatives/archive/member-section-release-october2023',
+  '/ex-en/support/initiatives/archive/member-section-release-september2023',
+  '/ex-en/support/initiatives/archive/member-section-release-june2023',
+  '/ex-en/support/initiatives/archive/member-section-release-may2023',
+  '/ex-en/support/initiatives/archive/member-section-release-april2023',
+  '/ex-en/support/initiatives/archive/member-section-release-march2023',
+  '/ex-en/support/initiatives/archive/member-section-release-december2022',
+  '/ex-en/support/initiatives/archive/member-section-release-2-9',
+  '/ex-en/support/initiatives/archive/member-section-release-2-8',
+  '/ex-en/support/initiatives/archive/member-section-release-2-7',
+  '/ex-en/support/initiatives/archive/member-section-release-2-3',
+  '/ex-en/support/initiatives/archive/member-section-release-2-0',
+  '/ex-en/find/tc/products/dax',
+  '/ex-en/find/tc/products/stoxx',
+  '/ex-en/find/tc/products/msci',
+  '/ex-en/find/tc/products/dailyoptions',
+  '/ex-en/find/tc/products/ltir',
+  '/ex-en/find/tc/products/credit',
+  '/ex-en/trade/trading-hours/thx',
+  '/ex-en/markets/int/mon/euribor-derivatives/euribor',
 ];
 
 /** source pages imported under another path: the source's site search is /ex-en/find/search */
@@ -506,6 +531,8 @@ export const PATH_ALIASES = {
   '/ex-en/support/initiatives/archive/T7-Release-13.1': '/ex-en/support/initiatives/archive/t7-release-13-1',
   '/ex-en/support/initiatives/archive/transaction-size-limits-tsl-enhancements-': '/ex-en/support/initiatives/archive/transaction-size-limits-tsl-enhancements',
   '/ex-en/technology/connection-fees': '/ex-en/technology/connecting-to-the-exchange',
+  // order 174: www's second address of the simulation calendar (order 169), word for word the same
+  '/ex-en/support/initiatives/simulation-calendar': '/ex-en/technology/simulation-calendar',
 };
 
 /** www.eurex.com pages that moved: the old address answers 404 */
@@ -905,6 +932,21 @@ const IMAGE_OVERRIDES = {
   3720278: `${DA_MEDIA}/eurex-t7-release-12-1-timeline.png`,
   3972456: `${DA_MEDIA}/eurex-t7-release-13-0-timeline.png`,
   4157000: `${DA_MEDIA}/eurex-t7-release-13-1-timeline.png`,
+  // order 174: Eurex Clearing's stage, the Member Section timelines and video thumbnails (the
+  // 4,000 px PNG thumbnails as JPEG q85)
+  2418464: `${DA_MEDIA}/eurex-member-section-2-0-timeline.jpg`,
+  2590380: `${DA_MEDIA}/eurex-member-section-2-3-timeline.jpg`,
+  2711532: `${DA_MEDIA}/eurex-member-section-2-3-new-navigation-thumbnail.jpg`,
+  2711540: `${DA_MEDIA}/eurex-member-section-2-3-self-service-certificates-thumbnail.jpg`,
+  2711546: `${DA_MEDIA}/eurex-member-section-2-3-provider-thumbnail.jpg`,
+  2711550: `${DA_MEDIA}/eurex-member-section-2-3-clearing-gui-certificates-thumbnail.jpg`,
+  2711554: `${DA_MEDIA}/eurex-member-section-2-3-request-eti-sessions-thumbnail.jpg`,
+  2711558: `${DA_MEDIA}/eurex-member-section-2-3-reset-session-password-thumbnail.jpg`,
+  2711564: `${DA_MEDIA}/eurex-member-section-2-3-api-hub-thumbnail.jpg`,
+  2865496: `${DA_MEDIA}/eurex-member-section-2-7-timeline.jpg`,
+  3019090: `${DA_MEDIA}/eurex-member-section-2-9-timeline.png`,
+  3479184: `${DA_MEDIA}/eurex-member-section-two-factor-authentication-timeline.png`,
+  5668142: `${DA_MEDIA}/eurex-clearing-hybrid-ccp-bridge.jpg`,
   // order 165: the images of the 30 new pages (photos JPEG q85, diagrams PNG, at most 1920 px)
   127250: `${DA_MEDIA}/eurex-factset-logo.jpg`,
   2557474: `${DA_MEDIA}/eurex-t7-release-9-1-timeline.jpg`,
@@ -972,11 +1014,16 @@ const IMAGE_ALT_FIXES = {
   3527458: 'Buy-side trading disclosure timeline: 14 August cloud simulation, 11 September available in simulation; to be announced: buy-side broker and client registration, start of fee differentiation, available in production',
   // order 172: the T7 Release 10.1 timeline was called "T7 R10.0 Timeline", the TSL one "dr-test_timeline"
   2815708: 'T7 Release 10.1 timeline: 1 April cloud simulation, 2 May available in simulation, 25 June connection test, 27 June available in production',
+  // order 174: the Member Section 2.7 timeline was called "MS 2.3 timeline", the 2.0 one
+  // "UNTITLED", the two-factor authentication one carried its file name
+  2865496: 'Member Section Release 2.7 timeline by calendar week, December to June: communication in week 50, production from week 51',
+  2418464: 'Member Section 2.0 timeline, November to May: circulars (initial announcement and information updates), go-live of version 2.0 in February and an update in May, migration to the Member Section 2.0 URLs and of user accounts (central coordinator deputy, company contacts), support videos, a webinar on request, user guide and FAQs',
+  3479184: 'Two-factor authentication timeline: 14 April decommissioning of the ForgeRock Authenticator app, 17 April available in production, 28 April deadline to log in to avoid a password reset, 29 April password reset required',
   2929272: 'TSL enhancements timeline: 31 January preliminary release notes for T7 Release 10.1, April documentation for simulation, 2 May start of the TSL migration in simulation, June documentation for production, 27 June start of the TSL migration phase, 25 July go-live of the new TSL configuration',
 };
 
 /** alt texts that name nothing: the CMS's "This is an embedded image", Office's "Picture1", "Grafik 3" */
-const PLACEHOLDER_ALT = /^(this is an embedded image|(picture|image|grafik|bild|abbildung)\s*\d*)$/i;
+const PLACEHOLDER_ALT = /^(this is an embedded image|untitled|(picture|image|grafik|bild|abbildung)\s*\d*)$/i;
 
 /**
  * an image's alt: www's own if it says something, else the words we know it shows, else ''
