@@ -56,11 +56,12 @@ test('announcementPage: a one-cell layout table around the text (www\'s voting r
     .replace('</table></div>', '</table></div></td></tr></tbody></table>');
   const h = announcementPage({ item: { url: WWW_DE }, html: nested, now: new Date('2026-12-03T08:00:00Z') }).html;
   assert.doesNotMatch(h, /<table|<td/);
+  // inside www's 728 px layout table (voting rights) a data table keeps that width on phones
   assert.match(h, /Testdaten AG<br><strong>1\. Angaben zum Emittenten<\/strong>\s*<div class="table spaced wide auto"><div><div>Name:<\/div>/);
   assert.equal((h.match(/class="table /g) || []).length, 1);
   // a data table of one cell (www's box around a date) stays a table block
   const box = DETAIL.replace('<div class="tableWrapper">', '<div class="tableWrapper"><table class="imported-announcement richtextTable dataTable"><tbody><tr><td>08.10.2026</td></tr></tbody></table></div><div class="tableWrapper">');
-  assert.match(announcementPage({ item: { url: WWW_DE }, html: box }).html, /<div class="table spaced wide auto"><div><div>08\.10\.2026<\/div><\/div><\/div>/);
+  assert.match(announcementPage({ item: { url: WWW_DE }, html: box }).html, /<div class="table spaced"><div><div>08\.10\.2026<\/div><\/div><\/div>/);
 });
 
 test('announcementPage: the description is the first sentence of the first line that says something (www\'s EQS texts are lines without full stops: the issuer, the heading, the date)', () => {
@@ -83,7 +84,8 @@ test('announcementPage: the IR breadcrumb, h1, date line, summary, text with tab
   assert.match(h, /<h1>Testdaten Inc\., Wilmington<\/h1>/);
   assert.match(h, /<div class="topline"><div><div>Erschienen am: 15\.10\.2026<\/div><\/div><\/div>/);
   assert.match(h, /<div class="text-highlight"><div><div>Testdaten AG: Veröffentlichung gemäß § 40 WpHG<\/div><\/div><\/div>/);
-  assert.match(h, /<div class="table spaced wide auto"><div><div>Name:<\/div><div>Testdaten AG<\/div><\/div><div><div>Ort:<\/div><div>Frankfurt<br>Deutschland<\/div><\/div><\/div>/);
+  // a data table on its own (ad-hoc, other regulatory) fits the column on phones, as on www
+  assert.match(h, /<div class="table spaced"><div><div>Name:<\/div><div>Testdaten AG<\/div><\/div><div><div>Ort:<\/div><div>Frankfurt<br>Deutschland<\/div><\/div><\/div>/);
   assert.match(h, /href="https:\/\/www\.deutsche-boerse\.com\/dbg-de\/x\.pdf"/, 'attachments stay www\'s files');
   assert.doesNotMatch(h, /<script|alert/);
   assert.match(h, /Quelle: <a href="https:\/\/www\.deutsche-boerse\.com\/dbg-de\/[^"]+5634286">www\.deutsche-boerse\.com<\/a> \(Originalmeldung\), automatisch übernommen am 03\.12\.2026/);
