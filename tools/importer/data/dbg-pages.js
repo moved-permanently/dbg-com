@@ -1593,6 +1593,111 @@ export default {
    "en": "/dbg-en/investor-relations/corporate-governance/cv-achim-karle",
    "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-achim-karle",
    "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/handel/frankfurter-wertpapierboerse/marktaufsicht",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/handel/frankfurter-wertpapierboerse/marktaufsicht",
+   "en": "/dbg-en/markets-services/trading/frankfurt-stock-exchange/supervisory-bodies",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/trading/frankfurt-stock-exchange/supervisory-bodies",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/handel/frankfurter-wertpapierboerse/boersenrat",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/handel/frankfurter-wertpapierboerse/boersenrat",
+   "en": "/dbg-en/markets-services/trading/frankfurt-stock-exchange/exchange-council",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/trading/frankfurt-stock-exchange/exchange-council",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/handel/frankfurter-wertpapierboerse/weitere-informationen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/handel/frankfurter-wertpapierboerse/weitere-informationen",
+   "en": "/dbg-en/markets-services/trading/frankfurt-stock-exchange/further-information",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/trading/frankfurt-stock-exchange/further-information",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/auf-einen-blick/ziele-und-ausblick/ertragslage",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/auf-einen-blick/ziele-und-ausblick/ertragslage",
+   "en": "/dbg-en/investor-relations/at-a-glance/aims-and-outlook/results-of-operations",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/at-a-glance/aims-and-outlook/results-of-operations",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/auf-einen-blick/ziele-und-ausblick/finanzlage",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/auf-einen-blick/ziele-und-ausblick/finanzlage",
+   "en": "/dbg-en/investor-relations/at-a-glance/aims-and-outlook/financial-position",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/at-a-glance/aims-and-outlook/financial-position",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/auf-einen-blick/ziele-und-ausblick/gesamtaussage-des-vorstands",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/auf-einen-blick/ziele-und-ausblick/gesamtaussage-des-vorstands",
+   "en": "/dbg-en/investor-relations/at-a-glance/aims-and-outlook/overall-assessment-by-the-executive-board",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/at-a-glance/aims-and-outlook/overall-assessment-by-the-executive-board",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/auf-einen-blick/ziele-und-ausblick/nichtfinanzielle-leistungsindikatoren",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/auf-einen-blick/ziele-und-ausblick/nichtfinanzielle-leistungsindikatoren",
+   "en": "/dbg-en/investor-relations/at-a-glance/aims-and-outlook/non-financial-performance-indicators",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/at-a-glance/aims-and-outlook/non-financial-performance-indicators",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/aufsichtsrat/ausschuesse",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/aufsichtsrat/ausschuesse",
+   "en": "/dbg-en/investor-relations/corporate-governance/supervisory-board/committees",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/supervisory-board/committees",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/aufsichtsrat/bericht-des-aufsichtsrats",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/aufsichtsrat/bericht-des-aufsichtsrats",
+   "en": "/dbg-en/investor-relations/corporate-governance/supervisory-board/report-of-the-supervisory-board",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/supervisory-board/report-of-the-supervisory-board",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/aufsichtsrat/geschaeftsordnung",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/aufsichtsrat/geschaeftsordnung",
+   "en": "/dbg-en/investor-relations/corporate-governance/supervisory-board/rules-of-procedure",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/supervisory-board/rules-of-procedure",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/verguetung-ueberlick/verguetung-supervisory-board",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/verguetung-ueberlick/verguetung-supervisory-board",
+   "en": "/dbg-en/investor-relations/corporate-governance/remuneration-overview/remuneration-supervisory-board",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/remuneration-overview/remuneration-supervisory-board",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/vorstand-overview/geschaeftsordnung",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/vorstand-overview/geschaeftsordnung",
+   "en": "/dbg-en/investor-relations/corporate-governance/executive-board-overview/rules-of-procedure",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/executive-board-overview/rules-of-procedure",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-carsten-schaefer",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-carsten-schaefer",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-carsten-schaefer",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-carsten-schaefer",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-gottschling",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-gottschling",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-gottschling",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-gottschling",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/investor-relations/corporate-governance/cv-greenwood",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/corporate-governance/cv-greenwood",
+   "en": "/dbg-en/investor-relations/corporate-governance/cv-greenwood",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/investor-relations/corporate-governance/cv-greenwood",
+   "meta": "auto"
   }
  ]
 };
