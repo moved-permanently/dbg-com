@@ -104,3 +104,24 @@ test('announcementPlanVerdict: a list www did not answer says so', () => {
   assert.equal(v.status, 'WARN');
   assert.match(v.detail, /dbg-voting-rights de only partly: 0 of 282 items \(last full read 282; www answered 404\)/);
 });
+
+test('shortReadCounts: a short list adds at most the items it is missing against its last full read (23:11 on 3 Dec: 5 known copies unseen, 3 of them www had removed, gave 993 copied of 991)', async () => {
+  const { shortReadCounts } = await import('../tools/workers/dbg-edge/src/import/announcements.js');
+  const short = [{
+    list: 'dbg-voting-rights de', read: 280, www: 282, lastFull: 282,
+  }];
+  assert.deepEqual(shortReadCounts({
+    total: 991, copied: 990, exists: 1, released: 0,
+  }, short, { 'dbg-voting-rights de': { copied: 5 } }), {
+    total: 993, copied: 992, exists: 1, released: 0, left: 0,
+  });
+  // two short lists, each capped on its own
+  const two = [...short, {
+    list: 'dbg-voting-rights en', read: 281, www: 282, lastFull: 282,
+  }];
+  assert.deepEqual(shortReadCounts({
+    total: 990, copied: 989, exists: 1, released: 0,
+  }, two, { 'dbg-voting-rights de': { copied: 5 }, 'dbg-voting-rights en': { copied: 1, released: 1 } }), {
+    total: 993, copied: 992, exists: 1, released: 0, left: 0,
+  });
+});
