@@ -66,6 +66,20 @@ test('pageDescription: a list of events, members or publications says so', () =>
   }), 'Aktienindex-Dividendenderivate: alle Futures');
 });
 
+// contact lists: cards without a heading, only their category line (Contact, Kontakt, Market
+// Makers, Exchange Participant, Börsenmitglied); the live pages showed a postal address
+test('pageDescription: a contact or member list named by its category lines alone', () => {
+  assert.equal(pageDescription({
+    lang: 'de', title: 'Adressen', labels: ['Kontakt', 'Kontakt'],
+  }), 'Adressen: alle Kontakte');
+  assert.equal(pageDescription({
+    lang: 'en', title: 'Third party information providers', labels: ['Exchange Participant'],
+  }), 'Third party information providers: all exchange participants');
+  assert.equal(pageDescription({
+    lang: 'en', title: 'Market makers futures', labels: ['Market Makers'],
+  }), 'Market makers futures: all market makers');
+});
+
 test('pageDescription: nothing to say gives nothing', () => {
   assert.equal(pageDescription({ lang: 'en', title: 'Sitemap', texts: ['Sitemap'] }), '');
   assert.equal(pageDescription({
