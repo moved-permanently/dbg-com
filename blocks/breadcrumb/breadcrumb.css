@@ -83,13 +83,18 @@ main > .section.breadcrumb-container {
 
 .breadcrumb .breadcrumb-dots {
   display: flex;
+  align-items: center;
   gap: 6px;
 }
 
+/* line-height 1: in the fallback font a "normal" 17 px line was 30 px tall, so a trail that
+   folded before the web fonts arrived grew 7 px and the page below moved (order 169: CLS 0.25
+   on the long initiative archive pages at 412 px) */
 .breadcrumb .breadcrumb-dots-label {
   color: var(--font-color);
   font-family: var(--ff-roman);
   font-size: 17px;
+  line-height: 1;
 }
 
 .breadcrumb .breadcrumb-separator {
@@ -97,12 +102,20 @@ main > .section.breadcrumb-container {
 }
 
 /* each item on one line (li above), so the fit measures true widths and the unfitted trail
-   cannot grow taller; only a current page too wide for the trail wraps, once the fit says so
-   (order 165) */
-.breadcrumb .breadcrumb-wrap-last li:last-child,
-.breadcrumb .breadcrumb-wrap-last li:last-child a:any-link {
+   cannot grow taller; a current page too wide for the trail keeps its one line and ends in an
+   ellipsis once the fit says so (order 169: wrapped to a second line it moved the page 7 px,
+   CLS 0.25 on the initiative archive pages; the full name stays in the text and the h1) */
+.breadcrumb .breadcrumb-wrap-last ul {
+  min-width: 0;
+}
+
+.breadcrumb .breadcrumb-wrap-last li:last-child {
+  display: block;
   flex-shrink: 1;
-  white-space: normal;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 23px;
+  text-overflow: ellipsis;
 }
 
 @media (width >= 769px) {
