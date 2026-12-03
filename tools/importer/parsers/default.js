@@ -22,8 +22,10 @@ import tabsParse from './tabs.js';
 import { chartRows, chartVariant } from '../lib/chart.js';
 import { labelContext, labelLevel } from '../lib/labels.js';
 import { allBold, needsStrong } from '../lib/subhead.js';
-import { componentKind, tableSpaced } from '../lib/table-spacing.js';
-import { blankLine, endsWithBreak } from '../lib/cell-lines.js';
+import {
+  componentKind, tableSpaced, lineBeforeLabel, emptyComponent,
+} from '../lib/table-spacing.js';
+import { blankLine, endsWithBreak, blankRowLine } from '../lib/cell-lines.js';
 import { rowPicture } from '../lib/row-picture.js';
 import { subheadlineStyle } from '../lib/subheadline.js';
 
@@ -56,7 +58,12 @@ function cellContent(td, document) {
 
 export function tableBlock(table, document) {
   const rows = [...table.querySelectorAll(':scope > tbody > tr, :scope > thead > tr, :scope > tr')];
-  const cells = rows.map((tr) => [...tr.children].map((td) => cellContent(td, document)));
+  // a row of blank cells that draw a line on www keeps that line (lib/cell-lines.js, order 159)
+  const cells = rows.map((tr) => {
+    const tds = [...tr.children];
+    if (!blankRowLine(tds.map((td) => td.innerHTML))) return tds.map((td) => cellContent(td, document));
+    return tds.map(() => { const d = document.createElement('div'); d.textContent = '\u200b'; return d; });
+  });
   const variants = [];
   const blue = rows[0] ? [...rows[0].children].findIndex((td) => td.classList.contains('dbagRefreshTableCellLightBlue')) : -1;
   if (blue >= 0) variants.push(`col-blue-${blue + 1}`);
@@ -101,6 +108,20 @@ export function flow(root, document, { headings = true } = {}) {
         return;
       }
       if (tag === 'TABLE') { out.push(tableBlock(el, document)); return; }
+      // an empty component between text and a label draws one empty line on www (order 159)
+      if (el.matches('div.paragraph') && emptyComponent(el.innerHTML)) {
+        const prev = el.previousElementSibling?.matches('div.paragraph') ? el.previousElementSibling : null;
+        const next = el.nextElementSibling;
+        if (lineBeforeLabel({
+          prev: componentKind(prev ? { text: prev.textContent, media: !!prev.querySelector('img, table, iframe, video') } : null),
+          prevTable: !!prev?.querySelector('table'),
+          empty: true,
+          nextLabel: !!next?.matches('div.paragraph') && !!next.querySelector(':scope > div > p.p--heading-2:first-child, :scope > p.p--heading-2:first-child'),
+        })) {
+          const line = document.createElement('p'); line.textContent = '\u200b'; out.push(line);
+        }
+        return;
+      }
       // a chart with its chartbox values (onLoad): block chart (donut | stacked), one row per value
       if (el.matches('.dbx-chart')) {
         let data = null;

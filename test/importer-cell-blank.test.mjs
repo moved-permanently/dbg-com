@@ -4,8 +4,9 @@ import { lineOnlyCell } from '../tools/importer/lib/cell-lines.js';
 
 // order 159: the board CVs' tables (table-hide-headline) start with a row of cells holding only a
 // no-break space; the browser draws one empty line there (the row is 63 px on www at 1280: 20 px
-// padding, a 23 px line, 20 px), the import made the cells empty (40 px). A cell that is blank but
-// draws a line keeps one empty line; a really empty cell (Group websites, Media contacts) stays empty.
+// padding, a 23 px line, 20 px), the import made the cells empty (40 px). A blank cell that
+// draws a line keeps one empty line; a really empty cell (Group websites, Media contacts)
+// stays empty.
 
 test('lineOnlyCell: a cell of only a no-break space or one break draws one empty line', () => {
   assert.equal(lineOnlyCell('&nbsp;'), true);
