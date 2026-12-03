@@ -4,8 +4,9 @@
  * @param {string} columnClass the class of the tiles' grid column (grid6Col / gridHalfCol: cols-2,
  *   grid4Col: cols-3, else cols-4)
  * @param {string[]} tileClasses each tile's .contact-block classes, in order
- * @returns {string[]} cols-N, contact, then person (no highlighted address box, teaserSpecial) and
- *   light-blue (the first box is www's light-blue one: AGM, Kontakt)
+ * @returns {string[]} cols-N, contact, then person (no highlighted address box, teaserSpecial),
+ *   light-blue (the first box is www's light-blue one: AGM, Kontakt) and column (the portrait
+ *   above the text: www column-view)
  */
 export function contactVariants(columnClass, tileClasses) {
   const col = String(columnClass || '');
@@ -16,6 +17,8 @@ export function contactVariants(columnClass, tileClasses) {
   const variants = [cols, 'contact'];
   if (!tiles.some((t) => t.includes('teaserSpecial'))) variants.push('person');
   if (tiles[0]?.includes('light-blue')) variants.push('light-blue');
+  // the portrait above the text on every width (www column-view: the QSB / QAR tabs, order 189)
+  if (variants.includes('person') && tiles.length && tiles.every((t) => t.includes('column-view'))) variants.push('column');
   return variants;
 }
 

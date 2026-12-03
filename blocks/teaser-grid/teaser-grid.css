@@ -164,7 +164,9 @@ body:not(.eurex) .teaser-grid.contact:not(.person) :where(.teaser-grid-body > p:
   }
 }
 
-/* variant person (with contact; added by cluster-static) — source .contact-block.normal-contact
+/* variant person (with contact; added by cluster-static) — source .contact-block.normal-contact;
+   variant column (order 189: www column-view, the QSB / QAR tabs) keeps the portrait above the text
+   on every width
    (dbg-refresh.css L7505–7765): round 140 px portrait LEFT of the text (40 px), column and
    centred below 769; 24/36 bold name, 17/24 department, 20 px after the title block, icon rows
    17/24 with 8 px between (phone / mail / LinkedIn glyphs added by the block JS) */
@@ -262,12 +264,12 @@ body:not(.eurex) .teaser-grid.contact:not(.person) :where(.teaser-grid-body > p:
 }
 
 @media (width >= 769px) {
-  .teaser-grid.contact.person .teaser-grid-card {
+  .teaser-grid.contact.person:not(.column) .teaser-grid-card {
     flex-direction: row;
     align-items: stretch;
   }
 
-  .teaser-grid.contact.person .teaser-grid-media {
+  .teaser-grid.contact.person:not(.column) .teaser-grid-media {
     margin: 0 40px 0 0;
   }
 

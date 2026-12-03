@@ -32,6 +32,7 @@ import { spanCells } from '../lib/table-spans.js';
 import { pictureTable } from '../lib/picture-table.js';
 import { quoteCells } from '../lib/quote-row.js';
 import { titleBreak } from '../lib/title-break.js';
+import { keepsCellPicture, linkedPictureAlt } from '../lib/linked-picture.js';
 
 const CLEAN_ATTRS = ['class', 'style', 'id', 'width', 'height', 'align', 'valign', 'border', 'cellpadding', 'cellspacing'];
 function clean(node) {
@@ -45,7 +46,18 @@ function cellContent(td, document, { pictures = false } = {}) {
   // the German pages carry no images in table cells (company logos are dropped), except in a table
   // of pictures (lib/picture-table.js, order 176: the annual report's key figures)
   td = td.cloneNode(true);
-  if (!pictures) td.querySelectorAll('img, picture').forEach((i) => (i.closest('p') && !i.closest('p').textContent.trim() ? i.closest('p') : i).remove());
+  // a picture that is a link's only content stays, its alt naming the link (lib/linked-picture.js,
+  // order 189: the ambassadors' LinkedIn logos)
+  if (!pictures) {
+    td.querySelectorAll('img, picture').forEach((i) => {
+      const a = i.closest('a');
+      if (keepsCellPicture({ inLink: !!a, linkText: a?.textContent })) {
+        (i.matches('img') ? [i] : [...i.querySelectorAll('img')]).forEach((img) => img.setAttribute('alt', linkedPictureAlt({ alt: img.getAttribute('alt'), href: a.getAttribute('href') })));
+        return;
+      }
+      (i.closest('p') && !i.closest('p').textContent.trim() ? i.closest('p') : i).remove();
+    });
+  }
   // empty lines of the cell stay as empty paragraphs (lib/cell-lines.js, order 140)
   const nbsp = () => { const e = td.ownerDocument.createElement('p'); e.textContent = '\u200b'; return e; };
   [...td.children].filter((n) => n.tagName === 'P').forEach((p) => {
