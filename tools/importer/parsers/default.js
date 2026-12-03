@@ -31,6 +31,7 @@ import { subheadlineStyle } from '../lib/subheadline.js';
 import { spanCells } from '../lib/table-spans.js';
 import { pictureTable } from '../lib/picture-table.js';
 import { quoteCells } from '../lib/quote-row.js';
+import { titleBreak } from '../lib/title-break.js';
 
 const CLEAN_ATTRS = ['class', 'style', 'id', 'width', 'height', 'align', 'valign', 'border', 'cellpadding', 'cellspacing'];
 function clean(node) {
@@ -341,7 +342,16 @@ export default function parse(element, { document }) {
     // take the intro container along, unless it holds blocks of their own (lightbox, tabs, profiles, contacts)
     const own = '.teaser-lightbox, [data-module="pe14-tabs"], .contact-big-teaser, .contact-block';
     if (next?.matches('.eurex-document-teaser-container') && !next.querySelector(own)) {
-      out.push(...article(next, document));
+      const text = article(next, document);
+      // a label first in the text of a title without subheadline opens its own section, so it is
+      // no subheadline (lib/title-break.js, order 182)
+      const first = text.find((n) => n.nodeType === 1);
+      // an empty label (an empty line on www: the CVs' picture follows) is no heading
+      const firstHeading = /^H[2-6]$/.test(first?.tagName || '') && !!first.textContent.replace(/\u200b/g, '').trim();
+      if (titleBreak({
+        title: h1, sub, firstHeading, legal: document.body.hasAttribute('data-dbg-legal'),
+      })) out.push(document.createElement('hr'));
+      out.push(...text);
       next.replaceChildren();
     }
     // only a subheadline (no title): its section draws it as www does (lib/subheadline.js, order 146)
