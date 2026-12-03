@@ -153,3 +153,29 @@ test('GET /api/search-index.json: an announcement copy of the group under its ow
   const items = body.items || body.body?.items;
   assert.deepEqual(items.filter((i) => i.brand === 'dbg').map((i) => [i.path.split('/').pop(), i.lastModified]), [['t-1', Date.parse('2019-02-01T12:00:00Z') / 1000], ['x', 1764720000]]);
 });
+
+test('announcementDate: www\'s German date line "Datum: 14. Nov.. 2023 10:45" with German month names (Jan., März, Mai, Juni, Juli, Okt., Dez.)', () => {
+  assert.equal(announcementDate('Datum: 14. Nov.. 2023 10:45'), '2023-11-14');
+  assert.equal(announcementDate('Datum: 3. März. 2021 09:00'), '2021-03-03');
+  assert.equal(announcementDate('Datum: 1. Juli. 2020 18:30'), '2020-07-01');
+  assert.equal(announcementDate('Datum: 22. Mai. 2019 08:00'), '2019-05-22');
+  assert.equal(announcementDate('Datum: 30. Juni 2022'), '2022-06-30');
+  assert.equal(announcementDate('Datum: 5. Okt.. 2018 12:00'), '2018-10-05');
+  assert.equal(announcementDate('Datum: 31. Dez.. 2024 23:59'), '2024-12-31');
+  assert.equal(announcementDate('Datum: 9. Jan.. 2025 07:00'), '2025-01-09');
+  assert.equal(announcementDate('Datum: 30. Feb.. 2025 07:00'), null);
+});
+
+test('the plan: a stored copy without a date it can read is marked (published empty) and not read again; search keeps its time', async () => {
+  const env = { IMPORTS: d1(), ADMIN_API_KEY: 'k' };
+  const w = {
+    fetcher: async (url) => (new URL(url).host === 'main--dbg-com--moved-permanently.aem.page' ? new Response('', { status: 404 }) : new Response(DETAIL('Testdaten ohne Datum'))),
+    clock: () => 0,
+    sleep: async () => {},
+  };
+  const item = { source: 'dbg-ad-hoc', lang: 'de', url: `https://www.deutsche-boerse.com${AD}/Testdaten-7`, title: 'T', date: '2026-11-01' };
+  await writeAnnouncements(env, { rows: [item], plan: { plan: 'IR', number: 9600 }, step: () => {}, ...w });
+  const row = () => env.IMPORTS.sql.prepare('SELECT published FROM announcement_pages').get();
+  assert.equal(row().published, '', 'marked: no date');
+  assert.deepEqual(withAnnouncementDates([{ brand: 'dbg', path: `${AD}/testdaten-7`, lastModified: 5 }], new Map([[`${AD}/testdaten-7`, '']]))[0].lastModified, 5);
+});
