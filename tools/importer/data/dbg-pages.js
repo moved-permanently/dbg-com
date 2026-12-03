@@ -1469,6 +1469,153 @@ export default {
    "meta": "auto"
   },
   {
+   "de": "/dbg-de/maerkte-services/ps-marktdaten/ps-analytische-kennzahlen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-marktdaten/ps-analytische-kennzahlen",
+   "en": "/dbg-en/markets-services/ps-market-data/ps-regulatory-services",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-market-data/ps-regulatory-services",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-preipo-listing/qar-overview/ambassadors",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-preipo-listing/qar-overview/ambassadors",
+   "en": "/dbg-en/markets-services/ps-pre-ipo-listing/qsb-overview/ambassadors",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-pre-ipo-listing/qsb-overview/ambassadors",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-preipo-listing/qar-overview/faq",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-preipo-listing/qar-overview/faq",
+   "en": "/dbg-en/markets-services/ps-pre-ipo-listing/qsb-overview/faq",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-pre-ipo-listing/qsb-overview/faq",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-preipo-listing/qar-overview/netzwerkveranstaltungen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-preipo-listing/qar-overview/netzwerkveranstaltungen",
+   "en": "/dbg-en/markets-services/ps-pre-ipo-listing/qsb-overview/networking-events",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-pre-ipo-listing/qsb-overview/networking-events",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-preipo-listing/qar-overview/pruefung-qar",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-preipo-listing/qar-overview/pruefung-qar",
+   "en": "/dbg-en/markets-services/ps-pre-ipo-listing/qsb-overview/qsb-member",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-pre-ipo-listing/qsb-overview/qsb-member",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-m7/ps-m7-proposal",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-7-market-technology/ps-m7/ps-m7-proposal",
+   "en": "/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-m7/ps-m7-proposal-power-market",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-7-market-technology/ps-m7/ps-m7-proposal-power-market",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-technologie/ps-loesungen-finanzmaerkte/ps-loesungen-finanzmaerkte-referenzen",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-technologie/ps-loesungen-finanzmaerkte/ps-loesungen-finanzmaerkte-referenzen",
+   "en": "/dbg-en/markets-services/ps-technology/ps-financial-markets-solutions/ps-financial-markets-solutions-references",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-technology/ps-financial-markets-solutions/ps-financial-markets-solutions-references",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/deutsche-boerse-group/lokation-cork/cork-unternehmenskultur",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/deutsche-boerse-group/lokation-cork/cork-unternehmenskultur",
+   "en": "/dbg-en/about-us/deutsche-boerse-group/location-cork/cork-culture",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/deutsche-boerse-group/location-cork/cork-culture",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-hd/reg-topics-brexit/brexit-milestone-en",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-hd/reg-topics-brexit/brexit-milestone-en",
+   "en": "/dbg-en/about-us/regulation/regulation-hd/reg-topics-brexit/brexit-milestone",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/about-us/regulation/regulation-hd/reg-topics-brexit/brexit-milestone",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/handel/ps-handelszeiten-kalender/ps-zeiten-kalender-derivativemarkt",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/handel/ps-handelszeiten-kalender/ps-zeiten-kalender-derivativemarkt",
+   "en": null,
+   "enUrl": null,
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/handel/ps-handelszeiten-kalender/ps-zeiten-kalender-fx",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/handel/ps-handelszeiten-kalender/ps-zeiten-kalender-fx",
+   "en": null,
+   "enUrl": null,
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/handel/ps-handelszeiten-kalender/ps-zeiten-kalender-kassamarkt",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/handel/ps-handelszeiten-kalender/ps-zeiten-kalender-kassamarkt",
+   "en": null,
+   "enUrl": null,
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-preipo-listing/qar-overview/pruefung-far",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-preipo-listing/qar-overview/pruefung-far",
+   "en": null,
+   "enUrl": null,
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/maerkte-services/ps-preipo-listing/qar-overview/verlaengerungsantrag-qar",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/maerkte-services/ps-preipo-listing/qar-overview/verlaengerungsantrag-qar",
+   "en": null,
+   "enUrl": null,
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats/visit-the-stock-exchange/introduction-presentation",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats/visit-the-stock-exchange/introduction-presentation",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats/visit-the-stock-exchange/vip-programme",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats/visit-the-stock-exchange/vip-programme",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats/visit-the-stock-exchange/visitors-gallery",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/ps-pre-ipo-listing/strategic-event-formats/visit-the-stock-exchange/visitors-gallery",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/markets-services/trading/ps-trading-models-services/ps-models-cash-market",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/trading/ps-trading-models-services/ps-models-cash-market",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/markets-services/trading/ps-trading-models-services/ps-models-derivatives-market",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/trading/ps-trading-models-services/ps-models-derivatives-market",
+   "meta": "auto"
+  },
+  {
+   "de": null,
+   "deUrl": null,
+   "en": "/dbg-en/markets-services/trading/ps-trading-models-services/ps-models-fx-360t",
+   "enUrl": "https://www.deutsche-boerse.com/dbg-en/markets-services/trading/ps-trading-models-services/ps-models-fx-360t",
+   "meta": "auto"
+  },
+  {
+   "de": "/dbg-de/ueber-uns/regulierung/regulation-hd/reg-topics-brexit/brexit-vorbereitung-de",
+   "deUrl": "https://www.deutsche-boerse.com/dbg-de/ueber-uns/regulierung/regulation-hd/reg-topics-brexit/brexit-vorbereitung-de",
+   "en": null,
+   "enUrl": null,
+   "meta": "auto"
+  },
+  {
    "de": "/dbg-de/investor-relations/mitteilungen-und-services/sign-up-service",
    "deUrl": "https://www.deutsche-boerse.com/dbg-de/investor-relations/mitteilungen-und-services/sign-up-service",
    "en": "/dbg-en/investor-relations/announcements-and-services/sign-up-service",
