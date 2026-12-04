@@ -82,6 +82,15 @@ test('type comes from the path: press release, news, circular, else page', () =>
     '/ex-en/find/circulars': 'page',
     '/ex-en/find/circulars/circular-5789404': 'circular',
     '/ex-en/find/news-center/news/eurex-launches-xyz-4321987': 'news',
+    // order 206: the circulars plan's German copies are circulars too (both of www's names),
+    // the list and the subscription page stay pages; English circulars and newsflashes stay so
+    '/ex-de/ressourcen/rundschreiben/circular-5678154': 'circular',
+    '/ex-de/ressourcen/rundschreiben/rundschreiben-5678156': 'circular',
+    '/ex-de/ressourcen/rundschreiben': 'page',
+    '/ex-de/ressourcen/rundschreiben-newsflashes-abonnieren': 'page',
+    '/ex-en/find/circulars/circular-5678152': 'circular',
+    '/ex-en/find/circulars/eurex-readiness-newsflash-updates-2026-5678150': 'circular',
+    '/dbg-de/maerkte-services/ps-preipo-listing/ps-statistiken-rundschreiben': 'page',
   };
   Object.entries(cases).forEach(([path, type]) => assert.equal(valueFor('type', path), type, path));
   assert.equal(property('type').select, 'none');
@@ -96,7 +105,9 @@ test('lang comes from the language folder of the path', () => {
   // order 137: the German Eurex pages index as de from their folder, no index change needed
   assert.equal(valueFor('lang', '/ex-de'), 'de');
   assert.equal(valueFor('lang', '/ex-de/maerkte/idx/dax/dax-futures-141170'), 'de');
-  assert.equal(valueFor('type', '/ex-de/ressourcen/rundschreiben/rundschreiben-5789406'), 'page');
+  // order 206 (was page since order 137): a German circular copy is a circular
+  const copy = '/ex-de/ressourcen/rundschreiben/rundschreiben-5789406';
+  assert.equal(valueFor('type', copy), 'circular');
 });
 
 test('title, description, image and lastModified come from the head and headers', () => {
