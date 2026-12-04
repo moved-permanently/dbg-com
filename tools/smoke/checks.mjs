@@ -944,8 +944,10 @@ export function vendorListVerdict(body) {
   if (!body.sources?.files?.length) {
     return { status: 'WARN', detail: 'the vendor list files (plans 367 and 250) have not been dropped yet' };
   }
-  const detail = `${vendors} vendors (${named} named from the public vendor list), ${products} products, `
-    + `${pairs.toLocaleString('en-US')} vendor products`;
+  // order 198: where the names come from: the vendor master (plan 187) or the public vendor list
+  const { fromMaster = 0, fromPublic = named - fromMaster } = body.counts;
+  const detail = `${vendors} vendors (${named} named: ${fromMaster} from the vendor master, ${fromPublic} from the public vendor list), `
+    + `${products} products, ${pairs.toLocaleString('en-US')} vendor products`;
   return vendors >= VENDORS_FLOOR
     ? { status: 'OK', detail }
     : { status: 'FAIL', detail: `${detail}; at least ${VENDORS_FLOOR} vendors expected` };
