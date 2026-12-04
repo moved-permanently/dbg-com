@@ -29,3 +29,9 @@ test('sameTitle: whitespace (also no-break and zero-width spaces) and case do no
   assert.equal(sameTitle('Testdaten', 'Testdaten 2026'), false);
   assert.equal(sameTitle('', ''), false, 'an empty heading repeats nothing');
 });
+
+test('oneH1: a heading in a block that repeats the title is the block\'s own and stays (an h1 there becomes an h2)', () => {
+  const title = 'Testdaten Vorstand';
+  const b = (level, text) => ({ level, text, inBlock: true });
+  assert.deepEqual(oneH1([h(1, title), b(2, title), b(1, title), h(2, title)]), ['keep', 'keep', 2, 'drop']);
+});

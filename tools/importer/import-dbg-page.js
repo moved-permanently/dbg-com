@@ -29,6 +29,7 @@ import { blankLine } from './lib/cell-lines.js';
 import { emptyLabelLines } from './lib/labels.js';
 import { componentKind, lineBeforeLabel } from './lib/table-spacing.js';
 import { headingLevels, titleFirst } from './lib/headings.js';
+import { oneH1 } from './lib/one-h1.js';
 import { breakAfterAccordion, nextKind } from './lib/accordion-end.js';
 import { GROUP_END } from './parsers/accordion.js';
 import { pageMeta, articleTemplate, legalTemplate } from './lib/pagemeta.js';
@@ -299,6 +300,24 @@ export default {
       })));
       if (m.parentElement === result && breakAfterAccordion({ next })) m.removeAttribute(GROUP_END);
       else m.remove();
+    });
+    // one h1 a page (order 205, lib/one-h1.js): a heading further down in the running text that
+    // repeats the title is dropped (one in a block, a table here, is the block's own), any further
+    // h1 becomes an h2
+    const all = [...result.querySelectorAll('h1, h2, h3, h4, h5, h6')];
+    oneH1(all.map((h) => ({
+      level: Number(h.tagName[1]), text: h.textContent, inBlock: Boolean(h.closest('table')),
+    }))).forEach((what, i) => {
+      if (what === 'keep') return;
+      const h = all[i];
+      if (what === 'drop') {
+        h.remove();
+        return;
+      }
+      const n = document.createElement(`h${what}`);
+      [...h.attributes].forEach((a) => n.setAttribute(a.name, a.value));
+      n.append(...h.childNodes);
+      h.replaceWith(n);
     });
     // no skipped heading level (Lighthouse heading-order): an h3 right after the h1 becomes an h2
     const heads = [...result.querySelectorAll('h1, h2, h3, h4, h5, h6')];
