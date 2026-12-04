@@ -267,6 +267,8 @@ function buildDrop(live, deps, ctx) {
     el('p', { class: 'ic-panel-text' }, 'Drop a file named HHMMSS_<plan number>_<name>.<ext>, for example 072122_9900_testdaten.csv. The plan number routes it to that plan of the sheet, whose connector reads it (CSV, a ZIP of CSV files, Excel or a PDF kept as it is). One bad row refuses the whole file and nothing is written.'),
     // order 202: stored in R2 and read from there; the sizes and the retention
     el('p', { class: 'ic-panel-text' }, 'Up to 100 MB go in one request; a larger file is sent in parts of 64 MiB. CSV and ZIP files of any size are read in parts; Excel and PDF files up to 10 MB. The file is stored while it is imported: deleted once its import finished ok, otherwise kept 7 days for a retry.'),
+    // order 205: the Worker's clock stands still while it only computes
+    el('p', { class: 'ic-panel-text' }, 'For a large file the step times and "Done after" are lower bounds: they count the Worker\'s clock, which stands still while the Worker only computes (unpacking, reading rows). The real time and CPU time of each request are in Workers Observability.'),
   );
   // order 162: DBG's formats as files to drop, built from public data (invented numbers)
   const sample = (file, label) => el('a', { href: `/api/import/sample/${file}`, download: '' }, label);

@@ -588,6 +588,13 @@ with the file's `bytes`, `parts`, `key` and `storeMs`, then `read`, `map`, `writ
 `import/drops.js` (routes), `import/drop-store.js` (the rules), `import/zip-ranges.js` and
 `import/zip.js` (the ZIP), `import/csv.js` (`csvParser`, `readCsvStream`), `import/sources.js`.
 
+Times: the steps' `ms` and the monitor's "Done after" are measured with the Worker's clock, which
+only moves on I/O (a read from R2, a database call) and stands still while the Worker only
+computes. For a large, CPU-heavy file (unpacking, reading rows) they are lower bounds: the drop of
+a 149 MB ZIP answered "Done after 2.3 s" for a request of 7.2 s wall time and 4.1 s CPU time. The
+real wall and CPU time of each request are in Workers Observability (the dashboard, Workers &
+Pages -> dbg-edge -> Observability). The monitor's file drop says so.
+
 Retention: a drop is deleted as soon as its import finished ok. Any other is kept for a retry and
 the bucket's lifecycle rule deletes it 7 days after it was stored (an upload not completed within
 1 day is aborted). `POST /api/import/drop/retry?key=<key>` imports a kept drop again (the monitor
