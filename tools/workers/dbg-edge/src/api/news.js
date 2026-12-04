@@ -328,6 +328,16 @@ export function showcasePath(url) {
 
 const SHOWCASE_HOSTS = { dbg: 'deutsche-boerse.goeslive.today', eurex: 'eurex.goeslive.today' };
 
+/** the sources whose items link our copy where there is one (order 203: the circulars plan) */
+const LINK_OUR_COPY = new Set(['eurex-circulars']);
+
+/**
+ * where a list item links (order 203, `link` of /api/news, the list block and RSS): our copy of a
+ * circular where there is one, else the item's own URL (www, or a feed page of ours)
+ */
+export const itemLink = (item) => (LINK_OUR_COPY.has(item.source) && item.showcaseUrl
+  ? item.showcaseUrl : item.url ?? null);
+
 /**
  * the items with showcaseUrl (order 111): on the brand host where `index` ({ dbg, eurex }: Sets of
  * the query indexes' paths) has the item's import path, else null; feed imports are showcase
@@ -335,10 +345,11 @@ const SHOWCASE_HOSTS = { dbg: 'deutsche-boerse.goeslive.today', eurex: 'eurex.go
  */
 export function withShowcaseLinks(items, index, hosts = SHOWCASE_HOSTS) {
   return items.map((item) => {
-    if (item.source === 'feeds') return { ...item, showcaseUrl: item.url ?? null };
+    if (item.source === 'feeds') return { ...item, showcaseUrl: item.url ?? null, link: item.url ?? null };
     const at = index && showcasePath(item.url);
     const host = at && hosts[at.brand];
-    return { ...item, showcaseUrl: host && index[at.brand]?.has(at.path) ? `https://${host}${at.path}` : null };
+    const showcaseUrl = host && index[at.brand]?.has(at.path) ? `https://${host}${at.path}` : null;
+    return { ...item, showcaseUrl, link: itemLink({ ...item, showcaseUrl }) };
   });
 }
 
@@ -458,7 +469,7 @@ export async function newsRss(url, env = {}) {
   const items = body.items.map((i) => {
     const date = new Date(i.time || berlinToIso(`${i.date}T00:00:00`)).toUTCString();
     const tags = (i.tags || []).map((t) => `<category>${xml(t)}</category>`).join('');
-    return `<item><title>${xml(i.title)}</title><link>${xml(i.url)}</link>`
+    return `<item><title>${xml(i.title)}</title><link>${xml(i.link || i.url)}</link>`
       + `<guid isPermaLink="true">${xml(i.url)}</guid><pubDate>${date}</pubDate>${tags}</item>`;
   });
   const rss = '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>'

@@ -35,8 +35,8 @@ const DETAIL = (date = 'Dec 01, 2026', lang = 'en') => `<html><body>
 <ul class="dbx-linklist__items"><li class="dbx-linklist__item "><a href="/resource/blob/1/aa/data/Testdaten_Attach1.pdf" class="dbx-link dbx-linklist__link "> <i class="dbx-icon icon-download"></i> Attachment 1 to Eurex circular 083/26 </a></li></ul></aside>
 <div class="dbx-footer-teaser"><div class="dbx-card__main "><div class="dbx-tagline dbx-tagline--medium"><span class="dbx-tagline__text">Stay ahead of the curve</span></div>
 <a href="/ex-en/find/newsletter-subscription" class="dbx-card__heading dbx-link"><h2 class="dbx-card__heading dbx-heading dbx-heading--ml"> Market &amp; Product Updates </h2></a>
-<p class="dbx-card__short-text">Subscribe for Testdaten insights.</p>
-<a href="/ex-en/find/newsletter-subscription" class="space-cta dbx-btn">Go to Newsletter Subscription</a></div></div>
+<div class="dbx-card__short-text" > Subscribe for Testdaten insights. </div>
+<div ><div class="space-cta"><a href="/ex-en/find/newsletter-subscription" class="dbx-link dbx-link--cta-btn "> Go to Newsletter Subscription </a></div></div></div></div>
 <div class="dbx-toolbar">Trading calendar</div>
 </body></html>`;
 
@@ -137,4 +137,10 @@ test('circularTodo: the items without a page, newest first by date over both lis
   assert.deepEqual(circularTodo(items, done, { perRun: 25, cap: 4 }).take.map((x) => x.path.split('-').pop()), ['2'], 'the pilot: 3 taken before, 1 more');
   assert.deepEqual(circularTodo(items, done, { perRun: 25, cap: 3 }).take, []);
   assert.equal(circularTodo([{ ...it('en', 9, '2026-12-01'), url: 'https://www.eurex.com/ex-en/find/news-center/x-9' }], new Map()).total, 0, 'not a circular');
+  // a circular that failed is tried again first; it was taken already, so the cap is not used up
+  const retry = new Map([['/ex-en/find/circulars/circular-4', 'copied'], ['/ex-en/find/circulars/circular-3', 'retry']]);
+  const t3 = circularTodo(items, retry, { perRun: 25, cap: 3 });
+  assert.deepEqual(t3.take.map((x) => x.path.split('-').pop()), ['3', '1'], 'the retry, then one new: 2 taken, cap 3');
+  assert.deepEqual([t3.failed, t3.left], [1, 4], 'a retry is failed and still left, as plan 9600 counts it');
+  assert.deepEqual(circularTodo(items, retry, { perRun: 1 }).take.map((x) => x.path.split('-').pop()), ['3']);
 });

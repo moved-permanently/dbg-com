@@ -17,6 +17,7 @@ import { ApiError } from './api/http.js';
 import { isOwnKey } from './api/own-key.js';
 import { readCopies, copyAnswer, COPY_MAX_AGE_S } from './changes-copy.js';
 import { announcementKind } from './import/announcements.js';
+import { circularKind } from './import/circulars.js';
 import {
   SITES, isPublicPage, changeEntries, readSiteLog, minute,
 } from './changes-log.js';
@@ -37,8 +38,13 @@ const CACHE_S = 60;
  * detail under one of the three IR lists, DE and EN; about 1,000 publishes over its backfill),
  * else page. From the path, so the stored copies of the feed need no change.
  */
-export const changeType = (e) => (e.brand === 'dbg' && announcementKind(e.path) ? 'announcement' : 'page');
-export const CHANGE_TYPES = ['page', 'announcement', 'all'];
+export const changeType = (e) => {
+  if (e.brand === 'dbg' && announcementKind(e.path)) return 'announcement';
+  // order 203: a Eurex circular the circulars plan copies (EN and DE)
+  if (e.brand === 'eurex' && circularKind(e.path)) return 'circular';
+  return 'page';
+};
+export const CHANGE_TYPES = ['page', 'announcement', 'circular', 'all'];
 
 /**
  * how close to the plan's refresh of a path a publish of it is that refresh (order 190): a refresh
@@ -86,7 +92,7 @@ export function changesQuery(url, now = Date.now()) {
   const lang = p.get('lang');
   if (lang && !['de', 'en'].includes(lang)) throw new ApiError(400, 'bad-request', 'lang must be de or en');
   const type = p.get('type') || 'page';
-  if (!CHANGE_TYPES.includes(type)) throw new ApiError(400, 'bad-request', 'type must be page, announcement or all');
+  if (!CHANGE_TYPES.includes(type)) throw new ApiError(400, 'bad-request', 'type must be page, announcement, circular or all');
   return {
     since: new Date(since).toISOString(), brands: brand ? [brand] : ['dbg', 'eurex'], lang: lang || null, type, clamped,
   };

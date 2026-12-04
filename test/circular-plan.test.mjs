@@ -1,0 +1,172 @@
+/* order 203: the Eurex circulars plan's writing (target circular-pages) and reading (connector
+   eurex-circulars): without dbg-eurex's publish key nothing is read; with it each circular read
+   once from www.eurex.com (a browser's agent, at least 2.5 s apart), a page of the site there
+   already (the first Eurex batch's circular) left alone and counted, the copies stored, previewed
+   and published on dbg-eurex with its own key, the pilot cap over runs, a 429 stops; the overlay
+   serves the plan's copies only; the lists read fresh, the last 12 months, one failing list short.
+   D1 on node:sqlite, fetches recorded, the clock and the waits fake. Texts invented. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { SCHEMA } from '../tools/workers/dbg-edge/src/import/index.js';
+import {
+  writeCirculars, circularStatus, readCircularLists, CIRCULAR_GAP_MS,
+} from '../tools/workers/dbg-edge/src/import/circular-plan.js';
+import { overlay } from '../tools/workers/dbg-edge/src/import/index.js';
+
+function d1() {
+  const db = new DatabaseSync(':memory:');
+  db.exec(SCHEMA);
+  const statement = (sql, args = []) => ({
+    bind: (...a) => statement(sql, a),
+    all: async () => ({ results: db.prepare(sql).all(...args).map((r) => ({ ...r })) }),
+    first: async () => { const r = db.prepare(sql).get(...args); return r ? { ...r } : null; },
+    run: async () => { db.prepare(sql).run(...args); return { success: true }; },
+  });
+  return { prepare: (sql) => statement(sql), batch: async (list) => Promise.all(list.map((s) => s.run())), sql: db };
+}
+
+const EN = 'https://www.eurex.com/ex-en/find/circulars';
+const DE = 'https://www.eurex.com/ex-de/ressourcen/rundschreiben';
+const row = (n, lang = 'en', date = `2026-11-${String(28 - n).padStart(2, '0')}`) => ({
+  url: `${lang === 'en' ? EN : DE}/circular-${n === 0 ? 6 : n}`, lang, title: `0${n}0/2026: Testdaten ${n}`, date,
+});
+const detail = (n) => `<html><div class="topline"><div class="dbx-tagline-date__topline"> <span id="">Nov 2${n}, 2026</span><p class="dbx-tagline-date__items"> Eurex </p></div></div>
+<div class="dbx-article-header"><h1 class="dbx-heading dbx-article-header__heading">Testdaten ${n}</h1><div class="dbx-article-header__teaser-text"> Eurex Circular 0${n}0/26 Testdaten ${n} </div></div>
+<div class="dbx-container dbx-richtext"><div><p>Testdaten AG hat etwas eingeführt.</p></div></div></html>`;
+const path = (n, lang = 'en') => (lang === 'en' ? `/ex-en/find/circulars/circular-${n}` : `/ex-de/ressourcen/rundschreiben/circular-${n}`);
+
+function world({ www = () => 200, existing = [] } = {}) {
+  let now = 0;
+  const calls = [];
+  const fetcher = async (url, init = {}) => {
+    const headers = new Headers(init.headers || {});
+    calls.push({
+      url, at: now, ua: headers.get('user-agent'), auth: headers.get('authorization'),
+    });
+    now += 300;
+    const u = new URL(url);
+    if (u.host === 'www.eurex.com') {
+      const n = Number(u.pathname.split('-').pop());
+      const status = www(n);
+      return new Response(status === 200 ? detail(n) : 'no', { status });
+    }
+    if (u.host === 'main--dbg-eurex--moved-permanently.aem.page') return new Response('', { status: existing.includes(u.pathname) ? 200 : 404 });
+    return new Response('{}', { status: 200 });
+  };
+  return {
+    calls, fetcher, clock: () => now, sleep: async (ms) => { now += ms; },
+  };
+}
+const env = (extra = {}) => ({
+  IMPORTS: d1(), ADMIN_API_KEY: 'com-key', ADMIN_API_KEY_EUREX: 'eurex-key', OVERLAY_TOKEN: 'overlay-token', ...extra,
+});
+const plan = (extra = {}) => ({ plan: 'Eurex circulars', number: 9610, ...extra });
+
+test('writeCirculars: without dbg-eurex\'s publish key nothing is read or written, and /api/status says why', async () => {
+  const e = env({ ADMIN_API_KEY_EUREX: undefined });
+  const w = world();
+  const r = await writeCirculars(e, {
+    rows: [row(1)], plan: plan(), step: () => {}, fetcher: w.fetcher, sleep: w.sleep, clock: w.clock,
+  });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /no publish key for dbg-eurex/);
+  assert.equal(w.calls.length, 0);
+  const s = await circularStatus(e);
+  assert.equal(s.ok, false);
+  assert.match(s.error, /no publish key for dbg-eurex/);
+});
+
+test('writeCirculars: each circular read once (a browser\'s agent, at least 2.5 s apart); the page of the site left alone and counted; the copies stored and published on dbg-eurex with its own key; the overlay serves them', async () => {
+  const e = env();
+  const w = world({ existing: [path(2)] });
+  const r = await writeCirculars(e, {
+    rows: [row(1), row(2), row(3, 'de')], plan: plan(), step: () => {}, fetcher: w.fetcher, sleep: w.sleep, clock: w.clock,
+  });
+  assert.equal(r.ok, true);
+  assert.deepEqual([r.summary.total, r.summary.copied, r.summary.exists, r.summary.left], [3, 2, 1, 0]);
+  const www = w.calls.filter((c) => c.url.startsWith('https://www.eurex.com'));
+  assert.deepEqual(www.map((c) => c.url.split('-').pop()), ['1', '3'], 'the existing page is not read');
+  assert.ok(www.every((c) => /Mozilla\/5\.0/.test(c.ua)));
+  www.slice(1).forEach((c, i) => assert.ok(c.at - www[i].at >= CIRCULAR_GAP_MS));
+  const admin = w.calls.filter((c) => c.url.startsWith('https://admin.hlx.page/'));
+  assert.deepEqual(admin.map((c) => c.url.replace('https://admin.hlx.page/', '')), [
+    `preview/moved-permanently/dbg-eurex/main${path(1)}`, `live/moved-permanently/dbg-eurex/main${path(1)}`,
+    `preview/moved-permanently/dbg-eurex/main${path(3, 'de')}`, `live/moved-permanently/dbg-eurex/main${path(3, 'de')}`,
+  ]);
+  assert.ok(admin.every((c) => c.auth === 'token eurex-key'), 'dbg-eurex\'s key, not dbg-com\'s');
+  const rows = e.IMPORTS.sql.prepare('SELECT path, state, number, published FROM circular_pages ORDER BY path').all().map((x) => ({ ...x }));
+  assert.deepEqual(rows.map((x) => [x.path, x.state, x.number, x.published]), [
+    [path(3, 'de'), 'copied', '030/2026', '2026-11-23'],
+    [path(1), 'copied', '010/2026', '2026-11-21'],
+    [path(2), 'exists', null, null],
+  ]);
+  // the overlay: the plan's copy with the overlay token; the existing page (no docs row) 404
+  const ask = (p, token = 'overlay-token') => overlay(new Request(`https://eurex.goeslive.today/_overlay${p}.html`, { headers: { authorization: `Bearer ${token}` } }), e);
+  const ours = await ask(path(1));
+  assert.equal(ours.status, 200);
+  assert.match(await ours.text(), /<h1>Testdaten 1<\/h1>/);
+  assert.equal((await ask(path(2))).status, 404);
+  assert.equal((await ask(path(1), 'wrong')).status, 401);
+  // a later run reads nothing that is done
+  const again = world();
+  const r2 = await writeCirculars(e, {
+    rows: [row(1), row(2), row(3, 'de')], plan: plan(), step: () => {}, fetcher: again.fetcher, sleep: again.sleep, clock: again.clock,
+  });
+  assert.equal(again.calls.length, 0);
+  assert.deepEqual([r2.summary.copied, r2.summary.exists, r2.summary.left], [2, 1, 0]);
+  const s = await circularStatus(e);
+  assert.deepEqual([s.ok, s.total, s.copied, s.exists, s.failed, s.left], [true, 3, 2, 1, 0, 0]);
+});
+
+test('writeCirculars: the pilot (limit) caps every item ever taken, over runs; an item a list stops showing still counts; a 404 is failed and tried again; a 429 stops', async () => {
+  const e = env();
+  const rows = [row(1), row(2), row(3), row(4, 'de'), row(5, 'de')];
+  const w = world({ www: (n) => (n === 2 ? 404 : 200) });
+  const r = await writeCirculars(e, {
+    rows, plan: plan({ limit: 3 }), step: () => {}, fetcher: w.fetcher, sleep: w.sleep, clock: w.clock,
+  });
+  assert.deepEqual([r.summary.copied, r.summary.failed, r.summary.left, r.summary.limit], [2, 1, 3, 3]);
+  const w2 = world();
+  const r2 = await writeCirculars(e, {
+    rows: rows.slice(1), plan: plan({ limit: 3 }), step: () => {}, fetcher: w2.fetcher, sleep: w2.sleep, clock: w2.clock,
+  });
+  assert.deepEqual(w2.calls.filter((c) => c.url.startsWith('https://www.eurex.com')).map((c) => c.url.split('-').pop()), ['2'], 'the 404 tried again; no new one: the cap of 3 is taken');
+  assert.deepEqual([r2.summary.copied, r2.summary.failed], [3, 0]);
+  assert.equal(r2.summary.total, 5, 'circular 1, no longer in the list, still counts');
+  // a new circular www refuses (429): the run stops there
+  const w3 = world({ www: (n) => (n === 6 ? 429 : 200) });
+  const r3 = await writeCirculars(e, {
+    rows: [{ ...row(6), date: '2026-11-30' }, ...rows], plan: plan(), step: () => {}, fetcher: w3.fetcher, sleep: w3.sleep, clock: w3.clock,
+  });
+  assert.equal(w3.calls.filter((c) => c.url.startsWith('https://www.eurex.com')).length, 1, 'nothing read after the refusal');
+  assert.equal(r3.ok, false);
+  assert.match(r3.error, /www\.eurex\.com answered 429/);
+  assert.match((await circularStatus(e)).stopped, /answered 429/);
+  assert.doesNotMatch(JSON.stringify(await circularStatus(e)), /https?:/);
+});
+
+test('readCircularLists: both lists fresh from www.eurex.com at the plan\'s pace, the last 12 months only; a list www does not answer is short with its answer', async () => {
+  const NOW = Date.parse('2026-12-04T10:00:00Z');
+  const fmt = (d) => d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', timeZone: 'UTC' });
+  const days = (n) => Array.from({ length: n }, (_, i) => new Date(NOW - i * 20 * 86400000));
+  const page = (list, items) => `<html><form action="${new URL(list).pathname}/1234!search"></form>
+    ${items.map((d, i) => `<a class="teasable-search-result-link" href="${new URL(list).pathname}/circular-${d.getTime() / 1000}${i}"><p class="search-result-date">Release date: ${fmt(d)}</p><h2 class="search-result-tagline">Circulars | Eurex</h2><h1 class="search-result-description">0${i}/2026: Testdaten</h1></a>`).join('')}</html>`;
+  let t = 0;
+  const calls = [];
+  const fetcher = async (url, init = {}) => {
+    calls.push({ url, at: t, init });
+    t += 400;
+    const u = new URL(url);
+    const list = u.pathname.includes('/ex-de/') ? DE : EN;
+    if (list === DE && !u.search && calls.length > 0 && u.pathname.endsWith('rundschreiben')) return new Response('no', { status: 404 });
+    return new Response(page(list, u.search ? days(24) : days(10)));
+  };
+  const { files } = await readCircularLists(fetcher, { now: NOW, clock: () => t, sleep: async (ms) => { t += ms; } });
+  const [en, de] = files;
+  assert.ok(en.records.length > 10 && en.records.length < 24, `the last 12 months: ${en.records.length}`);
+  assert.ok(en.records.every((x) => x.date >= '2025-12-03'));
+  assert.deepEqual([de.records.length, de.partial, de.failed], [0, true, 404]);
+  calls.forEach((c) => assert.equal(c.init.cache, 'no-store'));
+  calls.slice(1).forEach((c, i) => assert.ok(c.at - calls[i].at >= CIRCULAR_GAP_MS));
+});

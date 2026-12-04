@@ -45,7 +45,7 @@ test('GET /api/news: the IR items have topic and teaser, also cut to a widget\'s
   };
   const body = await (await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/news?source=dbg-ad-hoc&lang=de&limit=3'), { ORIGINS }, { waitUntil: () => {} })).json();
   assert.equal(body.items.length, 3);
-  assert.deepEqual(Object.keys(body.items[0]).sort(), ['date', 'showcaseUrl', 'source', 'tags', 'teaser', 'title', 'topic', 'url']);
+  assert.deepEqual(Object.keys(body.items[0]).sort(), ['date', 'link', 'showcaseUrl', 'source', 'tags', 'teaser', 'title', 'topic', 'url']);
   assert.equal(body.items[0].topic, 'Ad-hoc-Meldung');
 });
 

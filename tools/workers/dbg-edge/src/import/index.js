@@ -39,6 +39,7 @@ import { bearerOk } from '../secrets.js';
 import { showcaseFile, SHOWCASE_FILES } from './showcase-download.js';
 import { announcementKind } from './announcements.js';
 import { releaseAnnouncement, releasedAnnouncements } from './announcement-plan.js';
+import { circularKind } from './circulars.js';
 
 export const SCHEMA = `CREATE TABLE IF NOT EXISTS docs (path TEXT PRIMARY KEY, feed TEXT NOT NULL, title TEXT,
   html TEXT NOT NULL, created TEXT NOT NULL);
@@ -87,13 +88,17 @@ export async function overlay(request, env) {
   // the feed pages, and since order 167 the IR announcement details the plan wrote: any other
   // path, and an announcement path without such a row, is the site's own content (404 here)
   const announcement = Boolean(announcementKind(path));
-  if ((!path.startsWith(FEED_PREFIX) && !announcement) || !env.IMPORTS) return text('Not Found', 404);
+  // order 203: the Eurex circulars the circulars plan wrote (dbg-eurex's overlay)
+  const circular = Boolean(circularKind(path));
+  if ((!path.startsWith(FEED_PREFIX) && !announcement && !circular) || !env.IMPORTS) return text('Not Found', 404);
   // constant time (order 118)
   if (!env.OVERLAY_TOKEN || !(await bearerOk(request, env.OVERLAY_TOKEN))) {
     return text('Unauthorized', 401);
   }
   const row = await env.IMPORTS.prepare('SELECT html, feed FROM docs WHERE path = ?').bind(path).first();
-  if (!row || (announcement && row.feed !== 'announcement')) return text('Not Found', 404);
+  if (!row || (announcement && row.feed !== 'announcement') || (circular && row.feed !== 'circular')) {
+    return text('Not Found', 404);
+  }
   return new Response(row.html, {
     headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
   });

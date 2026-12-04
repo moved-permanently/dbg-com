@@ -990,6 +990,23 @@ export function faultyFileVerdict(r) {
  * hour (it runs every 15 minutes), else FAIL; www stopped it (403, 429): FAIL with www's answer;
  * the pilot (a limit per list) and a backfill still running WARN; all copied OK.
  */
+/**
+ * order 203: the Eurex circulars plan (/api/status importPlans.circulars): copied of total, the
+ * pages that already were pages of the site, failed, left; WARN while some are left or before its
+ * first run (the plan waits for its publish key on dbg-eurex), FAIL when the last run stopped or
+ * is more than an hour old
+ */
+export function circularPlanVerdict(s, now = Date.now()) {
+  if (!s || !s.at) return { status: 'WARN', detail: 'the circulars plan has not run yet (inactive in /import-plans, or no publish key for dbg-eurex)' };
+  const age = Math.round((now - Date.parse(s.at)) / 60000);
+  const counts = `circulars: ${s.copied || 0} of ${s.total || 0} copied`
+    + `${s.exists ? `, ${s.exists} already a page of the site` : ''}${s.failed ? `, ${s.failed} failed` : ''}`
+    + `${s.left > 0 ? `, ${s.left} left` : ''}${s.limit ? ` (pilot: at most ${s.limit})` : ''}`;
+  if (!s.ok) return { status: 'FAIL', detail: `${s.stopped || s.error || 'the last run failed'}; ${counts}` };
+  if (age > 60) return { status: 'FAIL', detail: `the circulars plan has not run for ${age} min; ${counts}` };
+  return { status: s.left > 0 ? 'WARN' : 'OK', detail: `${counts}; last run ${age} min ago` };
+}
+
 export function announcementPlanVerdict(s, now = Date.now()) {
   if (!s || !s.at) return { status: 'FAIL', detail: 'the announcement plan has not run (no plan 9600 in /import-plans, or not active)' };
   const age = Math.round((now - Date.parse(s.at)) / 60000);

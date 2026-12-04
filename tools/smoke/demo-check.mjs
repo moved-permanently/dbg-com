@@ -36,7 +36,7 @@ import {
   REFUSED_CSV, refusedWhole, IR_LISTS, newsEntries, keptOnWww, darksiteVerdicts,
   nextjsProblems, pageContentProblems, changesCacheVerdict, changesAge, pressListProblems, rateCost, copyProblems, sbomProblems, alternatesProblems, eurexPair, serviceStatusProblems, versionVerdict, eurexGermanProblems, eurexGermanIndexProblems,
   bodySearchVerdict, adHocDepthVerdict, searchPagingVerdict, importPlansVerdict, eurexProductsVerdict,
-  announcementPlanVerdict, announcementNewestVerdict, changesLogVerdict,
+  announcementPlanVerdict, announcementNewestVerdict, changesLogVerdict, circularPlanVerdict,
   vendorListVerdict, suspensionsVerdict, faultyFileVerdict,
   eurexProductsProblems,
 } from './checks.mjs';
@@ -627,6 +627,16 @@ add('Announcements: plan 9600 read and run in the last hour, details copied N of
   const { res, body } = await getJson(`${G}/api/status`);
   if (res.status !== 200) return fail(`HTTP ${res.status}`);
   const v = announcementPlanVerdict(body.importPlans?.announcements);
+  if (v.status === 'FAIL') return fail(v.detail);
+  return v.status === 'WARN' ? warn(v.detail) : ok(v.detail);
+});
+
+// order 203: the Eurex circulars plan (copied / left / failed; WARN before its first run and
+// while circulars are left)
+add('Circulars: the Eurex circulars plan, circulars copied N of M (pilot, backfill and not run yet WARN)', async () => {
+  const { res, body } = await getJson(`${G}/api/status`);
+  if (res.status !== 200) return fail(`HTTP ${res.status}`);
+  const v = circularPlanVerdict(body.importPlans?.circulars);
   if (v.status === 'FAIL') return fail(v.detail);
   return v.status === 'WARN' ? warn(v.detail) : ok(v.detail);
 });

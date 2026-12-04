@@ -62,7 +62,8 @@ function renderItem(item, config, locale, t, headingTag) {
   if (config.source === 'all' && t[item.source]) meta.append(el('span', 'news-feed-source', t[item.source]));
   if (meta.children.length) li.append(meta);
   const title = el(headingTag, 'news-feed-title');
-  const href = safeUrl(item.url);
+  // order 203: our copy of a circular where there is one (link), else www
+  const href = safeUrl(item.link || item.url);
   if (href) {
     const a = el('a', '', item.title || href);
     a.href = href;

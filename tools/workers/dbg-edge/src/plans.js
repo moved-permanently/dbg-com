@@ -30,6 +30,7 @@ import { wholeReadRefusal } from './import/drop-store.js';
 // order 162: the xls and pdf-as-is connectors and the vendor list, suspension and file targets
 import './import/formats.js';
 import { announcementStatus } from './import/announcement-plan.js';
+import { circularStatus } from './import/circular-plan.js';
 import { xetraTitle } from './import/run-titles.js';
 
 export const PLANS_SHEET = 'https://main--dbg-com--moved-permanently.aem.page/import-plans.json';
@@ -78,6 +79,21 @@ function capOf(cell, name) {
   return { error: `${name} must be empty, a number or all` };
 }
 const sitemapOf = (cell) => capOf(cell, 'sitemap');
+
+/**
+ * the minutes cell (order 203): the minutes of the hour the plan may start at ("4, 19, 34, 49"),
+ * {} when empty, else error
+ */
+function minutesOf(cell) {
+  const text = String(cell ?? '').trim();
+  if (!text) return {};
+  const parts = text.split(/[\s,;]+/).filter(Boolean);
+  const minutes = parts.map(Number);
+  if (!parts.every((x) => /^\d{1,2}$/.test(x)) || minutes.some((m) => m > 59)) {
+    return { error: 'minutes must be minutes of the hour (0 to 59), like 4, 19, 34, 49' };
+  }
+  return { minutes: [...new Set(minutes)].sort((a, b) => a - b) };
+}
 const refreshOf = (cell) => capOf(cell, 'refresh');
 
 /**
@@ -105,6 +121,7 @@ function connectorRow(row) {
   else if (from.kind !== 'drop' && everyMs < MIN_EVERY) error = 'every must be at least 15m';
   else if (sitemapOf(row.sitemap).error) error = sitemapOf(row.sitemap).error;
   else if (refreshOf(row.refresh).error) error = refreshOf(row.refresh).error;
+  else if (minutesOf(row.minutes).error) error = minutesOf(row.minutes).error;
   return {
     plan: row.plan,
     number: /^\d{1,6}$/.test(row.number || '') ? Number(row.number) : null,
@@ -121,6 +138,8 @@ function connectorRow(row) {
     ...('sitemap' in sitemapOf(row.sitemap) ? { sitemap: sitemapOf(row.sitemap).sitemap } : {}),
     // order 190: the copies of the older page version get the IR sign-up teaser: off, a cap or all
     ...('refresh' in refreshOf(row.refresh) ? { refresh: refreshOf(row.refresh).refresh } : {}),
+    // order 203: the minutes of the hour the plan starts at (the circulars never with plan 9600)
+    ...(minutesOf(row.minutes).minutes ? { minutes: minutesOf(row.minutes).minutes } : {}),
     feed: 'connector',
     every: row.every || '',
     everyMs: from?.kind === 'drop' ? null : everyMs,
@@ -512,11 +531,24 @@ function nextAt(plan, last) {
   return new Date(Date.parse(last.at) + wait).toISOString();
 }
 
+/**
+ * a plan with minutes (order 203) is due in one of its minutes of the hour, when its last run is
+ * at least (its interval minus 5 minutes) ago: a run that started a minute late does not skip the
+ * next one, and one minute never runs it twice
+ */
+function onMinute(plan, last, now) {
+  if (!plan.minutes.includes(new Date(now).getUTCMinutes())) return false;
+  if (!last) return true;
+  const wait = last.ok === 0 ? Math.min(plan.everyMs, RETRY) : plan.everyMs;
+  return now - Date.parse(last.at) >= wait - 5 * 60000;
+}
+
 function state(plan, last, now) {
   if (plan.error) return 'invalid';
   if (!plan.active) return 'inactive';
   if (last && last.ok === null && Date.parse(last.at) + RUNNING > now) return 'running';
   if (plan.source?.kind === 'drop') return 'drop';
+  if (plan.minutes?.length) return onMinute(plan, last, now) ? 'due' : 'waiting';
   const next = nextAt(plan, last);
   return !next || Date.parse(next) <= now ? 'due' : 'waiting';
 }
@@ -660,12 +692,15 @@ async function runnerMinutes(env) {
  */
 export async function importPlansStatus(env) {
   const announcements = await announcementStatus(env);
+  const circulars = await circularStatus(env);
   return {
     connectors: connectorNames().map((name) => ({ name, ready: Boolean(CONNECTORS[name].ready) })),
     targets: targetNames(),
     minutes: await runnerMinutes(env),
     // order 167: the IR announcement plan's last run, in counts (and www's answer when it refused)
     ...(announcements ? { announcements } : {}),
+    // order 203: the Eurex circulars plan's last run, in counts
+    ...(circulars ? { circulars } : {}),
   };
 }
 

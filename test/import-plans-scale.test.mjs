@@ -140,7 +140,7 @@ test('importPlansStatus (public, in /api/status): the connectors and targets reg
   await runPlans({ IMPORTS }, new Date(T0));
   const s = await importPlansStatus({ IMPORTS });
   // order 162 built xls and pdf-as-is (import/formats.js)
-  assert.deepEqual(s.connectors, [{ name: 'csv', ready: true }, { name: 'xls', ready: true }, { name: 'zip-csv', ready: true }, { name: 'pdf-as-is', ready: true }, { name: 'www-announcements', ready: true }]);
+  assert.deepEqual(s.connectors, [{ name: 'csv', ready: true }, { name: 'xls', ready: true }, { name: 'zip-csv', ready: true }, { name: 'pdf-as-is', ready: true }, { name: 'www-announcements', ready: true }, { name: 'eurex-circulars', ready: true }]);
   assert.ok(s.targets.includes('eurex-products') && s.targets.includes('noop'));
   assert.equal(s.minutes.length, 1);
   assert.deepEqual([s.minutes[0].plans, s.minutes[0].ran], [30, 25]);

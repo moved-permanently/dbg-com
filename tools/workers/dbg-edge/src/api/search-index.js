@@ -12,20 +12,22 @@ import { outbound } from '../outbound.js';
  * order 190: an IR announcement copy of the group under its own date (www's date line, noon UTC),
  * not under the time the import plan copied it: search shows, sorts and filters by lastModified
  */
-export function withAnnouncementDates(rows, dates) {
-  if (!dates?.size) return rows;
+export function withAnnouncementDates(rows, dates, eurexDates = new Map()) {
+  if (!dates?.size && !eurexDates?.size) return rows;
   return rows.map((row) => {
-    // the dates are the import plan's, so of announcement copies only (no path check: no cycle)
-    const date = row.brand === 'dbg' ? dates.get(row.path) : null;
+    // the dates are the import plans', so of their copies only (no path check: no cycle); the
+    // Eurex circulars' since order 203
+    const date = (row.brand === 'dbg' ? dates?.get(row.path) : null)
+      || (row.brand === 'eurex' ? eurexDates?.get(row.path) : null);
     return date ? { ...row, lastModified: Date.parse(`${date}T12:00:00Z`) / 1000 } : row;
   });
 }
 
 /** the announcement copies' dates (the import plan's table): Map path -> ISO date; empty without */
-async function announcementDates(env) {
+async function announcementDates(env, table = 'announcement_pages') {
   if (!env.IMPORTS) return new Map();
   try {
-    const { results } = await env.IMPORTS.prepare(`SELECT path, published FROM announcement_pages
+    const { results } = await env.IMPORTS.prepare(`SELECT path, published FROM ${table}
       WHERE published IS NOT NULL`).bind().all();
     return new Map((results || []).map((r) => [r.path, r.published]));
   } catch {
@@ -38,6 +40,7 @@ export default async function searchIndex(url, env) {
   const sites = brands(env).filter((b) => !wanted || b.brand === wanted);
   const missing = [];
   const dates = announcementDates(env);
+  const eurexDates = announcementDates(env, 'circular_pages');
   const lists = await Promise.all(sites.map(async ({ brand, host, origin }) => {
     try {
       const resp = await outbound(`https://${origin}/query-index.json?limit=10000`, {
@@ -57,7 +60,7 @@ export default async function searchIndex(url, env) {
     }
   }));
   return {
-    body: { items: withAnnouncementDates(lists.flat(), await dates) },
+    body: { items: withAnnouncementDates(lists.flat(), await dates, await eurexDates) },
     meta: {
       source: 'Query indexes of the brand sites',
       asOf: new Date().toISOString(),

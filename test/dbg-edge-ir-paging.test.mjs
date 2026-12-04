@@ -105,7 +105,7 @@ test('GET /api/news: an IR list answers up to 300 items from several pages, the 
   // the same shape plus total and more since order 108 (compatible: nothing removed or renamed)
   assert.deepEqual(Object.keys(body).sort(), ['items', 'meta', 'more', 'total']);
   // and showcaseUrl since order 111, topic and teaser since order 124
-  assert.deepEqual(Object.keys(body.items[0]).sort(), ['date', 'showcaseUrl', 'source', 'tags', 'teaser', 'title', 'topic', 'url']);
+  assert.deepEqual(Object.keys(body.items[0]).sort(), ['date', 'link', 'showcaseUrl', 'source', 'tags', 'teaser', 'title', 'topic', 'url']);
   assert.equal(body.meta.partial, undefined, 'complete: no partial flag');
   const ten = await (await worker.fetch(new Request('https://deutsche-boerse.goeslive.today/api/news?source=dbg-voting-rights&lang=en&limit=10'), { ORIGINS }, { waitUntil: () => {} })).json();
   assert.equal(ten.items.length, 10);

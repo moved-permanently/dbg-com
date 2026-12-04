@@ -136,6 +136,9 @@ function quality(text, term) {
  */
 const ANNOUNCEMENT = /^\/dbg-(?:de\/investor-relations\/mitteilungen-und-services\/(?:ad-hoc-meldungen|stimmrechtsmitteilungen|sonstige-regulatorische-meldungen)|en\/investor-relations\/announcements-and-services\/(?:ad-hoc-announcements|notifications-of-major-holdings|other-regulatory-announcements))\/[a-z0-9-]+$/;
 export const announcementPath = (path) => ANNOUNCEMENT.test(String(path || ''));
+/** a German Eurex circular (order 203: the query index types the English ones by their path) */
+const CIRCULAR_DE = /^\/ex-de\/ressourcen\/rundschreiben\/[a-z0-9-]+$/;
+export const circularPath = (path) => CIRCULAR_DE.test(String(path || ''));
 
 /** search entries for index items (folded once) */
 export function prepare(items = []) {
@@ -143,7 +146,8 @@ export function prepare(items = []) {
     item,
     brand: item.brand || 'dbg',
     // eslint-disable-next-line no-nested-ternary
-    type: announcementPath(item.path) ? 'announcement' : (TYPES.includes(item.type) ? item.type : 'page'),
+    type: announcementPath(item.path) ? 'announcement'
+      : (circularPath(item.path) && 'circular') || (TYPES.includes(item.type) ? item.type : 'page'),
     date: Number(item.lastModified) || 0,
     title: fold(item.title),
     desc: fold(item.description),
@@ -292,11 +296,11 @@ export function search(entries, state = {}, now = Date.now()) {
     if (inBrand && inType) items.push({ entry, score: s, ...(body ? { body: true } : {}) });
   });
   const byDate = !words.length || sort === 'date';
-  // by relevance the announcements after every editorial page, also one in the other language
-  // (order 167: about 1,000 notices must not push the Dividende or Hauptversammlung pages down);
-  // within each, the page language first (languageView marks the other language), then score or
-  // date
-  const tier = (x) => (!byDate && x.entry.type === 'announcement' ? 2 : 0)
+  // by relevance the announcements and circulars after every editorial page, also one in the
+  // other language (order 167: about 1,000 notices must not push the Dividende or Hauptversammlung
+  // pages down; order 203: the same for about 220 Eurex circulars); within each, the page language
+  // first (languageView marks the other language), then score or date
+  const tier = (x) => (!byDate && ['announcement', 'circular'].includes(x.entry.type) ? 2 : 0)
     + (x.entry.other ? 1 : 0);
   items.sort((a, b) => tier(a) - tier(b) || (byDate
     ? b.entry.date - a.entry.date || b.score - a.score

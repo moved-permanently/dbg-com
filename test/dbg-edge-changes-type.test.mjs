@@ -15,20 +15,22 @@ const entry = (path, minute, brand = 'dbg') => ({
   brand, action: 'publish', path, url: `https://deutsche-boerse.goeslive.today${path}`, lang: path.slice(5, 7), at: `2026-12-03T05:${String(minute).padStart(2, '0')}:00.000Z`,
 });
 
-test('changeType: a detail under one of the three IR lists (DE, EN) is an announcement; the lists themselves, other pages and Eurex are pages', () => {
+test('changeType: a detail under one of the three IR lists (DE, EN) is an announcement; the lists themselves and other pages are pages (a Eurex circular copy is a circular since order 203)', () => {
   assert.equal(changeType({ brand: 'dbg', path: `${DE}/stimmrechtsmitteilungen/testdaten-ag-1` }), 'announcement');
   assert.equal(changeType({ brand: 'dbg', path: `${EN}/other-regulatory-announcements/testdaten-ag-2` }), 'announcement');
   assert.equal(changeType({ brand: 'dbg', path: `${DE}/stimmrechtsmitteilungen` }), 'page');
   assert.equal(changeType({ brand: 'dbg', path: '/dbg-de/investor-relations/hauptversammlung' }), 'page');
-  assert.equal(changeType({ brand: 'eurex', path: '/ex-en/find/circulars/circular-1' }), 'page');
+  assert.equal(changeType({ brand: 'eurex', path: '/ex-en/find/circulars/circular-1' }), 'circular');
+  assert.equal(changeType({ brand: 'eurex', path: '/ex-en/find/news-center' }), 'page');
 });
 
-test('changesQuery: type page by default, announcement or all; another value is 400', () => {
+test('changesQuery: type page by default, announcement, circular (order 203) or all; another value is 400', () => {
   const q = (s) => changesQuery(new URL(`https://x/api/changes${s}`), Date.parse('2026-12-03T06:00:00Z'));
   assert.equal(q('').type, 'page');
   assert.equal(q('?type=announcement').type, 'announcement');
   assert.equal(q('?type=all').type, 'all');
-  assert.throws(() => q('?type=notice'), (e) => e.status === 400 && /type must be page, announcement or all/.test(e.message));
+  assert.equal(q('?type=circular').type, 'circular');
+  assert.throws(() => q('?type=notice'), (e) => e.status === 400 && /type must be page, announcement, circular or all/.test(e.message));
 });
 
 test('selectChanges: the default view keeps the 200 newest pages however many announcements were published; each item says its type', () => {
