@@ -3,8 +3,8 @@
   "rule": "exDe: the twin's path from pairs.json, else the Eurex importer's path rule (pairs-core.mjs eurexSitePath); englishTwin false: a German page with no English twin with us",
   "counts": {
     "top": 7,
-    "links": 144,
-    "mappedToTwins": 74,
+    "links": 143,
+    "mappedToTwins": 73,
     "germanOnly": 70,
     "otherLinks": 2
   },
@@ -1113,14 +1113,6 @@
           "wwwDe": "https://www.eurex.com/ex-de/ressourcen/news",
           "exDe": "/ex-de/ressourcen/news",
           "exEn": "/ex-en/find/news-center/news",
-          "englishTwin": true,
-          "children": []
-        },
-        {
-          "label": "Webcasts & Videos",
-          "wwwDe": "https://www.eurex.com/ex-de/ressourcen/Media",
-          "exDe": "/ex-de/ressourcen/media",
-          "exEn": "/ex-en/find/news-center/media",
           "englishTwin": true,
           "children": []
         },

@@ -10,7 +10,8 @@ const blob = (id, name) => `${W}/resource/blob/${id}/0000/data/${name}`;
 test('rewriteHref: the pages of order 172 are ours', () => {
   assert.equal(rewriteHref(`${W}/ex-en/support/initiatives/archive/release71`), '/ex-en/support/initiatives/archive/release71');
   assert.equal(rewriteHref(`${W}/ex-en/support/initiatives/archive/Short-Code-Algo-ID-Upload-GUI`), '/ex-en/support/initiatives/archive/short-code-algo-id-upload-gui');
-  assert.equal(rewriteHref(`${W}/ex-en/support/initiatives/archive/transaction-size-limits-tsl-enhancements-`), '/ex-en/support/initiatives/archive/transaction-size-limits-tsl-enhancements');
+  // removed on www (order 201): its parent, as our /redirects row
+  assert.equal(rewriteHref(`${W}/ex-en/support/initiatives/archive/transaction-size-limits-tsl-enhancements-`), '/ex-en/support/initiatives/archive');
   assert.equal(rewriteHref(`${W}/ex-en/support/initiatives/archive/T7-Release-13.1`), '/ex-en/support/initiatives/archive/t7-release-13-1');
 });
 

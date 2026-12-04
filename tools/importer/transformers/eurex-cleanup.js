@@ -205,7 +205,6 @@ export const IMPORTED = [
   '/ex-de/ressourcen/kontakte-de/adressen',
   '/ex-de/ressourcen/veranstaltungen',
   '/ex-de/ressourcen/formulare',
-  '/ex-de/ressourcen/Media',
   '/ex-de/ressourcen/news',
   '/ex-de/suche',
   '/ex-de/maerkte',
@@ -406,7 +405,6 @@ export const IMPORTED = [
   '/ex-en/markets/fx/portfolio-margining',
   '/ex-en/markets/idx/country/six',
   '/ex-en/markets/idx/ftse/ftse-100',
-  '/ex-en/markets/idx/micro-product-suite/Educational-video-series-by-Tariq-Dennison',
   '/ex-en/markets/idx/mini-dax/broker-list',
   '/ex-en/markets/int/credit-index-futures/products',
   // order 165: the next 30, most inbound links first, DE/EN pairs where www pairs them
@@ -465,9 +463,7 @@ export const IMPORTED = [
   '/ex-en/support/initiatives/archive/equity-basket-total-return-futures',
   '/ex-en/support/initiatives/archive/eurex-buy-side-trading-disclosure',
   '/ex-en/support/initiatives/archive/euro-stoxx-50-total-return-futures-transition-to-str-flat',
-  '/ex-en/support/initiatives/archive/Mandatory-Interface-Encryption',
   '/ex-en/support/initiatives/archive/new-market-data-and-order-entry-switches',
-  '/ex-en/support/initiatives/archive/Next-Generation-ETD-Contracts',
   '/ex-en/support/initiatives/archive/passive-liquidity-protection',
   '/ex-en/support/initiatives/archive/release7',
   // order 172: the last linked pages nobody had looked at (T7 Release 13.1, TSL: PATH_ALIASES)
@@ -708,6 +704,32 @@ export function altLanguage(htmlLang, url) {
   return contentLanguage(htmlLang, path) || importLang(url);
 }
 
+/**
+ * the Eurex pages www.eurex.com removed (order 201: it answers 404 for them), in our form, each with
+ * its parent: dbg-eurex's /redirects sends them there, and they are no longer imported. A link to
+ * one goes to the parent (rewriteHref), the German pair and nav tools skip them, so no later run
+ * brings them back. Tests: test/eurex-removed-on-www.test.mjs
+ */
+export const REMOVED_ON_WWW = {
+  '/ex-en/support/initiatives/archive/next-generation-etd-contracts': '/ex-en/support/initiatives/archive',
+  '/ex-en/support/initiatives/archive/transaction-size-limits-tsl-enhancements': '/ex-en/support/initiatives/archive',
+  '/ex-en/support/initiatives/archive/mandatory-interface-encryption': '/ex-en/support/initiatives/archive',
+  '/ex-en/support/initiatives/archive/regulatory-reporting-solution-rrs-1-1-for-non-mifir-firms': '/ex-en/support/initiatives/archive',
+  '/ex-en/support/initiatives/t7-release-14-0': '/ex-en/support/initiatives',
+  '/ex-en/markets/idx/micro-product-suite/educational-video-series-by-tariq-dennison': '/ex-en/markets/idx/micro-product-suite',
+  '/ex-de/ressourcen/media': '/ex-de/ressourcen',
+};
+
+/** the parent of a removed page (a path or a www address, our spelling or www's), else '' */
+export function removedOnWww(value) {
+  let path;
+  try { path = new URL(String(value || ''), SOURCE).pathname; } catch (e) { return ''; }
+  if (!value) return '';
+  path = path.replace(/\/$/, '') || '/';
+  const ours = (PATH_ALIASES[path] || path).toLowerCase();
+  return REMOVED_ON_WWW[ours] || '';
+}
+
 export function rewriteHref(href) {
   if (!href || /^(mailto:|tel:|#|javascript:)/i.test(href)) return href;
   let u;
@@ -715,6 +737,9 @@ export function rewriteHref(href) {
   if (u.host !== 'www.eurex.com' && u.host !== 'eurex.com') return href;
   if (MOVED[u.pathname]) u.pathname = MOVED[u.pathname];
   const path = u.pathname.replace(/\/$/, '') || '/';
+  // a page www removed (order 201): its parent, as our /redirects row
+  const gone = removedOnWww(path);
+  if (gone) return `${gone}${u.hash}`;
   if (PATH_ALIASES[path] && !u.search) return `${PATH_ALIASES[path]}${u.hash}`;
   const hit = IMPORTED.find((p) => p.toLowerCase() === path.toLowerCase());
   if (hit && !u.search) return `${hit.toLowerCase()}${u.hash}`;

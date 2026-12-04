@@ -7,6 +7,7 @@
  * Tests: test/eurex-de-nav.test.mjs.
  */
 import { WWW, eurexSitePath } from './pairs-core.mjs';
+import { removedOnWww } from '../importer/transformers/eurex-cleanup.js';
 
 const ENTITIES = {
   amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'", nbsp: ' ',
@@ -55,7 +56,9 @@ const isGerman = (url) => url && new URL(url).hostname === 'www.eurex.com' && /^
 export function mapNav(tree, pages) {
   const twins = new Map(pages.filter((p) => p.wwwDe).map((p) => [key(p.wwwDe), p]));
   const node = (n) => {
-    const children = (n.children || []).map(node);
+    // a page www removed (order 201) is no entry of ours
+    if (n.href && isGerman(n.href) && removedOnWww(n.href)) return null;
+    const children = (n.children || []).map(node).filter(Boolean);
     if (!n.href) {
       return {
         label: n.label, wwwDe: null, exDe: null, exEn: null, englishTwin: null, children,
@@ -76,7 +79,7 @@ export function mapNav(tree, pages) {
       children,
     };
   };
-  return tree.map(node);
+  return tree.map(node).filter(Boolean);
 }
 
 /** { top, links (German pages), mappedToTwins, germanOnly, otherLinks } */

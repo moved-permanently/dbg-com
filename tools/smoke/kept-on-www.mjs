@@ -28,7 +28,7 @@ export const KEPT_ON_WWW = {
         '/ex-en/trade/trading-calendar/simulation-calendar', '/ex-en/trade/participant-lists/exchange-participants',
         '/ex-en/trade/participant-lists/market-data-vendors', '/ex-en/trade/participant-lists/sponsored-access-provider',
         '/ex-en/support/initiatives/cross-project-calendar', '/ex-en/support/initiatives/t7release15-0',
-        '/ex-en/support/initiatives/t7release14-1', '/ex-en/support/initiatives/t7-release-14-0',
+        '/ex-en/support/initiatives/t7release14-1',
         '/ex-en/support/information-channels/service-status', '/ex-en/support/information-channels/implementation-news',
         '/ex-en/support/information-channels/t7-weekend-maintenance-activity-overview', '/ex-en/support/f7/implementation-news',
       ],

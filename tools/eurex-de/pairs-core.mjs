@@ -6,7 +6,7 @@
  * Tests: test/eurex-de-pairs.test.mjs.
  */
 import { sanitizePath } from '../importer/lib/paths.js';
-import { PATH_ALIASES } from '../importer/transformers/eurex-cleanup.js';
+import { PATH_ALIASES, removedOnWww } from '../importer/transformers/eurex-cleanup.js';
 
 export const WWW = 'https://www.eurex.com';
 const HOST = 'www.eurex.com';
@@ -72,13 +72,18 @@ const key = (url) => new URL(url).pathname.replace(/\/$/, '').toLowerCase();
 /** the navigation pages that are no English page's German twin with us: [{ wwwDe, exDe }] */
 export function germanOnlyNav(navUrls, pairs) {
   const twins = new Set(pairs.filter((p) => p.wwwDe).map((p) => key(p.wwwDe)));
-  return navUrls.filter((u) => !twins.has(key(u))).map((u) => ({ wwwDe: u, exDe: eurexSitePath(u) }));
+  // a page www removed (order 201: /ex-de/ressourcen/Media) is no German page of ours
+  return navUrls.filter((u) => !twins.has(key(u)) && !removedOnWww(u)).map((u) => ({ wwwDe: u, exDe: eurexSitePath(u) }));
 }
 
 /** one entry of pairs.json */
-export const pairEntry = (exEn, wwwEn, german) => ({
-  exEn, wwwEn, wwwDe: german?.url ?? null, exDe: german ? eurexSitePath(german.url) : null, via: german?.via ?? null,
-});
+export const pairEntry = (exEn, wwwEn, german) => {
+  // a German version www removed (order 201) is no twin
+  const g = german && !removedOnWww(german.url) ? german : null;
+  return {
+    exEn, wwwEn, wwwDe: g?.url ?? null, exDe: g ? eurexSitePath(g.url) : null, via: g?.via ?? null,
+  };
+};
 
 /** www answered what stops the run (blocked or rate limited) */
 export const stopStatus = (status) => status === 403 || status === 429;

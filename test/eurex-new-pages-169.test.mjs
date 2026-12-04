@@ -10,13 +10,15 @@ test('rewriteHref: the new pages of order 169 are ours', () => {
   assert.equal(rewriteHref(`${W}/ex-de/impressum`), '/ex-de/impressum');
   assert.equal(rewriteHref(`${W}/ex-de/maerkte/int/fix/staatsanleihen`), '/ex-de/maerkte/int/fix/staatsanleihen');
   assert.equal(rewriteHref(`${W}/ex-en/markets/fx/The-best-of-both-worlds-in-FX`), '/ex-en/markets/fx/the-best-of-both-worlds-in-fx');
-  assert.equal(rewriteHref(`${W}/ex-en/support/initiatives/archive/Next-Generation-ETD-Contracts`), '/ex-en/support/initiatives/archive/next-generation-etd-contracts');
+  // removed on www (order 201): its parent, as our /redirects row
+  assert.equal(rewriteHref(`${W}/ex-en/support/initiatives/archive/Next-Generation-ETD-Contracts`), '/ex-en/support/initiatives/archive');
   assert.equal(rewriteHref(`${W}/ex-de/maerkte/int/mon/euribor`), '/ex-de/maerkte/int/mon/euribor');
 });
 
 // a page path on Edge Delivery is lowercase without dots: RRS 1.1 gets one, as T7 Release 14.0 did
-test('rewriteHref: RRS 1.1 under a path Edge Delivery can serve', () => {
-  assert.equal(rewriteHref(`${W}/ex-en/support/initiatives/archive/Regulatory-Reporting-Solution-RRS-1.1-for-non-MiFIR-firms`), '/ex-en/support/initiatives/archive/regulatory-reporting-solution-rrs-1-1-for-non-mifir-firms');
+// www removed it since (order 201): a link to it goes to its parent, as our /redirects row
+test('rewriteHref: RRS 1.1, removed on www, goes to its parent', () => {
+  assert.equal(rewriteHref(`${W}/ex-en/support/initiatives/archive/Regulatory-Reporting-Solution-RRS-1.1-for-non-MiFIR-firms`), '/ex-en/support/initiatives/archive');
 });
 
 // (Release 7.1, next in line in 169, is ours since order 172)
