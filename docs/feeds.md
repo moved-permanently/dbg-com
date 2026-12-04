@@ -484,8 +484,18 @@ page in `import/circulars.js`). It follows plan 9600 throughout.
   editorial pages by relevance, and shows each under the circular's date.
 - **Counts:** `/api/status` `importPlans.circulars` (total, copied, exists, failed, left, limit,
   stopped or error without URLs); the readiness line warns while circulars are left.
-- **Attachments (4 Dec 2026):** the 218 circulars of the 12 months carry 211 PDFs, 50.6 MB in
-  all (median 0.2 MB, the largest 1.8 MB); they stay links to www.
+- **Attachments (order 203b):** each attachment PDF of a circular's "Further information" list
+  (the 218 circulars of the 12 months carry 211, 50.6 MB, median 0.2 MB, the largest 1.8 MB) is
+  read with its circular, at the plan's pace and within the run's limits, checked to be a PDF and
+  kept as it came in D1 `files` (as the suspension PDF), served from eurex.goeslive.today under the
+  circular's list: `/ex-en/find/circulars/files/<www id>/<name>.pdf` (German:
+  `/ex-de/ressourcen/rundschreiben/files/…`). The page links our copy; www only for a PDF not
+  copied yet, failed or larger than 1,950,000 bytes (a D1 row holds at most 2,000,000). A failed
+  PDF is tried again in a later run (three times), before new circulars; when it is kept the
+  stored page gets its link and is published again (no new read of the circular). A PDF linked
+  inside a circular's text stays a link to www. Each PDF's state in `circular_files`; the counts in
+  `importPlans.circulars.pdfs` (total, copied, failed, left, large, bytes) and the readiness line.
+  Kept until removed: no expiry; the D1 database IMPORTS is in the EU jurisdiction.
 
 ## Feeding the showcase from a file transfer platform (order 198)
 

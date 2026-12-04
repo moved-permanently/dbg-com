@@ -5571,6 +5571,38 @@
                           ],
                           "additionalProperties": false
                         }
+                      },
+                      "pdfs": {
+                        "type": "object",
+                        "properties": {
+                          "total": {
+                            "type": "integer"
+                          },
+                          "copied": {
+                            "type": "integer"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          },
+                          "left": {
+                            "type": "integer"
+                          },
+                          "large": {
+                            "type": "integer"
+                          },
+                          "bytes": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "total",
+                          "copied",
+                          "failed",
+                          "left",
+                          "large",
+                          "bytes"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "required": [
@@ -5581,6 +5613,22 @@
                       "failed"
                     ],
                     "additionalProperties": false
+                  },
+                  "publishKeys": {
+                    "type": "object",
+                    "properties": {
+                      "dbg-com": {
+                        "type": "boolean"
+                      },
+                      "dbg-eurex": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "dbg-com",
+                      "dbg-eurex"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -5588,7 +5636,8 @@
                   "targets",
                   "minutes",
                   "announcements",
-                  "circulars"
+                  "circulars",
+                  "publishKeys"
                 ],
                 "additionalProperties": false
               },
