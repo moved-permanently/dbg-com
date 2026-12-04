@@ -185,6 +185,15 @@ function pageUrl(item) {
 }
 
 /** rows of the recent-imports table */
+/**
+ * a dropped file's size as the monitor shows it (order 202): "150,000,000 bytes in 3 parts"
+ */
+export function sizeText(size, parts = null) {
+  if (!Number.isFinite(size)) return '';
+  const bytes = `${Number(size).toLocaleString('en-US')} bytes`;
+  return parts > 1 ? `${bytes} in ${parts} parts` : bytes;
+}
+
 export function runRows(items = [], { locale = 'en-GB', timeZone } = {}) {
   const fmt = new Intl.DateTimeFormat(locale, {
     day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone,
@@ -200,6 +209,11 @@ export function runRows(items = [], { locale = 'en-GB', timeZone } = {}) {
       searchable: Number.isFinite(item.indexedMs) ? duration(item.indexedMs) : '',
       ok: Boolean(item.ok),
       by: item.by || '',
+      // order 202: a dropped file's size, and its key while a failed drop is kept for a retry
+      ...(item.drop ? {
+        size: sizeText(item.drop.size, item.drop.parts),
+        retryKey: item.drop.state === 'kept' ? item.drop.key : null,
+      } : {}),
     };
   });
 }

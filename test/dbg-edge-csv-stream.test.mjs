@@ -86,3 +86,27 @@ test('readCsvStream: rows kept for a target stop at CSV_KEEP_MAX of text (the no
   await assert.rejects(streamed(bytes, 16, { keep: true, keepMax: 100 }), (e) => e.status === 400 && /more than 100 bytes of rows/.test(e.message));
   assert.equal((await streamed(bytes, 16, { keep: false, keepMax: 100 })).count, 20);
 });
+
+test('csvParser count(): each record as its number of fields, the same records left out as before', () => {
+  for (const text of TEXTS) {
+    for (let size = 1; size <= text.length; size += 3) {
+      const p = csvParser(';');
+      p.count();
+      const out = [];
+      for (let i = 0; i < text.length; i += size) out.push(...p.push(text.slice(i, i + size)));
+      out.push(...p.end());
+      assert.deepEqual(out, csvRecords(text, ';').map((r) => r.length), `${JSON.stringify(text)} in chunks of ${size}`);
+    }
+  }
+});
+
+test('readCsvStream: counting gives the count of keeping, whatever the chunks (a record begun with the header\'s chunk)', async () => {
+  const bytes = utf8('NAME;WERT;X\n"a;b";1;\n;2;3\n"q""";;\nzz;"x\ny";9\n');
+  for (let chunk = 1; chunk <= bytes.length; chunk += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    const [kept, counted] = await Promise.all([streamed(bytes, chunk, { keep: true }), streamed(bytes, chunk, { keep: false })]);
+    assert.equal(counted.count, kept.records.length, `chunks of ${chunk}`);
+    assert.equal(counted.count, 4);
+  }
+  await assert.rejects(streamed(utf8('A;B\n1;2\n3;4;5\n'), 6, { keep: false }), /line 3: 3 fields, the header has 2/);
+});

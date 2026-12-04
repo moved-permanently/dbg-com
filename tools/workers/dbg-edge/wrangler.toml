@@ -51,6 +51,15 @@ binding = "IMPORTS"
 database_name = "dbg-import"
 database_id = "c511163f-10b0-4a3d-8176-763fdeee9ddc"
 
+# The file drop's store (order 202, src/import/drops.js): every dropped file is stored here and
+# the import reads it from here (one request up to 100 MB, larger files part-wise). EU
+# jurisdiction. The bucket's lifecycle rule deletes every object after 7 days and aborts
+# unfinished multipart uploads after 1 day; a drop whose import finished ok is deleted at once.
+[[r2_buckets]]
+binding = "DROPS"
+bucket_name = "dbg-import-drops"
+jurisdiction = "eu"
+
 # scheduled publishing (src/schedule.js)
 [triggers]
 crons = ["* * * * *"]

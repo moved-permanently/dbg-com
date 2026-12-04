@@ -435,3 +435,14 @@
 .import-center .ic-drop-hint {
   font-family: var(--ff-bold);
 }
+
+/* order 202: a dropped file's size, and the retry of a failed drop kept in the store */
+.import-center .ic-file {
+  white-space: nowrap;
+}
+
+.import-center .ic-file .ic-retry {
+  margin: 0 0 0 0.5em;
+  padding: 0.1em 0.6em;
+  font-size: inherit;
+}

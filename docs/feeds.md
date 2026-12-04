@@ -448,7 +448,8 @@ file:
 - `POST https://deutsche-boerse.goeslive.today/api/import/drop`
 - `Authorization: Bearer <import token>`
 - `x-file-name`: the file's name, URL-encoded, for example `091502_187_vendor.csv`
-- the body: the file's bytes as they arrived, at most 10 MB
+- the body: the file's bytes as they arrived, at most 100 MB, with their size in `content-length`
+  (a larger file goes part-wise, below)
 
 The plan number in the name (`HHMMSS_<plan number>_<name>.<ext>`) picks the plan of the sheet
 `/import-plans`; its connector reads the file, its target checks and writes the rows, and the run
@@ -463,10 +464,13 @@ What the sender sees:
 | 400 `bad-file-name` | the name does not follow `HHMMSS_<plan number>_<name>.<ext>` | nothing |
 | 400 `unknown-plan` | no plan of the sheet has the number in the name | nothing |
 | 401 `unauthorized` | no token, or a wrong one | nothing |
-| 413 `too-large` | more than 10 MB | nothing |
+| 411 `length-required` | no `content-length` | nothing |
+| 413 `too-large` | more than 100 MB in one request (the answer names the part-wise route), or an Excel or PDF file over 10 MB | nothing |
 
 A sender retries only on a network error or a 5xx; a 4xx answer stays the same when the same
-file is sent again.
+file is sent again. A file whose import did not finish ok stays stored for 7 days, so it can also
+be imported again from the stored copy (`POST /api/import/drop/retry?key=<key>`, the `key` from the
+answer's `stored`) without sending it again.
 
 Sending the same file again:
 
@@ -486,3 +490,54 @@ curl -sS -X POST "https://deutsche-boerse.goeslive.today/api/import/drop" \
   -H "x-file-name: 091502_187_vendor.csv" \
   --data-binary @091502_187_vendor.csv
 ```
+
+## Large files: stored in R2, read in parts (order 202)
+
+Our design for the showcase. Every dropped file is stored in the R2 bucket `dbg-import-drops`
+(EU jurisdiction, binding `DROPS` of the Worker) and the import reads it from there, so no file is
+read into the Worker's memory whole. The file name picks the plan first: a file for an unknown
+plan, or one the plan's connector does not read, is refused before anything is stored.
+
+Sizes:
+
+| What | Limit | Why |
+|---|---|---|
+| one request (a drop, or one part) | 100 MB (100,000,000 bytes) | the zone's request-body limit (Cloudflare Free plan) |
+| a part (all but the last) | at least 5 MiB, all of one size | R2 multipart |
+| parts of one file | 1 to 10,000 | R2 multipart |
+| a ZIP | at most 200 files, unpacked at most 1 GiB | the Worker's CPU time per request |
+| an Excel or PDF file | 10 MB | read whole |
+| rows a target writes | 25 MB of row text per file | the Worker's memory (`noop` only counts) |
+
+The part-wise route, for a file over 100 MB (the monitor's file drop uses it by itself, in parts
+of 64 MiB):
+
+1. `POST /api/import/drop/start` with `x-file-name`: the plan check; the answer has the `key` and
+   `uploadId`.
+2. `PUT /api/import/drop/part?key=<key>&upload=<uploadId>&part=<n>` for parts 1 to n.
+3. `POST /api/import/drop/complete?key=<key>&upload=<uploadId>`: the parts put together and the
+   file imported, with the drop's answer. A missing part or one of another size is refused (400
+   `bad-parts`) and can be sent before completing again.
+4. Or `POST /api/import/drop/abort?key=<key>&upload=<uploadId>` to give the upload up.
+
+Reading: a ZIP by ranges, its end first (the end record, at most 64 KiB plus 22 bytes), then its
+central directory as one range, then per entry its 30-byte local header and its data, unpacked as
+a stream (`DecompressionStream('deflate-raw')`) and checked against the entry's size and CRC-32 at
+its end. Each CSV, a dropped one or a ZIP entry, is decoded chunk by chunk (UTF-8 with or without
+BOM, else read again as Windows-1252) and parsed as it comes, with the same rules as before. One
+bad row still refuses the whole file and nothing is written; the steps are the same (`source`
+with the file's `bytes`, `parts`, `key` and `storeMs`, then `read`, `map`, `write`). Code:
+`import/drops.js` (routes), `import/drop-store.js` (the rules), `import/zip-ranges.js` and
+`import/zip.js` (the ZIP), `import/csv.js` (`csvParser`, `readCsvStream`), `import/sources.js`.
+
+Retention: a drop is deleted as soon as its import finished ok. Any other is kept for a retry and
+the bucket's lifecycle rule deletes it 7 days after it was stored (an upload not completed within
+1 day is aborted). `POST /api/import/drop/retry?key=<key>` imports a kept drop again (the monitor
+offers "Retry" in the drop's outcome and in the recent imports); `GET /api/import/drops` lists the
+drops of the last 7 days with their state and how long each is kept. Keys:
+`drops/<YYYY-MM-DD>/<HHMMSS>-<plan>-<id>/<file name>` (UTC).
+
+Tests: `test/dbg-edge-drop-store.test.mjs` (sizes, the 413 answer, parts, keys, retention),
+`test/dbg-edge-zip-ranges.test.mjs` (the ZIP over ranges), `test/dbg-edge-csv-stream.test.mjs`
+(the streamed CSV), `test/import-drop.test.mjs` (the routes with an R2 bucket in memory, the
+monitor's part-wise upload).

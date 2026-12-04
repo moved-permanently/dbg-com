@@ -29,8 +29,9 @@ import { sampleEqs, sampleFiguresCsv } from './samples.js';
 import { importInstruments, sampleInstrumentsCsv } from './instruments.js';
 import { scheduleList } from '../schedule.js';
 import {
-  planList, runPlanNow, dropFile, DROP_MAX_BYTES,
+  planList, runPlanNow,
 } from '../plans.js';
+import { dropsApi, DROP_ROUTES, dropsByKey } from './drops.js';
 import { auditApi } from '../audit.js';
 import { approvalsApi } from '../approvals.js';
 import { outbound } from '../outbound.js';
@@ -205,6 +206,13 @@ async function runs(env) {
   const { results } = await env.IMPORTS.prepare(`SELECT feed, path, url, title, ok, steps,
     total_ms AS totalMs, at, by, indexed_ms AS indexedMs FROM runs ORDER BY id DESC LIMIT 20`).bind().all();
   const items = results.map((r) => ({ ...r, ok: Boolean(r.ok), steps: JSON.parse(r.steps) }));
+  // order 202: a dropped file's size, parts and whether it is kept for a retry
+  const keyOf = (item) => item.steps.find((s) => s.step === 'source')?.key;
+  const drops = await dropsByKey(env, items.map(keyOf).filter(Boolean));
+  items.forEach((item) => {
+    const drop = drops[keyOf(item)];
+    if (drop) Object.assign(item, { drop });
+  });
   return reply({ items });
 }
 
@@ -245,10 +253,12 @@ export async function importApi(request, env) {
       const csv = feed === 'figures' ? sampleFiguresCsv(berlinMonth(now)) : sampleInstrumentsCsv(now);
       return reply({ feed, contentType: 'text/csv', body: csv });
     }
-    const known = ['runs', 'indexed', 'schedule', 'plans', 'audit', 'approvals', 'drop', 'announcements'].includes(what)
+    const known = ['runs', 'indexed', 'schedule', 'plans', 'audit', 'approvals', 'drop', 'drops', 'announcements'].includes(what)
       || FEEDS.includes(what);
     const sub = (what === 'plans' && feed === 'run') || (what === 'approvals' && feed === 'decide');
-    if (!known || (feed !== undefined && !sub)) return reply(errorBody('not-found', `no import at ${pathname}`), 404);
+    // order 202: the drop's part-wise route and the retry (drops.js)
+    const dropSub = what === 'drop' && DROP_ROUTES.includes(feed);
+    if (!known || (feed !== undefined && !sub && !dropSub)) return reply(errorBody('not-found', `no import at ${pathname}`), 404);
     const by = await caller(request, env);
     if (!by) return reply(errorBody('unauthorized', 'sign in or send the import token'), 401);
     if (!env.IMPORTS || !env.ADMIN_API_KEY || !env.OVERLAY_TOKEN) {
@@ -265,21 +275,11 @@ export async function importApi(request, env) {
       const body = await request.json().catch(() => ({}));
       return reply(await releaseAnnouncement(env, body.path, by, { undo: body.undo === true }));
     }
-    if (what === 'drop') {
-      // order 161: a dropped file, routed by the plan number in its name (plans.js dropFile)
-      if (request.method !== 'POST') return reply(errorBody('method-not-allowed', 'only POST'), 405);
-      const length = Number(request.headers.get('content-length') || 0);
-      const bytes = length > DROP_MAX_BYTES ? null : new Uint8Array(await request.arrayBuffer());
-      if (!bytes || bytes.length > DROP_MAX_BYTES) {
-        return reply(errorBody('too-large', `at most ${DROP_MAX_BYTES / 1024 / 1024} MB per file`), 413);
-      }
-      let name = request.headers.get('x-file-name') || '';
-      try {
-        name = decodeURIComponent(name);
-      } catch { /* refused below as a name off the rule */ }
-      const result = await dropFile(env, name, bytes, by);
-      if (result.ok) return reply(result, 200);
-      return reply({ ...result, error: result.code || 'failed', message: result.error }, result.status || 502);
+    if (what === 'drop' || what === 'drops') {
+      // order 161: a dropped file, routed by the plan number in its name; order 202: stored in R2
+      // and read from there, one request up to 100 MB or part-wise, kept for a retry when it failed
+      const result = await dropsApi(request, env, by, what, feed);
+      return reply(result.body, result.status);
     }
     if (sub) {
       if (request.method !== 'POST') return reply(errorBody('method-not-allowed', 'only POST'), 405);

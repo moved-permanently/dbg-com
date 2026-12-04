@@ -25,6 +25,8 @@ import { TARGETS, targetNames } from './import/plan-targets.js';
 import { parseMapping, applyMapping } from './import/mapping.js';
 import { fileNameParts } from './import/file-name.js';
 import { CONNECTORS, connectorNames, runConnector } from './import/connectors.js';
+import { bytesSource } from './import/sources.js';
+import { wholeReadRefusal } from './import/drop-store.js';
 // order 162: the xls and pdf-as-is connectors and the vendor list, suspension and file targets
 import './import/formats.js';
 import { announcementStatus } from './import/announcement-plan.js';
@@ -332,14 +334,26 @@ const baseName = (url) => decodeURIComponent(new URL(url).pathname.split('/').po
 
 /** the mapping of the files' records, then the target's writing */
 async function writeTarget(env, step, { plan, files, fetcher }) {
-  const tables = files.filter((f) => f.records);
   const target = TARGETS[plan.target];
-  const rows = tables.flatMap((f) => (plan.mapping.length
-    ? applyMapping(f, plan.mapping, { required: target.required }) : f.records));
-  step('map', { rows: rows.length });
+  const tables = files.filter((f) => f.records || Number.isInteger(f.count));
+  let rows = [];
+  let count;
+  if (target.countsOnly) {
+    // order 202: a target that only counts (noop) gets the count; the mapping's columns are checked
+    tables.forEach((f) => {
+      const missing = plan.mapping.find((m) => !f.header.includes(m.from));
+      if (missing) throw new ApiError(400, 'refused', `${f.name} has no column ${missing.from}`);
+    });
+    count = tables.reduce((n, f) => n + (f.records ? f.records.length : f.count), 0);
+  } else {
+    rows = tables.flatMap((f) => (plan.mapping.length
+      ? applyMapping(f, plan.mapping, { required: target.required }) : f.records));
+    count = rows.length;
+  }
+  step('map', { rows: count });
   const before = step.list.length;
   const result = await target.write(env, {
-    rows, files, plan, step, fetcher,
+    rows, count, files, plan, step, fetcher,
   });
   // a target without steps of its own (noop) gets one for its writing
   if (step.list.length === before) step('write');
@@ -378,12 +392,23 @@ async function runConnectorPlan(env, step, { plan, file = null, fetcher = outbou
     }
     input = { name: baseName(url), bytes: await fetchBytes(url, fetcher) };
   }
-  step('source', { file: input.name, bytes: input.bytes.length });
-  const { files } = await runConnector(plan.connector, input, plan);
-  const tables = files.filter((f) => f.records);
+  // order 202: a dropped file is stored in R2 and read from there (import/sources.js)
+  const stored = input.source || bytesSource(input.name, input.bytes);
+  step('source', {
+    file: input.name,
+    bytes: stored.size,
+    ...(input.parts ? { parts: input.parts } : {}),
+    // the stored drop (its key) and how long storing it took while it came in
+    ...(input.key ? { key: input.key } : {}),
+    ...(Number.isFinite(input.storeMs) ? { storeMs: input.storeMs } : {}),
+  });
+  const keep = !TARGETS[plan.target]?.countsOnly;
+  const read = { name: input.name, source: stored, keep };
+  const { files } = await runConnector(plan.connector, read, plan);
+  const tables = files.filter((f) => f.records || Number.isInteger(f.count));
   step('read', {
     files: files.length,
-    records: tables.reduce((n, f) => n + f.records.length, 0),
+    records: tables.reduce((n, f) => n + (f.records ? f.records.length : f.count), 0),
     encoding: tables[0]?.encoding || null,
     delimiter: tables[0]?.delimiter || null,
   });
@@ -677,16 +702,14 @@ export async function planList(env, now = new Date()) {
   return { sheet: PLANS_SHEET, items, runner: await runnerMinutes(env) };
 }
 
-/** the largest file the drop takes (order 161) */
-export const DROP_MAX_BYTES = 10 * 1024 * 1024;
-
 /**
- * POST /api/import/drop (order 161): the plan number in the file's name
- * (HHMMSS_<plan>_<name>.<ext>) names the plan; its connector reads the file, the mapping and
- * the target follow, as a plan run with the same steps. A name off the rule, or a number no
- * connector plan has, is refused (400).
+ * The plan a dropped file names (order 161; order 202: checked before anything is stored): the
+ * plan number in the file's name (HHMMSS_<plan>_<name>.<ext>) names a connector plan of the sheet
+ * whose connector reads this kind of file (and, for one that reads a file whole, this size). A
+ * name off the rule, a number no connector plan has, or a file the connector does not read is
+ * refused (400). { plan, parts }
  */
-export async function dropFile(env, name, bytes, by, now = new Date()) {
+export async function planForFile(name, size = null) {
   const parts = fileNameParts(name);
   if (!parts) {
     throw new ApiError(400, 'bad-file-name', `${name}: the file name must follow `
@@ -695,7 +718,25 @@ export async function dropFile(env, name, bytes, by, now = new Date()) {
   const plan = (await readSheet()).find((p) => p.feed === 'connector' && p.number === parts.number);
   if (!plan) throw new ApiError(400, 'unknown-plan', `${name}: no plan has the number ${parts.number} (the DA sheet /import-plans)`);
   if (plan.error) throw new ApiError(400, 'bad-plan', `plan ${parts.number} (${plan.plan}): ${plan.error}`);
-  const result = await runPlan(env, plan, by, now, { file: { name, bytes } });
+  const accepts = CONNECTORS[plan.connector]?.accepts || [];
+  if (accepts.length && !accepts.some((e) => name.toLowerCase().endsWith(e))) {
+    throw new ApiError(400, 'refused', `${name}: the connector ${plan.connector} of plan ${parts.number} reads ${accepts.join(', ')} files`);
+  }
+  const whole = size === null ? null : wholeReadRefusal(plan.connector, size);
+  if (whole) throw new ApiError(413, 'too-large', `${name}: ${whole}`);
+  return { plan, parts };
+}
+
+/**
+ * POST /api/import/drop (order 161): the plan number in the file's name names the plan; its
+ * connector reads the file, the mapping and the target follow, as a plan run with the same steps.
+ * The file is { name, bytes } in memory, or (order 202) a stored drop: { name, source (R2), key,
+ * parts }. Refused (400) as planForFile.
+ */
+export async function dropFile(env, name, file, by, now = new Date(), { plan: known = null } = {}) {
+  const { plan, parts } = known || await planForFile(name);
+  const input = file instanceof Uint8Array ? { name, bytes: file } : { name, ...file };
+  const result = await runPlan(env, plan, by, now, { file: input });
   return { ...result, file: parts };
 }
 

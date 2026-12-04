@@ -1282,24 +1282,76 @@ Every row of the sheet with its state (same auth as the imports): `{ "sheet", "i
 161, `drop` (a plan that only runs from a dropped file). A connector plan also has `number`,
 `connector`, `target`, `source` and `mapping`; `runner` is the last 10 minutes of the runner.
 
-### `POST /api/import/drop` (since order 161)
+### `POST /api/import/drop` (since order 161; stored in R2 since order 202)
 A file dropped in the import monitor: the body is the file, its name in `x-file-name` (URL-encoded),
-at most 10 MB (else 413); same auth as the imports. The name must follow
+its size in `content-length`; same auth as the imports. The name must follow
 `HHMMSS_<plan number>_<name>.<ext>` (a suspension file adds `_<yymmdd>_<n>`). The plan number routes
 the file to that connector plan, which runs it with the same steps and records it as a plan run.
 
+The name picks the plan before anything is stored: a file for an unknown plan, or one the plan's
+connector does not read, is never kept. Then the body streams into the R2 bucket
+`dbg-import-drops` (EU jurisdiction) and the import reads it from there, never whole: a ZIP by
+ranges (its end, its central directory, then each entry's local header and data, unpacked as a
+stream), a CSV as a stream; Excel and PDF files are read whole.
+
+- **Sizes:** at most **100 MB (100,000,000 bytes)** in one request, the request-body limit of the
+  zone; a larger file goes part-wise (below). CSV and ZIP files of any size are read in parts (a
+  ZIP unpacks to at most 1 GiB and holds at most 200 files); Excel and PDF files at most 10 MB.
+  A target that writes rows takes at most 25 MB of row text per file; the test plans' `noop` counts
+  rows without keeping them.
 - **Answers:** 200 with the run (`ok`, `plan`, `number`, `connector`, `target`, `file`,
-  `summary`, `title`, `steps`, `totalMs`).
+  `summary`, `title`, `steps`, `totalMs`) and `stored` (`key`, `size`, `parts`, `state`, `kept`,
+  `keptUntil`, `keptDays`, `tries`) and `retention` (`keptDays`, `rule`). The `source` step has the
+  file's `bytes`, its `parts` (part-wise), its `key` and `storeMs` (how long storing it took).
 - **400 refused**, with the reason and the steps so far, when one row is bad: nothing is written.
 - **400** for a name off the rule (`bad-file-name`), or a number no plan has (`unknown-plan`),
-  with a clear message.
-- **401** without a session or the import token (`Authorization: Bearer <import token>`);
-  **413** for more than 10 MB.
+  with a clear message; **400** `empty` for an empty body.
+- **401** without a session or the import token (`Authorization: Bearer <import token>`).
+- **411** `length-required` without `content-length`.
+- **413** `too-large` over 100 MB, naming the part-wise route with its rules (`parts`: `start`,
+  `part`, `complete`, `abort`, `partMin`, `partMax`, `parts`); also for an Excel or PDF file over
+  10 MB.
 - **501** for a connector not built yet; **502** for a target's guard.
 
 The route is the same for a person dropping a file in the monitor and for a file transfer platform
 that forwards each file as it arrives (order 198: docs/feeds.md, "Feeding the showcase from a file
 transfer platform").
+
+### The part-wise route (order 202)
+For a file over 100 MB (R2 multipart). Same auth as the drop.
+
+1. `POST /api/import/drop/start` with `x-file-name` (and `x-file-size`, to refuse an Excel or PDF
+   file over 10 MB at once): the plan is checked as for the drop. Answers `{ "key", "uploadId",
+   "plan": { "number", "plan", "connector", "target" }, "rules", "next", "retention" }`.
+2. `PUT /api/import/drop/part?key=<key>&upload=<uploadId>&part=<n>` for every part, the part as
+   the body with its `content-length`: part numbers 1 to 10,000, each at most 100 MB, every part
+   but the last at least 5 MiB (5,242,880 bytes) and all but the last of one size (R2's rule). A
+   part sent again replaces it. Answers `{ "key", "part", "size", "etag" }`; 400 `bad-part`, 411,
+   413, 404 `no-upload` (another key or upload), 409 `not-uploading` (completed or aborted).
+3. `POST /api/import/drop/complete?key=<key>&upload=<uploadId>`: the parts are checked (400
+   `bad-parts` names a missing part or a part of another size; the upload stays open to send it),
+   put together, and the file imported as by the drop; the same answer.
+4. `POST /api/import/drop/abort?key=<key>&upload=<uploadId>`: the upload given up, its parts
+   deleted: `{ "ok": true, "aborted": true, "key" }`.
+
+The monitor's file drop sends a file over 100 MB this way by itself, in parts of 64 MiB.
+
+### Retention and retry (order 202)
+Keys: `drops/<YYYY-MM-DD>/<HHMMSS>-<plan>-<id>/<file name>` (UTC, the name kept to letters,
+digits, `.`, `_` and `-`). A drop is **deleted as soon as its import finished ok**. Any other
+(refused, failed, cut off) is **kept 7 days** for a retry: the bucket's lifecycle rule deletes
+every object 7 days after it was stored, and aborts a part-wise upload not completed within 1 day.
+
+- `POST /api/import/drop/retry?key=<key>`: a kept drop imported again from its stored copy (the
+  plan as the sheet has it now), with the drop's answer. 409 `imported` when it was imported ok
+  (and deleted), 409 `busy` while it is being imported, 410 `gone` when the lifecycle rule removed
+  it. A run cut off by the Worker's limits may be retried after 15 minutes.
+- `GET /api/import/drops`: the drops of the last 7 days, newest first (at most 50), `{ "retention":
+  { "keptDays": 7, "rule" }, "limits": { "request", "partMin", "parts", "whole" }, "items": [
+  { "key", "name", "plan", "size", "parts", "state", "at", "kept", "keptUntil", "keptDays", "tries" } ] }`;
+  `state` is `uploading`, `stored`, `importing`, `deleted`, `kept`, `aborted` or `gone`.
+- `GET /api/import/runs`: a run from a dropped file has `drop` (as in `items` above), so the
+  monitor's recent imports show its size and offer a retry while it is kept.
 
 ### `POST /api/import/plans/run?plan={name}`
 Runs one plan of the sheet now, also an inactive one (same auth). Answers the run: `{ "ok",

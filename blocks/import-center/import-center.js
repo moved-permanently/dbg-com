@@ -7,7 +7,9 @@ import {
 import {
   PLANS_SHEET_URL, PLANS_REFRESH_MS, planRows, planSummary, fileDateLabel, runPlan, loadPlans,
 } from './plans-core.js';
-import { dropSummary, runDrop } from './drop-core.js';
+import {
+  dropSummary, runDrop, runRetry, keptText,
+} from './drop-core.js';
 import { release, loadReleased, releaseOutcome } from './release-core.js';
 import { pollWhileVisible } from '../../scripts/market.js';
 
@@ -263,6 +265,8 @@ function buildDrop(live, deps, ctx) {
     { class: 'ic-drop', 'aria-labelledby': `${id}-h` },
     el('h2', { id: `${id}-h` }, 'File drop'),
     el('p', { class: 'ic-panel-text' }, 'Drop a file named HHMMSS_<plan number>_<name>.<ext>, for example 072122_9900_testdaten.csv. The plan number routes it to that plan of the sheet, whose connector reads it (CSV, a ZIP of CSV files, Excel or a PDF kept as it is). One bad row refuses the whole file and nothing is written.'),
+    // order 202: stored in R2 and read from there; the sizes and the retention
+    el('p', { class: 'ic-panel-text' }, 'Up to 100 MB go in one request; a larger file is sent in parts of 64 MiB. CSV and ZIP files of any size are read in parts; Excel and PDF files up to 10 MB. The file is stored while it is imported: deleted once its import finished ok, otherwise kept 7 days for a retry.'),
   );
   // order 162: DBG's formats as files to drop, built from public data (invented numbers)
   const sample = (file, label) => el('a', { href: `/api/import/sample/${file}`, download: '' }, label);
@@ -296,16 +300,17 @@ function buildDrop(live, deps, ctx) {
   const timer = el('span', { class: 'ic-timer', 'aria-live': 'polite' });
   const outcome = el('div', { class: 'ic-outcome', 'aria-live': 'polite' });
   section.append(zone, el('div', { class: 'ic-actions' }, timer), outcome);
-  const send = async (file) => {
-    if (!file) return;
+  // a drop (or its retry) with the timer: the steps, the summary, and a kept file's retry
+  const perform = async (label, work) => {
     ctx.startImport();
-    outcome.replaceChildren(el('p', { class: 'ic-index-note' }, `File: ${file.name} (${num(file.size)} bytes)`));
+    outcome.replaceChildren(el('p', { class: 'ic-index-note' }, label));
     input.disabled = true;
     const start = performance.now();
-    const tick = () => { timer.textContent = `Importing … ${seconds(performance.now() - start)}`; };
+    let doing = 'Importing';
+    const tick = () => { timer.textContent = `${doing} … ${seconds(performance.now() - start)}`; };
     tick();
     const interval = setInterval(tick, 100);
-    const r = await runDrop(file, deps);
+    const r = await work((p) => { doing = `Sending part ${p.part} of ${p.parts}`; tick(); });
     clearInterval(interval);
     timer.textContent = '';
     input.disabled = false;
@@ -318,7 +323,22 @@ function buildDrop(live, deps, ctx) {
       outcome.append(errorNode(r.error, 'to drop a file.'));
       if (r.result || r.error?.kind === 'input') outcome.append(el('p', { class: 'ic-index-note' }, NOTHING_WRITTEN));
     }
+    const stored = r.result?.stored;
+    if (stored) outcome.append(el('p', { class: 'ic-index-note' }, keptText(stored)));
+    if (stored?.kept) {
+      const again = el('button', { type: 'button', class: 'button secondary' }, 'Retry from the stored copy');
+      again.addEventListener('click', () => {
+        // eslint-disable-next-line no-use-before-define
+        retry(stored);
+      });
+      outcome.append(el('div', { class: 'ic-actions' }, again));
+    }
     ctx.onImported();
+  };
+  const retry = (stored) => perform(`Retry: ${stored.name}`, () => runRetry(stored.key, deps));
+  const send = async (file) => {
+    if (!file) return;
+    await perform(`File: ${file.name} (${num(file.size)} bytes)`, (onProgress) => runDrop(file, { ...deps, onProgress }));
   };
   input.addEventListener('change', () => send(input.files?.[0]));
   zone.addEventListener('dragover', (e) => {
@@ -506,12 +526,25 @@ function buildPlans(live, deps, ctx) {
 }
 
 function buildRuns(deps) {
+  // a failed drop kept in the store (7 days): imported again from the stored copy
+  let refresh;
+  const retryButton = (row) => {
+    const b = el('button', { type: 'button', class: 'button secondary ic-retry', 'aria-label': `Retry ${row.title}` }, 'Retry');
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      b.textContent = 'Retrying …';
+      const r = await runRetry(row.retryKey, deps);
+      b.replaceWith(el('span', { class: 'ic-index-note' }, r.ok ? 'Retried: ok' : `Retried: ${r.error?.message || 'failed'}`));
+      refresh();
+    });
+    return b;
+  };
   const status = el('p', { class: 'ic-runs-status', 'aria-live': 'polite' }, 'Loading …');
   const tbody = el('tbody');
   const table = el(
     'table',
     { class: 'ic-runs-table' },
-    el('thead', {}, el('tr', {}, ['Time', 'Feed', 'Title', 'Total', 'Searchable after', 'OK', 'By'].map((h) => el('th', { scope: 'col' }, h)))),
+    el('thead', {}, el('tr', {}, ['Time', 'Feed', 'Title', 'File', 'Total', 'Searchable after', 'OK', 'By'].map((h) => el('th', { scope: 'col' }, h)))),
     tbody,
   );
   const section = el(
@@ -521,7 +554,7 @@ function buildRuns(deps) {
     status,
     el('div', { class: 'ic-table-wrap', tabindex: '0', 'aria-label': 'Recent imports' }, table),
   );
-  const refresh = async () => {
+  refresh = async () => {
     const r = await loadRuns(deps);
     if (r.error) {
       status.replaceChildren(errorNode(r.error, 'to see recent imports.'));
@@ -529,13 +562,15 @@ function buildRuns(deps) {
     }
     const rows = runRows(r.items);
     const count = rows.length === 1 ? 'The last import.' : `The last ${rows.length} imports, newest first.`;
-    status.textContent = rows.length ? count : 'No imports yet.';
+    status.textContent = rows.length ? `${count} A dropped file whose import failed is kept 7 days for a retry.` : 'No imports yet.';
     tbody.replaceChildren(...rows.map((row) => el(
       'tr',
       { class: row.ok ? 'is-ok' : 'is-failed' },
       el('td', { class: 'ic-time' }, row.time),
       el('td', {}, row.feed),
       el('td', { class: 'ic-title' }, row.href ? pageLink(row.href, row.title) : row.title),
+      // order 202: a dropped file's size (and parts); a failed drop kept for a retry gets a button
+      el('td', { class: 'ic-file' }, row.size || '', row.retryKey ? retryButton(row) : ''),
       el('td', { class: 'ic-total' }, row.total),
       el('td', { class: 'ic-searchable' }, row.searchable),
       el('td', { class: 'ic-ok' }, el('span', { 'aria-label': row.ok ? 'ok' : 'failed', title: row.ok ? 'ok' : 'failed' }, row.ok ? '✓' : '✗')),

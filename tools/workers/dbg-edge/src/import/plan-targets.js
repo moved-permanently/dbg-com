@@ -26,13 +26,17 @@ export const TARGETS = {
   },
   noop: {
     required: [],
+    // order 202: the rows are counted as they are read, not kept (a dropped file of any size)
+    countsOnly: true,
     description: 'reads and counts the rows, writes nothing (test plans)',
-    write: async (env, { rows, files, plan }) => ({
+    write: async (env, {
+      rows, count = rows.length, files, plan,
+    }) => ({
       ok: true,
       summary: {
-        checked: rows.length, added: 0, changed: 0, removed: 0, files: files.length,
+        checked: count, added: 0, changed: 0, removed: 0, files: files.length,
       },
-      title: readOnlyTitle(plan.plan, rows.length),
+      title: readOnlyTitle(plan.plan, count),
       path: null,
     }),
   },

@@ -17,6 +17,7 @@
  * count than the header refuses the file, naming the line. Tests: test/import-connectors.test.mjs.
  */
 import { ApiError } from '../api/errors.js';
+import { chunksOf } from './sources.js';
 
 const refuse = (message) => new ApiError(400, 'refused', message);
 
@@ -120,4 +121,281 @@ export function readCsv(bytes, { delimiter = null } = {}) {
   return {
     encoding, delimiter: sep, header, records,
   };
+}
+
+/**
+ * Windows-1252 bytes as text, fast for large chunks (order 202): the bytes as UTF-16 code units,
+ * turned into a string 8,192 at a time
+ */
+export function windows1252Chunk(bytes) {
+  const units = new Uint16Array(bytes.length);
+  for (let i = 0; i < bytes.length; i += 1) {
+    const b = bytes[i];
+    units[i] = b >= 0x80 && b <= 0x9f ? CP1252_HIGH[b - 0x80] : b;
+  }
+  let out = '';
+  for (let i = 0; i < units.length; i += 8192) {
+    out += String.fromCharCode.apply(null, units.subarray(i, i + 8192));
+  }
+  return out;
+}
+
+const QUOTE = 34;
+const LF = 10;
+const CR = 13;
+
+/**
+ * csvRecords chunk by chunk (order 202): push(text) answers the records the text completed,
+ * end() the last one; the same records as csvRecords of the whole text, split anywhere (inside a
+ * quoted field, between "" or between CR and LF). After count() each record comes as its number
+ * of fields, without the field texts (the rows of a target that keeps none).
+ */
+export function csvParser(delimiter) {
+  const D = delimiter.charCodeAt(0);
+  let record = [];
+  let field = '';
+  let quoted = false;
+  let started = false;
+  let quoteAtEnd = false; // a '"' ended the last chunk inside a quoted field
+  let crAtEnd = false; // a CR ended the last chunk (an LF after it belongs to it)
+  // counting (after the header, for a target that keeps no rows): field counts, no field texts
+  let counting = false;
+  let filled = false; // the field being read has a character (counting)
+  let fields = 0;
+  let firstFilled = false;
+  const add = (s, from, to) => {
+    if (to <= from) return;
+    if (counting) filled = true;
+    else field += s.slice(from, to);
+  };
+  const addQuote = () => {
+    if (counting) filled = true;
+    else field += '"';
+  };
+  const endField = () => {
+    if (counting) {
+      fields += 1;
+      if (fields === 1) firstFilled = filled;
+      filled = false;
+      return;
+    }
+    record.push(field);
+    field = '';
+  };
+  const endRecord = (out) => {
+    endField();
+    if (counting) {
+      if (fields > 1 || firstFilled) out.push(fields);
+      fields = 0;
+      firstFilled = false;
+    } else if (record.length > 1 || record[0] !== '') out.push(record);
+    record = [];
+    started = false;
+  };
+  const push = (s) => {
+    const out = [];
+    let i = 0;
+    if (crAtEnd && s.length) {
+      crAtEnd = false;
+      if (s.charCodeAt(0) === LF) i = 1;
+    }
+    if (quoteAtEnd && i < s.length) {
+      quoteAtEnd = false;
+      if (s.charCodeAt(i) === QUOTE) {
+        addQuote();
+        i += 1;
+      } else quoted = false;
+    }
+    while (i < s.length) {
+      if (quoted) {
+        const q = s.indexOf('"', i);
+        if (q < 0) {
+          add(s, i, s.length);
+          break;
+        }
+        add(s, i, q);
+        if (q + 1 >= s.length) {
+          quoteAtEnd = true;
+          break;
+        }
+        if (s.charCodeAt(q + 1) === QUOTE) {
+          addQuote();
+          i = q + 2;
+        } else {
+          quoted = false;
+          i = q + 1;
+        }
+      } else {
+        let j = i;
+        while (j < s.length) {
+          const c = s.charCodeAt(j);
+          if (c === D || c === LF || c === CR || c === QUOTE) break;
+          j += 1;
+        }
+        if (j > i) {
+          add(s, i, j);
+          started = true;
+        }
+        if (j >= s.length) break;
+        const c = s.charCodeAt(j);
+        i = j + 1;
+        if (c === QUOTE) {
+          quoted = true;
+          started = true;
+        } else if (c === D) {
+          endField();
+          started = true;
+        } else {
+          if (c === CR) {
+            if (i >= s.length) crAtEnd = true;
+            else if (s.charCodeAt(i) === LF) i += 1;
+          }
+          endRecord(out);
+        }
+      }
+    }
+    return out;
+  };
+  const end = () => {
+    const out = [];
+    if (quoteAtEnd) {
+      quoteAtEnd = false;
+      quoted = false;
+    }
+    if (started || field || filled) endRecord(out);
+    return out;
+  };
+  /** from now on push and end answer each record's field count instead of its fields */
+  const count = () => {
+    if (counting) return;
+    // a record begun in this chunk goes on as counted
+    counting = true;
+    fields = record.length;
+    firstFilled = record.length > 0 && record[0] !== '';
+    filled = field !== '';
+    record = [];
+    field = '';
+  };
+  return { push, end, count };
+}
+
+/** rows kept for a target that writes them: at most this much text (the noop count keeps none) */
+export const CSV_KEEP_MAX = 25 * 1024 * 1024;
+
+class NotUtf8 extends Error {}
+
+/** one pass over the chunks in one encoding ('utf-8' also finds a BOM) */
+async function csvPass(chunks, encoding, { delimiter, keep, keepMax }) {
+  let decoder = null;
+  let used = encoding;
+  let head = new Uint8Array(0); // the first bytes, until a BOM can be seen
+  let pending = ''; // the text before the separator is known (the first line)
+  let parser = null;
+  let sep = delimiter;
+  let header = null;
+  let line = 1;
+  let count = 0;
+  let kept = 0;
+  let anyText = false;
+  const records = keep ? [] : null;
+  const take = (list) => {
+    list.forEach((fields) => {
+      if (!header) {
+        header = fields.map((h) => h.trim());
+        // the rows are counted, not kept: the parser answers field counts from here on
+        if (!keep) parser.count();
+        return;
+      }
+      line += 1;
+      const n = typeof fields === 'number' ? fields : fields.length;
+      if (n !== header.length) throw refuse(`line ${line}: ${n} fields, the header has ${header.length}`);
+      count += 1;
+      if (keep) {
+        kept += fields.reduce((sum, f) => sum + f.length + 1, 0);
+        if (kept > keepMax) throw refuse(`more than ${keepMax} bytes of rows for a target that writes them`);
+        records.push(Object.fromEntries(header.map((h, j) => [h, fields[j]])));
+      }
+    });
+  };
+  const text = (t) => {
+    if (!t) return;
+    if (!anyText && /\S/.test(t)) anyText = true;
+    if (!parser) {
+      pending += t;
+      // the separator is read from the first line
+      if (!/[\r\n]/.test(pending) && pending.length < 65536) return;
+      sep = sep || detectDelimiter(pending);
+      parser = csvParser(sep);
+      const all = pending;
+      pending = '';
+      take(parser.push(all));
+      return;
+    }
+    take(parser.push(t));
+  };
+  const decode = (bytes, last = false) => {
+    if (used === 'windows-1252') return windows1252Chunk(bytes);
+    try {
+      return decoder.decode(bytes, { stream: !last });
+    } catch {
+      throw new NotUtf8();
+    }
+  };
+  const start = (bytes) => {
+    if (encoding === 'utf-8' && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+      used = 'utf-8-bom';
+      decoder = new TextDecoder('utf-8');
+      return bytes.subarray(3);
+    }
+    if (encoding === 'utf-8') decoder = new TextDecoder('utf-8', { fatal: true });
+    return bytes;
+  };
+  // eslint-disable-next-line no-restricted-syntax -- the chunks come one after the other
+  for await (const chunk of chunks) {
+    if (chunk.length) {
+      if (head) {
+        const joined = new Uint8Array(head.length + chunk.length);
+        joined.set(head);
+        joined.set(chunk, head.length);
+        if (joined.length < 3 && encoding === 'utf-8') head = joined;
+        else {
+          head = null;
+          text(decode(start(joined)));
+        }
+      } else text(decode(chunk));
+    }
+  }
+  if (head) text(decode(start(head)));
+  if (decoder) text(decode(new Uint8Array(0), true));
+  if (!anyText) throw refuse('the file is empty');
+  if (!parser) {
+    sep = sep || detectDelimiter(pending);
+    parser = csvParser(sep);
+    take(parser.push(pending));
+  }
+  take(parser.end());
+  return {
+    encoding: used, delimiter: sep, header: header || [], records, count, ...(keep ? { kept } : {}),
+  };
+}
+
+/**
+ * a stored CSV read as a stream (order 202): open() answers its bytes as a stream or an async
+ * iterable of chunks, and is called again when the bytes are no UTF-8 (then Windows-1252).
+ * { encoding, delimiter, header, records (keep) or null, count }; refused (400) as readCsv.
+ */
+export async function readCsvStream(open, {
+  delimiter = null, keep = true, keepMax = CSV_KEEP_MAX,
+} = {}) {
+  const opts = { delimiter, keep, keepMax };
+  const chunks = async () => {
+    const s = await open();
+    return typeof s.getReader === 'function' ? chunksOf(s) : s;
+  };
+  try {
+    return await csvPass(await chunks(), 'utf-8', opts);
+  } catch (e) {
+    if (!(e instanceof NotUtf8)) throw e;
+    return csvPass(await chunks(), 'windows-1252', opts);
+  }
 }

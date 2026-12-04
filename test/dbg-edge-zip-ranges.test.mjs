@@ -153,9 +153,9 @@ test('zipEntries: the end, the directory, then each entry\'s header and data as 
 test('zipEntries: a CRC that does not fit or data that does not inflate refuses the entry', async () => {
   const bad = await zipEntries(bytesSource('t.zip', zip([{ name: 'a.csv', text: 'A\n1\n', crc: 1 }])));
   await assert.rejects(textOf(bad[0]), refusedWith(/a\.csv: the CRC does not fit \(a damaged file\)/));
-  const b = zip([{ name: 'a.csv', text: 'A\n1\n'.repeat(50) }]);
+  const b = zip([{ name: 'a.csv', text: Array.from({ length: 2000 }, (_, i) => `Testdaten ${(i * 7919) % 10007}`).join('\n') }]);
   const broken = b.slice();
-  broken.fill(0xff, 35, 45);
+  broken.fill(0xff, 40, 200);
   const entries = await zipEntries(bytesSource('t.zip', broken));
   await assert.rejects(textOf(entries[0]), refusedWith(/a\.csv: (the data does not inflate|the CRC does not fit)/));
 });
