@@ -60,9 +60,29 @@ export function smokePlan(spec) {
     const content = spec.paths[e.path].get.responses?.['200']?.content || {};
     const [type, kind] = KINDS.find(([t]) => content[t]) || ['', 'text'];
     return {
-      method: 'GET', path: e.path, url: e.example, kind, type, schema: content[type]?.schema || null,
+      method: 'GET',
+      path: e.path,
+      url: e.example,
+      kind,
+      type,
+      schema: content[type]?.schema || null,
+      // order 204: a path parameter whose value must come from a list answer (x-example-from)
+      from: spec.paths[e.path].get['x-example-from'] || null,
     };
   });
+}
+
+/**
+ * the address to check for an entry whose parameter comes from a list (order 204: a vendor number
+ * of GET /api/vendors, as DBG's files change the numbers): the value at from.pick (dotted, array
+ * indexes as numbers) of the list's answer in place of {param}; the entry's own example without a
+ * hint; null when the list has no such value
+ */
+export function exampleFromList(entry, listBody) {
+  if (!entry?.from) return entry?.url ?? null;
+  const value = String(entry.from.pick).split('.').reduce((v, k) => (v == null ? v : v[k]), listBody);
+  if (value === undefined || value === null || value === '') return null;
+  return entry.path.replace(`{${entry.from.param}}`, encodeURIComponent(String(value)));
 }
 
 const ENTITIES = {

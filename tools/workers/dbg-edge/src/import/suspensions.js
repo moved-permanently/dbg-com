@@ -44,6 +44,12 @@ export function suspensionFile(fileName) {
 const german = (iso) => iso.split('-').reverse().join('.');
 const block = (name, rows) => `<div class="${name}">${rows.map((cells) => `<div>${cells.map((c) => `<div>${c}</div>`).join('')}</div>`).join('')}</div>`;
 
+/**
+ * the daily PDF a notice links: only the PDF of the notice's own day (order 204: the notice of
+ * 17.09.2026 linked the stored daily PDF of 02.12.2026), else none
+ */
+export const pdfForNotice = (pdf, date) => (pdf?.url && pdf.date && pdf.date === date ? pdf : null);
+
 /** the notice page: { path, title, html } (the overlay's markup, a metadata block last) */
 export function noticePage({
   rows, date, seq, file = '', pdf = null,
@@ -54,7 +60,8 @@ export function noticePage({
     ...rows.map((r) => [r.nr ?? '', r.isin, r.name, r.segment, r.type, r.request].map(esc)),
   ]);
   const intro = `<p>Bekanntmachung vom ${german(date)} (Nr. ${seq}): ${rows.length} Wertpapier${rows.length === 1 ? '' : 'e'}.</p>`;
-  const pdfLine = pdf?.url ? `<p><a href="${esc(pdf.url)}">Tägliche Bekanntmachung Freiverkehr (PDF${pdf.date ? `, ${german(pdf.date)}` : ''})</a></p>` : '';
+  const daily = pdfForNotice(pdf, date);
+  const pdfLine = daily ? `<p><a href="${esc(daily.url)}">Tägliche Bekanntmachung Freiverkehr (PDF, ${german(daily.date)})</a></p>` : '';
   const source = `<p>Aus der Datei ${esc(file)} des Import Centers (Plan 394), ohne Bearbeitung veröffentlicht.</p>`;
   const meta = block('metadata', [
     ['<p>Title</p>', `<p>${esc(title)}</p>`],

@@ -11,7 +11,7 @@
  */
 import { appendFileSync, writeFileSync } from 'node:fs';
 import {
-  smokePlan, graphqlQueries, answerProblems, graphqlProblems,
+  smokePlan, graphqlQueries, answerProblems, graphqlProblems, exampleFromList,
 } from './api-smoke-core.mjs';
 
 const args = process.argv.slice(2);
@@ -50,14 +50,34 @@ if (spec.status !== 200) {
 const openapi = JSON.parse(spec.text);
 const plan = smokePlan(openapi);
 
+const lists = new Map(); // a list's path -> its parsed answer (order 204, x-example-from)
+const parsed = (text) => { try { return JSON.parse(text); } catch { return null; } };
 for (const entry of plan) {
+  let { url } = entry;
+  if (entry.from) {
+    if (!lists.has(entry.from.path)) {
+      await sleep(GAP); // eslint-disable-line no-await-in-loop
+      const list = await call(`${BASE}${entry.from.path}`); // eslint-disable-line no-await-in-loop
+      lists.set(entry.from.path, list.status === 200 ? parsed(list.text) : null);
+    }
+    url = exampleFromList(entry, lists.get(entry.from.path));
+    if (!url) {
+      const problems = [`no ${entry.from.pick} in GET ${entry.from.path}`];
+      results.push({
+        what: `GET ${entry.path}`, status: 0, ms: 0, problems,
+      });
+      console.log(`FAIL   0     0 ms  GET ${entry.path}  ${problems[0]}`);
+      continue; // eslint-disable-line no-continue
+    }
+  }
   await sleep(GAP); // eslint-disable-line no-await-in-loop
-  const answer = await call(`${BASE}${entry.url}`); // eslint-disable-line no-await-in-loop
+  const answer = await call(`${BASE}${url}`); // eslint-disable-line no-await-in-loop
+  if (answer.status === 200 && plan.some((p) => p.from?.path === entry.path)) lists.set(entry.path, parsed(answer.text));
   const problems = answer.status ? answerProblems(openapi, entry, answer) : [`no answer: ${answer.error}`];
   results.push({
-    what: `GET ${entry.url}`, status: answer.status, ms: answer.ms, problems,
+    what: `GET ${url}`, status: answer.status, ms: answer.ms, problems,
   });
-  console.log(`${problems.length ? 'FAIL' : 'OK  '} ${answer.status} ${String(answer.ms).padStart(5)} ms  GET ${entry.url}${problems.length ? `  ${problems.join('; ')}` : ''}`);
+  console.log(`${problems.length ? 'FAIL' : 'OK  '} ${answer.status} ${String(answer.ms).padStart(5)} ms  GET ${url}${problems.length ? `  ${problems.join('; ')}` : ''}`);
 }
 
 await sleep(GAP);

@@ -5,6 +5,7 @@
  * Unit tests: test/health-checks.test.mjs.
  */
 import { servedLang } from '../smoke/checks.mjs';
+import { FILES_PREFIX } from '../workers/dbg-edge/src/import/suspension-store.js';
 
 export const CHECKS = ['status', 'h1', 'about-error', 'www-media', 'links', 'lang'];
 /** at least this long between two requests (one at a time) */
@@ -45,11 +46,15 @@ export function mainLinks(html) {
 }
 
 const siteOfHost = (host) => Object.entries(SITES).find(([, s]) => new URL(s.live).host === host || new URL(s.brand).host === host)?.[0];
-const workerRoute = (path) => path.startsWith('/api/') || path.startsWith('/_');
+// the Worker's routes on the public hosts: the APIs, /_overlay and /_archive, and (group host only)
+// the files an import plan keeps as they are (order 204: the daily notice PDF, FILES_PREFIX)
+const workerRoute = (path, site) => path.startsWith('/api/') || path.startsWith('/_')
+  || (site === 'dbg' && path.startsWith(FILES_PREFIX));
 
 /**
  * where an internal link is checked: aem.live for pages and media (also when written on the
- * brand host), the brand host for the Worker's routes (/api/*, /_*); null for anchors, mailto,
+ * brand host), the brand host for the Worker's routes (/api/*, /_*, the group's kept files under
+ * /dbg-de/feeds/dokumente/); null for anchors, mailto,
  * tel and external links
  */
 export function linkTarget(href, from) {
@@ -64,7 +69,7 @@ export function linkTarget(href, from) {
   if (!/^https?:$/.test(url.protocol)) return null;
   const site = siteOfHost(url.host);
   if (!site) return null;
-  const base = workerRoute(url.pathname) ? SITES[site].brand : SITES[site].live;
+  const base = workerRoute(url.pathname, site) ? SITES[site].brand : SITES[site].live;
   return `${base}${url.pathname}${url.search}`;
 }
 

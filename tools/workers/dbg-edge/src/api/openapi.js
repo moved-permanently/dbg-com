@@ -524,8 +524,10 @@ export const OPENAPI = {
         operationId: 'getVendor',
         tags: ['imports'],
         summary: 'One vendor of the vendor list with its products by name (order 162)',
-        description: 'By its vendor number or its slug (`ariva-de-ag-500017`, `vendor-500042`). A number the list does not hold is 404.',
-        parameters: [pathParam('id', { type: 'string', pattern: '^[a-z0-9-]{1,90}$' }, '500017', 'vendor number or slug')],
+        description: 'By its vendor number or its slug (`ariva-de-ag-500017`, `vendor-500042`). A number the list does not hold is 404. The vendor numbers come from DBG\'s vendor files and can change with each file: take a current one from `GET /api/vendors` (the example 500017 is an invented number).',
+        parameters: [pathParam('id', { type: 'string', pattern: '^[a-z0-9-]{1,90}$' }, '500017', 'vendor number or slug (the example is an invented number; a current one is in GET /api/vendors)')],
+        // order 204: the nightly smoke test checks a number the list answers, not the example
+        'x-example-from': { path: '/api/vendors', pick: 'vendors.0.id', param: 'id' },
         responses: {
           ...NOT_MODIFIED,
           200: json(ref('Vendor'), {
