@@ -23,7 +23,7 @@ import { readPagedList, PRESS_PAGING } from '../api/news.js';
 import { outbound } from '../outbound.js';
 import {
   CIRCULAR_LISTS, circularPage, circularTodo, circularPathOf, circularFilePath, withPdfLinks,
-  pdfCounts, MAX_PDF_BYTES,
+  pdfCounts, MAX_PDF_BYTES, withEurexTheme,
 } from './circulars.js';
 import { isPdf } from './pdf.js';
 import { publishPage, canPublish } from './publish.js';
@@ -35,8 +35,14 @@ export const CIRCULAR_BUDGET_MS = 150000;
 export const CIRCULAR_PER_RUN = 25;
 /** the time each list may take to read at the plan's pace (about 5 pages of 50) */
 export const CIRCULAR_LIST_BUDGET_MS = 60000;
-/** the page's version: a copy of an older one is copied again from www */
-export const CIRCULAR_VERSION = 1;
+/**
+ * the page's version. 2 (order 203b): the Eurex theme in the metadata (the pilot of 4 Dec ran
+ * with 1). A copy of an older version whose text is current (from CIRCULAR_TEXT_VERSION) gets
+ * what the later version adds from its stored page, published again, without a www read
+ */
+export const CIRCULAR_VERSION = 2;
+/** the oldest version whose text is current: a copy before it is copied again from www */
+export const CIRCULAR_TEXT_VERSION = 1;
 /** how far back the lists are copied (Ben's scope: the last 12 months, then each new one) */
 export const CIRCULAR_DAYS = 366;
 const MAX_TRIES = 3;
@@ -185,7 +191,7 @@ export async function writeCirculars(env, {
     FROM circular_pages`).bind().all();
   // a failed circular is tried again (retry) until MAX_TRIES, then it stays failed
   const stateOf = (r) => {
-    if (r.state === 'copied') return r.version >= CIRCULAR_VERSION ? 'copied' : null;
+    if (r.state === 'copied') return r.version >= CIRCULAR_TEXT_VERSION ? 'copied' : null;
     if (r.state === 'failed') return r.tries >= MAX_TRIES ? 'failed' : 'retry';
     return ['exists', 'released'].includes(r.state) ? r.state : null;
   };
@@ -277,6 +283,26 @@ export async function writeCirculars(env, {
     });
     return state === 'copied' ? path : null;
   };
+  // order 203b: the copies of an older page version get the theme from their stored page first
+  // (no www read, no new circular), published again
+  let refreshed = 0;
+  const older = (known || []).filter((r) => r.state === 'copied' && r.version >= CIRCULAR_TEXT_VERSION
+    && r.version < CIRCULAR_VERSION);
+  for (let k = 0; k < older.length && clock() - started <= CIRCULAR_BUDGET_MS; k += 1) {
+    /* eslint-disable no-await-in-loop */
+    const doc = await db.prepare('SELECT title, html FROM docs WHERE path = ? AND feed = ?')
+      .bind(older[k].path, 'circular').first();
+    if (doc) {
+      const page = { path: older[k].path, title: doc.title, html: withEurexTheme(doc.html) };
+      const published = await publishPage(env, page, 'circular', () => {}, fetcher);
+      if (published.ok) {
+        await db.prepare('UPDATE circular_pages SET version = ? WHERE path = ?').bind(CIRCULAR_VERSION, older[k].path).run();
+        refreshed += 1;
+      }
+      step('refresh', { path: older[k].path, publish: published.publish ?? null });
+    }
+    /* eslint-enable no-await-in-loop */
+  }
   // order 203b: first the PDFs of copied circulars that failed before (tried again like a failed
   // circular); a page with a PDF now kept gets our link and is published again
   const pending = new Map();
@@ -387,6 +413,7 @@ export async function writeCirculars(env, {
     failed: (await db.prepare("SELECT COUNT(*) AS n FROM circular_pages WHERE state = 'failed'").bind().first())?.n ?? 0,
     left: after.left,
     pdfs: await pdfFigures(db),
+    ...(refreshed ? { refreshed } : {}),
     ...(limit ? { limit } : {}),
     ...(stopped ? { stopped: true } : {}),
     ...(short.length ? { partial: short } : {}),

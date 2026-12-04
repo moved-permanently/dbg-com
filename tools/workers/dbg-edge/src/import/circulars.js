@@ -122,6 +122,21 @@ export function circularFilePath(url, lang) {
   return `${circularFilePrefix(lang)}${m[1]}/${m[2].replace(/[^A-Za-z0-9._-]+/g, '-')}`;
 }
 
+const THEME_ROW = '<div><div>Theme</div><div>eurex</div></div>';
+
+/**
+ * a stored copy with the Eurex theme in its metadata (order 203b: the pilot's copies of page
+ * version 1 had none), after the share image as circularPage writes it; once
+ */
+export function withEurexTheme(html) {
+  const doc = String(html || '');
+  if (doc.includes('<div>Theme</div>') || !doc.includes('<div class="metadata">')) return doc;
+  const image = `<div><div>Image</div><div>${SHARE_IMAGE}</div></div>`;
+  return doc.includes(`<div class="metadata">${image}`)
+    ? doc.replace(`<div class="metadata">${image}`, `<div class="metadata">${image}${THEME_ROW}`)
+    : doc.replace('<div class="metadata">', `<div class="metadata">${THEME_ROW}`);
+}
+
 /** a stored page with our copy's link for each kept PDF (www URL -> our path), in href only */
 export function withPdfLinks(html, kept) {
   let out = String(html || '');
@@ -279,7 +294,8 @@ export function circularPage({
   const source = kind.lang === 'de'
     ? `Quelle: <a href="${esc(item.url)}">www.eurex.com</a> (Original-Rundschreiben), automatisch übernommen am ${dateIn(now, 'de')}`
     : `Source: <a href="${esc(item.url)}">www.eurex.com</a> (original circular), copied automatically on ${dateIn(now, 'en')}`;
-  const meta = block('metadata', [['Image', SHARE_IMAGE], ['Title', esc(title)], ['Description', esc(description)]]);
+  // order 203b: the Eurex theme, as every Eurex page has it (body.eurex, styles/eurex.css)
+  const meta = block('metadata', [['Image', SHARE_IMAGE], ['Theme', 'eurex'], ['Title', esc(title)], ['Description', esc(description)]]);
   const f = parsed.footer;
   const teaser = f ? block('teaser shapes', [[`${f.tagline ? `<p>${esc(f.tagline)}</p>` : ''}<h2>${esc(f.heading)}</h2>`
     + `${f.text ? `<p>${esc(f.text)}</p>` : ''}<p><strong><a href="${esc(f.href)}">${esc(f.cta)}</a></strong></p>`]]) : '';

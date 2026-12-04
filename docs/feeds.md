@@ -466,7 +466,10 @@ page in `import/circulars.js`). It follows plan 9600 throughout.
   `table` blocks (www's "Further information" table: recipients, contact, authorized by),
   `further-information` with the attachments as links to www (the PDFs stay www's files), the
   footer teaser of the www page (`teaser shapes`), then the source line in the page language and
-  the metadata (Image: the default share image, Title, Description: the teaser line).
+  the metadata (Image: the default share image, Theme: `eurex` as every Eurex page has it, Title,
+  Description: the teaser line). Page version 2 (order 203b) added the theme: the pilot's copies
+  of version 1 rendered without the Eurex stylesheet; a copy of an older version gets it from its
+  stored page, published again before new circulars, without a www read.
 - **Never over a document of the site:** a path dbg-eurex's preview already answers that this plan
   did not write (no `docs` row of feed `circular`) is left alone and counted (`exists`).
 - **Never gone:** a circular a list stops showing keeps its row and its copy and still counts.
