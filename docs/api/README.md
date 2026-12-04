@@ -1160,7 +1160,7 @@ the page was listed about 35 s after publishing; `/api/search-index.json` (cache
 
 ### `GET /api/import/sample/{feed}`
 `{feed}`: `eqs`, `figures` or `instruments`. The demo item an empty import would use, to show the raw feed: `{ "feed", "contentType", "body" }`.
-Or the showcase's files for the file drop, downloaded in DBG's naming (`x-file-name`, `content-disposition`): `vendor-products` (plan 367), `vendor-pairs` (plan 250), `suspensions` (plan 394) and `suspensions-faulty` (order 166b: plan 394 with one wrong ISIN check digit, refused when dropped; docs/feeds.md).
+Or the showcase's files for the file drop, downloaded in DBG's naming (`x-file-name`, `content-disposition`): `vendor-products` (plan 367), `vendor-pairs` (plan 250), `vendor-master` (plan 187, order 198), `suspensions` (plan 394) and `suspensions-faulty` (order 166b: plan 394 with one wrong ISIN check digit, refused when dropped; docs/feeds.md).
 No sign-in needed.
 
 ## Scheduled publishing
@@ -1291,8 +1291,15 @@ the file to that connector plan, which runs it with the same steps and records i
 - **Answers:** 200 with the run (`ok`, `plan`, `number`, `connector`, `target`, `file`,
   `summary`, `title`, `steps`, `totalMs`).
 - **400 refused**, with the reason and the steps so far, when one row is bad: nothing is written.
-- **400** for a name off the rule, or a number no plan has, with a clear message.
+- **400** for a name off the rule (`bad-file-name`), or a number no plan has (`unknown-plan`),
+  with a clear message.
+- **401** without a session or the import token (`Authorization: Bearer <import token>`);
+  **413** for more than 10 MB.
 - **501** for a connector not built yet; **502** for a target's guard.
+
+The route is the same for a person dropping a file in the monitor and for a file transfer platform
+that forwards each file as it arrives (order 198: docs/feeds.md, "Feeding the showcase from a file
+transfer platform").
 
 ### `POST /api/import/plans/run?plan={name}`
 Runs one plan of the sheet now, also an inactive one (same auth). Answers the run: `{ "ok",
@@ -1301,19 +1308,33 @@ or 502 when the source failed or the file was refused; 404 for a plan the sheet 
 
 ## Import Center data (order 162)
 
-What three plans of the Import Center write (docs/feeds.md). Public, read-only, cached 60 s.
+What the Import Center's plans write (docs/feeds.md). Public, read-only, cached 60 s.
 
 ### `GET /api/vendors`
-The market data vendor list: `{ "counts": { "vendors", "named", "products", "pairs" }, "products":
-[ { "id", "name", "sort", "family", "access", "vendors" } ], "vendors": [ { "id", "name", "slug",
-"match", "reason", "street", "city", "country", "source", "products": [id] } ], "sources": {
-"names": { "source", "read" }, "files": [ { "plan", "table", "file", "at", "rows" } ] }, "meta" }`.
-Products in the file's order with their vendor counts; vendors A to Z, numbers without a name after
-them. `name` is null unless the vendor's product set matches exactly one public vendor (`match`
-`exact`); otherwise `reason` says why (`ambiguous`, `shared`, `none`, `unknown-product`).
+The market data vendor list: `{ "counts": { "vendors", "named", "fromMaster", "fromPublic",
+"products", "pairs", "contracts" }, "products": [ { "id", "name", "sort", "family", "access",
+"vendors" } ], "vendors": [ { "id", "name", "nameSource", "slug", "match", "reason", "street",
+"city", "country", "url", "phone", "fax", "source", "contracts": [number], "products": [id] } ],
+"sources": { "names": { "source", "read" }, "files": [ { "plan", "table", "file", "at", "rows" } ]
+}, "meta" }`. Products in the file's order with their vendor counts; vendors A to Z, numbers
+without a name after them.
+
+Where a vendor's name comes from (`nameSource`, since order 198):
+
+- `master`: the vendor master (plan 187) has the number; name, address, `url`, `phone`, `fax`
+  and `contracts` come from it. A vendor of the master without products is listed with an empty
+  `products`, as the public vendor list does.
+- `public`: the master lacks the number, and its product set matches exactly one public vendor of
+  Market Data + Services (`match` `exact`); the name and address come from that vendor's page.
+- `none`: neither; `name` is null and `reason` says why (`ambiguous`, `shared`, `none`,
+  `unknown-product`).
+
+`source` is the matching public vendor page, when there is one. `fromMaster` and `fromPublic`
+count the names by where they come from; `contracts` counts the master's contract numbers.
 
 ### `GET /api/vendors/{id}`
-One vendor by number or slug, its products by name; 404 for a number the list does not hold.
+One vendor by number or slug, with the same fields, its products by name and its contracts; 404
+for a number the list does not hold.
 
 ### `GET /api/suspensions`
 `{ "date", "rows": [ { "nr", "isin", "name", "segment", "type", "request" } ], "notices": [ {
@@ -1560,8 +1581,8 @@ count on; how to make them reliable is Ben's decision.
   (WARN during the pilot and the backfill, FAIL when www stopped it, with www's answer); and the
   newest item of each IR list (DE and EN) has `showcaseUrl`.
 - Since order 162, vendor list: `/api/vendors` holds at least 100 vendors once plans 367 and 250
-  have read their files (with how many are named from the public vendor list); WARN before the
-  first drop.
+  have read their files, with how many are named (order 198: how many from the vendor master and
+  how many from the public vendor list); WARN before the first drop.
 - Since order 162, suspensions: `/api/suspensions` answers the current list with its date and
   the daily notice PDF with its date; WARN before the first suspension file and when the PDF was
   read more than 4 days ago.

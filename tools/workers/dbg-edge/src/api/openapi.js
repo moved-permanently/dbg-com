@@ -483,13 +483,13 @@ export const OPENAPI = {
       get: {
         operationId: 'getVendors',
         tags: ['imports'],
-        summary: 'The market data vendor list: information products and vendors (order 162)',
-        description: 'Written by two Import Center plans: 367 (`<time>_367_iproduct.csv`: ID, IPRODUCT, SORTORDER) and 250 (`<time>_250_ip_vendorlist.csv`: ID_VENDOR, ID_IPRODUCT); each file replaces its list. Products in the file\'s order with their vendor counts (`family` and `access` are the name before and after its last slash: Real-time, Delayed, Member Connection or a sub-vendor). The vendor file holds numbers only: a number gets a `name` (and the address) from the public vendor list of Market Data + Services only when its set of product names equals exactly one public vendor\'s and no other number has that set (`match` exact); otherwise `name` is null and `reason` says why (ambiguous, shared, none, unknown-product). Vendors A to Z, numbers without a name after them. On the showcase the two files are built from the public vendor list (invented numbers).',
+        summary: 'The market data vendor list: information products and vendors (orders 162, 198)',
+        description: 'Written by three Import Center plans: 367 (`<time>_367_iproduct.csv`: ID, IPRODUCT, SORTORDER), 250 (`<time>_250_ip_vendorlist.csv`: ID_VENDOR, ID_IPRODUCT) and 187, the vendor master (`<time>_187_vendor.csv`: ID, ID_P_CONTRACT, NAME, URL, STRASSE_POSTFACH, PLZ_ORT, PLZ_LAND, PHONE, FAX; order 198); each file replaces its list. A vendor of the master takes its `name`, address, `url`, `phone` and `fax` from it (`nameSource` master) and lists its `contracts`; a master vendor without products is listed with an empty `products`. For a number the master lacks, the public match below names it (`nameSource` public), else none. Products in the file\'s order with their vendor counts (`family` and `access` are the name before and after its last slash: Real-time, Delayed, Member Connection or a sub-vendor). The vendor file holds numbers only: a number the master lacks gets a `name` (and the address) from the public vendor list of Market Data + Services only when its set of product names equals exactly one public vendor\'s and no other number has that set (`match` exact); otherwise `name` is null and `reason` says why (ambiguous, shared, none, unknown-product). Vendors A to Z, numbers without a name after them. On the showcase the three files are built from the public vendor list (invented numbers).',
         responses: {
           ...NOT_MODIFIED,
           200: json(ref('Vendors'), {
             counts: {
-              vendors: 2, named: 1, products: 2, pairs: 3,
+              vendors: 2, named: 1, fromMaster: 1, fromPublic: 0, products: 2, pairs: 3, contracts: 2,
             },
             products: [
               {
@@ -501,10 +501,10 @@ export const OPENAPI = {
             ],
             vendors: [
               {
-                id: 500017, name: 'ARIVA.DE AG', slug: 'ariva-de-ag-500017', match: 'exact', reason: null, street: 'Neufeldtstraße 9', city: '24118 Kiel', country: 'Germany', source: 'https://www.mds.deutsche-boerse.com/mds-en/real-time-data/vendorlist/ARIVA.DE-AG-1739678', products: [1001, 1002],
+                id: 500017, name: 'ARIVA.DE AG', nameSource: 'master', slug: 'ariva-de-ag-500017', match: 'exact', reason: null, street: 'Neufeldtstraße 9', city: '24118 Kiel', country: 'Germany', url: null, phone: null, fax: null, source: 'https://www.mds.deutsche-boerse.com/mds-en/real-time-data/vendorlist/ARIVA.DE-AG-1739678', contracts: [5101, 5902], products: [1001, 1002],
               },
               {
-                id: 500042, name: null, slug: 'vendor-500042', match: 'ambiguous', reason: '3 public vendors have these products: A, B, C', street: null, city: null, country: null, source: null, products: [1001],
+                id: 500042, name: null, nameSource: 'none', slug: 'vendor-500042', match: 'ambiguous', reason: '3 public vendors have these products: A, B, C', street: null, city: null, country: null, url: null, phone: null, fax: null, source: null, contracts: [], products: [1001],
               },
             ],
             sources: {
@@ -513,7 +513,7 @@ export const OPENAPI = {
                 plan: 250, table: 'md_pairs', file: '091500_250_ip_vendorlist.csv', at: '2026-12-03T09:15:02.000Z', rows: 3,
               }],
             },
-            meta: META_EXAMPLE('DBG Import Center, plans 367 (information products) and 250 (vendor products); vendor names and addresses matched from the public vendor list of Market Data + Services'),
+            meta: META_EXAMPLE('DBG Import Center, plans 367 (information products), 250 (vendor products) and 187 (vendor master); a vendor number the master lacks is named from the public vendor list of Market Data + Services when its products match'),
           }),
           ...COMMON,
         },
@@ -531,13 +531,18 @@ export const OPENAPI = {
           200: json(ref('Vendor'), {
             id: 500017,
             name: 'ARIVA.DE AG',
+            nameSource: 'master',
             slug: 'ariva-de-ag-500017',
             match: 'exact',
             reason: null,
             street: 'Neufeldtstraße 9',
             city: '24118 Kiel',
             country: 'Germany',
+            url: null,
+            phone: null,
+            fax: null,
             source: 'https://www.mds.deutsche-boerse.com/mds-en/real-time-data/vendorlist/ARIVA.DE-AG-1739678',
+            contracts: [5101, 5902],
             products: [{
               id: 1001, name: 'Xetra® Core Level 1/Real-time', family: 'Xetra® Core Level 1', access: 'Real-time',
             }],
@@ -1086,7 +1091,9 @@ export const OPENAPI = {
       VendorProduct: object({
         id: int, name: str, sort: { type: ['integer', 'null'] }, family: str, access: strOrNull, vendors: int,
       }),
-      VendorMatch: { type: 'string', enum: ['exact', 'ambiguous', 'shared', 'none', 'unknown-product'] },
+      VendorMatch: { type: 'string', enum: ['exact', 'ambiguous', 'shared', 'none', 'unknown-product', 'empty'] },
+      // order 198: where a vendor's name comes from
+      VendorNameSource: { type: 'string', enum: ['master', 'public', 'none'] },
       VendorSources: object({
         names: object({ source: str, read: str }),
         files: arrayOf(object({
@@ -1094,11 +1101,11 @@ export const OPENAPI = {
         })),
       }),
       VendorSummary: object({
-        id: int, name: strOrNull, slug: str, match: ref('VendorMatch'), reason: strOrNull, street: strOrNull, city: strOrNull, country: strOrNull, source: strOrNull, products: arrayOf(int),
+        id: int, name: strOrNull, nameSource: ref('VendorNameSource'), slug: str, match: ref('VendorMatch'), reason: strOrNull, street: strOrNull, city: strOrNull, country: strOrNull, url: strOrNull, phone: strOrNull, fax: strOrNull, source: strOrNull, contracts: arrayOf(int), products: arrayOf(int),
       }),
       Vendors: object({
         counts: object({
-          vendors: int, named: int, products: int, pairs: int,
+          vendors: int, named: int, fromMaster: int, fromPublic: int, products: int, pairs: int, contracts: int,
         }),
         products: arrayOf(ref('VendorProduct')),
         vendors: arrayOf(ref('VendorSummary')),
@@ -1108,13 +1115,18 @@ export const OPENAPI = {
       Vendor: object({
         id: int,
         name: strOrNull,
+        nameSource: ref('VendorNameSource'),
         slug: str,
         match: ref('VendorMatch'),
         reason: strOrNull,
         street: strOrNull,
         city: strOrNull,
         country: strOrNull,
+        url: strOrNull,
+        phone: strOrNull,
+        fax: strOrNull,
         source: strOrNull,
+        contracts: arrayOf(int),
         products: arrayOf(object({
           id: int, name: strOrNull, family: strOrNull, access: strOrNull,
         })),

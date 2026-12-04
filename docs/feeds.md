@@ -194,8 +194,8 @@ says so.
   `/Delayed`, `/Member Connection` or a sub-vendor), `pairsFromRows` (numbers only, each pair
   once). One bad row refuses the file; each file replaces its table (`md_products`, `md_pairs`)
   in one batch and the run says what was added, changed and removed.
-- Names: DBG sent no vendor master file. `matchVendors` gives a vendor number the name and
-  address of a public vendor of Market Data + Services when the number's set of product names
+- Names: since order 198 from the vendor master (plan 187, below). For a vendor number the master
+  lacks, `matchVendors` gives it the name and address of a public vendor of Market Data + Services when the number's set of product names
   equals that public vendor's set and no other public vendor and no other number have the same
   set (`match: exact`); otherwise the number stays and `reason` says why: `ambiguous` (several
   public vendors have the set), `shared` (several numbers have one public vendor's set), `none`,
@@ -206,13 +206,43 @@ says so.
   2026: 136 vendors, 195 products, 140 requests. 7 vendors have no products listed; 76 share
   their exact product set with another vendor; of the 129 vendors with products, the product set
   names 60, and 69 keep their number (`ambiguous`: several public vendors have the same set).
-- The showcase's files: `import/showcase-files.js` builds both files in DBG's format from the
-  public reference (`;`, Windows-1252, invented product and vendor numbers);
-  `GET /api/import/sample/vendor-products` and `vendor-pairs` hand them out (linked beside the
-  monitor's file drop), `tools/mds/build-files.mjs` writes them to disk. The pages say the data
+- The showcase's files: `import/showcase-files.js` builds them in DBG's format from the public
+  reference (`;`, Windows-1252, invented product and vendor numbers);
+  `GET /api/import/sample/vendor-products`, `vendor-pairs` and (order 198) `vendor-master` hand
+  them out (linked beside the monitor's file drop), `tools/mds/build-files.mjs` writes them to
+  disk. The pages say the data
   comes from the public vendor list.
 - `GET /api/vendors`, `GET /api/vendors/{id}` (docs/api/README.md); block `vendor-list` (A to Z,
   search, the Product facet with vendor counts, 10/25/50/All per page) and `vendor-detail`.
+
+### Market data vendor master (plan 187, order 198)
+
+- The file: `<HHMMSS>_187_vendor.csv`, read by the `csv` connector as it is (`;` or `,`, UTF-8 or
+  Windows-1252). Columns `ID`, `ID_P_CONTRACT`, `NAME`, `URL`, `STRASSE_POSTFACH`, `PLZ_ORT`,
+  `PLZ_LAND`, `PHONE`, `FAX`. One row per vendor and contract: an ID comes once per contract, a
+  contract may belong to several vendors, the pair is unique.
+- The plan row: number 187, connector `csv`, target `md-vendor-master`, columns
+  `ID=id; ID_P_CONTRACT=contract; NAME=name; URL=url; STRASSE_POSTFACH=street; PLZ_ORT=city;
+  PLZ_LAND=country; PHONE=phone; FAX=fax`, source `drop`.
+- `import/vendors.js` `masterFromRows`: one vendor per ID with its sorted contracts; every text
+  field trimmed (a name may end in a blank), an empty one null (`URL`, `PHONE`, `FAX` may be empty
+  in every row). One bad row refuses the file, naming the row: an ID or contract that is no whole
+  number, an empty name, a pair that repeats, rows of one ID that differ in name or address
+  (`NAME`, `STRASSE_POSTFACH`, `PLZ_ORT`, `PLZ_LAND`; for URL, phone and fax the first one given
+  counts).
+- The store (`import/vendor-store.js` `writeMaster`): the file replaces `md_master` (one row per
+  vendor) and `md_contracts` (vendor, contract) in one batch; the run says what was added,
+  changed (a field or the contracts) and removed, counted by vendor.
+- The vendor list: a vendor number the master has takes its name, address, website, phone and fax
+  from it (`nameSource: master`) and lists its contracts; one the master lacks keeps the public
+  match (`public`) or none (`none`, with the reason). A vendor of the master without products is
+  listed without products, as the public vendor list is. The readiness line says how many names
+  come from the master and how many from the public list.
+- The showcase's file: `GET /api/import/sample/vendor-master` (linked beside the file drop).
+  Names and addresses of the 136 public vendors, the 250 file's invented vendor numbers (the 7
+  vendors without products after them), invented contract numbers (27 vendors on two contracts,
+  19 contracts shared by two vendors), URL, PHONE and FAX empty, 15 names ending in a blank:
+  163 rows. After the three files are dropped, all 136 vendors are named from the master.
 
 ### Suspensions (plan 394)
 
@@ -408,3 +438,51 @@ showcase, so a list item links to our page once it is live.
   `test/site-search-announcements.test.mjs`, `test/order167-readiness.test.mjs`,
   `test/import-center-release.test.mjs`, `test/dbg-edge-changes-type.test.mjs` (the change feed's
   `type`, see docs/api/README.md).
+
+## Feeding the showcase from a file transfer platform (order 198)
+
+Our design for the showcase, not a description of any other system. A file transfer platform
+that receives the files for the Import Center forwards each file as it arrives, one request per
+file:
+
+- `POST https://deutsche-boerse.goeslive.today/api/import/drop`
+- `Authorization: Bearer <import token>`
+- `x-file-name`: the file's name, URL-encoded, for example `091502_187_vendor.csv`
+- the body: the file's bytes as they arrived, at most 10 MB
+
+The plan number in the name (`HHMMSS_<plan number>_<name>.<ext>`) picks the plan of the sheet
+`/import-plans`; its connector reads the file, its target checks and writes the rows, and the run
+happens in that request: the answer comes when the import is done.
+
+What the sender sees:
+
+| Answer | When | What was written |
+|---|---|---|
+| 200, the run (`ok`, `plan`, `number`, `target`, `file`, `summary`, `title`, `steps`) | the file was read and written | the target's table or page |
+| 400 `refused`, with the reason (the row and what is wrong) and the steps so far | one row is bad | nothing |
+| 400 `bad-file-name` | the name does not follow `HHMMSS_<plan number>_<name>.<ext>` | nothing |
+| 400 `unknown-plan` | no plan of the sheet has the number in the name | nothing |
+| 401 `unauthorized` | no token, or a wrong one | nothing |
+| 413 `too-large` | more than 10 MB | nothing |
+
+A sender retries only on a network error or a 5xx; a 4xx answer stays the same when the same
+file is sent again.
+
+Sending the same file again:
+
+- `md-products` (367), `md-vendors` (250), `md-vendor-master` (187): the file replaces its table
+  again with the same rows; the run says 0 added, 0 changed, 0 removed.
+- `suspensions` (394): the file's notice page (its date and number from the name) is written and
+  published again with the same rows; the current suspensions stay the same.
+- `noop` (the test plans): the rows are read and counted again; nothing is written.
+
+An example with an invented file:
+
+```sh
+printf 'ID;ID_P_CONTRACT;NAME;URL;STRASSE_POSTFACH;PLZ_ORT;PLZ_LAND;PHONE;FAX\r\n7001;501;Alpha Testdaten GmbH;;Teststraße 1;60311 Frankfurt am Main;Germany;;\r\n' \
+  | iconv -f UTF-8 -t WINDOWS-1252 > 091502_187_vendor.csv
+curl -sS -X POST "https://deutsche-boerse.goeslive.today/api/import/drop" \
+  -H "Authorization: Bearer $IMPORT_TOKEN" \
+  -H "x-file-name: 091502_187_vendor.csv" \
+  --data-binary @091502_187_vendor.csv
+```
