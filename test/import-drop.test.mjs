@@ -4,7 +4,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import worker from '../tools/workers/dbg-edge/src/index.js';
-import { dropRequest, dropSummary, runDrop } from '../blocks/import-center/drop-core.js';
+import {
+  dropRequest, dropSummary, runDrop, dropRoute, partsFor, keptText, DROP_REQUEST_MAX, PART_SIZE,
+} from '../blocks/import-center/drop-core.js';
+import { runRows } from '../blocks/import-center/import-core.js';
 
 function d1() {
   const db = new DatabaseSync(':memory:');
@@ -109,4 +112,92 @@ test('dropRequest, runDrop and dropSummary (the monitor): the file as the body w
   assert.equal(dropSummary({
     plan: 'Z', number: 9901, connector: 'zip-csv', summary: { checked: 5 }, steps: [{ step: 'read', files: 2, records: 5, encoding: 'utf-8-bom', delimiter: ',' }],
   }), 'Plan 9901 (Z) · connector zip-csv · 2 files, 5 records · UTF-8 with BOM, separator , · 5 rows checked');
+});
+
+// order 202: files over one request's limit (100 MB, the zone's request-body limit) go part-wise:
+// start, parts of 64 MiB (R2 multipart: every part but the last at least 5 MiB, all of one size),
+// complete. A failed drop stays stored for a retry for 7 days. Invented sizes only.
+test('dropRoute and partsFor (the monitor): one request up to 100 MB, else parts of 64 MiB', () => {
+  assert.equal(DROP_REQUEST_MAX, 100_000_000);
+  assert.equal(PART_SIZE, 64 * 1024 * 1024);
+  assert.equal(dropRoute(1), 'single');
+  assert.equal(dropRoute(100_000_000), 'single');
+  assert.equal(dropRoute(100_000_001), 'parts');
+  assert.deepEqual(partsFor(150_000_000), [
+    { part: 1, offset: 0, length: 67108864 },
+    { part: 2, offset: 67108864, length: 67108864 },
+    { part: 3, offset: 134217728, length: 15782272 },
+  ]);
+  assert.deepEqual(partsFor(10), [{ part: 1, offset: 0, length: 10 }]);
+  assert.deepEqual(partsFor(128 * 1024 * 1024).map((p) => p.length), [67108864, 67108864], 'no empty last part');
+  assert.equal(partsFor(20, 8).length, 3);
+});
+
+test('runDrop part-wise: start, every part with its number, complete; the answer read like a drop', async () => {
+  const calls = [];
+  const fetchFn = async (url, init) => {
+    calls.push(`${init.method} ${url} ${init.body?.size ?? ''}`.trim());
+    if (url.endsWith('/start')) return Response.json({ key: 'drops/2026-12-04/091512-9901-ab12cd/091512_9901_t.zip', uploadId: 'U1' });
+    if (url.includes('/part?')) return Response.json({ part: Number(new URL(url, 'https://x').searchParams.get('part')), etag: 'e' });
+    return Response.json({ ok: true, plan: 'Z', number: 9901, steps: [{ step: 'source', ms: 1, bytes: 20, parts: 3 }] });
+  };
+  const file = new File(['x'.repeat(20)], '091512_9901_t.zip');
+  const seen = [];
+  const r = await runDrop(file, {
+    fetchFn, requestMax: 10, partSize: 8, onProgress: (p) => seen.push(p),
+  });
+  assert.equal(r.ok, true);
+  const key = encodeURIComponent('drops/2026-12-04/091512-9901-ab12cd/091512_9901_t.zip');
+  assert.deepEqual(calls, [
+    'POST /api/import/drop/start',
+    `PUT /api/import/drop/part?key=${key}&upload=U1&part=1 8`,
+    `PUT /api/import/drop/part?key=${key}&upload=U1&part=2 8`,
+    `PUT /api/import/drop/part?key=${key}&upload=U1&part=3 4`,
+    `POST /api/import/drop/complete?key=${key}&upload=U1`,
+  ]);
+  assert.deepEqual(seen, [{ part: 1, parts: 3 }, { part: 2, parts: 3 }, { part: 3, parts: 3 }]);
+});
+
+test('runDrop part-wise: a refused part aborts the upload and says why', async () => {
+  const calls = [];
+  const fetchFn = async (url, init) => {
+    calls.push(`${init.method} ${url.split('?')[0]}`);
+    if (url.endsWith('/start')) return Response.json({ key: 'drops/2026-12-04/091512-9901-ab12cd/091512_9901_t.zip', uploadId: 'U1' });
+    if (url.includes('/part?')) return Response.json({ error: 'bad-part', message: 'part 2: Testdaten refused' }, { status: 400 });
+    return Response.json({ ok: true, aborted: true });
+  };
+  const r = await runDrop(new File(['x'.repeat(20)], '091512_9901_t.zip'), { fetchFn, requestMax: 10, partSize: 8 });
+  assert.equal(r.ok, false);
+  assert.equal(r.error.message, 'part 2: Testdaten refused');
+  assert.deepEqual(calls, ['POST /api/import/drop/start', 'PUT /api/import/drop/part', 'POST /api/import/drop/abort']);
+});
+
+test('dropSummary and keptText: the file\'s size (and parts); how long a failed drop is kept', () => {
+  assert.equal(dropSummary({
+    plan: 'Z', number: 9901, connector: 'zip-csv', steps: [{ step: 'source', bytes: 150000000, parts: 3 }, { step: 'read', files: 2, records: 5 }],
+  }), 'Plan 9901 (Z) · 150,000,000 bytes in 3 parts · connector zip-csv · 2 files, 5 records');
+  assert.equal(dropSummary({
+    plan: 'Z', number: 9901, connector: 'zip-csv', steps: [{ step: 'source', bytes: 1234 }],
+  }), 'Plan 9901 (Z) · 1,234 bytes · connector zip-csv');
+  assert.equal(
+    keptText({ kept: true, keptUntil: '2026-12-11T09:15:12.000Z', keptDays: 7 }, { timeZone: 'Europe/Berlin' }),
+    'The file is kept for a retry until 11 Dec 2026, 10:15 (7 days), then deleted.',
+  );
+  assert.equal(keptText({ kept: false }), 'The stored file was deleted after the import.');
+  assert.equal(keptText(null), '');
+});
+
+test('runRows: the drop\'s size and parts, and a retry while a failed drop is kept', () => {
+  const [row, gone] = runRows([
+    {
+      feed: 'plan-367', title: 'x', ok: false, at: '2026-12-04T09:15:12Z', steps: [], drop: { key: 'drops/k', size: 150000000, parts: 3, state: 'kept', keptUntil: '2026-12-11T09:15:12.000Z' },
+    },
+    {
+      feed: 'plan-367', title: 'y', ok: true, at: '2026-12-04T09:15:12Z', steps: [], drop: { key: 'drops/j', size: 1234, parts: null, state: 'deleted' },
+    },
+  ], { timeZone: 'Europe/Berlin' });
+  assert.equal(row.size, '150,000,000 bytes in 3 parts');
+  assert.equal(row.retryKey, 'drops/k');
+  assert.equal(gone.size, '1,234 bytes');
+  assert.equal(gone.retryKey, null);
 });
