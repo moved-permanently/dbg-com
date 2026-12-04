@@ -274,6 +274,9 @@ function buildDrop(live, deps, ctx) {
     ', ',
     sample('vendor-pairs', 'vendor list (plan 250)'),
     ', ',
+    // order 198: the vendor master (names, addresses, contracts)
+    sample('vendor-master', 'vendor master (plan 187)'),
+    ', ',
     sample('suspensions', 'suspensions (plan 394)'),
     '. ',
     // order 166b: the refusal rule on the drop field itself

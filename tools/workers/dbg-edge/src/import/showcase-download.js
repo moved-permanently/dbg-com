@@ -1,19 +1,19 @@
 /**
- * GET /api/import/sample/{vendor-products|vendor-pairs|suspensions|suspensions-faulty} (order 162,
- * 166b): the showcase's files for the Import Center's file drop, in DBG's formats and with DBG's
- * file names, built from public data only: the two vendor list files from the public vendor list
- * (showcase-files.js, invented numbers), the suspension file from the public daily notice
- * (showcase-sus.js), and its faulty twin (the public row plus invented Testdaten rows, one with a
- * wrong ISIN check digit) that shows the refusal on the drop field. Public like the other
- * samples; downloaded as files.
+ * GET /api/import/sample/{vendor-products|vendor-pairs|vendor-master|suspensions|
+ * suspensions-faulty} (orders 162, 166b, 198): the showcase's files for the Import Center's
+ * file drop, in DBG's formats and with DBG's file names, built from public data only: the three
+ * vendor list files from the public vendor list (showcase-files.js, invented numbers), the
+ * suspension file from the public daily notice (showcase-sus.js), and its faulty twin (the
+ * public row plus invented Testdaten rows, one with a wrong ISIN check digit) that shows the
+ * refusal on the drop field. Public like the other samples; downloaded as files.
  */
-import { showcaseVendorFiles } from './showcase-files.js';
+import { showcaseVendorFiles, showcaseMasterFile } from './showcase-files.js';
 import { publicVendors } from './mds-public.js';
 import {
   SUS_NAME, SUS_XLS, SUS_FAULTY_NAME, SUS_FAULTY_XLS,
 } from './showcase-sus.js';
 
-export const SHOWCASE_FILES = ['vendor-products', 'vendor-pairs', 'suspensions', 'suspensions-faulty'];
+export const SHOWCASE_FILES = ['vendor-products', 'vendor-pairs', 'vendor-master', 'suspensions', 'suspensions-faulty'];
 const XLS_FILES = { suspensions: [SUS_NAME, SUS_XLS], 'suspensions-faulty': [SUS_FAULTY_NAME, SUS_FAULTY_XLS] };
 
 const berlinTime = (now) => new Intl.DateTimeFormat('en-GB', {
@@ -30,8 +30,12 @@ export function showcaseFile(name, now = new Date()) {
     type = 'application/vnd.ms-excel';
   } else {
     const time = berlinTime(now);
-    const files = showcaseVendorFiles(publicVendors(), time === '235959' ? '235958' : time);
-    file = name === 'vendor-products' ? files.products : files.pairs;
+    const at = time === '235959' ? '235958' : time;
+    if (name === 'vendor-master') file = showcaseMasterFile(publicVendors(), at);
+    else {
+      const files = showcaseVendorFiles(publicVendors(), at);
+      file = name === 'vendor-products' ? files.products : files.pairs;
+    }
   }
   return new Response(file.bytes, {
     headers: {
