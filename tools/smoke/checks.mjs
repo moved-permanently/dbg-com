@@ -1001,10 +1001,19 @@ export function circularPlanVerdict(s, now = Date.now()) {
   const age = Math.round((now - Date.parse(s.at)) / 60000);
   const counts = `circulars: ${s.copied || 0} of ${s.total || 0} copied`
     + `${s.exists ? `, ${s.exists} already a page of the site` : ''}${s.failed ? `, ${s.failed} failed` : ''}`
-    + `${s.left > 0 ? `, ${s.left} left` : ''}${s.limit ? ` (pilot: at most ${s.limit})` : ''}`;
+    + `${s.left > 0 ? `, ${s.left} left` : ''}${s.limit ? ` (pilot: at most ${s.limit})` : ''}`
+    + `${pdfLine(s.pdfs)}`;
   if (!s.ok) return { status: 'FAIL', detail: `${s.stopped || s.error || 'the last run failed'}; ${counts}` };
   if (age > 60) return { status: 'FAIL', detail: `the circulars plan has not run for ${age} min; ${counts}` };
-  return { status: s.left > 0 ? 'WARN' : 'OK', detail: `${counts}; last run ${age} min ago` };
+  return { status: s.left > 0 || s.pdfs?.left > 0 ? 'WARN' : 'OK', detail: `${counts}; last run ${age} min ago` };
+}
+
+/** order 203b: the circulars' attachment PDFs on the readiness line */
+function pdfLine(p) {
+  if (!p) return '';
+  return `; PDFs: ${p.copied} of ${p.total} copied (${(p.bytes / 1048576).toFixed(1)} MB)`
+    + `${p.failed ? `, ${p.failed} failed` : ''}${p.left > 0 ? `, ${p.left} left` : ''}`
+    + `${p.large ? `, ${p.large} too large for a copy (a link to www)` : ''}`;
 }
 
 export function announcementPlanVerdict(s, now = Date.now()) {

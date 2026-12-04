@@ -22,8 +22,10 @@ import { ApiError } from '../api/errors.js';
 import { readPagedList, PRESS_PAGING } from '../api/news.js';
 import { outbound } from '../outbound.js';
 import {
-  CIRCULAR_LISTS, circularPage, circularTodo, circularPathOf,
+  CIRCULAR_LISTS, circularPage, circularTodo, circularPathOf, circularFilePath, withPdfLinks,
+  pdfCounts, MAX_PDF_BYTES,
 } from './circulars.js';
+import { isPdf } from './pdf.js';
 import { publishPage, canPublish } from './publish.js';
 import { registerConnector } from './connectors.js';
 import { registerTarget } from './plan-targets.js';
@@ -57,10 +59,30 @@ const TABLE = `CREATE TABLE IF NOT EXISTS circular_pages (path TEXT PRIMARY KEY,
   error TEXT, at TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, published TEXT, attachments INTEGER)`;
 const STATUS_TABLE = `CREATE TABLE IF NOT EXISTS circular_status (id INTEGER PRIMARY KEY CHECK (id = 1),
   at TEXT NOT NULL, ok INTEGER NOT NULL, body TEXT NOT NULL)`;
+/** order 203b: each attachment PDF's state (copied, failed, large, pending) */
+const PDF_TABLE = `CREATE TABLE IF NOT EXISTS circular_files (url TEXT PRIMARY KEY, path TEXT NOT NULL,
+  circular TEXT NOT NULL, lang TEXT NOT NULL, state TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0,
+  status INTEGER, size INTEGER, at TEXT NOT NULL)`;
+/** the kept files, as the suspension PDF is kept (suspension-store.js: served by servedFile) */
+const FILES_TABLE = `CREATE TABLE IF NOT EXISTS files (path TEXT PRIMARY KEY, name TEXT NOT NULL, content_type TEXT NOT NULL,
+  bytes BLOB NOT NULL, size INTEGER NOT NULL, sha TEXT NOT NULL, date TEXT, at TEXT NOT NULL, source TEXT)`;
 
 async function ensure(db) {
   await db.prepare(TABLE).run();
   await db.prepare(STATUS_TABLE).run();
+  await db.prepare(PDF_TABLE).run();
+  await db.prepare(FILES_TABLE).run();
+}
+
+async function sha256(bytes) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return [...d].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** the attachment PDFs' figures for /api/status (order 203b) */
+async function pdfFigures(db) {
+  const { results } = await db.prepare('SELECT state, size, tries FROM circular_files').bind().all();
+  return pdfCounts(results || [], { maxTries: MAX_TRIES });
 }
 
 async function statusBody(db) {
@@ -204,6 +226,81 @@ export async function writeCirculars(env, {
       extra.published ?? null,
       extra.attachments ?? null,
     ).run();
+  const pace = async () => {
+    const gap = CIRCULAR_GAP_MS - (clock() - lastWww);
+    if (gap > 0) await sleep(gap);
+    lastWww = clock();
+  };
+  const { results: pdfRows } = await db.prepare('SELECT url, path, circular, lang, state, tries FROM circular_files').bind().all();
+  const pdfState = new Map((pdfRows || []).map((r) => [r.url, r]));
+  /**
+   * one attachment PDF (order 203b): kept as it came in files, at the plan's pace; its state in
+   * circular_files; our path when kept, else null (a 403 or 429 stops the run)
+   */
+  const keepPdf = async (url, circular, lang, date) => {
+    const path = circularFilePath(url, lang);
+    const before = pdfState.get(url);
+    if (before?.state === 'copied') return before.path;
+    const given = before?.state === 'large' || (before?.state === 'failed' && before.tries >= MAX_TRIES);
+    if (!path || stopped || given) return null;
+    await pace();
+    const resp = await fetcher(url, { headers: { accept: 'application/pdf', 'user-agent': BROWSER_UA } });
+    let state = 'failed';
+    let size = null;
+    let bytes = null;
+    if (refused(resp.status)) {
+      stopped = `www.eurex.com answered ${resp.status} for a PDF: stopped, the rest at the plan's next run`;
+    } else if (resp.ok) {
+      bytes = new Uint8Array(await resp.arrayBuffer());
+      size = bytes.length;
+      if (!isPdf(bytes)) state = 'failed';
+      else state = size > MAX_PDF_BYTES ? 'large' : 'copied';
+    }
+    if (state === 'copied') {
+      await db.prepare(`INSERT INTO files (path, name, content_type, bytes, size, sha, date, at, source)
+        VALUES (?, ?, 'application/pdf', ?, ?, ?, ?, ?, ?) ON CONFLICT(path) DO UPDATE SET bytes = excluded.bytes,
+        size = excluded.size, sha = excluded.sha, date = excluded.date, at = excluded.at, source = excluded.source`)
+        .bind(path, path.split('/').pop(), bytes, size, await sha256(bytes), date ?? null, new Date(now).toISOString(), url).run();
+    }
+    const attempts = (before?.tries || 0) + (state === 'failed' ? 1 : 0);
+    await db.prepare(`INSERT INTO circular_files (url, path, circular, lang, state, tries, status, size, at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(url) DO UPDATE SET state = excluded.state,
+      tries = excluded.tries, status = excluded.status, size = excluded.size, at = excluded.at`)
+      .bind(url, path, circular, lang, state, attempts, resp.status, size, new Date(now)
+        .toISOString())
+      .run();
+    pdfState.set(url, {
+      url, path, circular, lang, state, tries: attempts,
+    });
+    step('pdf', {
+      path, www: resp.status, state, size,
+    });
+    return state === 'copied' ? path : null;
+  };
+  // order 203b: first the PDFs of copied circulars that failed before (tried again like a failed
+  // circular); a page with a PDF now kept gets our link and is published again
+  const pending = new Map();
+  (pdfRows || []).filter((r) => r.state === 'failed' && r.tries < MAX_TRIES)
+    .forEach((r) => pending.set(r.circular, [...(pending.get(r.circular) || []), r]));
+  const retries = [...pending.entries()];
+  const inTime = () => clock() - started <= CIRCULAR_BUDGET_MS;
+  for (let k = 0; k < retries.length && !stopped && inTime(); k += 1) {
+    const [circular, list] = retries[k];
+    /* eslint-disable no-await-in-loop */
+    const kept = new Map();
+    for (let j = 0; j < list.length; j += 1) {
+      const path = await keepPdf(list[j].url, circular, list[j].lang, null);
+      if (path) kept.set(list[j].url, path);
+    }
+    const doc = kept.size ? await db.prepare('SELECT title, html FROM docs WHERE path = ? AND feed = ?')
+      .bind(circular, 'circular').first() : null;
+    if (doc) {
+      const page = { path: circular, title: doc.title, html: withPdfLinks(doc.html, kept) };
+      const published = await publishPage(env, page, 'circular', () => {}, fetcher);
+      step('pdf-links', { path: circular, pdfs: kept.size, publish: published.publish ?? null });
+    }
+    /* eslint-enable no-await-in-loop */
+  }
   for (let i = 0; i < todo.take.length && !stopped; i += 1) {
     if (clock() - started > CIRCULAR_BUDGET_MS) break;
     const item = todo.take[i];
@@ -216,9 +313,7 @@ export async function writeCirculars(env, {
       count.exists += 1;
       step('detail', { path: item.path, exists: true });
     } else {
-      const gap = CIRCULAR_GAP_MS - (clock() - lastWww);
-      if (gap > 0) await sleep(gap);
-      lastWww = clock();
+      await pace();
       const resp = await fetcher(item.url, { headers: { accept: 'text/html', 'user-agent': BROWSER_UA } });
       if (refused(resp.status)) {
         stopped = `www.eurex.com answered ${resp.status}: stopped after ${count.copied + count.failed} circulars this run, the rest at the plan's next run`;
@@ -228,7 +323,19 @@ export async function writeCirculars(env, {
         let error = resp.ok ? null : `www answered ${resp.status}`;
         if (resp.ok) {
           try {
-            page = circularPage({ item, html: await resp.text(), now });
+            const html = await resp.text();
+            page = circularPage({ item, html, now });
+            // order 203b: its attachment PDFs kept first, so the page links our copies
+            const kept = new Map();
+            for (let j = 0; j < page.pdfs.length; j += 1) {
+              const path = await keepPdf(page.pdfs[j], item.path, item.lang, page.published);
+              if (path) kept.set(page.pdfs[j], path);
+            }
+            if (kept.size) {
+              page = circularPage({
+                item, html, now, files: kept,
+              });
+            }
           } catch (e) {
             if (!(e instanceof ApiError)) throw e;
             error = e.message;
@@ -279,6 +386,7 @@ export async function writeCirculars(env, {
     // every circular that failed, also one that will be tried again
     failed: (await db.prepare("SELECT COUNT(*) AS n FROM circular_pages WHERE state = 'failed'").bind().first())?.n ?? 0,
     left: after.left,
+    pdfs: await pdfFigures(db),
     ...(limit ? { limit } : {}),
     ...(stopped ? { stopped: true } : {}),
     ...(short.length ? { partial: short } : {}),
@@ -316,6 +424,8 @@ export async function circularStatus(env) {
       ...(b.stopped ? { stopped: b.stopped } : {}),
       ...(b.error ? { error: publicReason(b.error) } : {}),
       ...(Array.isArray(b.partial) && b.partial.length ? { partial: b.partial } : {}),
+      // order 203b: the attachment PDFs (total, copied, failed, left, large, bytes)
+      ...(b.pdfs ? { pdfs: b.pdfs } : {}),
     };
   } catch {
     return null;

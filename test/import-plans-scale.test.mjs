@@ -145,5 +145,8 @@ test('importPlansStatus (public, in /api/status): the connectors and targets reg
   assert.equal(s.minutes.length, 1);
   assert.deepEqual([s.minutes[0].plans, s.minutes[0].ran], [30, 25]);
   assert.doesNotMatch(JSON.stringify(s), /Testdaten|aem\.live|https?:/);
-  assert.deepEqual(await importPlansStatus({}), { connectors: s.connectors, targets: s.targets, minutes: [] });
+  // order 203b: whether each site's publish key is there (never the key)
+  assert.deepEqual(await importPlansStatus({}), {
+    connectors: s.connectors, targets: s.targets, minutes: [], publishKeys: { 'dbg-com': false, 'dbg-eurex': false },
+  });
 });

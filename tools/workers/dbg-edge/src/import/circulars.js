@@ -88,6 +88,68 @@ export function circularPathOf(url) {
   return at && circularKind(at.path) ? at.path : null;
 }
 
+/**
+ * the most bytes a kept PDF may have (order 203b): a D1 row holds at most 2,000,000 bytes; a
+ * larger attachment stays a link to www (counted as too large)
+ */
+export const MAX_PDF_BYTES = 1950000;
+
+/** where a list's kept attachment PDFs are served (order 203b): files/ under the list */
+export const circularFilePrefix = (lang) => `${(CIRCULAR_LISTS.find((l) => l.lang === lang)
+  || CIRCULAR_LISTS[0]).path}/files/`;
+
+/**
+ * our path of a circular's attachment PDF on www.eurex.com
+ * (/resource/blob/<id>/<hash>/data/<name>.pdf): files/<id>/<name> under the circular's list, the
+ * name's other characters as one -; else null
+ */
+export function circularFilePath(url, lang) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  if (u.hostname.toLowerCase() !== 'www.eurex.com') return null;
+  let pathname;
+  try {
+    pathname = decodeURIComponent(u.pathname);
+  } catch {
+    return null;
+  }
+  const m = /^\/resource\/blob\/(\d+)\/[^/]+\/data\/([^/]+\.pdf)$/i.exec(pathname);
+  if (!m) return null;
+  return `${circularFilePrefix(lang)}${m[1]}/${m[2].replace(/[^A-Za-z0-9._-]+/g, '-')}`;
+}
+
+/** a stored page with our copy's link for each kept PDF (www URL -> our path), in href only */
+export function withPdfLinks(html, kept) {
+  let out = String(html || '');
+  (kept || new Map()).forEach((ours, www) => {
+    [www, www.replace(/&/g, '&amp;')].forEach((form) => { out = out.split(`href="${form}"`).join(`href="${ours}"`); });
+  });
+  return out;
+}
+
+/**
+ * the attachment PDFs' figures (order 203b): rows of circular_files { state: copied | failed |
+ * large | pending, size, tries }; failed counts every failed one, left the ones still to copy (a
+ * failed one tried again too, as the circulars count it); bytes the copies kept
+ */
+export function pdfCounts(rows, { maxTries = 3 } = {}) {
+  const list = rows || [];
+  const of = (state) => list.filter((r) => r.state === state);
+  const retry = of('failed').filter((r) => (r.tries || 0) < maxTries).length;
+  return {
+    total: list.length,
+    copied: of('copied').length,
+    failed: of('failed').length,
+    left: of('pending').length + retry,
+    large: of('large').length,
+    bytes: of('copied').reduce((n, r) => n + (Number(r.size) || 0), 0),
+  };
+}
+
 /** the circular's number ("083/2026" from "083/2026: …" or "Eurex Circular 083/26 …"), else null */
 export function circularNumber(text) {
   const t = String(text || '');
@@ -193,7 +255,9 @@ const dateIn = (date, lang) => new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' :
  * the generated page of a list item and its www page: { path, title, description, published,
  * number, attachments, html }; throws when the item is no circular or the page shows none
  */
-export function circularPage({ item, html, now = new Date() }) {
+export function circularPage({
+  item, html, now = new Date(), files = new Map(),
+}) {
   const path = circularPathOf(item.url);
   const kind = path && circularKind(path);
   if (!kind) throw new ApiError(400, 'refused', `${item.url} is not a Eurex circular`);
@@ -209,7 +273,8 @@ export function circularPage({ item, html, now = new Date() }) {
   const topline = block('topline', [[`<p>${esc(parsed.dateLine)}</p><p>Eurex</p>`]]);
   const attachments = parsed.attachments.length
     ? block('further-information', [[`<h2>${esc(parsed.attachmentsHeading || (kind.lang === 'de' ? 'Weitere Informationen' : 'Further information'))}</h2>`
-      + `<ul>${parsed.attachments.map((a) => `<li><a href="${esc(a.href)}">${esc(a.text)}</a></li>`).join('')}</ul>`]])
+      // order 203b: our copy of a kept PDF, else www
+      + `<ul>${parsed.attachments.map((a) => `<li><a href="${esc(files.get(a.href) || a.href)}">${esc(a.text)}</a></li>`).join('')}</ul>`]])
     : '';
   const source = kind.lang === 'de'
     ? `Quelle: <a href="${esc(item.url)}">www.eurex.com</a> (Original-Rundschreiben), automatisch übernommen am ${dateIn(now, 'de')}`
@@ -232,6 +297,8 @@ export function circularPage({ item, html, now = new Date() }) {
     published: parsed.date,
     number: circularNumber(parsed.teaser) || circularNumber(item.title),
     attachments: parsed.attachments.map((a) => a.href),
+    // the attachment PDFs the plan keeps (order 203b)
+    pdfs: parsed.attachments.map((a) => a.href).filter((href) => circularFilePath(href, kind.lang)),
     html: `<!DOCTYPE html>
 <html><head><title>${esc(title)}</title></head><body><header></header><main>
 ${sections.map((s) => `<div>${s}</div>`).join('\n')}

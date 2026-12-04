@@ -170,3 +170,81 @@ test('readCircularLists: both lists fresh from www.eurex.com at the plan\'s pace
   calls.forEach((c) => assert.equal(c.init.cache, 'no-store'));
   calls.slice(1).forEach((c, i) => assert.ok(c.at - calls[i].at >= CIRCULAR_GAP_MS));
 });
+
+test('the attachment PDFs (order 203b): kept as they came in files at the plan\'s pace, the page links our copy; one www does not answer links www and is copied in a later run, its link then put into the page; a too large one stays www; served from the Eurex host; /api/status counts them; the key flag', async () => {
+  const { default: worker } = await import('../tools/workers/dbg-edge/src/index.js');
+  const { importPlansStatus } = await import('../tools/workers/dbg-edge/src/plans.js');
+  const e = env();
+  const pdf = (n, size = 64) => {
+    const b = new Uint8Array(size);
+    b.set(new TextEncoder().encode(`%PDF-1.4 Testdaten ${n}`));
+    return b;
+  };
+  const withPdfs = (n) => detail(n).replace('</html>', `<aside class="dbx-linklist dbx-linklist--aside"><h2 class="dbx-linklist__heading">Further information</h2><ul>
+<li><a href="/resource/blob/700${n}1/aa/data/Testdaten_${n}_Attach1.pdf">Attachment 1</a></li>
+<li><a href="/resource/blob/700${n}2/bb/data/Testdaten_${n}_Attach2.pdf">Attachment 2</a></li>
+<li><a href="/resource/blob/700${n}3/cc/data/Testdaten_${n}_Big.pdf">Big</a></li></ul></aside></html>`);
+  let secondUp = false;
+  let now = 0;
+  const calls = [];
+  const fetcher = async (url, init = {}) => {
+    calls.push({ url, at: now, ua: new Headers(init.headers || {}).get('user-agent') });
+    now += 300;
+    const u = new URL(url);
+    if (u.host === 'www.eurex.com') {
+      if (u.pathname.endsWith('Attach1.pdf')) return new Response(pdf(1));
+      if (u.pathname.endsWith('Attach2.pdf')) return secondUp ? new Response(pdf(2)) : new Response('no', { status: 503 });
+      if (u.pathname.endsWith('Big.pdf')) return new Response(pdf(3, 1950001));
+      return new Response(withPdfs(Number(u.pathname.split('-').pop())));
+    }
+    if (u.host === 'main--dbg-eurex--moved-permanently.aem.page') return new Response('', { status: 404 });
+    return new Response('{}');
+  };
+  const w = { fetcher, clock: () => now, sleep: async (ms) => { now += ms; } };
+  const r = await writeCirculars(e, {
+    rows: [row(1)], plan: plan(), step: () => {}, ...w,
+  });
+  assert.equal(r.ok, true);
+  const www = calls.filter((c) => c.url.startsWith('https://www.eurex.com'));
+  assert.deepEqual(www.map((c) => c.url.split('/').pop()), ['circular-1', 'Testdaten_1_Attach1.pdf', 'Testdaten_1_Attach2.pdf', 'Testdaten_1_Big.pdf']);
+  www.slice(1).forEach((c, i) => assert.ok(c.at - www[i].at >= CIRCULAR_GAP_MS, 'one at a time, 2.5 s apart'));
+  assert.ok(www.every((c) => /Mozilla/.test(c.ua)));
+  const doc = () => e.IMPORTS.sql.prepare('SELECT html FROM docs WHERE path = ?').get(path(1)).html;
+  assert.match(doc(), /href="\/ex-en\/find\/circulars\/files\/70011\/Testdaten_1_Attach1\.pdf"/);
+  assert.match(doc(), /href="https:\/\/www\.eurex\.com\/resource\/blob\/70012\/bb\/data\/Testdaten_1_Attach2\.pdf"/);
+  assert.match(doc(), /href="https:\/\/www\.eurex\.com\/resource\/blob\/70013\/cc\/data\/Testdaten_1_Big\.pdf"/);
+  assert.deepEqual(r.summary.pdfs, {
+    total: 3, copied: 1, failed: 1, left: 1, large: 1, bytes: 64,
+  });
+  assert.deepEqual((await circularStatus(e)).pdfs, r.summary.pdfs);
+  // served from the Eurex host, as it came
+  const ORIGINS = 'deutsche-boerse.goeslive.today=main--dbg-com--moved-permanently.aem.live,eurex.goeslive.today=main--dbg-eurex--moved-permanently.aem.live';
+  const res = await worker.fetch(new Request('https://eurex.goeslive.today/ex-en/find/circulars/files/70011/Testdaten_1_Attach1.pdf'), { ...e, ORIGINS }, { waitUntil: () => {} });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'application/pdf');
+  assert.deepEqual(new Uint8Array(await res.arrayBuffer()), pdf(1));
+  // the next run: the failed one again, its link put into the page, the page published again
+  secondUp = true;
+  calls.length = 0;
+  const r2 = await writeCirculars(e, {
+    rows: [row(1)], plan: plan(), step: () => {}, ...w,
+  });
+  assert.deepEqual(calls.filter((c) => c.url.startsWith('https://www.eurex.com')).map((c) => c.url.split('/').pop()), ['Testdaten_1_Attach2.pdf'], 'only the failed PDF; the circular is not read again');
+  assert.ok(calls.some((c) => c.url.includes(`/live/moved-permanently/dbg-eurex/main${path(1)}`)));
+  assert.match(doc(), /href="\/ex-en\/find\/circulars\/files\/70012\/Testdaten_1_Attach2\.pdf"/);
+  assert.deepEqual(r2.summary.pdfs, {
+    total: 3, copied: 2, failed: 0, left: 0, large: 1, bytes: 128,
+  });
+  // a 403 for a PDF stops the run
+  const e3 = env();
+  const refusing = async (url, init) => (url.endsWith('Attach1.pdf') ? new Response('no', { status: 403 }) : fetcher(url, init));
+  const r3 = await writeCirculars(e3, {
+    rows: [row(2), row(3)], plan: plan(), step: () => {}, fetcher: refusing, clock: w.clock, sleep: w.sleep,
+  });
+  assert.equal(r3.ok, false);
+  assert.match(r3.error, /answered 403 for a PDF/);
+  // the key flag: yes or no for each site, never the key
+  const s = await importPlansStatus(e);
+  assert.deepEqual(s.publishKeys, { 'dbg-com': true, 'dbg-eurex': true });
+  assert.deepEqual((await importPlansStatus({ IMPORTS: d1() })).publishKeys, { 'dbg-com': false, 'dbg-eurex': false });
+});

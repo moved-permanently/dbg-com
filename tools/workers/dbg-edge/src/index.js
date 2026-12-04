@@ -35,6 +35,7 @@ import { outbound } from './outbound.js';
 import { alternatesFor, withAlternates } from './alternates.js';
 import { refreshChangesCopy } from './changes-copy.js';
 import { FILES_PREFIX, servedFile } from './import/suspension-store.js';
+import { circularFilePrefix } from './import/circulars.js';
 
 export { originFor };
 
@@ -125,6 +126,13 @@ async function handle(request, env, ctx) {
   // order 162: files an import plan keeps as they are (the daily notice PDF), on the group host
   if (url.pathname.startsWith(FILES_PREFIX) && ['GET', 'HEAD'].includes(request.method)
     && (!group || group.host === url.hostname.toLowerCase())) {
+    const file = await servedFile(url.pathname, env);
+    if (file) return file;
+  }
+  // order 203b: the circulars' attachment PDFs the circulars plan keeps, on the Eurex host
+  const eurex = brands(env).find((b) => b.brand === 'eurex');
+  if (['GET', 'HEAD'].includes(request.method) && (!eurex || eurex.host === url.hostname.toLowerCase())
+    && [circularFilePrefix('en'), circularFilePrefix('de')].some((pre) => url.pathname.startsWith(pre))) {
     const file = await servedFile(url.pathname, env);
     if (file) return file;
   }

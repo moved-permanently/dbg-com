@@ -701,6 +701,8 @@ export async function importPlansStatus(env) {
     ...(announcements ? { announcements } : {}),
     // order 203: the Eurex circulars plan's last run, in counts
     ...(circulars ? { circulars } : {}),
+    // order 203b: whether the Worker has each site's publish key (yes or no, never the key)
+    publishKeys: { 'dbg-com': Boolean(env.ADMIN_API_KEY), 'dbg-eurex': Boolean(env.ADMIN_API_KEY_EUREX) },
   };
 }
 
