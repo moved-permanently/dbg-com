@@ -124,6 +124,7 @@ does not follow the rule, or whose plan number no plan has, is refused when it i
 | `active` | `yes` or `no` |
 | `limit` | order 167: at most this many items of each list, ever (the pilot: `5`); empty for all |
 | `per run` | order 167: at most this many items in one run (default 25) |
+| `minutes` | order 203: the minutes of the hour the plan may start at (`4, 19, 34, 49`): it starts only in one of them, at most once per interval; empty: whenever its interval has passed |
 
 A row with `feed` instead of `connector` is the older form (`xetra-instruments`) and works as
 before. A bad row is listed with its reason and never runs.
@@ -438,6 +439,53 @@ showcase, so a list item links to our page once it is live.
   `test/site-search-announcements.test.mjs`, `test/order167-readiness.test.mjs`,
   `test/import-center-release.test.mjs`, `test/dbg-edge-changes-type.test.mjs` (the change feed's
   `type`, see docs/api/README.md).
+
+## Order 203: Eurex circulars (the circulars plan)
+
+The circulars and newsflashes our two circulars lists show (`/ex-en/find/circulars`,
+`/ex-de/ressourcen/rundschreiben`) become pages of dbg-eurex: those of the last 12 months, then
+each new one. Connector `eurex-circulars`, target `circular-pages` (`import/circular-plan.js`, the
+page in `import/circulars.js`). It follows plan 9600 throughout.
+
+- **Read:** both lists as www.eurex.com has them (the source of `/api/news?source=eurex-circulars`),
+  each page fresh, one after the other, at least 2.5 s apart, 60 s a list; items older than 12
+  months are left out. A list whose first page does not answer is read short (`partial`, with
+  www's answer); the other list is read; both failing, or a 403 or 429, stops the run.
+- **Copy:** each circular without a page, newest first over both lists, at most 25 a run, none
+  started after 150 s, one page at a time 2.5 s apart with a browser's user agent; the first 403
+  or 429 stops the run. A circular www does not answer is failed and tried again (three times),
+  before new ones and without using up the pilot's cap.
+- **Path and twin:** www's own path, lower-cased as `showcaseUrl` has it
+  (`/ex-en/find/circulars/circular-5799418`, a newsflash
+  `/ex-en/find/circulars/eurex-readiness-newsflash-…-5745620`); the German twin under its own
+  (`/ex-de/ressourcen/rundschreiben/circular-5799388`). Twins share the circular's number
+  (`083/2026`, kept per copy); www names no language alternates for them.
+- **The page:** the blocks of the first Eurex batch's circular page: breadcrumb (Eurex, Find, the
+  list, the title), the Find sub-navigation, the topline (www's date line, "Eurex"), the h1 and
+  teaser line, the text (paragraphs as www breaks them, links absolute to www), its tables as
+  `table` blocks (www's "Further information" table: recipients, contact, authorized by),
+  `further-information` with the attachments as links to www (the PDFs stay www's files), the
+  footer teaser of the www page (`teaser shapes`), then the source line in the page language and
+  the metadata (Image: the default share image, Title, Description: the teaser line).
+- **Never over a document of the site:** a path dbg-eurex's preview already answers that this plan
+  did not write (no `docs` row of feed `circular`) is left alone and counted (`exists`).
+- **Never gone:** a circular a list stops showing keeps its row and its copy and still counts.
+- **Publish:** stored in D1 `docs` (feed `circular`), served by the overlay (`/_overlay/…` answers
+  for a circular path only for such a row), previewed and published on dbg-eurex with dbg-eurex's
+  own site API key (`ADMIN_API_KEY_EUREX`, role basic_publish). Without that key the plan reads
+  nothing and says so in `/api/status`. dbg-eurex needs a BYOM overlay in its site configuration
+  (`content.overlay`: `https://eurex.goeslive.today/_overlay`, markup), as dbg-com has one.
+- **Pilot:** the `limit` column caps how many circulars are ever taken (over both lists).
+- **Runs:** every 15 minutes at the `minutes` 4, 19, 34, 49, never with plan 9600 (11, 26, 41, 56).
+- **Lists, RSS, `/api/news`:** an item with our copy links it (`link`, `showcaseUrl`), the others
+  www; RSS's `<link>` is `link`, its `guid` stays www's URL.
+- **Change feed and search:** type `circular` (`/api/changes?type=circular`, not in the default
+  `page` view); search types the German copies `circular` too, ranks the circulars after the
+  editorial pages by relevance, and shows each under the circular's date.
+- **Counts:** `/api/status` `importPlans.circulars` (total, copied, exists, failed, left, limit,
+  stopped or error without URLs); the readiness line warns while circulars are left.
+- **Attachments (4 Dec 2026):** the 218 circulars of the 12 months carry 211 PDFs, 50.6 MB in
+  all (median 0.2 MB, the largest 1.8 MB); they stay links to www.
 
 ## Feeding the showcase from a file transfer platform (order 198)
 

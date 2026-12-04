@@ -1340,12 +1340,13 @@
               "enum": [
                 "page",
                 "announcement",
+                "circular",
                 "all"
               ],
               "default": "page"
             },
             "example": "announcement",
-            "description": "since order 167b: `page` (the default: every publish except the IR notices of import plan 9600), `announcement` (only those, about 1,000 during its backfill on 3 Dec 2026), `all` (both); another value is 400. The 200 newest are cut after this filter"
+            "description": "since order 167b: `page` (the default: every publish except the copies of the import plans), `announcement` (the IR notices of plan 9600, about 1,000 during its backfill on 3 Dec 2026), `circular` (since order 203: the Eurex circulars of the circulars plan), `all` (every one); another value is 400. The 200 newest are cut after this filter"
           }
         ],
         "responses": {
@@ -1455,12 +1456,13 @@
               "enum": [
                 "page",
                 "announcement",
+                "circular",
                 "all"
               ],
               "default": "page"
             },
             "example": "announcement",
-            "description": "since order 167b: `page` (the default: every publish except the IR notices of import plan 9600), `announcement` (only those, about 1,000 during its backfill on 3 Dec 2026), `all` (both); another value is 400. The 200 newest are cut after this filter"
+            "description": "since order 167b: `page` (the default: every publish except the copies of the import plans), `announcement` (the IR notices of plan 9600, about 1,000 during its backfill on 3 Dec 2026), `circular` (since order 203: the Eurex circulars of the circulars plan), `all` (every one); another value is 400. The 200 newest are cut after this filter"
           }
         ],
         "responses": {
@@ -3130,6 +3132,13 @@
             ],
             "description": "the showcase's own copy of the item on the brand host (an imported press release, a feed import), where the query index lists it; else null"
           },
+          "link": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "where our lists link the item (order 203): our copy of a Eurex circular where there is one (showcaseUrl), else url"
+          },
           "topic": {
             "type": [
               "string",
@@ -4229,9 +4238,10 @@
             "type": "string",
             "enum": [
               "page",
-              "announcement"
+              "announcement",
+              "circular"
             ],
-            "description": "since order 167b: announcement for an IR notice the import plan 9600 copies from www (a detail under the ad-hoc, voting rights or other regulatory list, DE and EN), else page"
+            "description": "since order 167b: announcement for an IR notice the import plan 9600 copies from www (a detail under the ad-hoc, voting rights or other regulatory list, DE and EN); since order 203 circular for a Eurex circular the circulars plan copies (under the circulars lists, EN and DE); else page"
           }
         },
         "required": [
@@ -5491,13 +5501,89 @@
                       "failed"
                     ],
                     "additionalProperties": false
+                  },
+                  "circulars": {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "type": "string"
+                      },
+                      "ok": {
+                        "type": "boolean"
+                      },
+                      "total": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "copied": {
+                        "type": "integer"
+                      },
+                      "exists": {
+                        "type": "integer"
+                      },
+                      "failed": {
+                        "type": "integer"
+                      },
+                      "left": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "limit": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "stopped": {
+                        "type": "string"
+                      },
+                      "error": {
+                        "type": "string"
+                      },
+                      "partial": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "list": {
+                              "type": "string"
+                            },
+                            "read": {
+                              "type": "integer"
+                            },
+                            "failed": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "list",
+                            "read",
+                            "failed"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "ok",
+                      "copied",
+                      "exists",
+                      "failed"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
                   "connectors",
                   "targets",
                   "minutes",
-                  "announcements"
+                  "announcements",
+                  "circulars"
                 ],
                 "additionalProperties": false
               },
@@ -5505,7 +5591,7 @@
                 "type": "null"
               }
             ],
-            "description": "since order 161: the Import Center's connectors (ready: built; xls and pdf-as-is until order 162 not), the plan targets, and the plan runner's last 10 minutes in counts only: rows of /import-plans read, active and invalid, plans run, due and waiting, time, subrequests and how long the longest due plan waited (ms); since order 167 announcements: the IR announcement plan's last run (list items in all, details copied, already a page of the site, handed back to editors (order 167b), failed, left, the pilot's limit per list, and stopped with www's answer when www refused, or error when a list page did not answer; neither names a URL or host), absent before its first run"
+            "description": "since order 161: the Import Center's connectors (ready: built; xls and pdf-as-is until order 162 not), the plan targets, and the plan runner's last 10 minutes in counts only: rows of /import-plans read, active and invalid, plans run, due and waiting, time, subrequests and how long the longest due plan waited (ms); since order 167 announcements: the IR announcement plan's last run (list items in all, details copied, already a page of the site, handed back to editors (order 167b), failed, left, the pilot's limit per list, and stopped with www's answer when www refused, or error when a list page did not answer; neither names a URL or host), absent before its first run; since order 203 circulars: the Eurex circulars plan's last run (circulars of the two lists in the last 12 months and the ones a list no longer shows, copied, already a page of the site, failed, left, the pilot's limit; stopped or error without a URL), absent before its first run"
           },
           "changesLog": {
             "type": "object",

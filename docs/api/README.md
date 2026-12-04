@@ -464,9 +464,14 @@ brand. One lookup per news answer: `/api/search-index.json`'s two query-index re
 Cloudflare), alongside the list reads, and the answer is kept by the news cache like the rest
 (5 min fresh). If the query indexes do not answer, every `showcaseUrl` is `null` and the news
 still answers. A feed import (`source: feeds`) is a showcase page itself: its `showcaseUrl` is
-its `url`. The RSS feed keeps the www links. Since order 167 the IR lists' items get
+its `url`. The RSS feed keeps the www links (since order 203 a circular with our copy links it,
+see `link` below). Since order 167 the IR lists' items get
 `showcaseUrl` as plan 9600 copies their details (docs/feeds.md): an item whose page is live and
 indexed links to the showcase, one not copied yet keeps `null` (the block links it to www).
+Since order 203 each item also has `link`, where our lists link it: for a Eurex circular our copy
+where there is one (`showcaseUrl`, as the circulars plan publishes them on dbg-eurex), else `url`;
+for every other source `url`. The list block and the RSS `<link>` use it; the RSS `guid` stays
+`url`.
 
 Each www list page shows its 10 newest entries. Since order 105 the Worker reads further pages of
 these three lists: after the first page (which names the list's search action) pages of 50 from
@@ -771,7 +776,9 @@ old). Per check the answer has `up` (now; `null` before the first run), `uptime2
 `recentRuns` lists the last 6 runs, newest first (`true` = passed). `darksite` has each brand's
 state (on/off, since). Since order 161 `importPlans` has the Import Center's connectors (`name`,
 `ready`), the plan targets and the plan runner's last 10 minutes in counts only (see "Import
-plans"). Since order 167 `importPlans.announcements` is the IR announcement plan's last run
+plans"). Since order 203 `importPlans.circulars` is the Eurex circulars plan's last run (`at`,
+`ok`, `total`, `copied`, `exists`, `failed`, `left`, the pilot's `limit`, `stopped` or `error`
+without a URL, `partial` for a list read short), absent before its first run. Since order 167 `importPlans.announcements` is the IR announcement plan's last run
 (`at`, `ok`, `total` list items, `copied`, `exists`, `released` (handed back to editors, order
 167b), `failed`, `left`, the pilot's `limit` per list,
 `stopped` with www's answer when www refused, `error` when a list page did not answer; neither
@@ -827,7 +834,9 @@ systems (search, intranet, archives). Built from the admin log of each site (`db
   docs/feeds.md), `page` for everything else, from the path. The plan publishes about 1,000 of them
   over its backfill (25 every 15 minutes; 104 of the 200 entries of the default view on 3 Dec 2026,
   05:46), then one per new notice. **The default view is `type=page`**, so editorial publishes are
-  not pushed out; `type=announcement` gives only the notices, `type=all` both. The 200 newest are
+  not pushed out; `type=announcement` gives only the notices, `type=all` both. Since order 203
+  `circular` is a Eurex circular the circulars plan copies (under `/ex-en/find/circulars/` or
+  `/ex-de/ressourcen/rundschreiben/`), `type=circular` gives only those. The 200 newest are
   cut after this filter. The Atom form has the type as `<category term="…" label="type"/>`. Another
   value is 400.
 

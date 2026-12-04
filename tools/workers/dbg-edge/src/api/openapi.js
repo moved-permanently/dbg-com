@@ -393,7 +393,7 @@ export const OPENAPI = {
           query('since', { type: 'string', format: 'date-time' }, '2026-12-01T10:00:00Z', 'only changes after this time (default: the last 24 hours, at most 7 days back)'),
           query('brand', { type: 'string', enum: ['dbg', 'eurex'] }, 'dbg'),
           query('lang', { type: 'string', enum: ['de', 'en'] }, 'de', '`de` or `en`: only pages of that language folder (/dbg-de and /ex-de de, /dbg-en and /ex-en en); without it both; another value is 400'),
-          query('type', { type: 'string', enum: ['page', 'announcement', 'all'], default: 'page' }, 'announcement', 'since order 167b: `page` (the default: every publish except the IR notices of import plan 9600), `announcement` (only those, about 1,000 during its backfill on 3 Dec 2026), `all` (both); another value is 400. The 200 newest are cut after this filter'),
+          query('type', { type: 'string', enum: ['page', 'announcement', 'circular', 'all'], default: 'page' }, 'announcement', 'since order 167b: `page` (the default: every publish except the copies of the import plans), `announcement` (the IR notices of plan 9600, about 1,000 during its backfill on 3 Dec 2026), `circular` (since order 203: the Eurex circulars of the circulars plan), `all` (every one); another value is 400. The 200 newest are cut after this filter'),
         ],
         responses: {
           200: json(ref('Changes'), {
@@ -420,7 +420,7 @@ export const OPENAPI = {
           query('since', { type: 'string', format: 'date-time' }, '2026-12-01T10:00:00Z'),
           query('brand', { type: 'string', enum: ['dbg', 'eurex'] }, 'dbg'),
           query('lang', { type: 'string', enum: ['de', 'en'] }, 'de', '`de` or `en`: only pages of that language folder (/dbg-de and /ex-de de, /dbg-en and /ex-en en); without it both; another value is 400'),
-          query('type', { type: 'string', enum: ['page', 'announcement', 'all'], default: 'page' }, 'announcement', 'since order 167b: `page` (the default: every publish except the IR notices of import plan 9600), `announcement` (only those, about 1,000 during its backfill on 3 Dec 2026), `all` (both); another value is 400. The 200 newest are cut after this filter'),
+          query('type', { type: 'string', enum: ['page', 'announcement', 'circular', 'all'], default: 'page' }, 'announcement', 'since order 167b: `page` (the default: every publish except the copies of the import plans), `announcement` (the IR notices of plan 9600, about 1,000 during its backfill on 3 Dec 2026), `circular` (since order 203: the Eurex circulars of the circulars plan), `all` (every one); another value is 400. The 200 newest are cut after this filter'),
         ],
         responses: {
           200: { description: 'Atom 1.0', content: { 'application/atom+xml': { schema: str } } },
@@ -905,6 +905,7 @@ export const OPENAPI = {
         title: str,
         url: { type: ['string', 'null'], description: 'the item on www' },
         showcaseUrl: { type: ['string', 'null'], description: 'the showcase\'s own copy of the item on the brand host (an imported press release, a feed import), where the query index lists it; else null' },
+        link: { type: ['string', 'null'], description: 'where our lists link the item (order 203): our copy of a Eurex circular where there is one (showcaseUrl), else url' },
         topic: { type: ['string', 'null'], description: 'the IR lists (since order 124): the topic chip of the item on www, e.g. "Regulatory announcement", "Ad-hoc-Meldung"; null when www shows none' },
         teaser: { type: ['string', 'null'], description: 'the IR lists (since order 124): the teaser text under the title on www, plain text, trimmed (up to about 290 characters, as www shortens it)' },
         tags: arrayOf(str),
@@ -1055,7 +1056,7 @@ export const OPENAPI = {
         url: str,
         lang: strOrNull,
         at: { type: 'string', format: 'date-time' },
-        type: { type: 'string', enum: ['page', 'announcement'], description: 'since order 167b: announcement for an IR notice the import plan 9600 copies from www (a detail under the ad-hoc, voting rights or other regulatory list, DE and EN), else page' },
+        type: { type: 'string', enum: ['page', 'announcement', 'circular'], description: 'since order 167b: announcement for an IR notice the import plan 9600 copies from www (a detail under the ad-hoc, voting rights or other regulatory list, DE and EN); since order 203 circular for a Eurex circular the circulars plan copies (under the circulars lists, EN and DE); else page' },
       }),
       Changes: object({
         since: str,
@@ -1223,8 +1224,21 @@ export const OPENAPI = {
                 waiting: object({ logPages: int, maxPages: int }),
               }),
             }, ['at', 'ok', 'copied', 'exists', 'failed']),
+            circulars: object({
+              at: str,
+              ok: { type: 'boolean' },
+              total: { type: ['integer', 'null'] },
+              copied: int,
+              exists: int,
+              failed: int,
+              left: { type: ['integer', 'null'] },
+              limit: { type: ['integer', 'null'] },
+              stopped: str,
+              error: str,
+              partial: arrayOf(object({ list: str, read: int, failed: int })),
+            }, ['at', 'ok', 'copied', 'exists', 'failed']),
           }), { type: 'null' }],
-          description: 'since order 161: the Import Center\'s connectors (ready: built; xls and pdf-as-is until order 162 not), the plan targets, and the plan runner\'s last 10 minutes in counts only: rows of /import-plans read, active and invalid, plans run, due and waiting, time, subrequests and how long the longest due plan waited (ms); since order 167 announcements: the IR announcement plan\'s last run (list items in all, details copied, already a page of the site, handed back to editors (order 167b), failed, left, the pilot\'s limit per list, and stopped with www\'s answer when www refused, or error when a list page did not answer; neither names a URL or host), absent before its first run',
+          description: 'since order 161: the Import Center\'s connectors (ready: built; xls and pdf-as-is until order 162 not), the plan targets, and the plan runner\'s last 10 minutes in counts only: rows of /import-plans read, active and invalid, plans run, due and waiting, time, subrequests and how long the longest due plan waited (ms); since order 167 announcements: the IR announcement plan\'s last run (list items in all, details copied, already a page of the site, handed back to editors (order 167b), failed, left, the pilot\'s limit per list, and stopped with www\'s answer when www refused, or error when a list page did not answer; neither names a URL or host), absent before its first run; since order 203 circulars: the Eurex circulars plan\'s last run (circulars of the two lists in the last 12 months and the ones a list no longer shows, copied, already a page of the site, failed, left, the pilot\'s limit; stopped or error without a URL), absent before its first run',
         },
         changesLog: {
           ...mapOf(object({
