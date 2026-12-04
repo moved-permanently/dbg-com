@@ -82,8 +82,9 @@ test('vendorDirectory: products with vendor counts, vendors named or numbered, A
   assert.deepEqual(d.vendors[0].products, [101, 102]);
   assert.equal(d.vendors[1].name, null);
   assert.equal(d.vendors[1].slug, 'vendor-7002');
+  // order 198: the counts say where the names come from (no vendor master here) and the contracts
   assert.deepEqual(d.counts, {
-    vendors: 6, named: 1, products: 5, pairs: 9,
+    vendors: 6, named: 1, fromMaster: 0, fromPublic: 1, products: 5, pairs: 9, contracts: 0,
   });
 });
 

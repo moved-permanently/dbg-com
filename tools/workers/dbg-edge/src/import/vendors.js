@@ -4,12 +4,15 @@
  *   plan 367  <time>_367_iproduct.csv       ID, IPRODUCT, SORTORDER   information products
  *   plan 250  <time>_250_ip_vendorlist.csv  ID_VENDOR, ID_IPRODUCT    vendor-product pairs
  *
- * Each file replaces its list as a whole; one bad row refuses it (nothing is written). The
- * vendor file carries numbers only; DBG has sent no vendor master file. A vendor number gets a
- * name (and address) from the public vendor pages of Market Data + Services when its set of
- * product names equals the set of exactly one public vendor, and no other vendor number has that
- * set too; otherwise it keeps its number and the reason. Pure functions; the D1 store is in
- * vendor-store.js. Tests: test/dbg-edge-vendors.test.mjs.
+ *   plan 187  <time>_187_vendor.csv          ID, ID_P_CONTRACT, NAME, URL, STRASSE_POSTFACH,
+ *                                     PLZ_ORT, PLZ_LAND, PHONE, FAX   the vendor master (198)
+ *
+ * Each file replaces its list as a whole; one bad row refuses it (nothing is written). A vendor
+ * number takes its name and address from the vendor master (plan 187). A number the master lacks
+ * gets a name (and address) from the public vendor pages of Market Data + Services when its set
+ * of product names equals the set of exactly one public vendor, and no other vendor number has
+ * that set too; otherwise it keeps its number and the reason. Pure functions; the D1 store is in
+ * vendor-store.js. Tests: test/dbg-edge-vendors.test.mjs, test/dbg-edge-vendor-master.test.mjs.
  */
 import { ApiError } from '../api/errors.js';
 
@@ -55,6 +58,62 @@ export function pairsFromRows(rows) {
     out.set(`${vendor}:${product}`, { vendor, product });
   });
   return [...out.values()].sort((a, b) => a.vendor - b.vendor || a.product - b.product);
+}
+
+const text = (v) => String(v ?? '').trim();
+const MASTER_SAME = [['name', 'NAME'], ['street', 'STRASSE_POSTFACH'], ['city', 'PLZ_ORT'], ['country', 'PLZ_LAND']];
+
+/**
+ * plan 187 rows (mapped: id, contract, name, url, street, city, country, phone, fax) ->
+ * [{ id, name, url, street, city, country, phone, fax, contracts: [numbers] }], one vendor per ID
+ * (by ID), its contracts sorted. One row per vendor and contract: an ID comes once per contract,
+ * a contract may belong to several vendors. Every text field is trimmed; an empty one is null.
+ * Refused, naming the row: an ID or contract that is no number, an empty name, a pair that
+ * repeats, rows of one ID that differ in name or address (URL, phone and fax: the first given)
+ */
+export function masterFromRows(rows) {
+  const byId = new Map();
+  const pairs = new Set();
+  (rows || []).forEach((r, i) => {
+    const at = `row ${i + 2}`;
+    const id = num(r.id);
+    if (id === null) throw refuse(`${at}: ID "${r.id ?? ''}" is no number`);
+    const contract = num(r.contract);
+    if (contract === null) throw refuse(`${at}: ID_P_CONTRACT "${r.contract ?? ''}" is no number`);
+    const v = {
+      name: text(r.name),
+      url: text(r.url),
+      street: text(r.street),
+      city: text(r.city),
+      country: text(r.country),
+      phone: text(r.phone),
+      fax: text(r.fax),
+    };
+    if (!v.name) throw refuse(`${at}: NAME is empty`);
+    const key = `${id}:${contract}`;
+    if (pairs.has(key)) throw refuse(`${at}: ID ${id} with contract ${contract} is there twice`);
+    pairs.add(key);
+    const seen = byId.get(id);
+    if (!seen) {
+      byId.set(id, { ...v, row: i + 2, contracts: [contract] });
+      return;
+    }
+    const field = MASTER_SAME.find(([k]) => seen[k] !== v[k]);
+    if (field) throw refuse(`${at}: ID ${id} has another ${field[1]} than row ${seen.row}`);
+    ['url', 'phone', 'fax'].forEach((k) => { if (!seen[k] && v[k]) seen[k] = v[k]; });
+    seen.contracts.push(contract);
+  });
+  return [...byId.entries()].sort((a, b) => a[0] - b[0]).map(([id, v]) => ({
+    id,
+    name: v.name,
+    url: v.url || null,
+    street: v.street || null,
+    city: v.city || null,
+    country: v.country || null,
+    phone: v.phone || null,
+    fax: v.fax || null,
+    contracts: [...v.contracts].sort((a, b) => a - b),
+  }));
 }
 
 const setKey = (names) => [...new Set(names.map((n) => String(n).trim()))].sort().join('\u0001');
@@ -147,11 +206,16 @@ const sortName = (v) => (v.name || `￿${String(v.id).padStart(12, '0')}`).toLoc
 
 /**
  * The list as the API answers it: products in the file's order with their vendor counts, vendors
- * A to Z (named first, numbered after them), each with its products and, when matched, the
- * public vendor's address
+ * A to Z (named first, numbered after them), each with its products and contracts. The name and
+ * address come from the vendor master (nameSource master); for a number the master lacks, from
+ * the public vendor its products match (public), else none (the number and the reason). A vendor
+ * of the master without products is listed without products, as the public vendor list does.
  */
-export function vendorDirectory({ products = [], pairs = [], publicVendors = [] }) {
+export function vendorDirectory({
+  products = [], pairs = [], publicVendors = [], master = [],
+}) {
   const matched = matchVendors(pairs, products, publicVendors);
+  const masterById = new Map(master.map((m) => [m.id, m]));
   const counts = new Map();
   const ofVendor = new Map();
   pairs.forEach(({ vendor, product }) => {
@@ -159,21 +223,35 @@ export function vendorDirectory({ products = [], pairs = [], publicVendors = [] 
     if (!ofVendor.has(vendor)) ofVendor.set(vendor, []);
     ofVendor.get(vendor).push(product);
   });
+  master.forEach((m) => { if (!ofVendor.has(m.id)) ofVendor.set(m.id, []); });
   const list = [...products].sort((a, b) => (a.sort ?? 1e12) - (b.sort ?? 1e12) || a.id - b.id)
     .map((p) => ({ ...p, vendors: counts.get(p.id) || 0 }));
   const vendors = [...ofVendor.entries()].map(([id, ids]) => {
-    const m = matched.get(id);
+    const own = masterById.get(id);
+    const m = matched.get(id) || {
+      name: null, public: null, match: 'empty', reason: 'no products in the vendor file',
+    };
     const pub = m.public || {};
+    const from = own || pub;
+    const name = own ? own.name : m.name;
+    let nameSource = 'none';
+    if (own) nameSource = 'master';
+    else if (m.name) nameSource = 'public';
     return {
       id,
-      name: m.name,
-      slug: vendorSlug(m.name, id),
+      name,
+      nameSource,
+      slug: vendorSlug(name, id),
       match: m.match,
-      reason: m.reason,
-      street: pub.street || null,
-      city: pub.city || null,
-      country: pub.country || null,
+      reason: own ? null : m.reason,
+      street: from.street || null,
+      city: from.city || null,
+      country: from.country || null,
+      url: own?.url || null,
+      phone: own?.phone || null,
+      fax: own?.fax || null,
       source: pub.url || null,
+      contracts: own ? own.contracts : [],
       products: ids,
     };
   }).sort((a, b) => sortName(a).localeCompare(sortName(b), 'de'));
@@ -183,8 +261,11 @@ export function vendorDirectory({ products = [], pairs = [], publicVendors = [] 
     counts: {
       vendors: vendors.length,
       named: vendors.filter((v) => v.name).length,
+      fromMaster: vendors.filter((v) => v.nameSource === 'master').length,
+      fromPublic: vendors.filter((v) => v.nameSource === 'public').length,
       products: products.length,
       pairs: pairs.length,
+      contracts: new Set(master.flatMap((m) => m.contracts)).size,
     },
   };
 }

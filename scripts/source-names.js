@@ -28,6 +28,9 @@ const DE = {
   // order 162: the Import Center's vendor list and suspensions (/api/vendors, /api/suspensions)
   'DBG Import Center, plans 367 (information products) and 250 (vendor products); vendor names and addresses matched from the public vendor list of Market Data + Services':
     'DBG Import Center, Pläne 367 (Informationsprodukte) und 250 (Vendor-Produkte); Namen und Adressen der Vendoren aus der öffentlichen Vendor-Liste von Market Data + Services zugeordnet',
+  // order 198: the vendor master (plan 187) names the vendor numbers first
+  'DBG Import Center, plans 367 (information products), 250 (vendor products) and 187 (vendor master); a vendor number the master lacks is named from the public vendor list of Market Data + Services when its products match':
+    'DBG Import Center, Pläne 367 (Informationsprodukte), 250 (Vendor-Produkte) und 187 (Vendor-Stammdaten); eine Vendor-Nummer, die die Stammdaten nicht haben, wird aus der öffentlichen Vendor-Liste von Market Data + Services benannt, wenn ihre Produkte übereinstimmen',
   'DBG Import Center, plan 394 (suspension files) and the public daily notice PDF (Bekanntmachung Freiverkehr)':
     'DBG Import Center, Plan 394 (Aussetzungsdateien) und die öffentliche tägliche Bekanntmachung als PDF (Bekanntmachung Freiverkehr)',
 };

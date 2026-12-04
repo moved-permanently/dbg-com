@@ -8,14 +8,16 @@ import {
  * as a vendor page of Market Data + Services shows it: the name as the page heading, street,
  * city and country, and the vendor's products by family. The vendor comes from the address
  * (?vendor=<slug or number>, the links of the vendor-list block). A number without a name says
- * why; a matched vendor links its public page. No authored rows.
+ * why; a matched vendor links its public page. Order 198: a vendor named from the vendor
+ * master (plan 187) also shows its website, phone and fax when the master gives them. No
+ * authored rows.
  */
 const L = {
   en: {
-    street: 'Street', city: 'City', country: 'Country', products: 'Vendor products', number: (id) => `Vendor no. ${id}`, back: 'Back to the vendor list', public: 'The vendor on the public vendor list of Market Data + Services', missing: 'No vendor given.',
+    street: 'Street', city: 'City', country: 'Country', website: 'Website', phone: 'Phone', fax: 'Fax', products: 'Vendor products', number: (id) => `Vendor no. ${id}`, back: 'Back to the vendor list', public: 'The vendor on the public vendor list of Market Data + Services', missing: 'No vendor given.',
   },
   de: {
-    street: 'Straße', city: 'Ort', country: 'Land', products: 'Produkte des Vendors', number: (id) => `Vendor Nr. ${id}`, back: 'Zurück zur Vendor-Liste', public: 'Der Vendor in der öffentlichen Vendor-Liste von Market Data + Services', missing: 'Kein Vendor angegeben.',
+    street: 'Straße', city: 'Ort', country: 'Land', website: 'Website', phone: 'Telefon', fax: 'Fax', products: 'Produkte des Vendors', number: (id) => `Vendor Nr. ${id}`, back: 'Zurück zur Vendor-Liste', public: 'Der Vendor in der öffentlichen Vendor-Liste von Market Data + Services', missing: 'Kein Vendor angegeben.',
   },
 };
 
@@ -41,11 +43,20 @@ export default async function decorate(block) {
   if (heading) heading.textContent = title;
   else block.append(el('h1', '', title));
   document.title = `${title} | ${document.title.split(' | ').pop()}`;
-  if (v.street || v.city || v.country) {
+  const rows = [[t.street, v.street], [t.city, v.city], [t.country, v.country],
+    [t.website, v.url], [t.phone, v.phone], [t.fax, v.fax]].filter(([, x]) => x);
+  if (rows.length) {
     const dl = el('dl', 'vendor-detail-info');
-    const rows = [[t.street, v.street], [t.city, v.city], [t.country, v.country]];
-    rows.filter(([, x]) => x).forEach(([k, x]) => {
-      dl.append(el('dt', '', k), el('dd', '', x));
+    rows.forEach(([k, x]) => {
+      const dd = el('dd', '', x);
+      // the master's website as a link, when it is a web address
+      if (k === t.website && /^https?:\/\//i.test(x)) {
+        dd.textContent = '';
+        const a = el('a', '', x);
+        a.href = x;
+        dd.append(a);
+      }
+      dl.append(el('dt', '', k), dd);
     });
     block.append(dl);
   }

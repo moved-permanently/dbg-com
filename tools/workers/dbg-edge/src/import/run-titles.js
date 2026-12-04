@@ -37,3 +37,6 @@ export const vendorProductsTitle = (n) => `Vendor list: ${en(n)} information pro
 
 /** plan 250: the vendors and their products */
 export const vendorPairsTitle = (vendors, pairs) => `Vendor list: ${en(vendors)} vendor${vendors === 1 ? '' : 's'}, ${en(pairs)} vendor product${pairs === 1 ? '' : 's'}`;
+
+/** plan 187 (order 198): the vendor master's vendors and contracts */
+export const vendorMasterTitle = (vendors, contracts) => `Vendor master: ${en(vendors)} vendor${vendors === 1 ? '' : 's'}, ${en(contracts)} contract${contracts === 1 ? '' : 's'}`;

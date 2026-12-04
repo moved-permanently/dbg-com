@@ -65,7 +65,7 @@ test('planRows: bad connector rows say why; a plan number twice is an error on t
 test('the targets: eurex-products and noop; another can register (order 162)', () => {
   // order 162 registered md-products, md-vendors, suspensions and file-as-is (import/formats.js),
   // order 167 announcement-pages (import/announcement-plan.js)
-  assert.deepEqual(targetNames(), ['eurex-products', 'noop', 'md-products', 'md-vendors', 'suspensions', 'file-as-is', 'announcement-pages']);
+  assert.deepEqual(targetNames(), ['eurex-products', 'noop', 'md-products', 'md-vendors', 'md-vendor-master', 'suspensions', 'file-as-is', 'announcement-pages']);
   assert.deepEqual(TARGETS['eurex-products'].required, ['symbol', 'isin', 'name', 'type']);
   registerTarget('testdaten-target', { required: [], write: async () => ({ ok: true }) });
   assert.ok(targetNames().includes('testdaten-target'));

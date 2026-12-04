@@ -1,4 +1,6 @@
 import { test, afterEach } from 'node:test';
+import { showcaseVendorFiles, showcaseMasterFile } from '../tools/workers/dbg-edge/src/import/showcase-files.js';
+import { publicVendors } from '../tools/workers/dbg-edge/src/import/mds-public.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
@@ -76,7 +78,7 @@ test('plans 367 and 250: the vendor list in the API, names only where the produc
   const { res, body } = await get(e, '/api/vendors');
   assert.equal(res.status, 200);
   assert.deepEqual(body.counts, {
-    vendors: 2, named: 0, products: 3, pairs: 3,
+    vendors: 2, named: 0, fromMaster: 0, fromPublic: 0, products: 3, pairs: 3, contracts: 0,
   });
   assert.equal(body.products[0].name, 'Testbörse® Level 1/Real-time');
   assert.equal(body.products[0].vendors, 1);
@@ -189,4 +191,63 @@ test('the faulty showcase file: offered, refused with its row and reason, the su
   const untimed = ({ meta: { tookMs, ...meta } = {}, ...rest }) => ({ ...rest, meta });
   assert.deepEqual(untimed((await get(e, '/api/suspensions')).body), untimed(before), 'the list exactly as before');
   assert.equal(admin.filter((a) => a.startsWith('POST')).length, posts, 'nothing published');
+});
+
+// order 198: plan 187, the vendor master: names and addresses for the vendor numbers, contracts,
+// where each name comes from; a bad row refuses the file and nothing is written; the same file
+// again changes nothing
+test('plan 187: the vendor master names the vendor list; a refused file writes nothing', async () => {
+  const e = env();
+  const master = plan(187, 'csv', 'md-vendor-master', 'ID=id; ID_P_CONTRACT=contract; NAME=name; URL=url; STRASSE_POSTFACH=street; PLZ_ORT=city; PLZ_LAND=country; PHONE=phone; FAX=fax');
+  await drop(e, plan(367, 'csv', 'md-products', 'ID=id; IPRODUCT=name; SORTORDER=sort'), '091500_367_iproduct.csv', cp1252('ID;IPRODUCT;SORTORDER\r\n101;Testbörse® Level 1/Real-time;1\r\n102;Testindizes/Real-time;2\r\n'));
+  await drop(e, plan(250, 'csv', 'md-vendors', 'ID_VENDOR=vendor; ID_IPRODUCT=product'), '091501_250_ip_vendorlist.csv', new TextEncoder().encode('ID_VENDOR;ID_IPRODUCT\n7001;101\n7002;102\n'));
+  const file = cp1252('ID;ID_P_CONTRACT;NAME;URL;STRASSE_POSTFACH;PLZ_ORT;PLZ_LAND;PHONE;FAX\r\n7001;501;Alpha Testdaten GmbH ;;Teststraße 1;60311 Frankfurt am Main;Germany;;\r\n7001;502;Alpha Testdaten GmbH;;Teststraße 1;60311 Frankfurt am Main;Germany;;\r\n7009;501;Omega Testdaten SE;;Testweg 9;10115 Berlin;Germany;;\r\n');
+  const r = await drop(e, master, '091502_187_vendor.csv', file);
+  assert.equal(r.ok, true, r.error);
+  assert.deepEqual(r.summary, {
+    checked: 2, added: 2, changed: 0, removed: 0,
+  });
+  const { body } = await get(e, '/api/vendors');
+  assert.deepEqual(body.counts, {
+    vendors: 3, named: 2, fromMaster: 2, fromPublic: 0, products: 2, pairs: 2, contracts: 2,
+  });
+  const alpha = body.vendors.find((v) => v.id === 7001);
+  assert.equal(alpha.name, 'Alpha Testdaten GmbH');
+  assert.equal(alpha.nameSource, 'master');
+  assert.deepEqual(alpha.contracts, [501, 502]);
+  assert.equal(alpha.city, '60311 Frankfurt am Main');
+  assert.deepEqual(body.vendors.find((v) => v.id === 7009).products, [], 'a master vendor without products');
+  assert.equal(body.vendors.find((v) => v.id === 7002).nameSource, 'none');
+  assert.ok(body.sources.files.some((f) => f.file === '091502_187_vendor.csv' && f.plan === 187));
+  const one = await get(e, '/api/vendors/7001');
+  assert.equal(one.body.nameSource, 'master');
+  assert.deepEqual(one.body.contracts, [501, 502]);
+  const again = await drop(e, master, '101502_187_vendor.csv', file);
+  assert.deepEqual(again.summary, {
+    checked: 2, added: 0, changed: 0, removed: 0,
+  });
+  const bad = await drop(e, master, '111502_187_vendor.csv', cp1252('ID;ID_P_CONTRACT;NAME;URL;STRASSE_POSTFACH;PLZ_ORT;PLZ_LAND;PHONE;FAX\r\n7003;503;Gamma Testdaten AG;;A;B;C;;\r\n7003;503;Gamma Testdaten AG;;A;B;C;;\r\n'));
+  assert.equal(bad.ok, false);
+  assert.match(bad.error, /row 3: ID 7003 with contract 503 is there twice/);
+  assert.equal((await get(e, '/api/vendors')).body.counts.fromMaster, 2, 'the refused file wrote nothing');
+});
+
+// order 198: the showcase's own 187 file, read by the csv connector as it is, names every vendor
+// number of the showcase's 250 file
+test('plan 187: the showcase file through the csv connector: 136 vendors, all named from the master', async () => {
+  const e = env();
+  const master = plan(187, 'csv', 'md-vendor-master', 'ID=id; ID_P_CONTRACT=contract; NAME=name; URL=url; STRASSE_POSTFACH=street; PLZ_ORT=city; PLZ_LAND=country; PHONE=phone; FAX=fax');
+  const files = showcaseVendorFiles(publicVendors(), '091500');
+  await drop(e, plan(367, 'csv', 'md-products', 'ID=id; IPRODUCT=name; SORTORDER=sort'), files.products.name, files.products.bytes);
+  await drop(e, plan(250, 'csv', 'md-vendors', 'ID_VENDOR=vendor; ID_IPRODUCT=product'), files.pairs.name, files.pairs.bytes);
+  const m = showcaseMasterFile(publicVendors(), '091502');
+  const r = await drop(e, master, m.name, m.bytes);
+  assert.equal(r.ok, true, r.error);
+  assert.equal(r.summary.added, 136);
+  const { body } = await get(e, '/api/vendors');
+  assert.equal(body.counts.vendors, 136);
+  assert.equal(body.counts.fromMaster, 136);
+  assert.equal(body.counts.fromPublic, 0);
+  assert.equal(body.vendors.filter((v) => !v.products.length).length, 7, 'the seven public vendors without products');
+  assert.ok(body.vendors.every((v) => v.name === v.name.trim()));
 });

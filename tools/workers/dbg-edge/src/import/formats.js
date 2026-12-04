@@ -1,14 +1,15 @@
 /**
  * The Import Center's formats of order 162, registered into order 161's interface: the xls and
  * pdf-as-is connectors (they replace the placeholders of connectors.js) and the targets
- * md-products, md-vendors (the market data vendor list), suspensions (plan 394) and file-as-is
+ * md-products, md-vendors, md-vendor-master (the market data vendor list; plan 187 from order
+ * 198), suspensions (plan 394) and file-as-is
  * (a file published unchanged). plans.js imports this module once. The Excel reader (xls.js) is
  * loaded only when a plan reads Excel, as the GraphQL engine is.
  */
 import { ApiError } from '../api/errors.js';
 import { registerConnector } from './connectors.js';
 import { registerTarget } from './plan-targets.js';
-import { writeProducts, writePairs } from './vendor-store.js';
+import { writeProducts, writePairs, writeMaster } from './vendor-store.js';
 import { writeSuspensions, writeFileAsIs, pdfAsIs } from './suspension-store.js';
 
 registerConnector('xls', {
@@ -51,6 +52,11 @@ registerTarget('md-vendors', {
   required: ['vendor', 'product'],
   description: 'which vendor number has which information product (plan 250: ID_VENDOR, ID_IPRODUCT)',
   write: writePairs,
+});
+registerTarget('md-vendor-master', {
+  required: ['id', 'contract', 'name'],
+  description: 'the vendor master of the market data vendor list (plan 187: ID, ID_P_CONTRACT, NAME, URL, STRASSE_POSTFACH, PLZ_ORT, PLZ_LAND, PHONE, FAX): one vendor per ID with its contracts',
+  write: writeMaster,
 });
 registerTarget('suspensions', {
   required: ['isin', 'name'],
