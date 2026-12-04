@@ -10,7 +10,9 @@ import {
   ApiError, CORS, errorBody, json, UPSTREAM,
 } from './http.js';
 import { futures } from './eurex.js';
-import { news, newsRss, BACKGROUND_BUDGET_MS } from './news.js';
+import {
+  news, newsRss, relinkNews, servedShowcase, BACKGROUND_BUDGET_MS,
+} from './news.js';
 import searchIndex from './search-index.js';
 import { siteSearch } from './site-search.js';
 import { content } from './content.js';
@@ -330,7 +332,9 @@ export default async function api(request, env, ctx) {
     // a refresh in the background reads the paged lists with more time (order 121)
     const full = ({ background = false } = {}) => answer(route, fullNewsUrl(url), background
       ? { ...env, NEWS_PAGING_BUDGET_MS: BACKGROUND_BUDGET_MS } : env, started, ctx);
-    return withLastGood(url, env, () => cachedNews(url, env, full, ctx), ctx);
+    // order 203d: the links to our copies as of now, in every answer served (cached or copied)
+    const relink = (text) => servedShowcase(url, env).then((s) => relinkNews(text, s));
+    return withLastGood(url, env, () => cachedNews(url, env, full, ctx, { relink }), ctx);
   }
   // the market and Eurex data: the last good answer when the upstream fails (last-good.js)
   if (keepsLastGood(url.pathname)) return withLastGood(url, env, respond, ctx);

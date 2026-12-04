@@ -906,7 +906,7 @@ export const OPENAPI = {
         time: strOrNull,
         title: str,
         url: { type: ['string', 'null'], description: 'the item on www' },
-        showcaseUrl: { type: ['string', 'null'], description: 'the showcase\'s own copy of the item on the brand host (an imported press release, a feed import), where the query index lists it; else null' },
+        showcaseUrl: { type: ['string', 'null'], description: 'the showcase\'s own copy of the item on the brand host (an imported press release, a feed import), where the query index lists it or an import plan published it, joined when the answer is served (order 203d); else null' },
         link: { type: ['string', 'null'], description: 'where our lists link the item (order 203): our copy of a Eurex circular where there is one (showcaseUrl), else url' },
         topic: { type: ['string', 'null'], description: 'the IR lists (since order 124): the topic chip of the item on www, e.g. "Regulatory announcement", "Ad-hoc-Meldung"; null when www shows none' },
         teaser: { type: ['string', 'null'], description: 'the IR lists (since order 124): the teaser text under the title on www, plain text, trimmed (up to about 290 characters, as www shortens it)' },

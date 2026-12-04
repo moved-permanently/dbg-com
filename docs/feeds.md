@@ -481,7 +481,9 @@ page in `import/circulars.js`). It follows plan 9600 throughout.
 - **Pilot:** the `limit` column caps how many circulars are ever taken (over both lists).
 - **Runs:** every 15 minutes at the `minutes` 4, 19, 34, 49, never with plan 9600 (11, 26, 41, 56).
 - **Lists, RSS, `/api/news`:** an item with our copy links it (`link`, `showcaseUrl`), the others
-  www; RSS's `<link>` is `link`, its `guid` stays www's URL.
+  www; RSS's `<link>` is `link`, its `guid` stays www's URL. Since order 203d the links are joined
+  when an answer is served (from the query index and the plan's `circular_pages`, read at most
+  once a minute per Worker instance), so a cached list links a copy published after its read.
 - **Change feed and search:** type `circular` (`/api/changes?type=circular`, not in the default
   `page` view); search types the German copies `circular` too, ranks the circulars after the
   editorial pages by relevance, and shows each under the circular's date.

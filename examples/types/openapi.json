@@ -3135,7 +3135,7 @@
               "string",
               "null"
             ],
-            "description": "the showcase's own copy of the item on the brand host (an imported press release, a feed import), where the query index lists it; else null"
+            "description": "the showcase's own copy of the item on the brand host (an imported press release, a feed import), where the query index lists it or an import plan published it, joined when the answer is served (order 203d); else null"
           },
           "link": {
             "type": [

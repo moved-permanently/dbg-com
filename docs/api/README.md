@@ -460,10 +460,13 @@ dbg-eurex), else `null`; `url` stays the www link. The item's www path is turned
 the import gives it (`tools/importer/lib/paths.js`: each segment lower case, other characters as
 `-`, no `.html`: `…/press-releases/Deutsche-B-rse-Group-…-5742594` becomes
 `…/press-releases/deutsche-b-rse-group-…-5742594`) and looked up in the query index of that
-brand. One lookup per news answer: `/api/search-index.json`'s two query-index reads (cached 30 s at
-Cloudflare), alongside the list reads, and the answer is kept by the news cache like the rest
-(5 min fresh). If the query indexes do not answer, every `showcaseUrl` is `null` and the news
-still answers. A feed import (`source: feeds`) is a showcase page itself: its `showcaseUrl` is
+brand. Since order 203d the links are joined each time an answer is served, also from the news
+cache or its D1 copy, so a copy published after www's list was read links at once; the answer
+keeps its `meta.asOf` (when www was read). The lookup is the two query indexes (cached 30 s at
+Cloudflare) plus the import plans' record of the pages they copied and published (one D1 query,
+so a copy links before the index lists it), made at most once a minute per Worker instance; no www
+read. If a brand's query index does not answer, its items keep the links they had (a plan's copy
+still links); if nothing answers, the news still answers with the links as stored. A feed import (`source: feeds`) is a showcase page itself: its `showcaseUrl` is
 its `url`. The RSS feed keeps the www links (since order 203 a circular with our copy links it,
 see `link` below). Since order 167 the IR lists' items get
 `showcaseUrl` as plan 9600 copies their details (docs/feeds.md): an item whose page is live and

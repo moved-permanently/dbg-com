@@ -183,7 +183,7 @@ const save = async (resp) => ({
   status: resp.status, headers: [...resp.headers], text: await resp.text(),
 });
 
-function answer(saved, state, url) {
+async function answer(saved, state, url, relink = null) {
   const headers = new Headers(saved.headers);
   headers.delete('x-news-stored');
   headers.delete('x-news-fresh-ms');
@@ -192,17 +192,26 @@ function answer(saved, state, url) {
   if (own) headers.set('cache-control', own);
   headers.delete('content-length');
   headers.set('x-news-cache', state);
-  const text = saved.status === 200 ? cutNews(saved.text, url) : saved.text;
+  let text = saved.status === 200 ? cutNews(saved.text, url) : saved.text;
+  // order 203d: the links to our copies as of now, whenever this answer was computed
+  if (relink && saved.status === 200) {
+    try {
+      text = await relink(text);
+    } catch {
+      // the links as stored
+    }
+  }
   return new Response(text, { status: saved.status, headers });
 }
 
 /**
  * compute() (a Response for the list with NEWS_MAX items, fullNewsUrl) cached as described above;
- * the answer is cut to the limit of `url`
+ * the answer is cut to the limit of `url`; `relink` (order 203d): text -> text (a Promise), the
+ * links to our copies joined into every answer served (news.js relinkNews), the entry unchanged
  */
-export async function cachedNews(url, env, compute, ctx = null) {
+export async function cachedNews(url, env, compute, ctx = null, { relink = null } = {}) {
   const cache = cacheOf(env);
-  if (!cache) return answer(await save(await compute()), 'miss', url);
+  if (!cache) return answer(await save(await compute()), 'miss', url, relink);
   const clock = env.NEWS_CLOCK || Date.now;
   const windows = newsWindows(url);
   const id = `${url.origin}/__news-cache?${newsCacheKey(url)}`;
@@ -253,10 +262,10 @@ export async function cachedNews(url, env, compute, ctx = null) {
     const stored = new Headers(saved.headers);
     const freshMs = Number(stored.get('x-news-fresh-ms')) || windows.freshMs;
     const state = cacheAge(Number(stored.get('x-news-stored')), clock(), { ...windows, freshMs });
-    if (state === 'fresh') return answer(saved, 'fresh', url);
+    if (state === 'fresh') return answer(saved, 'fresh', url, relink);
     if (state === 'stale') {
       refreshLater(saved.text);
-      return answer(saved, 'stale', url);
+      return answer(saved, 'stale', url, relink);
     }
   }
   // order 180: no entry in this data center (or an expired one): the D1 copy, at once
@@ -273,7 +282,7 @@ export async function cachedNews(url, env, compute, ctx = null) {
       if (ctx?.waitUntil) ctx.waitUntil(putting);
       else await putting;
       if (state === 'stale') refreshLater(copy.saved.text);
-      return answer(copy.saved, state === 'fresh' ? 'copy' : 'copy-stale', url);
+      return answer(copy.saved, state === 'fresh' ? 'copy' : 'copy-stale', url, relink);
     }
   }
   const saved = await store();
@@ -285,5 +294,5 @@ export async function cachedNews(url, env, compute, ctx = null) {
       .catch(() => {}).finally(() => refreshing.delete(id));
     if (ctx?.waitUntil) ctx.waitUntil(refresh);
   }
-  return answer(saved, 'miss', url);
+  return answer(saved, 'miss', url, relink);
 }

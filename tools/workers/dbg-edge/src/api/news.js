@@ -354,21 +354,101 @@ export function withShowcaseLinks(items, index, hosts = SHOWCASE_HOSTS) {
 }
 
 /**
- * the paths of both query indexes ({ dbg, eurex }: Sets) and the brand hosts; null when none
- * answers
+ * order 203d: how long a Worker instance reuses the links' lookup (the query indexes and the
+ * plans' copies), for the answers it computes and for each answer it serves from a cache or copy
+ */
+export const SHOWCASE_MEMO_MS = 60000;
+
+/** the pages the import plans copied and published (one D1 query) */
+const PLAN_COPIES = `SELECT 'eurex' AS brand, path FROM circular_pages WHERE state = 'copied'
+  UNION ALL SELECT 'dbg' AS brand, path FROM announcement_pages WHERE state = 'copied'`;
+
+/** the plans' copied paths ({ brand, path } rows) by brand: { dbg, eurex }: Sets, lower-cased */
+export function planCopyIndex(rows) {
+  const index = { dbg: new Set(), eurex: new Set() };
+  (rows || []).forEach((r) => index[r.brand]?.add(String(r.path).toLowerCase()));
+  return index;
+}
+
+async function planCopies(env) {
+  if (!env.IMPORTS) return planCopyIndex([]);
+  try {
+    const { results } = await env.IMPORTS.prepare(PLAN_COPIES).bind().all();
+    return planCopyIndex(results);
+  } catch {
+    return planCopyIndex([]);
+  }
+}
+
+/**
+ * the links' lookup: `index` (a Set of paths for each brand whose query index answered),
+ * `plans` (the plans' copies, planCopyIndex) and the brand `hosts`; null when no index answered
+ * and the plans have no copies
  */
 async function showcaseIndex(url, env) {
+  const [found, plans] = await Promise.all([
+    searchIndex(new URL('/api/search-index.json', url), env, { dates: false }).catch(() => null),
+    planCopies(env),
+  ]);
+  const missing = found ? found.meta.missing || [] : brands(env).map((b) => b.brand);
+  const index = {};
+  brands(env).filter((b) => !missing.includes(b.brand)).forEach((b) => {
+    index[b.brand] = new Set();
+  });
+  (found?.body.items || []).forEach((row) => index[row.brand]?.add(String(row.path).toLowerCase()));
+  if (!Object.keys(index).length && !plans.dbg.size && !plans.eurex.size) return null;
+  const own = Object.fromEntries(brands(env).map((b) => [b.brand, b.host]));
+  return { index, plans, hosts: { ...SHOWCASE_HOSTS, ...own } };
+}
+
+// per D1 binding (else per env): { at, promise }; a background refresh's env is a copy of the
+// request's, with the same binding
+const showcaseMemo = new WeakMap();
+
+/** the links' lookup, at most once per SHOWCASE_MEMO_MS per Worker instance, shared in flight */
+export function servedShowcase(url, env = {}) {
+  const clock = env.NEWS_CLOCK || Date.now;
+  const key = env.IMPORTS && typeof env.IMPORTS === 'object' ? env.IMPORTS : env;
+  const now = clock();
+  const kept = showcaseMemo.get(key);
+  if (kept && now - kept.at < SHOWCASE_MEMO_MS) return kept.promise;
+  const promise = showcaseIndex(url, env).catch(() => null);
+  showcaseMemo.set(key, { at: now, promise });
+  return promise;
+}
+
+/**
+ * an item with the links of the lookup: our copy where the brand's query index or the plans have
+ * it, else null; an item of a brand whose index did not answer keeps what it had unless a plan
+ * copied it; feed items are ours already
+ */
+function relinked(item, { index, plans, hosts }) {
+  if (item.source === 'feeds') return item;
+  const at = showcasePath(item.url);
+  const host = at && hosts[at.brand];
+  if (!host) return item;
+  const listed = index[at.brand];
+  const ours = Boolean(plans[at.brand]?.has(at.path) || listed?.has(at.path));
+  if (!ours && !listed) return item;
+  const showcaseUrl = ours ? `https://${host}${at.path}` : null;
+  return { ...item, showcaseUrl, link: itemLink({ ...item, showcaseUrl }) };
+}
+
+/**
+ * order 203d: a stored /api/news answer (JSON text) with the links of `showcase` (servedShowcase),
+ * so a list read before a copy was published links it when served; everything else (meta.asOf,
+ * total, more) as stored; the text unchanged without a lookup or a list
+ */
+export function relinkNews(text, showcase) {
+  if (!showcase) return text;
+  let body;
   try {
-    const { body, meta } = await searchIndex(new URL('/api/search-index.json', url), env);
-    if ((meta.missing || []).length >= brands(env).length) return null;
-    const index = { dbg: new Set(), eurex: new Set() };
-    (body.items || []).forEach((row) => index[row.brand]?.add(String(row.path).toLowerCase()));
-    const own = Object.fromEntries(brands(env).map((b) => [b.brand, b.host]));
-    const hosts = { ...SHOWCASE_HOSTS, ...own };
-    return { index, hosts };
+    body = JSON.parse(text);
   } catch {
-    return null;
+    return text;
   }
+  if (!body || !Array.isArray(body.items)) return text;
+  return JSON.stringify({ ...body, items: body.items.map((item) => relinked(item, showcase)) });
 }
 
 /**
@@ -404,19 +484,18 @@ export async function news(url, env = {}) {
     const html = await upstream(LISTS[s](lang), 600, { accept: 'text/html' });
     return { items: parseNews(s, html), total: listTotal(html) };
   };
-  // the showcase links: one lookup of both query indexes, alongside the lists (order 111)
+  // the showcase links: one lookup of both query indexes and the plans' copies, alongside the
+  // lists (order 111; order 203d: at most once a minute per instance)
   const [lists, showcase] = await Promise.all([
-    Promise.all(sources.map(read)), showcaseIndex(url, env),
+    Promise.all(sources.map(read)), servedShowcase(url, env),
   ]);
   const key = (i) => `${i.date}|${i.time || ''}`;
   const matching = lists.flatMap((l) => l.items)
     .filter((i) => !tag || (i.tags || []).some((t) => t.toLowerCase() === tag))
     .sort((a, b) => key(b).localeCompare(key(a)));
-  const items = withShowcaseLinks(
-    matching.slice(0, limit),
-    showcase?.index ?? null,
-    showcase?.hosts,
-  );
+  // every item with showcaseUrl and link, then the links of the lookup (the same as when served)
+  const unlinked = withShowcaseLinks(matching.slice(0, limit), null);
+  const items = showcase ? unlinked.map((i) => relinked(i, showcase)) : unlinked;
   // total: what the sources have (www's counts), when every source states it and no tag filters;
   // more: entries exist beyond this answer (the limit, www's first page only, the 3-year cap)
   const totalsKnown = !tag && lists.every((l) => l.total !== null);

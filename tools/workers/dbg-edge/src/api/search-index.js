@@ -35,12 +35,16 @@ async function announcementDates(env, table = 'announcement_pages') {
   }
 }
 
-export default async function searchIndex(url, env) {
+/**
+ * `dates: false` (order 203d, the news links' lookup): the rows without the plans' dates, so no
+ * D1 query
+ */
+export default async function searchIndex(url, env, { dates: withDates = true } = {}) {
   const wanted = url.searchParams.get('brand');
   const sites = brands(env).filter((b) => !wanted || b.brand === wanted);
   const missing = [];
-  const dates = announcementDates(env);
-  const eurexDates = announcementDates(env, 'circular_pages');
+  const dates = withDates ? announcementDates(env) : new Map();
+  const eurexDates = withDates ? announcementDates(env, 'circular_pages') : new Map();
   const lists = await Promise.all(sites.map(async ({ brand, host, origin }) => {
     try {
       const resp = await outbound(`https://${origin}/query-index.json?limit=10000`, {
