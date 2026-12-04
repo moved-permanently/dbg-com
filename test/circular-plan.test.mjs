@@ -248,3 +248,36 @@ test('the attachment PDFs (order 203b): kept as they came in files at the plan\'
   assert.deepEqual(s.publishKeys, { 'dbg-com': true, 'dbg-eurex': true });
   assert.deepEqual((await importPlansStatus({ IMPORTS: d1() })).publishKeys, { 'dbg-com': false, 'dbg-eurex': false });
 });
+
+test('a copy of page version 1 (no Eurex theme) is refreshed from its stored page: the theme row put in, published again on dbg-eurex, no www read, before new circulars; it still counts as copied and the pilot cap is not used up', async () => {
+  const { CIRCULAR_VERSION } = await import('../tools/workers/dbg-edge/src/import/circular-plan.js');
+  assert.equal(CIRCULAR_VERSION, 2);
+  const e = env();
+  const w = world();
+  await writeCirculars(e, {
+    rows: [row(1), row(2)], plan: plan({ limit: 2 }), step: () => {}, fetcher: w.fetcher, sleep: w.sleep, clock: w.clock,
+  });
+  const doc = (n) => e.IMPORTS.sql.prepare('SELECT html FROM docs WHERE path = ?').get(path(n)).html;
+  const THEME = '<div><div>Theme</div><div>eurex</div></div>';
+  assert.ok(doc(1).includes(THEME), 'a new copy has the theme');
+  // the pilot's copies of 4 Dec: version 1, no theme
+  [1, 2].forEach((n) => {
+    e.IMPORTS.sql.prepare('UPDATE docs SET html = ? WHERE path = ?').run(doc(n).replace(THEME, ''), path(n));
+    e.IMPORTS.sql.prepare('UPDATE circular_pages SET version = 1 WHERE path = ?').run(path(n));
+  });
+  const w2 = world();
+  const r = await writeCirculars(e, {
+    rows: [row(1), row(2), row(3)], plan: plan({ limit: 2 }), step: () => {}, fetcher: w2.fetcher, sleep: w2.sleep, clock: w2.clock,
+  });
+  assert.equal(w2.calls.filter((c) => c.url.startsWith('https://www.eurex.com')).length, 0, 'no www read, and no new circular: the cap of 2 is taken');
+  assert.deepEqual(w2.calls.filter((c) => c.url.startsWith('https://admin.hlx.page/live')).map((c) => c.url.split('/main').pop()), [path(1), path(2)]);
+  [1, 2].forEach((n) => assert.equal((doc(n).match(/<div>Theme<\/div>/g) || []).length, 1));
+  assert.deepEqual(e.IMPORTS.sql.prepare('SELECT version FROM circular_pages ORDER BY path').all().map((x) => x.version), [2, 2]);
+  assert.deepEqual([r.summary.copied, r.summary.left, r.summary.refreshed], [2, 1, 2]);
+  // the next run: nothing to refresh
+  const w3 = world();
+  await writeCirculars(e, {
+    rows: [row(1), row(2), row(3)], plan: plan({ limit: 2 }), step: () => {}, fetcher: w3.fetcher, sleep: w3.sleep, clock: w3.clock,
+  });
+  assert.equal(w3.calls.filter((c) => c.url.startsWith('https://admin.hlx.page/')).length, 0);
+});

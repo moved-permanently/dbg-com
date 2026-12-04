@@ -91,3 +91,14 @@ test('circularPlanVerdict: the PDFs counted on the line (copied, left, failed, t
   assert.equal(done.status, 'OK');
   assert.match(done.detail, /PDFs: 210 of 211 copied \(50\.5 MB\), 1 too large for a copy \(a link to www\)/);
 });
+
+test('circularPage (page version 2): the metadata sets the Eurex theme, as every Eurex page has it; withEurexTheme gives a stored copy the row once', async () => {
+  const { withEurexTheme } = await import('../tools/workers/dbg-edge/src/import/circulars.js');
+  const page = circularPage({ item: { url: 'https://www.eurex.com/ex-en/find/circulars/circular-1' }, html: DETAIL }).html;
+  assert.match(page, /<div class="metadata"><div><div>Image<\/div><div>\/default-meta-image\.png<\/div><\/div><div><div>Theme<\/div><div>eurex<\/div><\/div>/);
+  const old = page.replace('<div><div>Theme</div><div>eurex</div></div>', '');
+  assert.notEqual(old, page);
+  assert.equal(withEurexTheme(old), page);
+  assert.equal(withEurexTheme(page), page, 'once');
+  assert.equal(withEurexTheme('<main><p>x</p></main>'), '<main><p>x</p></main>');
+});
