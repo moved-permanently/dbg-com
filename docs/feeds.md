@@ -501,6 +501,23 @@ page in `import/circulars.js`). It follows plan 9600 throughout.
   inside a circular's text stays a link to www. Each PDF's state in `circular_files`; the counts in
   `importPlans.circulars.pdfs` (total, copied, failed, left, large, bytes) and the readiness line.
   Kept until removed: no expiry; the D1 database IMPORTS is in the EU jurisdiction.
+- **In-text pictures (order 207, page version 3):** 46 of the 218 copies of 4 Dec have pictures in
+  their text, 52 in all, 12 distinct: the decorative Eurex Support banner (alt "") of 40 English
+  newsflashes and 12 content pictures (tables, diagrams, with alt text) of 3 English-German pairs.
+  The copies first kept www's picture URL; the Edge Delivery preview fetches such a picture from
+  www.eurex.com at every preview, and www refused some of those fetches (`about:error` on 4
+  newsflash copies of 4 Dec, the same banner was taken on 36 others), as the Eurex importer found
+  (order 51, its DA media copies). So the plan keeps each distinct picture (JPEG, PNG, GIF, WebP,
+  checked by its bytes, at most 1,950,000 bytes) once in D1 `files`, read at the plan's pace with
+  its circular, served from eurex.goeslive.today under the list as the PDFs
+  (`…/files/<www id>/<name>`), and the copy points to it; alt stays as on www. A circular whose
+  picture failed waits (failed, tried again, three times); a picture given up (too large, failed
+  three times, not one of www's raster blobs) becomes a link to www with its alt text, or is left
+  out when decorative, so no copy loads a picture from www. A 403 or 429 for a picture stops the
+  run, the circular is copied at the next one. A copy of version 2 gets version 3 from its stored
+  page (pictures read once each, no new read of the circular), published again where that changes
+  it. The state of each picture in `circular_pictures`, the counts in
+  `importPlans.circulars.pictures` (as `pdfs`).
 
 ## Feeding the showcase from a file transfer platform (order 198)
 

@@ -782,7 +782,8 @@ state (on/off, since). Since order 161 `importPlans` has the Import Center's con
 plans"). Since order 203 `importPlans.circulars` is the Eurex circulars plan's last run (`at`,
 `ok`, `total`, `copied`, `exists`, `failed`, `left`, the pilot's `limit`, `stopped` or `error`
 without a URL, `partial` for a list read short; since order 203b `pdfs`: the attachment PDFs,
-total, copied, failed, left, large, bytes), absent before its first run. Since order 203b
+total, copied, failed, left, large, bytes; since order 207 `pictures`: the in-text pictures, the
+same figures), absent before its first run. Since order 203b
 `importPlans.publishKeys` says for each site whether the Worker has its publish key (true or
 false, never the key). Since order 167 `importPlans.announcements` is the IR announcement plan's last run
 (`at`, `ok`, `total` list items, `copied`, `exists`, `released` (handed back to editors, order

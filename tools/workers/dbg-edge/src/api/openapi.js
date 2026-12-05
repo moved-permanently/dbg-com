@@ -1241,6 +1241,10 @@ export const OPENAPI = {
               pdfs: object({
                 total: int, copied: int, failed: int, left: int, large: int, bytes: int,
               }),
+              // order 207: the in-text pictures the plan keeps
+              pictures: object({
+                total: int, copied: int, failed: int, left: int, large: int, bytes: int,
+              }),
             }, ['at', 'ok', 'copied', 'exists', 'failed']),
             publishKeys: object({ 'dbg-com': { type: 'boolean' }, 'dbg-eurex': { type: 'boolean' } }),
           }), { type: 'null' }],

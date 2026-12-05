@@ -23,8 +23,10 @@ import { readPagedList, PRESS_PAGING } from '../api/news.js';
 import { outbound } from '../outbound.js';
 import {
   CIRCULAR_LISTS, circularPage, circularTodo, circularPathOf, circularFilePath, withPdfLinks,
-  pdfCounts, MAX_PDF_BYTES, withEurexTheme,
+  pdfCounts, MAX_PDF_BYTES, withEurexTheme, circularPicturePath, pictureType, circularPictures,
+  withPictureCopies,
 } from './circulars.js';
+import { brands } from '../origins.js';
 import { isPdf } from './pdf.js';
 import { publishPage, canPublish } from './publish.js';
 import { registerConnector } from './connectors.js';
@@ -37,10 +39,12 @@ export const CIRCULAR_PER_RUN = 25;
 export const CIRCULAR_LIST_BUDGET_MS = 60000;
 /**
  * the page's version. 2 (order 203b): the Eurex theme in the metadata (the pilot of 4 Dec ran
- * with 1). A copy of an older version whose text is current (from CIRCULAR_TEXT_VERSION) gets
- * what the later version adds from its stored page, published again, without a www read
+ * with 1). 3 (order 207): the in-text pictures kept by the plan, the page pointing to our copies.
+ * A copy of an older version whose text is current (from CIRCULAR_TEXT_VERSION) gets what the
+ * later versions add from its stored page, published again (only when that changes it), without
+ * reading the circular from www again
  */
-export const CIRCULAR_VERSION = 2;
+export const CIRCULAR_VERSION = 3;
 /** the oldest version whose text is current: a copy before it is copied again from www */
 export const CIRCULAR_TEXT_VERSION = 1;
 /** how far back the lists are copied (Ben's scope: the last 12 months, then each new one) */
@@ -69,6 +73,13 @@ const STATUS_TABLE = `CREATE TABLE IF NOT EXISTS circular_status (id INTEGER PRI
 const PDF_TABLE = `CREATE TABLE IF NOT EXISTS circular_files (url TEXT PRIMARY KEY, path TEXT NOT NULL,
   circular TEXT NOT NULL, lang TEXT NOT NULL, state TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0,
   status INTEGER, size INTEGER, at TEXT NOT NULL)`;
+/**
+ * order 207: each in-text picture's state (copied, failed, large). The preview fetched www's
+ * pictures again at every preview and www refused some of those fetches (about:error), so the
+ * plan keeps them in files, served on the Eurex host, as the Eurex importer uses its own copies
+ */
+const PICTURE_TABLE = `CREATE TABLE IF NOT EXISTS circular_pictures (url TEXT PRIMARY KEY, path TEXT NOT NULL,
+  state TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0, status INTEGER, size INTEGER, at TEXT NOT NULL)`;
 /** the kept files, as the suspension PDF is kept (suspension-store.js: served by servedFile) */
 const FILES_TABLE = `CREATE TABLE IF NOT EXISTS files (path TEXT PRIMARY KEY, name TEXT NOT NULL, content_type TEXT NOT NULL,
   bytes BLOB NOT NULL, size INTEGER NOT NULL, sha TEXT NOT NULL, date TEXT, at TEXT NOT NULL, source TEXT)`;
@@ -77,6 +88,7 @@ async function ensure(db) {
   await db.prepare(TABLE).run();
   await db.prepare(STATUS_TABLE).run();
   await db.prepare(PDF_TABLE).run();
+  await db.prepare(PICTURE_TABLE).run();
   await db.prepare(FILES_TABLE).run();
 }
 
@@ -88,6 +100,12 @@ async function sha256(bytes) {
 /** the attachment PDFs' figures for /api/status (order 203b) */
 async function pdfFigures(db) {
   const { results } = await db.prepare('SELECT state, size, tries FROM circular_files').bind().all();
+  return pdfCounts(results || [], { maxTries: MAX_TRIES });
+}
+
+/** the in-text pictures' figures for /api/status (order 207), counted as the PDFs */
+async function pictureFigures(db) {
+  const { results } = await db.prepare('SELECT state, size, tries FROM circular_pictures').bind().all();
   return pdfCounts(results || [], { maxTries: MAX_TRIES });
 }
 
@@ -283,25 +301,106 @@ export async function writeCirculars(env, {
     });
     return state === 'copied' ? path : null;
   };
-  // order 203b: the copies of an older page version get the theme from their stored page first
-  // (no www read, no new circular), published again
+  // order 207: the in-text pictures, kept in files and served on the Eurex host
+  const host = brands(env).find((b) => b.brand === 'eurex')?.host || 'eurex.goeslive.today';
+  const { results: pictureRows } = await db.prepare('SELECT url, path, state, tries FROM circular_pictures').bind().all();
+  const pictureState = new Map((pictureRows || []).map((r) => [r.url, r]));
+  /**
+   * one picture: { ours } (our URL, kept now or before), { given } (not to be kept: too large, no
+   * picture of www's blobs, failed MAX_TRIES times) or { pending } (failed, to be tried again; or
+   * the run stopped: a 403 or 429 stops it, and is no failed try)
+   */
+  const keepPicture = async (url, lang, date) => {
+    const path = circularPicturePath(url, lang);
+    const before = pictureState.get(url);
+    if (before?.state === 'copied') return { ours: `https://${host}${before.path}` };
+    if (!path || before?.state === 'large' || (before?.state === 'failed' && before.tries >= MAX_TRIES)) {
+      return { given: true };
+    }
+    if (stopped) return { pending: true };
+    await pace();
+    const resp = await fetcher(url, { headers: { accept: 'image/*', 'user-agent': BROWSER_UA } });
+    if (refused(resp.status)) {
+      stopped = `www.eurex.com answered ${resp.status} for a picture: stopped, the rest at the plan's next run`;
+      step('picture', { path, www: resp.status, stopped: true });
+      return { pending: true };
+    }
+    let state = 'failed';
+    let size = null;
+    if (resp.ok) {
+      const bytes = new Uint8Array(await resp.arrayBuffer());
+      const type = pictureType(bytes);
+      size = bytes.length;
+      if (type && size > MAX_PDF_BYTES) state = 'large';
+      else if (type) {
+        state = 'copied';
+        await db.prepare(`INSERT INTO files (path, name, content_type, bytes, size, sha, date, at, source)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(path) DO UPDATE SET content_type = excluded.content_type,
+          bytes = excluded.bytes, size = excluded.size, sha = excluded.sha, date = excluded.date, at = excluded.at,
+          source = excluded.source`)
+          .bind(path, path.split('/').pop(), type, bytes, size, await sha256(bytes), date ?? null, new Date(now).toISOString(), url)
+          .run();
+      }
+    }
+    const attempts = (before?.tries || 0) + (state === 'failed' ? 1 : 0);
+    await db.prepare(`INSERT INTO circular_pictures (url, path, state, tries, status, size, at)
+      VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(url) DO UPDATE SET path = excluded.path, state = excluded.state,
+      tries = excluded.tries, status = excluded.status, size = excluded.size, at = excluded.at`)
+      .bind(url, path, state, attempts, resp.status, size, new Date(now).toISOString()).run();
+    pictureState.set(url, {
+      url, path, state, tries: attempts,
+    });
+    step('picture', {
+      path, www: resp.status, state, size,
+    });
+    if (state === 'copied') return { ours: `https://${host}${path}` };
+    return state === 'failed' && attempts < MAX_TRIES ? { pending: true } : { given: true };
+  };
+  /** a page's pictures: { kept: www URL -> our URL or null (given up), pending } */
+  const keepPictures = async (html, lang, date) => {
+    const kept = new Map();
+    let pending = false;
+    const urls = circularPictures(html);
+    for (let j = 0; j < urls.length; j += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      const r = await keepPicture(urls[j], lang, date);
+      if (r.pending) pending = true;
+      else kept.set(urls[j], r.ours || null);
+    }
+    return { kept, pending };
+  };
+  // order 203b, 207: the copies of an older page version get what the later versions add (the
+  // theme, the kept pictures) from their stored page first (no circular read again, no new
+  // circular), published again where that changes the page; the others only get the version
   let refreshed = 0;
-  const older = (known || []).filter((r) => r.state === 'copied' && r.version >= CIRCULAR_TEXT_VERSION
-    && r.version < CIRCULAR_VERSION);
-  for (let k = 0; k < older.length && clock() - started <= CIRCULAR_BUDGET_MS; k += 1) {
+  const { results: older } = await db.prepare(`SELECT c.path, c.lang, c.published, d.title, d.html
+    FROM circular_pages c JOIN docs d ON d.path = c.path AND d.feed = 'circular'
+    WHERE c.state = 'copied' AND c.version >= ? AND c.version < ? ORDER BY c.path`)
+    .bind(CIRCULAR_TEXT_VERSION, CIRCULAR_VERSION).all();
+  const asIs = [];
+  const inBudget = () => !stopped && clock() - started <= CIRCULAR_BUDGET_MS;
+  for (let k = 0; k < (older || []).length && inBudget(); k += 1) {
     /* eslint-disable no-await-in-loop */
-    const doc = await db.prepare('SELECT title, html FROM docs WHERE path = ? AND feed = ?')
-      .bind(older[k].path, 'circular').first();
-    if (doc) {
-      const page = { path: older[k].path, title: doc.title, html: withEurexTheme(doc.html) };
+    const o = older[k];
+    const themed = withEurexTheme(o.html);
+    const pics = await keepPictures(themed, o.lang, o.published);
+    const html = pics.pending ? null : withPictureCopies(themed, pics.kept);
+    if (html === o.html) asIs.push(o.path);
+    else if (html) {
+      const page = { path: o.path, title: o.title, html };
       const published = await publishPage(env, page, 'circular', () => {}, fetcher);
       if (published.ok) {
-        await db.prepare('UPDATE circular_pages SET version = ? WHERE path = ?').bind(CIRCULAR_VERSION, older[k].path).run();
+        await db.prepare('UPDATE circular_pages SET version = ? WHERE path = ?').bind(CIRCULAR_VERSION, o.path).run();
         refreshed += 1;
       }
-      step('refresh', { path: older[k].path, publish: published.publish ?? null });
+      step('refresh', { path: o.path, publish: published.publish ?? null });
     }
     /* eslint-enable no-await-in-loop */
+  }
+  for (let k = 0; k < asIs.length; k += 100) {
+    // eslint-disable-next-line no-await-in-loop
+    await db.batch(asIs.slice(k, k + 100).map((p) => db.prepare('UPDATE circular_pages SET version = ? WHERE path = ?')
+      .bind(CIRCULAR_VERSION, p)));
   }
   // order 203b: first the PDFs of copied circulars that failed before (tried again like a failed
   // circular); a page with a PDF now kept gets our link and is published again
@@ -362,13 +461,23 @@ export async function writeCirculars(env, {
                 item, html, now, files: kept,
               });
             }
+            // order 207: its in-text pictures kept, so the page points to our copies; a page
+            // with a picture still to copy waits (failed, tried again; not when the run stopped)
+            const pics = await keepPictures(page.html, item.lang, page.published);
+            if (pics.pending) {
+              page = null;
+              error = stopped ? null : 'a picture of the circular is not copied yet';
+            } else page = { ...page, html: withPictureCopies(page.html, pics.kept) };
           } catch (e) {
             if (!(e instanceof ApiError)) throw e;
             error = e.message;
           }
         }
         const published = page ? await publishPage(env, page, 'circular', () => {}, fetcher) : null;
-        if (published?.ok) {
+        if (!page && stopped) {
+          // a picture refused: this circular is copied at the plan's next run
+          step('detail', { path: item.path, www: resp.status, stopped: true });
+        } else if (published?.ok) {
           await record(item, 'copied', {
             status: 200,
             number: page.number,
@@ -413,6 +522,7 @@ export async function writeCirculars(env, {
     failed: (await db.prepare("SELECT COUNT(*) AS n FROM circular_pages WHERE state = 'failed'").bind().first())?.n ?? 0,
     left: after.left,
     pdfs: await pdfFigures(db),
+    pictures: await pictureFigures(db),
     ...(refreshed ? { refreshed } : {}),
     ...(limit ? { limit } : {}),
     ...(stopped ? { stopped: true } : {}),
@@ -453,6 +563,8 @@ export async function circularStatus(env) {
       ...(Array.isArray(b.partial) && b.partial.length ? { partial: b.partial } : {}),
       // order 203b: the attachment PDFs (total, copied, failed, left, large, bytes)
       ...(b.pdfs ? { pdfs: b.pdfs } : {}),
+      // order 207: the in-text pictures (the same figures)
+      ...(b.pictures ? { pictures: b.pictures } : {}),
     };
   } catch {
     return null;

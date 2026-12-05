@@ -122,6 +122,88 @@ export function circularFilePath(url, lang) {
   return `${circularFilePrefix(lang)}${m[1]}/${m[2].replace(/[^A-Za-z0-9._-]+/g, '-')}`;
 }
 
+/** the raster pictures a copy keeps (order 207), by extension; no SVG (it could carry script) */
+const PICTURE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+
+/**
+ * our path of an in-text picture on www.eurex.com (order 207,
+ * /resource/blob/<id>/<hash>/data/<name>.<jpg|jpeg|png|gif|webp>): files/<id>/<name> under the
+ * circular's list, the name's other characters as one -, the extension lower case; else null
+ */
+export function circularPicturePath(url, lang) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  if (u.hostname.toLowerCase() !== 'www.eurex.com') return null;
+  let pathname;
+  try {
+    pathname = decodeURIComponent(u.pathname);
+  } catch {
+    return null;
+  }
+  const m = /^\/resource\/blob\/(\d+)\/[^/]+\/data\/([^/]+)\.([A-Za-z]+)$/.exec(pathname);
+  if (!m || !PICTURE_EXTENSIONS.includes(m[3].toLowerCase())) return null;
+  const stem = m[2].replace(/[^A-Za-z0-9._-]+/g, '-');
+  return `${circularFilePrefix(lang)}${m[1]}/${stem}.${m[3].toLowerCase()}`;
+}
+
+/** the content type of a picture's bytes (JPEG, PNG, GIF, WebP), else null */
+export function pictureType(bytes) {
+  const b = bytes instanceof Uint8Array ? bytes : null;
+  if (!b || b.length < 4) return null;
+  const ascii = (from, to) => String.fromCharCode(...b.slice(from, to));
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b.length >= 8 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((x, i) => b[i] === x)) return 'image/png';
+  if (['GIF87a', 'GIF89a'].includes(ascii(0, 6))) return 'image/gif';
+  if (b.length >= 12 && ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'image/webp';
+  return null;
+}
+
+const IMG = /<img\b[^>]*>/g;
+const attrOf = (tag, name) => (new RegExp(`\\s${name}="([^"]*)"`).exec(tag) || [])[1];
+const unAmp = (v) => String(v ?? '').replace(/&amp;/g, '&');
+const isWww = (src) => {
+  try {
+    return /(^|\.)eurex\.com$/i.test(new URL(src).hostname);
+  } catch {
+    return false;
+  }
+};
+
+/** the distinct www.eurex.com pictures of a page (order 207): their src, &amp; read as & */
+export function circularPictures(html) {
+  const found = [];
+  (String(html || '').match(IMG) || []).forEach((tag) => {
+    const src = unAmp(attrOf(tag, 'src'));
+    if (src && isWww(src) && !found.includes(src)) found.push(src);
+  });
+  return found;
+}
+
+/**
+ * a page with its pictures as kept (order 207; www URL -> our URL, or null when given up): a kept
+ * one points to our copy; one given up is a link to www with its alt text, or left out when it is
+ * decorative (alt ""), so no picture loads from www; pictures not in `kept` as they are
+ */
+export function withPictureCopies(html, kept) {
+  const doc = String(html ?? '');
+  if (!kept?.size) return doc;
+  let changed = false;
+  const out = doc.replace(IMG, (tag) => {
+    const src = unAmp(attrOf(tag, 'src'));
+    if (!kept.has(src)) return tag;
+    changed = true;
+    const ours = kept.get(src);
+    if (ours) return tag.replace(/\ssrc="[^"]*"/, ` src="${ours.replace(/&/g, '&amp;')}"`);
+    const alt = attrOf(tag, 'alt');
+    return alt ? `<a href="${src.replace(/&/g, '&amp;')}">${alt}</a>` : '';
+  });
+  return changed ? out.replace(/<p>\s*<\/p>/g, '') : doc;
+}
+
 const THEME_ROW = '<div><div>Theme</div><div>eurex</div></div>';
 
 /**

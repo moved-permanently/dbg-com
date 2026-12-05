@@ -5603,6 +5603,38 @@
                           "bytes"
                         ],
                         "additionalProperties": false
+                      },
+                      "pictures": {
+                        "type": "object",
+                        "properties": {
+                          "total": {
+                            "type": "integer"
+                          },
+                          "copied": {
+                            "type": "integer"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          },
+                          "left": {
+                            "type": "integer"
+                          },
+                          "large": {
+                            "type": "integer"
+                          },
+                          "bytes": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "total",
+                          "copied",
+                          "failed",
+                          "left",
+                          "large",
+                          "bytes"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "required": [
