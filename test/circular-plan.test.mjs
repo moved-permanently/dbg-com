@@ -251,7 +251,8 @@ test('the attachment PDFs (order 203b): kept as they came in files at the plan\'
 
 test('a copy of page version 1 (no Eurex theme) is refreshed from its stored page: the theme row put in, published again on dbg-eurex, no www read, before new circulars; it still counts as copied and the pilot cap is not used up', async () => {
   const { CIRCULAR_VERSION } = await import('../tools/workers/dbg-edge/src/import/circular-plan.js');
-  assert.equal(CIRCULAR_VERSION, 2);
+  // order 207: page version 3 (the pictures kept); a copy of version 1 goes straight to it
+  assert.equal(CIRCULAR_VERSION, 3);
   const e = env();
   const w = world();
   await writeCirculars(e, {
@@ -272,7 +273,7 @@ test('a copy of page version 1 (no Eurex theme) is refreshed from its stored pag
   assert.equal(w2.calls.filter((c) => c.url.startsWith('https://www.eurex.com')).length, 0, 'no www read, and no new circular: the cap of 2 is taken');
   assert.deepEqual(w2.calls.filter((c) => c.url.startsWith('https://admin.hlx.page/live')).map((c) => c.url.split('/main').pop()), [path(1), path(2)]);
   [1, 2].forEach((n) => assert.equal((doc(n).match(/<div>Theme<\/div>/g) || []).length, 1));
-  assert.deepEqual(e.IMPORTS.sql.prepare('SELECT version FROM circular_pages ORDER BY path').all().map((x) => x.version), [2, 2]);
+  assert.deepEqual(e.IMPORTS.sql.prepare('SELECT version FROM circular_pages ORDER BY path').all().map((x) => x.version), [3, 3]);
   assert.deepEqual([r.summary.copied, r.summary.left, r.summary.refreshed], [2, 1, 2]);
   // the next run: nothing to refresh
   const w3 = world();
