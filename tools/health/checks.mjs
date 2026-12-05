@@ -6,6 +6,7 @@
  */
 import { servedLang } from '../smoke/checks.mjs';
 import { FILES_PREFIX } from '../workers/dbg-edge/src/import/suspension-store.js';
+import { circularFilePrefix } from '../workers/dbg-edge/src/import/circulars.js';
 
 export const CHECKS = ['status', 'h1', 'about-error', 'www-media', 'links', 'lang'];
 /** at least this long between two requests (one at a time) */
@@ -46,15 +47,25 @@ export function mainLinks(html) {
 }
 
 const siteOfHost = (host) => Object.entries(SITES).find(([, s]) => new URL(s.live).host === host || new URL(s.brand).host === host)?.[0];
-// the Worker's routes on the public hosts: the APIs, /_overlay and /_archive, and (group host only)
-// the files an import plan keeps as they are (order 204: the daily notice PDF, FILES_PREFIX)
+/**
+ * the files an import plan keeps as they are, which the Worker serves on each site's own host
+ * (src/index.js routes them with these prefixes): the group's daily notice PDF (order 204,
+ * FILES_PREFIX) and the Eurex circulars' attachment PDFs (order 208, circularFilePrefix en and de)
+ */
+export const KEPT_FILES = {
+  dbg: [FILES_PREFIX],
+  eurex: [circularFilePrefix('en'), circularFilePrefix('de')],
+};
+
+// the Worker's routes on the public hosts: the APIs, /_overlay and /_archive, and the
+// site's kept files
 const workerRoute = (path, site) => path.startsWith('/api/') || path.startsWith('/_')
-  || (site === 'dbg' && path.startsWith(FILES_PREFIX));
+  || (KEPT_FILES[site] || []).some((prefix) => path.startsWith(prefix));
 
 /**
  * where an internal link is checked: aem.live for pages and media (also when written on the
- * brand host), the brand host for the Worker's routes (/api/*, /_*, the group's kept files under
- * /dbg-de/feeds/dokumente/); null for anchors, mailto,
+ * brand host), the brand host for the Worker's routes (/api/*, /_*, the site's kept files,
+ * KEPT_FILES); null for anchors, mailto,
  * tel and external links
  */
 export function linkTarget(href, from) {
