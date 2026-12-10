@@ -125,7 +125,9 @@ function withLog() {
 const env = () => ({ ORIGINS, LOG_KEY_COM: 'key-com', LOG_KEY_EUREX: 'key-eurex' });
 const get = (e, path) => worker.fetch(new Request(`https://deutsche-boerse.goeslive.today${path}`), e, { waitUntil: () => {} });
 
-test('GET /api/changes: both brands from their admin logs (GET, the log keys), newest first, cached 60 s, nothing personal', async () => {
+test('GET /api/changes: both brands from their admin logs (GET, the log keys), newest first, cached 60 s, nothing personal', async (t) => {
+  // the route looks at most 7 days back (changesQuery): the log's day of this test is "now" here
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-01T12:00:00Z') });
   const calls = withLog();
   const res = await get(env(), '/api/changes?since=2026-12-01T10:00:00Z');
   assert.equal(res.status, 200);
@@ -150,7 +152,8 @@ test('GET /api/changes: both brands from their admin logs (GET, the log keys), n
   assert.deepEqual(dbgOnly.items.map((i) => i.path), ['/dbg-de/x']);
 });
 
-test('GET /api/changes.atom: the same changes as Atom; 400 for bad filters; 503 without the log keys', async () => {
+test('GET /api/changes.atom: the same changes as Atom; 400 for bad filters; 503 without the log keys', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-01T12:00:00Z') });
   withLog();
   const atom = await get(env(), '/api/changes.atom?since=2026-12-01T10:00:00Z');
   assert.equal(atom.status, 200);
