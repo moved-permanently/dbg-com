@@ -41,3 +41,15 @@ test('price decimals per product: FGBL at least two, FDAX and FESX from their va
   assert.equal(productDecimals('FESX', [6115, 6116]), 0);
   assert.equal(productDecimals(undefined, [1.5]), 1);
 });
+
+test('order 209: figuresNote names the report and its business date when volume, open interest and trades come from it; nothing for www\'s; Testdaten marked', async () => {
+  const { figuresNote } = await import('../scripts/market.js');
+  const report = {
+    source: 'report', date: '2026-12-09', file: 'sr20261209.txt', testdata: false,
+  };
+  assert.equal(figuresNote(report, 'en'), 'Volume, open interest and trades: Eurex report for the business date 9 Dec 2026');
+  assert.equal(figuresNote(report, 'de'), 'Volumen, Open Interest und Abschlüsse: Eurex-Bericht für den Handelstag 09.12.2026');
+  assert.match(figuresNote({ ...report, testdata: true }, 'en'), /\(Testdaten\)$/);
+  assert.equal(figuresNote({ source: 'www' }, 'en'), '');
+  assert.equal(figuresNote(undefined, 'en'), '');
+});
