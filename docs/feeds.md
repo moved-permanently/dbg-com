@@ -551,7 +551,10 @@ titles reuses the parser with its own. The reading:
 
 - **Lines:** CR, CRLF and LF may all be in one file (they are here: CR for the header lines, CRLF
   for some blank lines, LF for the rest); trailing spaces are trimmed; a tab is refused, because
-  it would move the columns.
+  it would move the columns. The title and header lines are aligned print lines too: since order
+  209b their patterns allow runs of spaces between words, numbers and punctuation (`Total of
+  7710 contracts in    761 series.`), anchored to the whole line; the showcase file prints them
+  padded that way.
 - **Sections:** found by their title lines (trimmed, spaces collapsed); each must be there once.
   Everything between a title and its first dashed line is the column header; after it a dashed
   line is skipped, a line without a number after its first word is a caption ("SUM OF OPTIONS

@@ -34,11 +34,13 @@ const int = (key, l) => ({ key, type: 'int', label: l });
 
 /** the report's configuration for parsePrintReport */
 export const TRADING_QUANTITIES = {
-  title: /^Trading Quantities at (\d{2})-([A-Z][a-z]{2})-(\d{4}) (\d{2}):(\d{2}):(\d{2})\.(\d{2})$/,
+  // order 209b: aligned print lines pad with runs of spaces between words, numbers and
+  // punctuation; the patterns allow them there and stay anchored to the whole (trimmed) line
+  title: /^Trading\s+Quantities\s+at\s+(\d{2})-([A-Z][a-z]{2})-(\d{4})\s+(\d{2}):(\d{2}):(\d{2})\.(\d{2})$/,
   header: [
-    { key: 'options', label: 'Calls: …, Puts: …, Options (tot.) : …', re: /^Calls:\s*(\d+),\s*Puts:\s*(\d+),\s*Options \(tot\.\)\s*:\s*(\d+)$/ },
-    { key: 'futures', label: 'Futures (tot.) : …', re: /^Futures \(tot\.\)\s*:\s*(\d+)$/ },
-    { key: 'total', label: 'Total of … contracts in … series.', re: /^Total of (\d+) contracts in (\d+) series\.$/ },
+    { key: 'options', label: 'Calls: …, Puts: …, Options (tot.) : …', re: /^Calls\s*:\s*(\d+)\s*,\s*Puts\s*:\s*(\d+)\s*,\s*Options\s*\(\s*tot\.\s*\)\s*:\s*(\d+)$/ },
+    { key: 'futures', label: 'Futures (tot.) : …', re: /^Futures\s*\(\s*tot\.\s*\)\s*:\s*(\d+)$/ },
+    { key: 'total', label: 'Total of … contracts in … series.', re: /^Total\s+of\s+(\d+)\s+contracts\s+in\s+(\d+)\s+series\s*\.$/ },
   ],
   marker: /Testdaten/,
   sections: [

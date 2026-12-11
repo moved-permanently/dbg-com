@@ -82,11 +82,13 @@ export function showcaseTradingReport({ date, products, time = '22:15:03.00' }) 
   const cr = (s) => out.push(`${s}\r`);
   const crlf = (s) => out.push(`${s}\r\n`);
   const lf = (s) => out.push(`${s}\n`);
-  cr(`Trading Quantities at ${d}-${MON[Number(m) - 1]}-${y} ${time}`);
+  // order 209b: the header padded as the host's aligned lines are (runs of spaces)
+  const n = (v, w = 10) => String(v).padStart(w);
+  cr(`Trading Quantities at   ${d}-${MON[Number(m) - 1]}-${y}   ${time}`);
   cr('');
-  cr(`Calls: ${smo[2]}, Puts: ${smo[3]}, Options (tot.) : ${smo[2] + smo[3]}`);
-  cr(`Futures (tot.) : ${smf[2]}`);
-  cr(`Total of ${smo[2] + smo[3] + smf[2]} contracts in ${all[1]} series.`);
+  cr(`Calls: ${n(smo[2])},   Puts: ${n(smo[3])},   Options (tot.)   : ${n(smo[2] + smo[3])}`);
+  cr(`Futures (tot.)   : ${n(smf[2])}`);
+  cr(`Total of ${n(smo[2] + smo[3] + smf[2])} contracts in ${n(all[1], 8)} series.`);
   lf('Testdaten: built for the showcase from public Eurex futures figures; trades, prices other than last, options and groups invented');
   crlf('');
   const section = (title, heads, rows, tail = []) => {
