@@ -184,6 +184,12 @@ test('the showcase file: sr<YYYYMMDD>.txt for the last completed trading day, fr
     products: [{ product: 'FGBL', expiries: [{ expiry: '2027-03', volume: 900, openInterest: 1500, last: 128.25 }] }],
   });
   assert.equal(built.name, 'sr20261209.txt');
+  // order 209b: the header printed padded, as the host's aligned lines are
+  const head = built.text.split('\r').slice(0, 5);
+  assert.match(head[0], /^Trading Quantities at {2,}\d{2}-[A-Z][a-z]{2}-\d{4} {2,}\d{2}:\d{2}:\d{2}\.\d{2}$/);
+  assert.match(head[2], /^Calls: {2,}\d+, +Puts: {2,}\d+, +Options \(tot\.\) {2,}: {2,}\d+$/);
+  assert.match(head[3], /^Futures \(tot\.\) {2,}: {2,}\d+$/);
+  assert.match(head[4], /^Total of {2,}\d+ contracts in {2,}\d+ series\.$/);
   assert.equal(parseTradingReport(built.text, { date: '2026-12-09', name: built.name }).futures[0].volume, 900);
   await assert.rejects(tradingShowcase(env(), new Date('2026-12-10T08:00:00Z')), /no Eurex futures figures/);
 });

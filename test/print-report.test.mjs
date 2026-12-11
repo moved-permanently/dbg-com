@@ -149,3 +149,23 @@ test('tradingSummary: what the pages need (header, groups with their ratio, the 
   assert.deepEqual([...f.keys()], ['FDAX', 'FESX', 'FGBL']);
   assert.ok(TRADING_QUANTITIES.sections.some((x) => x.title === 'Index Information' && x.skip));
 });
+
+/** order 209b: the header lines as an aligned print line pads them: runs of spaces anywhere */
+const PADDED = {
+  'Trading Quantities at 09-Dec-2026 22:15:03.27': '  Trading   Quantities  at   09-Dec-2026    22:15:03.27',
+  'Calls: 1500, Puts: 1210, Options (tot.) : 2710': 'Calls :   1500 ,   Puts:    1210,     Options  ( tot. )   :     2710',
+  'Futures (tot.) : 5000': 'Futures   (tot.)    :      5000',
+  'Total of 7710 contracts in 761 series.': 'Total   of    7710   contracts    in      761  series .',
+};
+const pad = (text) => Object.entries(PADDED).reduce((t, [plain, padded]) => t.split(plain).join(padded), text);
+
+test('order 209b: header and title lines with runs of spaces between words, numbers and punctuation are read as the plain ones; still anchored', () => {
+  const plain = reportText();
+  const padded = pad(plain);
+  Object.values(PADDED).forEach((p) => assert.ok(padded.includes(p), p));
+  assert.deepEqual(parse(padded), parse(plain));
+  // anchored: something after the line's end, or before its start, is no header line
+  assert.throws(() => parse(plain.split('Total of 7710 contracts in 761 series.').join('Total of 7710 contracts in 761 series. 12')), /header: no line "Total of/);
+  assert.throws(() => parse(plain.split('Futures (tot.) : 5000').join('Futures (tot.) : 5000 x')), /header: no line "Futures/);
+  assert.throws(() => parse(plain.split('Trading Quantities at').join('Old Trading Quantities at')), /line 1/);
+});
