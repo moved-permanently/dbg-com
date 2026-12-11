@@ -1908,6 +1908,7 @@
                     "url": "https://deutsche-boerse.goeslive.today/dbg-de/feeds/dokumente/sus-announcement.pdf",
                     "date": "2026-12-02",
                     "read": "2026-12-03T06:00:01.000Z",
+                    "checked": "2026-12-03T06:00:01.000Z",
                     "size": 12372,
                     "source": "https://www.cashmarket.deutsche-boerse.com/resource/blob/5801258/092e6535437af33160b28245270c6653/data/Sus_Announcement.pdf"
                   },
@@ -5007,6 +5008,9 @@
                     ]
                   },
                   "read": {
+                    "type": "string"
+                  },
+                  "checked": {
                     "type": "string"
                   },
                   "size": {

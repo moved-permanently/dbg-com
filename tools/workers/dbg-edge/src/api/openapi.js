@@ -574,7 +574,7 @@ export const OPENAPI = {
               date: '2026-12-02', seq: 1, file: '090000_394_Web_Sus_Announcement_261202_1.xls', path: '/dbg-de/feeds/aussetzung/2026-12-02-1', url: 'https://deutsche-boerse.goeslive.today/dbg-de/feeds/aussetzung/2026-12-02-1', rows: 1,
             }],
             pdf: {
-              url: 'https://deutsche-boerse.goeslive.today/dbg-de/feeds/dokumente/sus-announcement.pdf', date: '2026-12-02', read: '2026-12-03T06:00:01.000Z', size: 12372, source: 'https://www.cashmarket.deutsche-boerse.com/resource/blob/5801258/092e6535437af33160b28245270c6653/data/Sus_Announcement.pdf',
+              url: 'https://deutsche-boerse.goeslive.today/dbg-de/feeds/dokumente/sus-announcement.pdf', date: '2026-12-02', read: '2026-12-03T06:00:01.000Z', checked: '2026-12-03T06:00:01.000Z', size: 12372, source: 'https://www.cashmarket.deutsche-boerse.com/resource/blob/5801258/092e6535437af33160b28245270c6653/data/Sus_Announcement.pdf',
             },
             meta: META_EXAMPLE('DBG Import Center, plan 394 (suspension files) and the public daily notice PDF (Bekanntmachung Freiverkehr)'),
           }),
@@ -1167,8 +1167,14 @@ export const OPENAPI = {
         })),
         pdf: {
           oneOf: [{ type: 'null' }, object({
-            url: str, date: strOrNull, read: str, size: int, source: strOrNull,
-          })],
+            url: str,
+            date: strOrNull,
+            read: str,
+            // order 210: when the plan last looked at www for it, also without a change
+            checked: str,
+            size: int,
+            source: strOrNull,
+          }, ['url', 'date', 'read', 'size', 'source'])],
         },
         meta: ref('Meta'),
       }),

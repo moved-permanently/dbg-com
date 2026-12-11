@@ -201,7 +201,7 @@ says so.
 | 367 | `<time>_367_iproduct.csv` | `csv` | `md-products` | `ID=id; IPRODUCT=name; SORTORDER=sort` | `drop` |
 | 250 | `<time>_250_ip_vendorlist.csv` | `csv` | `md-vendors` | `ID_VENDOR=vendor; ID_IPRODUCT=product` | `drop` |
 | 394 | `<time>_394_Web_Sus_Announcement_<yymmdd>_<n>.xls` | `xls` (sheet `Meta data`) | `suspensions` | `Nr.=nr; ISIN=isin; Name=name; Marktsegment=segment; Wertpapierart=type; Antragstyp=request` | `drop` |
-| 9394 | the daily notice PDF | `pdf-as-is` | `file-as-is` | none | `https://www.cashmarket.deutsche-boerse.com/resource/blob/5801258/092e6535437af33160b28245270c6653/data/Sus_Announcement.pdf`, every `1d` |
+| 9394 | the daily notice PDF | `pdf-as-is` | `file-as-is` | none | since order 210 the FWB notices list `https://www.cashmarket.deutsche-boerse.com/cash-de/Informieren/fwb-bekanntmachungen/fwb-bekanntmachungen` with link `Sus_Announcement.pdf`, every `1d` (before: one notice's fixed blob URL) |
 
 ### Market data vendor list (plans 367 and 250)
 
@@ -297,6 +297,19 @@ its info dictionary. An unchanged file (same SHA-256) is not written again. The 
 the group host at `/dbg-de/feeds/dokumente/sus-announcement.pdf`; the suspension list links it
 with its date.
 
+
+**Order 210: the notice from www's current link.** On the cash market's FWB notices list every
+suspension has its own PDF, all named `Sus_Announcement.pdf`, each under its own blob id; the
+fixed blob URL plan 9394 first had was one notice (of 2 Dec 2026), so the plan read a frozen copy.
+With the list page as source and `Sus_Announcement.pdf` as link, every run reads the page, takes
+the newest notice it links (`linkOn`: of several links with the ending, the highest
+`/resource/blob/<id>/`; www gives every new file a new id), then reads that PDF at least 2.5 s
+later (`LINK_GAP_MS`), both with a browser's user agent; a 403 or 429 stops the run. The kept notice
+keeps its own date (its /CreationDate) and its own URL as source; a notice older than the one kept
+never replaces it; every run is recorded as a check (D1 `file_checks`), so `/api/suspensions`
+gives `pdf.checked` beside `pdf.read` (when it last changed) and the readiness line says
+"unchanged at www since …, checked …" instead of warning when only the notice stayed the same,
+and "not read for N days" when the plan did not look.
 ## Order 167: IR announcement details (plan 9600)
 
 The three IR lists (ad-hoc, voting rights notifications, other regulatory announcements), in German

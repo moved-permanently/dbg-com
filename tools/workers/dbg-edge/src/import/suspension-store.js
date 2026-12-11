@@ -25,6 +25,8 @@ const TABLES = [
     at TEXT NOT NULL, path TEXT, rows TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS files (path TEXT PRIMARY KEY, name TEXT NOT NULL, content_type TEXT NOT NULL,
     bytes BLOB NOT NULL, size INTEGER NOT NULL, sha TEXT NOT NULL, date TEXT, at TEXT NOT NULL, source TEXT)`,
+  // order 210: when a kept file was last checked at its source (also when it was unchanged)
+  'CREATE TABLE IF NOT EXISTS file_checks (path TEXT PRIMARY KEY, at TEXT NOT NULL, source TEXT)',
 ];
 const ready = new WeakSet();
 async function ensure(db) {
@@ -44,10 +46,12 @@ async function sha256(bytes) {
 }
 
 async function latestPdf(db) {
-  return db.prepare('SELECT path, name, size, sha, date, at, source FROM files WHERE path = ?').bind(PDF_PATH).first();
+  return db.prepare(`SELECT f.path, f.name, f.size, f.sha, f.date, f.at, f.source, c.at AS checked
+    FROM files f LEFT JOIN file_checks c ON c.path = f.path WHERE f.path = ?`).bind(PDF_PATH).first();
 }
+// read: when the kept notice last changed; checked (order 210): when the plan last looked at www
 const pdfLink = (row) => (row ? {
-  url: `${HOST}${row.path}`, date: row.date, read: row.at, size: row.size, source: row.source,
+  url: `${HOST}${row.path}`, date: row.date, read: row.at, checked: row.checked || row.at, size: row.size, source: row.source,
 } : null);
 
 /** target suspensions (plan 394) */
@@ -82,7 +86,11 @@ export async function writeSuspensions(env, {
   };
 }
 
-/** target file-as-is: the file unchanged (pdf-as-is: the daily notice) */
+/**
+ * target file-as-is: the file unchanged (pdf-as-is: the daily notice). Order 210: every run counts
+ * as a check (file_checks); a notice older than the one kept (by its own date) never replaces it;
+ * the source kept is the file's own URL (the link a page gave), else the plan's
+ */
 export async function writeFileAsIs(env, { files, plan }) {
   const f = files.find((x) => x.bytes);
   if (!f) throw new ApiError(400, 'refused', 'the plan read no file to keep');
@@ -90,17 +98,21 @@ export async function writeFileAsIs(env, { files, plan }) {
   const sha = await sha256(f.bytes);
   const date = f.contentType === 'application/pdf' ? pdfDate(f.bytes) : null;
   const before = await latestPdf(env.IMPORTS);
-  const source = plan.source?.url || null;
+  const source = f.url || plan.source?.url || null;
   const at = new Date().toISOString();
-  if (before?.sha === sha) {
-    return {
-      ok: true,
-      summary: {
-        checked: 1, added: 0, changed: 0, removed: 0,
-      },
-      title: `${f.name} unverändert (${date || 'ohne Datum'})`,
-      path: LIST_DE,
-    };
+  await env.IMPORTS.prepare(`INSERT INTO file_checks (path, at, source) VALUES (?, ?, ?)
+    ON CONFLICT(path) DO UPDATE SET at = excluded.at, source = excluded.source`).bind(PDF_PATH, at, source).run();
+  const unchanged = (title) => ({
+    ok: true,
+    summary: {
+      checked: 1, added: 0, changed: 0, removed: 0,
+    },
+    title,
+    path: LIST_DE,
+  });
+  if (before?.sha === sha) return unchanged(`${f.name} unverändert (${date || 'ohne Datum'})`);
+  if (before?.date && date && date < before.date) {
+    return unchanged(`${f.name} vom ${date} ist älter als die gehaltene Bekanntmachung vom ${before.date}: behalten`);
   }
   await env.IMPORTS.prepare(`INSERT INTO files (path, name, content_type, bytes, size, sha, date, at, source)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(path) DO UPDATE SET name = excluded.name,

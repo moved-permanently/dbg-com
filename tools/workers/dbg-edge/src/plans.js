@@ -348,12 +348,20 @@ async function fetchBytes(url, fetcher) {
   return new Uint8Array(await resp.arrayBuffer());
 }
 
-/** the first link on a page whose path ends with `end` (order 161), absolute; null when none */
+/**
+ * the link on a page whose path ends with `end` (order 161), absolute; null when none. Order 210:
+ * of several, the newest file of www (the highest /resource/blob/<id>/: www gives every new file
+ * a new id, as the FWB notices list does for each suspension's Sus_Announcement.pdf); links
+ * without a blob id: the first
+ */
 export function linkOn(html, pageUrl, end) {
   const want = String(end || '').toLowerCase();
-  const hrefs = [...String(html).matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, '&'));
-  const hit = hrefs.find((h) => h.split(/[?#]/)[0].toLowerCase().endsWith(want));
-  return hit ? new URL(hit, pageUrl).href : null;
+  const hrefs = [...String(html).matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, '&'))
+    .filter((h) => h.split(/[?#]/)[0].toLowerCase().endsWith(want));
+  if (!hrefs.length) return null;
+  const id = (h) => Number((/\/resource\/blob\/(\d+)\//.exec(h) || [])[1]) || 0;
+  const newest = hrefs.reduce((best, h) => (id(h) > id(best) ? h : best), hrefs[0]);
+  return new URL(newest, pageUrl).href;
 }
 
 const baseName = (url) => decodeURIComponent(new URL(url).pathname.split('/').pop() || 'file');
@@ -390,7 +398,13 @@ async function writeTarget(env, step, { plan, files, fetcher }) {
  * One run of a connector plan (order 161): the source (a URL, the file a page links, or the
  * dropped file), the connector's reading, the mapping, then the target's writing.
  */
-async function runConnectorPlan(env, step, { plan, file = null, fetcher = outbound }) {
+/** order 210: between the page and the file it links, as the www plans space their reads */
+export const LINK_GAP_MS = 2500;
+const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+async function runConnectorPlan(env, step, {
+  plan, file = null, fetcher = outbound, sleep = pause,
+}) {
   let input = file;
   const connector = CONNECTORS[plan.connector];
   // order 167: a connector that reads its source itself (www-announcements: the IR lists)
@@ -415,14 +429,17 @@ async function runConnectorPlan(env, step, { plan, file = null, fetcher = outbou
       const page = new TextDecoder().decode(await fetchBytes(url, fetcher));
       url = linkOn(page, plan.source.url, plan.source.link);
       if (!url) throw new ApiError(502, 'source', `${plan.source.url} links no file ending in ${plan.source.link}`);
+      await sleep(LINK_GAP_MS);
     }
-    input = { name: baseName(url), bytes: await fetchBytes(url, fetcher) };
+    input = { name: baseName(url), bytes: await fetchBytes(url, fetcher), url };
   }
   // order 202: a dropped file is stored in R2 and read from there (import/sources.js)
   const stored = input.source || bytesSource(input.name, input.bytes);
   step('source', {
     file: input.name,
     bytes: stored.size,
+    // order 210: the link a page gave
+    ...(input.url && plan.source?.kind === 'link' ? { url: input.url } : {}),
     ...(input.parts ? { parts: input.parts } : {}),
     // the stored drop (its key) and how long storing it took while it came in
     ...(input.key ? { key: input.key } : {}),
@@ -431,6 +448,8 @@ async function runConnectorPlan(env, step, { plan, file = null, fetcher = outbou
   const keep = !TARGETS[plan.target]?.countsOnly;
   const read = { name: input.name, source: stored, keep };
   const { files } = await runConnector(plan.connector, read, plan);
+  // order 210: where each file came from (the link a page gave), for a target that keeps it
+  if (input.url) files.forEach((f) => { if (!f.url) f.url = input.url; });
   const tables = files.filter((f) => f.records || Number.isInteger(f.count));
   step('read', {
     files: files.length,
@@ -448,7 +467,7 @@ const RUNNERS = { 'xetra-instruments': runXetra, connector: runConnectorPlan };
  * claimId: the plan_runs row runPlans claimed for it; file: a dropped file (order 161).
  */
 export async function runPlan(env, plan, by = 'import plan', now = new Date(), {
-  claimId = null, file = null, fetcher = outbound,
+  claimId = null, file = null, fetcher = outbound, sleep = undefined,
 } = {}) {
   const started = Date.now();
   const at = now.toISOString();
@@ -468,7 +487,9 @@ export async function runPlan(env, plan, by = 'import plan', now = new Date(), {
   }
   let result;
   try {
-    result = await RUNNERS[plan.feed](env, step, { file, fetcher, plan });
+    result = await RUNNERS[plan.feed](env, step, {
+      file, fetcher, plan, ...(sleep ? { sleep } : {}),
+    });
   } catch (e) {
     if (!(e instanceof ApiError)) {
       // eslint-disable-next-line no-console

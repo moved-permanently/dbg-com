@@ -962,9 +962,16 @@ export function suspensionsVerdict(body, now = Date.now()) {
     ? `${n} suspension${n === 1 ? '' : 's'} of ${body.date} (${notices} notice${notices === 1 ? '' : 's'})`
     : 'no suspension file (plan 394) dropped yet';
   if (!body.pdf) return { status: 'WARN', detail: `${list}; no daily notice PDF read yet` };
-  const age = Math.floor((now - Date.parse(body.pdf.read)) / 86400000);
+  const days = (t) => Math.floor((now - Date.parse(t)) / 86400000);
   const pdf = `daily notice PDF of ${body.pdf.date}, read ${String(body.pdf.read).slice(0, 10)}`;
-  if (age > 4) return { status: 'WARN', detail: `${list}; ${pdf}: read ${age} days ago` };
+  // order 210: checked (the plan looked at www, also without a change) tells unchanged from not read
+  const { checked } = body.pdf;
+  if (checked && days(checked) > 4) return { status: 'WARN', detail: `${list}; ${pdf}: not read for ${days(checked)} days` };
+  if (!checked && days(body.pdf.read) > 4) return { status: 'WARN', detail: `${list}; ${pdf}: read ${days(body.pdf.read)} days ago` };
+  if (checked && days(body.pdf.read) > 4) {
+    const since = String(body.pdf.read).slice(0, 10);
+    return { status: notices ? 'OK' : 'WARN', detail: `${list}; daily notice PDF of ${body.pdf.date}, unchanged at www since ${since}, checked ${String(checked).slice(0, 10)}` };
+  }
   return { status: notices ? 'OK' : 'WARN', detail: `${list}; ${pdf}` };
 }
 
