@@ -1,10 +1,13 @@
 /**
  * Eurex futures quotes from www.eurex.com (public, 15 minutes delayed): the order book fragment
  * of a product page (bid, ask, last, change %, volume, open interest per expiry) and the daily
- * statistics API (settlement per expiry).
+ * statistics API (settlement per expiry). Since order 209 volume, open interest and trades come
+ * from the newest imported Eurex report where it fits (reportFigures).
  */
 import { ApiError, upstream } from './http.js';
 import { productList } from './eurex-products.js';
+import { lastCompletedTradingDay } from './trading-days.js';
+import { newestFuturesFigures, keepFuturesSeen } from './trading-figures.js';
 
 const BASE = 'https://www.eurex.com';
 
@@ -55,10 +58,36 @@ export function parseOrderBook(html) {
 }
 
 /**
- * GET /api/market/eurex/futures/{product}: the product's own two www requests (its order book
- * fragment, its statistics), never one for another product
+ * order 209: where volume, open interest and trades per contract month come from. The newest
+ * imported "Trading Quantities" report (its rows [month, volume, open interest, trades]) when it is
+ * not older than the last completed trading day: then all three come from it for every contract
+ * month (a month without a figure there is 0 that day), with its business date; never some months
+ * from the report and others from www. Otherwise www's figures as they are. The quotes (bid, ask,
+ * last, change, settlement) are www's either way. { expiries, figures: { source: 'report', date,
+ * file, testdata } | { source: 'www' } }
  */
-export async function futures(code, env) {
+export function reportFigures(expiries, report, lastCompleted) {
+  if (!report || !lastCompleted || report.date < lastCompleted) return { expiries, figures: { source: 'www' } };
+  const byMonth = new Map((report.rows || []).map((r) => [r[0], r]));
+  return {
+    expiries: expiries.map((e) => {
+      const r = byMonth.get(e.expiry);
+      return {
+        ...e, volume: r ? r[1] : 0, openInterest: r ? r[2] : 0, trades: r ? r[3] : 0,
+      };
+    }),
+    figures: {
+      source: 'report', date: report.date, file: report.file, testdata: Boolean(report.testdata),
+    },
+  };
+}
+
+/**
+ * GET /api/market/eurex/futures/{product}: the product's own two www requests (its order book
+ * fragment, its statistics), never one for another product; since order 209 volume, open interest
+ * and trades from the newest imported report where it fits (reportFigures, body.figures says which)
+ */
+export async function futures(code, env, ctx = null) {
   const products = await productList(env);
   const upper = String(code).toUpperCase();
   const product = Object.hasOwn(products, upper) ? products[upper] : null;
@@ -77,7 +106,7 @@ export async function futures(code, env) {
   (stats.dataRows || []).forEach((r) => {
     settle[`${String(r.date).slice(0, 4)}-${String(r.date).slice(4, 6)}`] = round(r.dSettle || null);
   });
-  const expiries = book.rows.map((r) => {
+  const fromWww = book.rows.map((r) => {
     const known = r.last != null && r.changePercent != null;
     const prev = known ? r.last / (1 + r.changePercent / 100) : null;
     return {
@@ -86,6 +115,13 @@ export async function futures(code, env) {
       settlement: settle[r.expiry] ?? null,
     };
   });
+  // order 209: www's figures kept for the showcase report (no www read of its own), once in 10 min
+  const keeping = keepFuturesSeen(env, upper, fromWww);
+  if (ctx?.waitUntil) ctx.waitUntil(keeping);
+  const clock = env?.TRADING_CLOCK || Date.now;
+  const report = await newestFuturesFigures(env, upper);
+  const lastDay = lastCompletedTradingDay(new Date(clock()));
+  const { expiries, figures } = reportFigures(fromWww, report, lastDay);
   return {
     body: {
       product: String(code).toUpperCase(),
@@ -94,6 +130,7 @@ export async function futures(code, env) {
       underlying: product.underlying,
       url: `${BASE}${product.page}`,
       expiries,
+      figures,
     },
     meta: {
       source: 'Eurex (www.eurex.com)', asOf: book.time, delayMinutes: 15, mock: false,

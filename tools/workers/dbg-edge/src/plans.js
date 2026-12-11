@@ -23,7 +23,7 @@ import { searchChanged } from './api/search-cache.js';
 import { outbound } from './outbound.js';
 import { TARGETS, targetNames } from './import/plan-targets.js';
 import { parseMapping, applyMapping } from './import/mapping.js';
-import { fileNameParts } from './import/file-name.js';
+import { fileNameParts, parseNamePattern, patternRoute } from './import/file-name.js';
 import { CONNECTORS, connectorNames, runConnector } from './import/connectors.js';
 import { bytesSource } from './import/sources.js';
 import { wholeReadRefusal } from './import/drop-store.js';
@@ -31,12 +31,15 @@ import { wholeReadRefusal } from './import/drop-store.js';
 import './import/formats.js';
 import { announcementStatus } from './import/announcement-plan.js';
 import { circularStatus } from './import/circular-plan.js';
+// order 209: the Eurex print reports (connector eurex-trading-report, target eurex-trading-volumes)
+import './import/trading-plan.js';
 import { xetraTitle } from './import/run-titles.js';
 
 export const PLANS_SHEET = 'https://main--dbg-com--moved-permanently.aem.page/import-plans.json';
 const CASH = 'https://www.cashmarket.deutsche-boerse.com';
 const DOWNLOADS = `${CASH}/cash-en/trading/Tradable-Instruments-Xetra/Downloads`;
 const HOST = 'https://deutsche-boerse.goeslive.today';
+const EUREX_HOST = 'https://eurex.goeslive.today';
 const FEEDS = ['xetra-instruments'];
 const MIN_EVERY = 15 * 60 * 1000;
 const RETRY = 15 * 60 * 1000;
@@ -122,6 +125,7 @@ function connectorRow(row) {
   else if (sitemapOf(row.sitemap).error) error = sitemapOf(row.sitemap).error;
   else if (refreshOf(row.refresh).error) error = refreshOf(row.refresh).error;
   else if (minutesOf(row.minutes).error) error = minutesOf(row.minutes).error;
+  else if (parseNamePattern(row.pattern).error) error = parseNamePattern(row.pattern).error;
   return {
     plan: row.plan,
     number: /^\d{1,6}$/.test(row.number || '') ? Number(row.number) : null,
@@ -140,6 +144,9 @@ function connectorRow(row) {
     ...('refresh' in refreshOf(row.refresh) ? { refresh: refreshOf(row.refresh).refresh } : {}),
     // order 203: the minutes of the hour the plan starts at (the circulars never with plan 9600)
     ...(minutesOf(row.minutes).minutes ? { minutes: minutesOf(row.minutes).minutes } : {}),
+    // order 209: the file-name pattern a dropped file without a plan number routes by
+    ...(parseNamePattern(row.pattern).pattern
+      ? { pattern: parseNamePattern(row.pattern).pattern } : {}),
     feed: 'connector',
     every: row.every || '',
     everyMs: from?.kind === 'drop' ? null : everyMs,
@@ -478,7 +485,8 @@ export async function runPlan(env, plan, by = 'import plan', now = new Date(), {
     };
   }
   const totalMs = Date.now() - started;
-  const url = result.path ? `${HOST}${result.path}` : null;
+  // order 209: a page of dbg-eurex (the circulars, the trading volumes) on the Eurex host
+  const url = result.path ? `${result.path.startsWith('/ex-') ? EUREX_HOST : HOST}${result.path}` : null;
   const summary = JSON.stringify(result.summary ?? null);
   const record = [result.ok ? 1 : 0, totalMs, summary, result.error ?? null];
   const update = id
@@ -721,6 +729,8 @@ export async function planList(env, now = new Date()) {
         target: p.target,
         source: p.source,
         mapping: p.mapping,
+        // order 209: the file-name pattern a drop routes by
+        ...(p.pattern ? { pattern: p.pattern } : {}),
       } : {}),
       every: p.every,
       active: p.active,
@@ -742,18 +752,33 @@ export async function planList(env, now = new Date()) {
 /**
  * The plan a dropped file names (order 161; order 202: checked before anything is stored): the
  * plan number in the file's name (HHMMSS_<plan>_<name>.<ext>) names a connector plan of the sheet
- * whose connector reads this kind of file (and, for one that reads a file whole, this size). A
- * name off the rule, a number no connector plan has, or a file the connector does not read is
+ * whose connector reads this kind of file (and, for one that reads a file whole, this size). Since
+ * order 209 a name without a plan number routes by the plans' file-name patterns (column pattern):
+ * exactly one must match (two are refused as ambiguous); number routing comes first and wins. A
+ * name off both rules, a number no connector plan has, or a file the connector does not read is
  * refused (400). { plan, parts }
  */
 export async function planForFile(name, size = null) {
-  const parts = fileNameParts(name);
-  if (!parts) {
-    throw new ApiError(400, 'bad-file-name', `${name}: the file name must follow `
-      + 'HHMMSS_<plan number>_<name>.<ext>, like 072122_367_iproduct.csv');
+  const numbered = fileNameParts(name);
+  const plans = await readSheet();
+  let parts = numbered;
+  let plan = null;
+  if (numbered) {
+    plan = plans.find((p) => p.feed === 'connector' && p.number === numbered.number);
+    if (!plan) throw new ApiError(400, 'unknown-plan', `${name}: no plan has the number ${numbered.number} (the DA sheet /import-plans)`);
+  } else {
+    const routed = patternRoute(plans.filter((p) => p.feed === 'connector'), name);
+    if (routed?.ambiguous) {
+      const which = routed.matches.map((p) => `${p.number} (${p.plan}: ${p.pattern})`).join(' and ');
+      throw new ApiError(400, 'ambiguous-file-name', `${name}: the file name matches the patterns of more than one plan: ${which}`);
+    }
+    if (!routed) {
+      const known = plans.filter((p) => p.pattern && !p.error).map((p) => p.pattern);
+      throw new ApiError(400, 'bad-file-name', `${name}: the file name must follow `
+        + `HHMMSS_<plan number>_<name>.<ext>, like 072122_367_iproduct.csv${known.length ? `, or a plan's file-name pattern (${known.join(', ')})` : ''}`);
+    }
+    ({ plan, parts } = routed);
   }
-  const plan = (await readSheet()).find((p) => p.feed === 'connector' && p.number === parts.number);
-  if (!plan) throw new ApiError(400, 'unknown-plan', `${name}: no plan has the number ${parts.number} (the DA sheet /import-plans)`);
   if (plan.error) throw new ApiError(400, 'bad-plan', `plan ${parts.number} (${plan.plan}): ${plan.error}`);
   const accepts = CONNECTORS[plan.connector]?.accepts || [];
   if (accepts.length && !accepts.some((e) => name.toLowerCase().endsWith(e))) {
@@ -761,6 +786,11 @@ export async function planForFile(name, size = null) {
   }
   const whole = size === null ? null : wholeReadRefusal(plan.connector, size);
   if (whole) throw new ApiError(413, 'too-large', `${name}: ${whole}`);
+  // order 209: a connector that reads the file whole by itself states its largest file
+  const max = CONNECTORS[plan.connector]?.maxBytes;
+  if (size !== null && max && size > max) {
+    throw new ApiError(413, 'too-large', `${name}: the connector ${plan.connector} reads files up to ${max} bytes, this one has ${size}`);
+  }
   return { plan, parts };
 }
 

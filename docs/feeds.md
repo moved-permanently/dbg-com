@@ -108,14 +108,28 @@ Worker (`tools/workers/dbg-edge/src/import/`). Every example row in the reposito
 date 2026-09-17, number 12. `fileNameParts(name)` (`import/file-name.js`) reads it; a name that
 does not follow the rule, or whose plan number no plan has, is refused when it is dropped.
 
+Since order 209 a plan may also carry a **file-name pattern** (column `pattern`), for files whose
+names carry no plan number, such as host print reports named after their business date:
+`sr<YYYYMMDD>.txt`. A pattern is literal text (letters in any case) with the placeholders
+`<YYYYMMDD>` or `<YYMMDD>` (the business date, at most one; it must be a real day), `<HHMMSS>` and
+`*` (any text); the whole name must match. The routing (`planForFile`, before anything is
+stored):
+
+1. a name with a plan number (`HHMMSS_<plan>_<name>.<ext>`) goes to that plan, as before, even
+   when a pattern would match it too; a number no plan has is refused;
+2. otherwise the patterns of the sheet's plans: exactly one must match, and that plan gets the
+   file and its business date; a name that two patterns match is refused as ambiguous
+   (`ambiguous-file-name`, naming both plans); a name that none matches is refused
+   (`bad-file-name`, naming both rules).
+
 ### Plan columns (DA sheet `/import-plans`)
 
 | Column | Content |
 |---|---|
 | `plan` | the plan's name, shown in the monitor |
 | `number` | the plan number, 1 to 6 digits, once per sheet: the number in a file name routes the file here |
-| `connector` | `csv`, `xls`, `zip-csv` or `pdf-as-is` (`xls` and `pdf-as-is` built in order 162); order 167: `www-announcements` (reads its own source, see below) |
-| `target` | where the rows go: `eurex-products` (the product search's Eurex rows), `noop` (read and count, write nothing); order 162: `md-products`, `md-vendors`, `suspensions`, `file-as-is`; order 167: `announcement-pages` |
+| `connector` | `csv`, `xls`, `zip-csv` or `pdf-as-is` (`xls` and `pdf-as-is` built in order 162); order 167: `www-announcements` (reads its own source, see below); order 209: `eurex-trading-report` (a sectioned host print report) |
+| `target` | where the rows go: `eurex-products` (the product search's Eurex rows), `noop` (read and count, write nothing); order 162: `md-products`, `md-vendors`, `suspensions`, `file-as-is`; order 167: `announcement-pages`; order 209: `eurex-trading-volumes` |
 | `sheet` | an Excel plan's sheet (order 162, for example `Meta data`); without it the first sheet |
 | `columns` | the mapping, `COLUMN=field; COLUMN=field`: which column of the file fills which field of the target |
 | `source` | an https URL (read as is), a public page's URL together with `link` (the file's link on that page, for files whose path changes), or `drop` (only through the file drop in the monitor) |
@@ -125,6 +139,7 @@ does not follow the rule, or whose plan number no plan has, is refused when it i
 | `limit` | order 167: at most this many items of each list, ever (the pilot: `5`); empty for all |
 | `per run` | order 167: at most this many items in one run (default 25) |
 | `minutes` | order 203: the minutes of the hour the plan may start at (`4, 19, 34, 49`): it starts only in one of them, at most once per interval; empty: whenever its interval has passed |
+| `pattern` | order 209: a file-name pattern a dropped file without a plan number routes by (`sr<YYYYMMDD>.txt`), see File names; empty: number routing only |
 
 A row with `feed` instead of `connector` is the older form (`xetra-instruments`) and works as
 before. A bad row is listed with its reason and never runs.
@@ -518,6 +533,101 @@ page in `import/circulars.js`). It follows plan 9600 throughout.
   page (pictures read once each, no new read of the circular), published again where that changes
   it. The state of each picture in `circular_pictures`, the counts in
   `importPlans.circulars.pictures` (as `pdfs`).
+
+## Order 209: Eurex host print reports, daily trading volumes (plan 9620)
+
+Plan 9620 of `/import-plans` takes the Eurex host report "Trading Quantities", a print-style text
+file named after its business date: connector `eurex-trading-report`, target
+`eurex-trading-volumes`, source `drop`, no schedule, pattern `sr<YYYYMMDD>.txt`. It is dropped
+like any file (the monitor, or the token route); its name routes it by the pattern (see File
+names) and gives the business date.
+
+### The print-report connector (`import/print-report.js`, `import/trading-report.js`)
+
+`parsePrintReport(text, config)` reads any sectioned print report by its configuration (the
+title line, the header lines, the sections with their title lines and columns, sections to read
+past); `TRADING_QUANTITIES` is the configuration of this report, so another report with other
+titles reuses the parser with its own. The reading:
+
+- **Lines:** CR, CRLF and LF may all be in one file (they are here: CR for the header lines, CRLF
+  for some blank lines, LF for the rest); trailing spaces are trimmed; a tab is refused, because
+  it would move the columns.
+- **Sections:** found by their title lines (trimmed, spaces collapsed); each must be there once.
+  Everything between a title and its first dashed line is the column header; after it a dashed
+  line is skipped, a line without a number after its first word is a caption ("SUM OF OPTIONS
+  PRODUCTS") and skipped, every other line is a row.
+- **Columns by position, not only by spaces:** most rows of the Futures Market Overview have no
+  volume, so splitting on spaces alone would move the figures. A row with fewer cells than columns
+  is placed by the dashed line's segments (one per column), else by the right edges of the
+  section's full rows. Each cell must be what its column holds (whole numbers, prices with four
+  decimals, ratios with two, dates `YYYYMMDD`, product codes of 3 to 5 characters, which may start
+  with a digit); a cell that is not is refused with its line.
+- **Index Information** is read past: nothing of it is kept, stored or shown.
+- **The checks** (each refuses the whole file, naming its section and the check; nothing is
+  written): *SMO* is the sum of the options rows in all seven columns; *SMF* the sum of the
+  futures rows; *SUM* = *SMO* + *SMF* (series; volume = calls + puts + futures; open interest and
+  trades likewise); in the header Calls and Puts are *SMO*'s call and put volume, Options (tot.)
+  = Calls + Puts, Futures (tot.) is *SMF*'s volume, the total contracts = Options + Futures, the
+  series *SUM*'s; F*** is the sum of the F groups (volume and open interest), O***'s volume the sum
+  of the O groups', F***'s volume sum *SMF*'s volume, O***'s call and put volume *SMO*'s; in the
+  Futures Market Overview volume, open interest and trades per product add up to that product's
+  row of the futures section, and every overview product is there. O***'s open interest is not
+  checked against the O groups (it is *SMO*'s, not their sum). The title's date must be the
+  business date of the file name. A blank cell counts as 0.
+- **Size:** read whole, at most 20 MB (`maxBytes`, checked when the file is dropped). A report of
+  3.3 MB and 42,500 lines is read and checked in about a quarter of a second.
+
+### What is stored, the pages (`import/trading-plan.js`, `import/trading-pages.js`)
+
+Only what the pages and the futures table need, in D1 (IMPORTS): `trading_reports`, one row per
+business date (the header totals, every product group with its call/put ratio, the ten futures and
+options products with the highest volume, the file and when it was imported), and
+`trading_report_futures`, per business date and product the contract months that have a volume,
+open interest or trades figure (the empty rows are not stored), written in batches of 100. The
+newest 60 business dates are kept.
+
+Then, on dbg-eurex, through its overlay and with its own key as the circulars plan publishes
+(stored in D1 `docs`, feed `trading-volumes`):
+
+| Page | en | de |
+|---|---|---|
+| one per business date | `/ex-en/data/statistics/trading-statistics/daily-trading-volumes/<YYYY-MM-DD>` | `/ex-de/marktdaten/statistik/handelsstatistik/taegliche-handelsvolumen/<YYYY-MM-DD>` |
+| overview | `/ex-en/data/statistics/trading-statistics/daily-trading-volumes` | `/ex-de/marktdaten/statistik/handelsstatistik/taegliche-handelsvolumen` |
+
+They sit under www's daily trading statistics: www lists them at
+`/ex-en/data/statistics/trading-statistics`, whose German twin is
+`/ex-de/marktdaten/statistik/handelsstatistik`. A day's page shows its business date in its
+title and first line ("Business date: Wednesday, 9 December 2026"), never "today", with the header
+totals, the product groups and their call/put ratio, the top futures and options products, the
+file it came from and a link to its twin. The overview shows the newest business date stored
+("Newest report: business date …") and lists every date, newest first. A report older than the
+newest adds its own pages and its date to the list and never replaces the newest; the same date
+dropped again replaces that day. A report marked Testdaten says so on its pages. A path dbg-eurex
+already has as a page of its own is left alone (counted as `exists`).
+
+### The futures-prices table: where volume, open interest and trades come from
+
+`/api/market/eurex/futures/{product}` (and the futures-prices block) keeps www.eurex.com's quotes
+(bid, ask, last, change, settlement) and takes volume, open interest and trades from the newest
+imported report when that report is not older than the last completed trading day
+(`api/trading-days.js`: Monday to Friday without the exchange holidays, a day completed at 22:00
+in Frankfurt). Then all three come from that one report for every contract month (a month without
+a figure there is 0 that day), the answer's `figures` is `{ source: 'report', date, file,
+testdata }` and the block shows a trades column and the note "Volume, open interest and trades:
+Eurex report for the business date …". Days are never mixed: either every month's figures are the
+report's or every month's are www's. Otherwise (no report, an older one, the product not in the
+newest) the figures are www's as before, `figures: { source: 'www' }`, no note.
+
+### The showcase file
+
+The monitor offers `sr<YYYYMMDD>.txt` beside the drop (`GET /api/import/sample/eurex-trading-report`)
+for the last completed trading day. It is built from the Eurex futures figures the Worker already
+read for the futures table (kept in D1 `futures_seen`, at most once in 10 minutes per product):
+volume and open interest per contract month as www.eurex.com showed them, last as www's. The rest
+is invented and the file says so in a Testdaten line, which its pages show: trades, open, high and
+low, two options products (OTST1, OTST2), the product groups, the Index Information row. Every
+check holds. It makes no www read of its own; before the futures table was read once it answers
+503.
 
 ## Feeding the showcase from a file transfer platform (order 198)
 

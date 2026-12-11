@@ -307,7 +307,7 @@
           "market"
         ],
         "summary": "Eurex futures of a product, one row per expiry (15 min delayed)",
-        "description": "The products are the rows of the DA sheet /data/eurex-products on dbg-eurex (code, www product id, name, underlying, currency, decimals, order book fragment and page under /ex-en/), read at most every 5 minutes; while the sheet cannot be read, FDAX, FESX and FGBL answer. A code the list does not hold answers 404 `unknown-product`, naming the known codes.",
+        "description": "The products are the rows of the DA sheet /data/eurex-products on dbg-eurex (code, www product id, name, underlying, currency, decimals, order book fragment and page under /ex-en/), read at most every 5 minutes; while the sheet cannot be read, FDAX, FESX and FGBL answer. A code the list does not hold answers 404 `unknown-product`, naming the known codes. Since order 209 `figures` says where volume, open interest and trades come from: `report` (the newest imported Eurex report \"Trading Quantities\", when it is not older than the last completed trading day; then every expiry has them from that report, with `trades`, and `date` is its business date) or `www` (www.eurex.com's order book, no trades). The quotes are www.eurex.com's either way.",
         "parameters": [
           {
             "name": "product",
@@ -349,6 +349,9 @@
                       "settlement": 25471
                     }
                   ],
+                  "figures": {
+                    "source": "www"
+                  },
                   "meta": {
                     "source": "Eurex (www.eurex.com)",
                     "asOf": "2026-11-30T16:30:00.000Z",
@@ -3079,6 +3082,12 @@
                     "number",
                     "null"
                   ]
+                },
+                "trades": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
                 }
               },
               "required": [
@@ -3086,6 +3095,31 @@
               ],
               "additionalProperties": false
             }
+          },
+          "figures": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "report",
+                  "www"
+                ]
+              },
+              "date": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "testdata": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "source"
+            ],
+            "additionalProperties": false
           },
           "meta": {
             "$ref": "#/components/schemas/Meta"

@@ -1,13 +1,15 @@
 /**
  * futures-prices: Eurex futures quotes per expiry from /api/market/eurex/futures/{product}.
  * Rows: `product | FDAX`. The source line notes the delay from meta. Polls every 60 s.
+ * Since order 209 volume, open interest and trades may come from the newest imported Eurex report
+ * (figures.source report): then a trades column and a note with the report's business date.
  */
 import { loadCSS } from '../../scripts/aem.js';
 import { fetchApi } from '../../scripts/api.js';
 import {
   el, t, localeFor, pageLang, readRows, renderSource, renderError, trendSpan, productDecimals,
   formatNumber, formatSigned, formatPercent, formatMonth, formatTime, scrollTable, nextId,
-  pollWhileVisible,
+  pollWhileVisible, figuresNote,
 } from '../../scripts/market.js';
 
 const POLL_MS = 60000;
@@ -25,6 +27,7 @@ function columns(digits) {
     { key: 'change', label: 'change', change: true },
     { key: 'volume', label: 'volume', format: count },
     { key: 'openInterest', label: 'openInterest', format: count },
+    { key: 'trades', label: 'trades', format: count },
     { key: 'settlement', label: 'settlement', format: price },
     { key: 'time', label: 'time', format: (v, l) => formatTime(v, l) },
   ];
@@ -38,8 +41,11 @@ function render(table, data, lang) {
   // the Worker rounds change to 0.1, so it gets its own decimals; rows may come without a time
   const changes = expiries.map((e) => e.change);
   const changeDigits = Math.max(digits, productDecimals(data.product, changes));
+  const fromReport = data.figures?.source === 'report';
   const cols = columns(digits)
-    .filter((col) => col.key !== 'time' || expiries.some((e) => e.time));
+    .filter((col) => col.key !== 'time' || expiries.some((e) => e.time))
+    // order 209: trades only from the report (www's order book has none)
+    .filter((col) => col.key !== 'trades' || fromReport);
 
   const caption = el('caption', '', t('futuresCaption', lang, {
     name: data.name || data.product, product: data.product, currency: data.currency || '',
@@ -96,6 +102,17 @@ export default function decorate(block) {
         table.querySelector('caption').id = id;
       }
       renderSource(block, data.meta, lang);
+      // order 209: whose volume, open interest and trades these are (the report's business date)
+      let note = block.querySelector(':scope > .data-figures');
+      const text = figuresNote(data.figures, lang);
+      if (text && !note) {
+        note = el('p', 'data-figures');
+        block.querySelector(':scope > .data-source')?.before(note);
+      }
+      if (note) {
+        if (text) note.textContent = text;
+        else note.remove();
+      }
       renderError(block, null);
     } catch (error) {
       if (!shown) loading.remove();

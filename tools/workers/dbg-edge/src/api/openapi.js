@@ -156,7 +156,7 @@ export const OPENAPI = {
         operationId: 'getFutures',
         tags: ['market'],
         summary: 'Eurex futures of a product, one row per expiry (15 min delayed)',
-        description: 'The products are the rows of the DA sheet /data/eurex-products on dbg-eurex (code, www product id, name, underlying, currency, decimals, order book fragment and page under /ex-en/), read at most every 5 minutes; while the sheet cannot be read, FDAX, FESX and FGBL answer. A code the list does not hold answers 404 `unknown-product`, naming the known codes.',
+        description: 'The products are the rows of the DA sheet /data/eurex-products on dbg-eurex (code, www product id, name, underlying, currency, decimals, order book fragment and page under /ex-en/), read at most every 5 minutes; while the sheet cannot be read, FDAX, FESX and FGBL answer. A code the list does not hold answers 404 `unknown-product`, naming the known codes. Since order 209 `figures` says where volume, open interest and trades come from: `report` (the newest imported Eurex report "Trading Quantities", when it is not older than the last completed trading day; then every expiry has them from that report, with `trades`, and `date` is its business date) or `www` (www.eurex.com\'s order book, no trades). The quotes are www.eurex.com\'s either way.',
         parameters: [pathParam('product', str, 'FDAX', 'Eurex product code, a row of the products sheet (e.g. FDAX, FESX, FGBL, FBEU); case does not matter')],
         responses: {
           200: json(ref('Futures'), {
@@ -168,6 +168,7 @@ export const OPENAPI = {
             expiries: [{
               expiry: '2026-12', bidSize: 2, bid: 25479, ask: 25481, askSize: 4, last: 25479, changePercent: -0.3, volume: 17318, openInterest: 38178, change: -76.7, settlement: 25471,
             }],
+            figures: { source: 'www' },
             meta: META_EXAMPLE('Eurex (www.eurex.com)', { delayMinutes: 15 }),
           }),
           404: { $ref: '#/components/responses/NotFound' },
@@ -896,10 +897,29 @@ export const OPENAPI = {
         underlying: strOrNull,
         url: str,
         expiries: arrayOf(object({
-          expiry: str, bidSize: numOrNull, bid: numOrNull, ask: numOrNull, askSize: numOrNull, last: numOrNull, changePercent: numOrNull, volume: numOrNull, openInterest: numOrNull, change: numOrNull, settlement: numOrNull,
+          expiry: str,
+          bidSize: numOrNull,
+          bid: numOrNull,
+          ask: numOrNull,
+          askSize: numOrNull,
+          last: numOrNull,
+          changePercent: numOrNull,
+          volume: numOrNull,
+          openInterest: numOrNull,
+          change: numOrNull,
+          settlement: numOrNull,
+          // order 209: only when figures.source is report
+          trades: numOrNull,
         }, ['expiry'])),
+        // order 209: where volume, open interest and trades come from
+        figures: object({
+          source: { type: 'string', enum: ['report', 'www'] },
+          date: str,
+          file: str,
+          testdata: { type: 'boolean' },
+        }, ['source']),
         meta: ref('Meta'),
-      }),
+      }, ['product', 'name', 'currency', 'underlying', 'url', 'expiries', 'meta']),
       NewsItem: object({
         source: str,
         date: strOrNull,

@@ -40,6 +40,8 @@ import { showcaseFile, SHOWCASE_FILES } from './showcase-download.js';
 import { announcementKind } from './announcements.js';
 import { releaseAnnouncement, releasedAnnouncements } from './announcement-plan.js';
 import { circularKind } from './circulars.js';
+import { tradingVolumeKind } from './trading-pages.js';
+import { tradingShowcase } from './showcase-trading.js';
 
 export const SCHEMA = `CREATE TABLE IF NOT EXISTS docs (path TEXT PRIMARY KEY, feed TEXT NOT NULL, title TEXT,
   html TEXT NOT NULL, created TEXT NOT NULL);
@@ -90,13 +92,16 @@ export async function overlay(request, env) {
   const announcement = Boolean(announcementKind(path));
   // order 203: the Eurex circulars the circulars plan wrote (dbg-eurex's overlay)
   const circular = Boolean(circularKind(path));
-  if ((!path.startsWith(FEED_PREFIX) && !announcement && !circular) || !env.IMPORTS) return text('Not Found', 404);
+  // order 209: the daily trading-volume pages the print-report plan wrote (dbg-eurex's overlay)
+  const trading = Boolean(tradingVolumeKind(path));
+  if ((!path.startsWith(FEED_PREFIX) && !announcement && !circular && !trading) || !env.IMPORTS) return text('Not Found', 404);
   // constant time (order 118)
   if (!env.OVERLAY_TOKEN || !(await bearerOk(request, env.OVERLAY_TOKEN))) {
     return text('Unauthorized', 401);
   }
   const row = await env.IMPORTS.prepare('SELECT html, feed FROM docs WHERE path = ?').bind(path).first();
-  if (!row || (announcement && row.feed !== 'announcement') || (circular && row.feed !== 'circular')) {
+  if (!row || (announcement && row.feed !== 'announcement') || (circular && row.feed !== 'circular')
+    || (trading && row.feed !== 'trading-volumes')) {
     return text('Not Found', 404);
   }
   return new Response(row.html, {
@@ -250,6 +255,8 @@ export async function importApi(request, env) {
   try {
     // order 162: the showcase's files for the file drop, built from public data
     if (what === 'sample' && SHOWCASE_FILES.includes(feed) && request.method === 'GET') return showcaseFile(feed);
+    // order 209: the Eurex "Trading Quantities" report (plan 9620), from the futures figures read
+    if (what === 'sample' && feed === 'eurex-trading-report' && request.method === 'GET') return await tradingShowcase(env);
     if (what === 'sample' && FEEDS.includes(feed) && request.method === 'GET') {
       const now = new Date();
       if (feed === 'eqs') {

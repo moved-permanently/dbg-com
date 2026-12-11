@@ -6,24 +6,33 @@
  * under one of the three IR lists, DE and EN: announcements.js). Since order 203 the Eurex
  * circulars too, on dbg-eurex with its own key (ADMIN_API_KEY_EUREX, a site API key of dbg-eurex
  * with role basic_publish) through dbg-eurex's overlay; without that key nothing is published.
+ * Since order 209 also the daily trading-volume pages of dbg-eurex (trading-pages.js).
  */
 import { ApiError } from '../api/http.js';
 import { outbound } from '../outbound.js';
 import { FEED_PREFIX } from './render.js';
 import { announcementKind } from './announcements.js';
 import { circularKind } from './circulars.js';
+import { tradingVolumeKind } from './trading-pages.js';
 
-/** a path an import may write: under /dbg-de/feeds/, an IR announcement or a Eurex circular */
+/**
+ * a path an import may write: under /dbg-de/feeds/, an IR announcement, a Eurex circular, or
+ * (order 209) a daily trading-volume page of dbg-eurex
+ */
 export const publishable = (path) => String(path).startsWith(FEED_PREFIX)
-  || Boolean(announcementKind(path)) || Boolean(circularKind(path));
+  || Boolean(announcementKind(path)) || Boolean(circularKind(path))
+  || Boolean(tradingVolumeKind(path));
 
 const ADMIN = 'https://admin.hlx.page';
 const SITES = {
   'dbg-com': { key: 'ADMIN_API_KEY', live: 'https://main--dbg-com--moved-permanently.aem.live' },
   'dbg-eurex': { key: 'ADMIN_API_KEY_EUREX', live: 'https://main--dbg-eurex--moved-permanently.aem.live' },
 };
-/** the site a path an import writes is on (order 203: the circulars on dbg-eurex) */
-export const siteOf = (path) => (circularKind(path) ? 'dbg-eurex' : 'dbg-com');
+/**
+ * the site a path an import writes is on (order 203: the circulars, order 209: the trading volumes
+ * on dbg-eurex)
+ */
+export const siteOf = (path) => (circularKind(path) || tradingVolumeKind(path) ? 'dbg-eurex' : 'dbg-com');
 /** whether the Worker has the publish key of a path's site */
 export const canPublish = (env, path) => Boolean(env[SITES[siteOf(path)].key]);
 

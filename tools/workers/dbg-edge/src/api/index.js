@@ -39,7 +39,7 @@ const BUSY = /overloaded|too many requests/i;
 
 // [pattern, handler, OpenAPI path] (order 99: the path names the route in openapi.js)
 const ROUTES = [
-  [/^\/api\/market\/eurex\/futures\/([^/]+)$/, (m, url, env) => futures(decodeURIComponent(m[1]), env), '/api/market/eurex/futures/{product}'],
+  [/^\/api\/market\/eurex\/futures\/([^/]+)$/, (m, url, env, ctx) => futures(decodeURIComponent(m[1]), env, ctx), '/api/market/eurex/futures/{product}'],
   [/^\/api\/market\/index\/([A-Z0-9]{12})$/, (m) => snapshot(m[1]), '/api/market/index/{isin}'],
   [/^\/api\/market\/index\/([A-Z0-9]{12})\/intraday$/, (m, url) => intraday(m[1], url), '/api/market/index/{isin}/intraday'],
   [/^\/api\/market\/index\/([A-Z0-9]{12})\/constituents$/, (m, url) => constituents(m[1], url), '/api/market/index/{isin}/constituents'],

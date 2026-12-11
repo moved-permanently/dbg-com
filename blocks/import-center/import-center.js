@@ -264,7 +264,9 @@ function buildDrop(live, deps, ctx) {
     'section',
     { class: 'ic-drop', 'aria-labelledby': `${id}-h` },
     el('h2', { id: `${id}-h` }, 'File drop'),
-    el('p', { class: 'ic-panel-text' }, 'Drop a file named HHMMSS_<plan number>_<name>.<ext>, for example 072122_9900_testdaten.csv. The plan number routes it to that plan of the sheet, whose connector reads it (CSV, a ZIP of CSV files, Excel or a PDF kept as it is). One bad row refuses the whole file and nothing is written.'),
+    el('p', { class: 'ic-panel-text' }, 'Drop a file named HHMMSS_<plan number>_<name>.<ext>, for example 072122_9900_testdaten.csv. The plan number routes it to that plan of the sheet, whose connector reads it (CSV, a ZIP of CSV files, Excel, a PDF kept as it is, or a host print report). One bad row refuses the whole file and nothing is written.'),
+    // order 209: names without a plan number route by a plan's file-name pattern
+    el('p', { class: 'ic-panel-text' }, 'A file without a plan number in its name, like the Eurex report sr20261209.txt, routes by the file-name pattern of a plan (column "pattern" of the sheet, here sr<YYYYMMDD>.txt for plan 9620), which also gives its business date. A name with a plan number always goes to that plan; a name two patterns match is refused.'),
     // order 202: stored in R2 and read from there; the sizes and the retention
     el('p', { class: 'ic-panel-text' }, 'Up to 100 MB go in one request; a larger file is sent in parts of 64 MiB. CSV and ZIP files of any size are read in parts; Excel and PDF files up to 10 MB. The file is stored while it is imported: deleted once its import finished ok, otherwise kept 7 days for a retry.'),
     // order 205: the Worker's clock stands still while it only computes
@@ -284,6 +286,9 @@ function buildDrop(live, deps, ctx) {
     sample('vendor-master', 'vendor master (plan 187)'),
     ', ',
     sample('suspensions', 'suspensions (plan 394)'),
+    ', ',
+    // order 209: the Eurex print report, from the public futures figures (the rest Testdaten)
+    sample('eurex-trading-report', 'Eurex trading quantities (plan 9620)'),
     '. ',
     // order 166b: the refusal rule on the drop field itself
     sample('suspensions-faulty', 'Faulty example file (Fehlerhafte Beispieldatei)'),

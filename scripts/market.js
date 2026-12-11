@@ -35,6 +35,8 @@ const LABELS = {
     askSize: 'Brief Stk.',
     openInterest: 'Open Interest',
     settlement: 'Settlement',
+    trades: 'Abschlüsse',
+    figuresReport: 'Volumen, Open Interest und Abschlüsse: Eurex-Bericht für den Handelstag {date}',
     futuresCaption: '{name} ({product}) in {currency}',
     chartTitle: '{name} im Tagesverlauf',
     chartSummary: '{name} im Tagesverlauf von {from} bis {to}: Eröffnung {open}, Hoch {high}, Tief {low}, zuletzt {last} ({percent} zum Vortagesschluss {prevClose}).',
@@ -97,6 +99,8 @@ const LABELS = {
     askSize: 'Ask size',
     openInterest: 'Open interest',
     settlement: 'Settlement',
+    trades: 'Trades',
+    figuresReport: 'Volume, open interest and trades: Eurex report for the business date {date}',
     futuresCaption: '{name} ({product}) in {currency}',
     chartTitle: '{name} intraday',
     chartSummary: '{name} intraday from {from} to {to}: open {open}, high {high}, low {low}, last {last} ({percent} against the previous close of {prevClose}).',
@@ -303,6 +307,19 @@ export function el(tag, className, text) {
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
+}
+
+/**
+ * order 209: the note under the futures table when volume, open interest and trades come from an
+ * imported Eurex report (figures of /api/market/eurex/futures/{product}): its business date; ''
+ * for www's figures
+ */
+export function figuresNote(figures, lang = pageLang()) {
+  if (figures?.source !== 'report' || !/^\d{4}-\d{2}-\d{2}$/.test(figures.date || '')) return '';
+  const date = new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', {
+    timeZone: 'UTC', day: '2-digit', month: lang === 'de' ? '2-digit' : 'short', year: 'numeric',
+  }).format(new Date(`${figures.date}T12:00:00Z`)).replace(/^0(\d) /, '$1 ');
+  return `${t('figuresReport', lang, { date })}${figures.testdata ? ' (Testdaten)' : ''}`;
 }
 
 /** Writes the answer's meta into the block's source line (creates it on first call). */

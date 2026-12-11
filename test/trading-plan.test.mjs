@@ -79,6 +79,7 @@ test('a dropped report: stored in D1 (the pages\' figures, the futures per produ
   assert.deepEqual(fut.map((x) => x.product), ['FDAX', 'FESX', 'FGBL']);
   assert.deepEqual(JSON.parse(fut[0].rows), [['2026-12', 1000, 4000, 250], ['2027-03', 200, 1000, 50]]);
   assert.ok(r.steps.some((s) => s.step === 'read'), 'timed steps as the other connectors');
+  assert.equal(r.url, `https://eurex.goeslive.today${tradingPagePath('2026-12-09', 'en')}`, 'the run links the page on the Eurex host');
   // the overlay serves the plan's pages only
   const req = (p) => new Request(`https://eurex.goeslive.today/_overlay${p}.html`, { headers: { authorization: 'Bearer overlay-token' } });
   assert.equal((await overlay(req(TRADING_PATHS.de), e)).status, 200);

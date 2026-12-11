@@ -44,7 +44,9 @@
   font-size: 0.75em;
 }
 
-:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search, .content-api, .audit-trail, .approvals) .data-source {
+/* order 209: the futures-prices note naming the report its volume figures come from */
+:is(.index-snapshot, .index-table, .price-chart, .futures-prices, .instrument-search, .content-api, .audit-trail, .approvals) .data-source,
+.futures-prices .data-figures {
   margin: 8px 0 0;
   font-size: 13px;
   line-height: 1.4;
