@@ -20,8 +20,10 @@
  * (<path>.html, as ~/projects/dbg/work/block-library-2026-12-18/pages/scan.py reads them).
  *
  * usage: node tools/library/build-library.mjs --site dbg-com --pages <dir> --out <dir>
- *          [--src <dir>] [--add cards:listing,teaser] [--used] [--columns]
+ *          [--src <dir>] [--add cards:listing,teaser] [--used] [--columns] [--refit]
  *   --used: add an entry for every block and variant the pages use that has a spec and none yet
+ *   --refit: a variant whose first entry fits fewer than half of its pages gets the shape most of
+ *            its page blocks share as its first entry; the old one stays if 3 pages fit it
  * Then: node tools/library/check-library.mjs --site <site> --lib <out> --pages <dir>
  */
 import {
@@ -29,7 +31,8 @@ import {
 } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
-  parse, describeBlockDiv, variantKey, chooseModel, chooseModels, trimToModel,
+  parse, describeBlockDiv, variantKey, chooseModel, chooseModels, trimToModel, libraryEntries,
+  fitPages,
 } from './structure.mjs';
 import {
   headingText, defaultLabels, fieldsTableHtml, metadataHtml, usageSentence, indexSheets,
@@ -84,6 +87,31 @@ function words(name, variant, n) {
   return v;
 }
 
+/** a block as the editor stores it and its Fields table (multi: the first item; no rows: header) */
+function fieldsFor(block) {
+  const spec = SPEC[describeBlockDiv(block).name];
+  const html = normalizeBlockHtml(block);
+  const t = describeBlockDiv(parse(html).querySelector('body > div'));
+  if (spec.multi) {
+    if (!t.rows.length) return { html, fields: '' };
+    const item = spec.columnLabels
+      ? t.rows[0].cells.map((c, i) => c.fields.map((_, fi) => `Column ${i + 1}${fi ? `, line ${fi + 1}` : ''}`))
+      : spec.labels?.item;
+    // an item is content, never a key/value setting ("Institutionelle Investoren | 90,0%")
+    const labels = defaultLabels({ ...t.rows[0], key: '' }, item);
+    return { html, fields: fieldsTableHtml([t.rows[0]], [labels]) };
+  }
+  const labels = t.rows.map((r, i) => defaultLabels(r, spec.labels?.[i]));
+  return { html, fields: fieldsTableHtml(t.rows, labels) };
+}
+
+/** how many of a variant's pages resolve against a block as its library entry */
+function fitOf(block, uses) {
+  const { html, fields } = fieldsFor(block);
+  const [entry] = libraryEntries(`<main><div>${html}${metadataHtml({ fields })}</div></main>`);
+  return fitPages(entry, uses, !!SPEC[entry.name].multi).length;
+}
+
 const columns = (n) => (n === 1 ? '1 column' : `${n} columns`);
 
 /**
@@ -97,18 +125,7 @@ function entryHtml(block, n, extra) {
   const plain = spec.byColumns && d.rows.length ? `${base}, ${columns(d.rows[0].cells.length)}` : base;
   const indexed = pagesOf(variantKey(d.name, d.variant));
   const pages = !indexed.length && spec.usedOn ? [spec.usedOn] : indexed;
-  const html = normalizeBlockHtml(block);
-  const t = describeBlockDiv(parse(html).querySelector('body > div'));
-  let fields = '';
-  if (t.rows.length && spec.multi) {
-    // an item is content, never a key/value setting ("Institutionelle Investoren | 90,0%")
-    const item = spec.columnLabels
-      ? t.rows[0].cells.map((c, i) => c.fields.map((_, fi) => `Column ${i + 1}${fi ? `, line ${fi + 1}` : ''}`))
-      : spec.labels?.item;
-    fields = fieldsTableHtml([t.rows[0]], [defaultLabels({ ...t.rows[0], key: '' }, item)]);
-  } else if (t.rows.length) {
-    fields = fieldsTableHtml(t.rows, t.rows.map((r, i) => defaultLabels(r, spec.labels?.[i])));
-  }
+  const { html, fields } = fieldsFor(block);
   const entry = {
     block: d.name,
     variant: d.variant,
@@ -189,6 +206,46 @@ if (SRC) {
     docs.set(f.replace(/\.html$/, ''), currentSections(readFileSync(join(SRC, f), 'utf8')));
   });
 }
+// --refit: a variant whose first entry fits fewer than half of its pages gets the shape most of its
+// page blocks share as its first entry (chooseModel, cut to it); the old sample stays as a later
+// entry only where at least 3 pages fit it
+const refits = [];
+if (argv.includes('--refit')) {
+  [...docs.entries()].forEach(([name, sections]) => {
+    const multi = !!SPEC[name]?.multi;
+    const seen = new Set();
+    sections.flat().forEach((item) => {
+      const d = describeBlockDiv(item.block);
+      const key = variantKey(d.name, d.variant);
+      if (seen.has(key)) return;
+      seen.add(key);
+      const uses = usage.get(key)?.uses || [];
+      const pages = pagesOf(key).length;
+      const fit = fitOf(item.block, uses);
+      if (pages < 2 || fit * 2 >= pages) return;
+      const m = chooseModel(uses.map((u) => u.block), multi);
+      const sample = trimToModel(m.sample, m.model, multi);
+      const now = fitOf(sample, uses);
+      if (now <= fit) {
+        refits.push(`${key}: first entry ${fit}/${pages}, no shape fits more`);
+        return;
+      }
+      const at = sections.findIndex((sec) => sec.includes(item));
+      const fresh = { block: sample, after: [] };
+      sections.splice(at, 0, [fresh]);
+      const from = uses.find((u) => u.block === m.sample).path;
+      if (fit < 3) {
+        const sec = sections[at + 1];
+        fresh.after = item.after;
+        sec.splice(sec.indexOf(item), 1);
+        if (!sec.length) sections.splice(at + 1, 1);
+      }
+      refits.push(`${key}: first entry ${fit}/${pages} -> ${now}/${pages} (from ${from})${fit < 3 ? ', old sample dropped' : ', old sample kept second'}`);
+    });
+  });
+}
+refits.forEach((r) => console.log(`refit ${r}`));
+
 const have = new Set([...docs.values()].flat(2).map(({ block }) => {
   const d = describeBlockDiv(block);
   return variantKey(d.name, d.variant);

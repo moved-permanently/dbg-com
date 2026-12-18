@@ -57,10 +57,12 @@ export const SPEC = {
     variants: {
       '': ['image cards, four per row', 'Grey cards with image, linked title, text and an arrow, four per row on wide screens; one card per row of the block'],
       listing: ['image cards with space above for a list title', 'The same image cards for listing pages, with the space a list title leaves above them'],
-      'listing, no-title': ['cards without image or space above', 'Cards of title and text only, without the space above for a list title, e.g. inside an accordion'],
+      'listing, no-title': ['image cards without space above', 'Image cards with title and text, without the space above for a list title, e.g. inside an accordion'],
+      'listing, no-title, figures': ['key figure tiles', 'Tiles with a title and a large blue figure, such as the number of employees; they link nowhere and have no arrow'],
       'listing, no-title, title-only': ['image cards with a title only, no space above', 'Image cards that show only their linked title, without the space above for a list title'],
       'listing, half': ['two wide image cards per row', 'Two larger image cards side by side, also on phones'],
-      'listing, tiles, no-title, sub-first': ['grey tiles, small line above the large title', 'Grey tiles with a large title and a small line above it, four per row, e.g. key facts with a category'],
+      'listing, tiles, no-title, sub-first': ['grey tiles, small line above the large title', 'Grey tiles with a large title and a small line above it, four per row, e.g. key facts with a category; most pages have one paragraph per tile'],
+      'listing, tiles, no-title, sub-first#2': ['grey tiles with small line, large title and text', 'The same tiles with three lines each: the small line, the large title and a text'],
       'listing, tiles, no-title': ['grey tiles with a large title, four per row', 'Grey text tiles with a large title and an arrow, four per row at every width'],
       'listing, title-only': ['image cards with a title only, space above', 'Image cards that show only their linked title, with the space above for a list title'],
       'listing, no-title, more, tags': ['tagged cards with a topic filter and Show more', 'Cards with grey topic chips, a filter row by topic above them and a Show more button after six cards. The paragraph before each title holds the card\'s topics, separated by commas'],
@@ -139,6 +141,7 @@ export const SPEC = {
       links: ['plain link list in the text', 'A heading and a list of links between grey rules, in the running text'],
       band: ['full-width grey band with a white link box', 'The article pages\' further-information row: a grey band across the page with the heading on it and the links in a white box'],
       contents: ['overview of the article\'s parts', 'The Overview of content box: a navy title and the article\'s parts in two columns, the part on this page in green'],
+      'band, icon-links': ['grey box with links side by side', 'The grey Weitere Informationen box before the footer with its links side by side in columns, each with an arrow'],
       'band, compact': ['grey band with a smaller heading', 'The listing pages\' further-information row: the same band with a smaller heading'],
     },
   },
@@ -180,6 +183,7 @@ export const SPEC = {
     variants: {
       embedded: ['grey text box in the text column', 'A grey box with a heading and text inside the article\'s text column; looks like the default box'],
       '': ['grey text box', 'A grey box with an optional heading and text, lists or pictures'],
+      event: ['grey event box with date, time and place', 'A grey event box: a heading, then date, time and place lines'],
     },
   },
   'instrument-search': {
@@ -197,6 +201,7 @@ export const SPEC = {
     variants: {
       '': ['picture beside the text that opens large', 'A picture at its own size floating left of the text that follows it, with a zoom button that opens it large; optional caption below'],
       small: ['quarter-width picture beside the text', 'The same picture at a quarter column width, at most 346 px, with the text flowing around it'],
+      'small, natural': ['quarter-width picture in its own proportions', 'The quarter-width picture beside the text, uncropped in its own proportions'],
     },
   },
   magazine: {
@@ -214,6 +219,7 @@ export const SPEC = {
     variants: {
       '': ['latest news of one source', 'The latest items of a news list with date, title, link and tags, refreshed every 10 minutes; rows source and limit, optional tag and search'],
       '#2': ['latest Eurex circulars', 'The same list for Eurex circulars: row source eurex-circulars'],
+      results: ['news as grey result cards', 'The news list as grey result cards with date, tag chip, bold title and arrow, as on the list pages of releases and announcements'],
     },
   },
   'news-list': {
@@ -261,6 +267,74 @@ export const SPEC = {
     labels: { 0: [['Name', 'Role', 'Text'], ['Portrait']] },
     variants: {
       '': ['grey box with a person and portrait', 'A grey box with name, role, facts and a CV button on the left and the portrait overlapping on the right'],
+      neutral: ['person box with the name in text colour', 'The profile box as on the executive board page: the name in the text colour and larger'],
+    },
+  },
+  'api-index': {
+    title: 'API index',
+    tags: 'API, Schnittstelle, Endpunkte, OpenAPI, Dokumentation',
+    variants: {
+      '': ['the public API endpoints by topic', 'The showcase\'s public API from its OpenAPI description: endpoints grouped by topic with parameters and example addresses; the block stays empty'],
+    },
+  },
+  'graphql-example': {
+    title: 'GraphQL example',
+    multi: true,
+    tags: 'GraphQL, API, Abfrage, query, Beispiel',
+    labels: { item: [['Title'], ['Query']] },
+    variants: {
+      '': ['example queries with their live answers', 'Example queries against the read-only GraphQL endpoint, each with its live answer and timing: one row per example with title and query'],
+    },
+  },
+  'image-map': {
+    title: 'Image map',
+    tags: 'Bildkarte, Grafik, verlinkte Bereiche, Übersicht, image map',
+    labels: { 0: [['Image'], ['Size']] },
+    variants: {
+      '': ['picture with linked areas', 'A picture with links laid over parts of it: the first row holds the picture and its size in pixels, then one row per link with its area (circle x,y,r or rect x1,y1,x2,y2)'],
+    },
+  },
+  'instrument-compare': {
+    title: 'Instrument compare',
+    tags: 'Vergleich, Wertpapiere, ISIN, Instrumente, compare, React',
+    variants: {
+      '': ['two instruments side by side, React version', 'Two instruments side by side, drawn with React; optional rows left and right preset them by ISIN or name'],
+      plain: ['two instruments side by side, plain version', 'The same comparison drawn without React, with the DOM only'],
+    },
+  },
+  'service-status': {
+    title: 'Service status',
+    tags: 'Systemstatus, Störungen, Status, Verfügbarkeit, service status',
+    variants: {
+      '': ['status of reports, systems and interfaces', 'The service status of reports, systems and interfaces in tabs with a legend and status squares, refreshed every 5 minutes; no rows to author'],
+    },
+  },
+  'status-board': {
+    title: 'Status board',
+    tags: 'Status, Verfügbarkeit, Uptime, Monitoring, Checks',
+    variants: {
+      '': ['state and uptime of every check', 'A table of every check with its state, uptime over 24 hours, latency and last failure, and the commit the Worker runs; the block stays empty'],
+    },
+  },
+  'suspension-list': {
+    title: 'Suspension list',
+    tags: 'Aussetzungen, Preisfeststellung, Kursaussetzung, suspensions',
+    variants: {
+      '': ['current suspensions of price determination', 'The current suspensions of price determination with the daily notice and the last notice pages; no rows to author'],
+    },
+  },
+  'vendor-detail': {
+    title: 'Vendor detail',
+    tags: 'Datenanbieter, Vendor, Anbieter, Detailseite, market data',
+    variants: {
+      '': ['one market data vendor and its products', 'One vendor of the market data vendor list with address and products by family, chosen by the page address (?vendor=); no rows to author'],
+    },
+  },
+  'vendor-list': {
+    title: 'Vendor list',
+    tags: 'Datenanbieter, Vendoren, Market Data, Anbieterliste, vendors',
+    variants: {
+      '': ['market data vendors A to Z with search', 'The market data vendor list from A to Z with search, product filter and pages, each vendor linking its detail page; no rows to author'],
     },
   },
   // the section of chart.html's pair of charts: the style that sets them side by side
@@ -286,7 +360,11 @@ export const SPEC = {
     variants: {
       '': ['full-width slider of pictures', 'A full-width slider at the top of the page: one row per slide with picture or video, heading, text and button, and options blue or right'],
       'headline, tall': ['page title on a tall picture, no slider', 'The page title on one picture at its own height, without slider controls'],
+      'headline, tall#2': ['page title and a text line on a tall picture', 'The same stage with a heading and a text line on the picture'],
       'inline, 5': ['slider in the text column, five seconds per slide', 'A slider inside the content column with the text over the picture, changing slides every 5 seconds'],
+      'inline, 5#2': ['slider in the text column with heading, text and button', 'The same slider with a heading, a text and a button on every slide'],
+      'inline, 3': ['slider in the text column, three seconds per slide', 'A slider inside the content column with the text over the picture, changing slides every 3 seconds'],
+      'inline, natural, 5': ['slider in the text column, pictures uncropped', 'A slider inside the content column whose pictures keep their own proportions from 769 px, changing slides every 5 seconds'],
       headline: ['page title on a picture', 'The one-slide title stage of a landing page: the page title and a short text on the picture'],
       inline: ['slider in the text column', 'A slider inside the content column with the text over the picture'],
       0: ['picture under the header, no autoplay', 'The Eurex picture stage under the header, 549 px high, with the page title; slides do not change by themselves'],
@@ -315,6 +393,8 @@ export const SPEC = {
       'col-blue-2': ['striped table with the second column in light blue', 'The striped table with its second column painted light blue, as in the monthly figures'],
       wide: ['wide table that scrolls sideways on phones', 'A table that keeps its desktop width on phones and scrolls sideways instead of wrapping its cells'],
       'spaced, wide': ['wide table that scrolls sideways, space below', 'The wide table with an empty line of space after it'],
+      'wide, auto': ['wide table under its numbered label', 'A table of a voting rights notice: it keeps its width, scrolls sideways on phones and stands right under its numbered label'],
+      'spaced, wide, auto': ['wide table under its numbered label, space below', 'The voting rights notice table with an empty line of space after it'],
       'head-navy': ['navy header row', 'A Eurex table whose first row is navy with white text'],
       'head-navy, cells-grey': ['navy header row, grey cells', 'A Eurex table with a navy first row and its other filled cells on grey'],
     },
@@ -336,12 +416,17 @@ export const SPEC = {
     multi: true,
     tags: 'Teaser, Kacheln, Raster, Kontakt, Ansprechpartner, Mediathek',
     variants: {
-      'cols-4': ['four cards per row with image and links', 'Cards with an image and a heading over a list of links, four per row; one card per row of the block'],
+      'cols-4': ['four cards per row with image and text', 'Cards with an image and a text or links below it, four per row; one card per row of the block'],
+      'cols-4, contact, person, column': ['contact person cards, four per row', 'Cards of contact persons with name, department, phone and mail lines with icons, four per row'],
+      'cols-2, dated': ['dated entries in a table', 'A teaser with a table of dates and entries, every other row grey, and a further link below'],
+      'cols-1, special, inline, blue': ['blue box across the text column', 'One box on the primary blue with white heading and text across the text column'],
+      'cols-3, contact': ['grey contact boxes, three per row', 'Grey contact boxes with address, phone and mail lines, three per row'],
+      'cols-2, special, inline': ['grey boxes, two per row, picture in the text', 'Grey boxes with heading and text, two per row, a picture or portrait in the text'],
       'cols-2, special, blue': ['blue box with white text', 'A box on the primary blue with white heading and text, two per row'],
       'cols-2, contact': ['grey contact boxes, two per row', 'Grey contact boxes with address, phone and mail lines, two per row'],
       'cols-2, contact, person': ['contact person cards with phone and mail icons', 'Grey cards of contact persons: name, department, phone, mail and LinkedIn lines with icons, two per row'],
-      'cols-1, special, inline': ['grey box across the text column with a picture', 'One grey box across the text column, its picture or portrait in the text, e.g. a quote'],
-      'cols-2': ['two cards per row', 'Text cards, two per row'],
+      'cols-1, special, inline': ['grey box across the text column', 'One grey box across the text column with a heading, text and links; a picture or portrait may stand in its text'],
+      'cols-2': ['two cards per row', 'Cards with an image and text, two per row'],
       'cols-3, special, inline': ['grey boxes, three per row', 'Grey boxes with heading and text, three per row'],
       'cols-3, media': ['media album cards, three per row', 'Media library albums: picture and title, three per row'],
       'cols-4, natural': ['pictures at their own size, four per row', 'Cards that show only a picture at its own size, such as key figure graphics, four per row'],

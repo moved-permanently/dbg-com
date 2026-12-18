@@ -296,18 +296,20 @@ const modelSize = (model) => model.flat(2).length;
 
 /**
  * The model of a variant's page blocks (lh-com tools/library/structure.mjs chooseModels, for the
- * a3133e0 rules): multi, one item row, the cell count of the item rows whose model the most blocks
- * fit with every row; otherwise the blocks' most common rows-and-cells shape, per cell the types
- * its blocks share. Returns { model: per row per cell the field count, types, fits: blocks that
+ * a3133e0 rules): multi, one item row, of the item rows with the same cells and first field types
+ * the ones whose model the most blocks fit with every row; otherwise the blocks' shape (rows,
+ * cells, first field types) whose model the most blocks fit, per cell the types its blocks share. Returns { model: per row per cell the field count, types, fits: blocks that
  * resolve, sample: the first of them }; ties go to the model with more fields.
  */
 export function chooseModel(blocks, multi) {
   const described = blocks.map((b) => ({ b, d: describeBlockDiv(b, { normalize: true }) }));
   const candidates = [];
+  // a row's key: its cells and each cell's first field type ("image|text")
+  const rowKey = (r) => r.cells.map((c) => c.fields[0]?.type).join('|');
   if (multi) {
-    const counts = [...new Set(described.flatMap(({ d }) => d.rows.map((r) => r.cells.length)))];
-    counts.forEach((n) => {
-      const rows = described.flatMap(({ d }) => d.rows.filter((r) => r.cells.length === n));
+    const keys = [...new Set(described.flatMap(({ d }) => d.rows.map(rowKey)))];
+    keys.forEach((k) => {
+      const rows = described.flatMap(({ d }) => d.rows.filter((r) => rowKey(r) === k));
       const types = [rows[0].cells.map((_, ci) => cellModel(rows.map((r) => r.cells[ci].fields)))];
       candidates.push({
         types,
@@ -315,7 +317,7 @@ export function chooseModel(blocks, multi) {
       });
     });
   } else {
-    const shape = (d) => d.rows.map((r) => r.cells.length).join(',');
+    const shape = (d) => d.rows.map(rowKey).join(',');
     [...new Set(described.map(({ d }) => shape(d)))].forEach((s) => {
       const group = described.filter(({ d }) => shape(d) === s);
       const types = group[0].d.rows.map((row, ri) => row.cells
@@ -369,4 +371,20 @@ export function trimToModel(block, model, multi, { rows = 6 } = {}) {
     if (n && !cell.querySelector(':scope > blockquote')) [...cell.children].slice(n).forEach((el) => el.remove());
   }));
   return copy;
+}
+
+/**
+ * The pages (sorted) whose every block of the variant resolves against an entry's labelled
+ * fields; uses: [{ path, block }]. An entry without valid fields fits no page.
+ */
+export function fitPages(entry, uses, multi) {
+  const { defs, errors } = fieldDefinitions(entry, { multi });
+  if (errors.length) return [];
+  const bad = new Set();
+  const all = new Set();
+  uses.forEach(({ path, block }) => {
+    all.add(path);
+    if (resolveBlock(block, defs, { multi }).length) bad.add(path);
+  });
+  return [...all].filter((p) => !bad.has(p)).sort();
 }
