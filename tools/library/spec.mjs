@@ -6,7 +6,8 @@
  * description. The words come from the blocks' code (blocks/<block>/<block>.js and .css).
  * labels: per template row index ('item' for multi blocks) a list per cell of labels by position;
  * fields without one are named by their kind (compose.mjs defaultLabels); columnLabels: an
- * item's cells are columns ("Column 1", "Column 2, line 2"); byColumns: each entry names its
+ * item's cells are columns ("Column 1", "Column 2, line 2"); usedOn: the page a block is on when
+ * the query index lists none (the editors' meta pages); byColumns: each entry names its
  * column count, and build-library.mjs --columns adds one per further column count the pages use.
  */
 
@@ -24,6 +25,7 @@ export const SPEC = {
   },
   approvals: {
     title: 'Approvals',
+    usedOn: '/migration-status/freigaben',
     tags: 'Freigabe, Vier-Augen-Prinzip, Veröffentlichung, approval, publish',
     labels: { 0: [['IGNORE']] },
     variants: {
@@ -32,6 +34,7 @@ export const SPEC = {
   },
   'audit-trail': {
     title: 'Audit trail',
+    usedOn: '/migration-status/audit',
     tags: 'Änderungsprotokoll, Protokoll, Änderungen, log, changes',
     labels: { 0: [['IGNORE']] },
     variants: {

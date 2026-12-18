@@ -95,7 +95,8 @@ function entryHtml(block, n, extra) {
   const spec = SPEC[d.name];
   const [base, sentence] = words(d.name, d.variant, extra ? 1 : n);
   const plain = spec.byColumns && d.rows.length ? `${base}, ${columns(d.rows[0].cells.length)}` : base;
-  const pages = pagesOf(variantKey(d.name, d.variant));
+  const indexed = pagesOf(variantKey(d.name, d.variant));
+  const pages = !indexed.length && spec.usedOn ? [spec.usedOn] : indexed;
   const html = normalizeBlockHtml(block);
   const t = describeBlockDiv(parse(html).querySelector('body > div'));
   let fields = '';
