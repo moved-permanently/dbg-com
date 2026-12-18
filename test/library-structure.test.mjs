@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parse, normalizeCell, describeBlockDiv, matchFieldCount, libraryEntries, fieldDefinitions,
-  resolveBlock, entryFit, variantKey, pickEntry, chooseModel, trimToModel,
+  resolveBlock, entryFit, variantKey, pickEntry, chooseModel, chooseModels, trimToModel,
 } from '../tools/library/structure.mjs';
 
 const block = (html) => parse(html).querySelector('body > div');
@@ -178,4 +178,15 @@ test('trimToModel: a copy of the sample cut to the model (multi: the first item,
   assert.equal(t.outerHTML, '<div class="teaser-grid cols-2"><div><div><p><img src="a.jpg"></p></div><div><h3>A</h3><p>x</p></div></div><div><div><p><img src="b.jpg"></p></div><div><h3>B</h3><p>x</p><p>z</p></div></div></div>');
   const s = block('<div class="accordion"><div><div>T</div></div><div><div><p>a</p><p>b</p></div></div></div>');
   assert.equal(trimToModel(s, [[1], [1]], false).outerHTML, '<div class="accordion"><div><div><p>T</p></div></div><div><div><p>a</p></div></div></div>');
+});
+
+test('chooseModels: models for the blocks the earlier ones leave, while one fits at least `min`', () => {
+  const t = (cols) => `<div class="table"><div>${'<div><p>h</p></div>'.repeat(cols)}</div><div>${'<div><p>v</p></div>'.repeat(cols)}</div></div>`;
+  const blocks = [t(3), t(3), t(3), t(2), t(2), t(5)].map(block);
+  const models = chooseModels(blocks, true, { min: 2 });
+  assert.deepEqual(models.map((m) => m.model), [[[1, 1, 1]], [[1, 1]]]);
+  assert.deepEqual(models.map((m) => m.fits), [3, 2]);
+  assert.equal(models[1].sample, blocks[3]);
+  assert.equal(chooseModels(blocks, true, { min: 2, max: 1 }).length, 1);
+  assert.equal(chooseModels(blocks, true, { min: 1 }).length, 3);
 });
