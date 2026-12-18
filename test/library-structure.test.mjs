@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parse, normalizeCell, describeBlockDiv, matchFieldCount, libraryEntries, fieldDefinitions,
-  resolveBlock, entryFit, variantKey, pickEntry, chooseModel, chooseModels, trimToModel,
+  resolveBlock, entryFit, variantKey, pickEntry, chooseModel, chooseModels, trimToModel, fitPages,
 } from '../tools/library/structure.mjs';
 
 const block = (html) => parse(html).querySelector('body > div');
@@ -189,4 +189,14 @@ test('chooseModels: models for the blocks the earlier ones leave, while one fits
   assert.equal(models[1].sample, blocks[3]);
   assert.equal(chooseModels(blocks, true, { min: 2, max: 1 }).length, 1);
   assert.equal(chooseModels(blocks, true, { min: 1 }).length, 3);
+});
+
+test('fitPages: the pages whose every block of the variant resolves against an entry', () => {
+  const entry = libraryEntries(doc(`${CARD}${meta([['fields', fields([[['Image'], ['Title', 'Text']]], 2)]])}`))[0];
+  const ok = block('<div class="cards listing"><div><div><img src="c.jpg"></div><div><p>T</p><p>x</p></div></div></div>');
+  const bad = block('<div class="cards listing"><div><div></div><div><p>T</p><p>x</p></div></div></div>');
+  const uses = [{ path: '/a', block: ok }, { path: '/b', block: ok }, { path: '/b', block: bad }, { path: '/c', block: ok }];
+  assert.deepEqual(fitPages(entry, uses, true), ['/a', '/c']);
+  // an entry without valid fields fits no page
+  assert.deepEqual(fitPages(libraryEntries(doc(CARD))[0], uses, true), []);
 });
