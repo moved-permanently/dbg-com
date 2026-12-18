@@ -200,3 +200,13 @@ test('fitPages: the pages whose every block of the variant resolves against an e
   // an entry without valid fields fits no page
   assert.deepEqual(fitPages(libraryEntries(doc(CARD))[0], uses, true), []);
 });
+
+test('chooseModel: blocks decide, not rows (two long blocks of text cards lose to three short image ones)', () => {
+  const img = '<div><div><p><img src="a.jpg"></p></div><div><p>T</p><p>x</p></div></div>';
+  const txt = '<div><div><p>K</p></div><div><p>T</p><p>x</p></div></div>';
+  const blocks = [img, img, img, txt.repeat(7), txt.repeat(7)].map((rows) => block(`<div class="cards listing no-title">${rows}</div>`));
+  const m = chooseModel(blocks, true);
+  assert.equal(m.fits, 3);
+  assert.deepEqual(m.types[0][0], ['image']);
+  assert.equal(m.sample, blocks[0]);
+});
