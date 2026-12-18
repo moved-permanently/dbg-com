@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parse, normalizeCell, describeBlockDiv, matchFieldCount, libraryEntries, fieldDefinitions,
-  resolveBlock, entryFit, variantKey, pickEntry,
+  resolveBlock, entryFit, variantKey, pickEntry, chooseModel, trimToModel,
 } from '../tools/library/structure.mjs';
 
 const block = (html) => parse(html).querySelector('body > div');
@@ -136,4 +136,46 @@ test('variantKey: block name and variant as fields.js normalizes them (order of 
   assert.equal(variantKey('cards', 'listing, no-title'), variantKey('Cards', 'no-title,listing'));
   assert.notEqual(variantKey('cards', 'listing'), variantKey('cards', ''));
   assert.equal(variantKey('teaser-grid', ''), 'teaser grid|');
+});
+
+test('chooseModel: the shape most page blocks share, each cell cut to the fields they all have', () => {
+  const blocks = [
+    '<div class="teaser-grid cols-2"><div><div><p><img src="a.jpg"></p></div><div><h3>A</h3><p>x</p><p>y</p></div></div><div><div><p><img src="b.jpg"></p></div><div><h3>B</h3><p>x</p></div></div></div>',
+    '<div class="teaser-grid cols-2"><div><div><p><img src="c.jpg"></p></div><div><h3>C</h3><p>x</p></div></div></div>',
+    '<div class="teaser-grid cols-2"><div><div><h3>D</h3><p>x</p></div></div></div>',
+  ].map(block);
+  // multi: item rows of two cells win (two blocks), the content cell keeps heading and text
+  const m = chooseModel(blocks, true);
+  assert.equal(m.sample, blocks[0]);
+  assert.deepEqual(m.model, [[1, 2]]);
+  assert.equal(m.fits, 2);
+  // not multi: blocks grouped by rows and cells; the largest group
+  const single = [
+    '<div class="accordion"><div><div><p>T</p></div></div></div>',
+    '<div class="accordion"><div><div><p>T</p></div></div><div><div><p>a</p><ul><li>b</li></ul></div></div></div>',
+    '<div class="accordion"><div><div><p>U</p></div></div></div>',
+  ].map(block);
+  const s = chooseModel(single, false);
+  assert.equal(s.sample, single[0]);
+  assert.deepEqual(s.model, [[1]]);
+  assert.equal(s.fits, 2);
+  // types that differ at the first position keep one field: the most common type's row decides
+  const mixed = [
+    '<div class="x"><div><div><p>t</p></div></div></div>',
+    '<div class="x"><div><div><ul><li>l</li></ul></div></div></div>',
+    '<div class="x"><div><div><p>u</p><p>v</p></div></div></div>',
+  ].map(block);
+  const x = chooseModel(mixed, false);
+  assert.deepEqual(x.model, [[1]]);
+  assert.equal(x.fits, 2);
+  assert.equal(x.sample, mixed[0]);
+});
+
+test('trimToModel: a copy of the sample cut to the model (multi: the first item, at most `rows` rows)', () => {
+  const b = block('<div class="teaser-grid cols-2"><div><div><p><img src="a.jpg"></p></div><div><h3>A</h3><p>x</p><p>y</p></div></div><div><div><p><img src="b.jpg"></p></div><div><h3>B</h3><p>x</p><p>z</p></div></div><div><div><p><img src="c.jpg"></p></div><div><h3>C</h3><p>x</p></div></div></div>');
+  const t = trimToModel(b, [[1, 2]], true, { rows: 2 });
+  assert.notEqual(t, b);
+  assert.equal(t.outerHTML, '<div class="teaser-grid cols-2"><div><div><p><img src="a.jpg"></p></div><div><h3>A</h3><p>x</p></div></div><div><div><p><img src="b.jpg"></p></div><div><h3>B</h3><p>x</p><p>z</p></div></div></div>');
+  const s = block('<div class="accordion"><div><div>T</div></div><div><div><p>a</p><p>b</p></div></div></div>');
+  assert.equal(trimToModel(s, [[1], [1]], false).outerHTML, '<div class="accordion"><div><div><p>T</p></div></div><div><div><p>a</p></div></div></div>');
 });
