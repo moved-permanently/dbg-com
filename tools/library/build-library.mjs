@@ -14,12 +14,13 @@
  *
  * Samples: --src <dir> holds the current library documents (<block>.html, DA source); their
  * tables are kept in order, with their sample content. --add <block[:options]>,… adds an entry for
- * a variant the pages use, its sample from the first page (sorted) that uses it (a site without a
- * library starts from --add). Usage: --pages <dir> holds the DA source of the site's pages
+ * a variant the pages use, its sample a page block cut to the model most of the variant's blocks
+ * share (structure.mjs chooseModel, trimToModel; a site without a library starts from --add).
+ * Usage: --pages <dir> holds the DA source of the site's pages
  * (<path>.html, as ~/projects/dbg/work/block-library-2026-12-18/pages/scan.py reads them).
  *
  * usage: node tools/library/build-library.mjs --site dbg-com --pages <dir> --out <dir>
- *          [--src <dir>] [--add cards:listing,teaser] [--used]
+ *          [--src <dir>] [--add cards:listing,teaser] [--used] [--columns]
  *   --used: add an entry for every block and variant the pages use that has a spec and none yet
  * Then: node tools/library/check-library.mjs --site <site> --lib <out> --pages <dir>
  */
@@ -28,7 +29,7 @@ import {
 } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
-  parse, describeBlockDiv, variantKey,
+  parse, describeBlockDiv, variantKey, chooseModel, chooseModels, trimToModel,
 } from './structure.mjs';
 import {
   headingText, defaultLabels, fieldsTableHtml, metadataHtml, usageSentence, indexSheets,
@@ -83,11 +84,17 @@ function words(name, variant, n) {
   return v;
 }
 
-/** an entry's HTML: H2, the block as the editor stores it, its library-metadata */
-function entryHtml(block, n) {
+const columns = (n) => (n === 1 ? '1 column' : `${n} columns`);
+
+/**
+ * an entry's HTML: H2, the block as the editor stores it, its library-metadata; extra: an entry
+ * --columns added (the variant's words); byColumns blocks name their column count
+ */
+function entryHtml(block, n, extra) {
   const d = describeBlockDiv(block);
   const spec = SPEC[d.name];
-  const [plain, sentence] = words(d.name, d.variant, n);
+  const [base, sentence] = words(d.name, d.variant, extra ? 1 : n);
+  const plain = spec.byColumns && d.rows.length ? `${base}, ${columns(d.rows[0].cells.length)}` : base;
   const pages = pagesOf(variantKey(d.name, d.variant));
   const html = normalizeBlockHtml(block);
   const t = describeBlockDiv(parse(html).querySelector('body > div'));
@@ -122,11 +129,11 @@ function entryHtml(block, n) {
 function documentHtml(name, sections) {
   const counts = new Map();
   const entries = [];
-  const body = sections.map((items) => `<div>\n${items.map(({ block, after }) => {
+  const body = sections.map((items) => `<div>\n${items.map(({ block, after, extra }) => {
     const d = describeBlockDiv(block);
     const k = variantKey(d.name, d.variant);
-    counts.set(k, (counts.get(k) || 0) + 1);
-    const { entry, html } = entryHtml(block, counts.get(k));
+    if (!extra) counts.set(k, (counts.get(k) || 0) + 1);
+    const { entry, html } = entryHtml(block, counts.get(k) || 1, extra);
     entries.push(entry);
     return `${html}${after.length ? `\n${after.map((el) => el.outerHTML).join('\n')}` : ''}`;
   }).join('\n')}\n</div>`).join('\n');
@@ -160,11 +167,19 @@ function currentSections(html) {
   }).filter((items) => items.length);
 }
 
-/** a sample for a variant the pages use: the block of the first page (sorted) using it */
+/**
+ * a sample for a variant the pages use: of the blocks that fit the model most of its blocks share
+ * (structure.mjs chooseModel), the first (pages sorted), cut to the model
+ */
 function sampleBlock(key) {
   const u = usage.get(key);
   if (!u) throw new Error(`no page uses ${key}`);
-  return u.uses[0].block;
+  const multi = !!SPEC[u.name]?.multi;
+  const m = chooseModel(u.uses.map((x) => x.block), multi);
+  const from = u.uses.find((x) => x.block === m.sample).path;
+  return {
+    block: trimToModel(m.sample, m.model, multi), from, fits: m.fits, of: u.uses.length,
+  };
 }
 
 const docs = new Map();
@@ -187,12 +202,33 @@ if (argv.includes('--used')) {
 }
 const added = [];
 [...new Set(adds)].filter((key) => !have.has(key)).forEach((key) => {
-  const block = sampleBlock(key);
+  const {
+    block, from, fits, of,
+  } = sampleBlock(key);
   const { name } = describeBlockDiv(block);
   if (!docs.has(name)) docs.set(name, []);
   docs.get(name).push([{ block, after: [] }]);
-  added.push(`${key} (from ${usage.get(key).uses[0].path})`);
+  added.push(`${key} (from ${from}, its model fits ${fits} of ${of} blocks)`);
 });
+
+// --columns: for blocks whose items are table rows (spec byColumns), an entry per further column
+// count at least 3 blocks of the variant use, so the extension finds one that fits
+if (argv.includes('--columns')) {
+  [...docs.entries()].filter(([name]) => SPEC[name]?.byColumns).forEach(([, sections]) => {
+    const own = sections.flat().map(({ block }) => describeBlockDiv(block));
+    [...new Set(own.map((d) => variantKey(d.name, d.variant)))].forEach((key) => {
+      const counts = new Set(own.filter((d) => variantKey(d.name, d.variant) === key)
+        .map((d) => d.rows[0]?.cells.length));
+      chooseModels((usage.get(key)?.uses || []).map((x) => x.block), true).forEach((m) => {
+        const n = m.model[0].length;
+        if (counts.has(n)) return;
+        counts.add(n);
+        sections.push([{ block: trimToModel(m.sample, m.model, true), after: [], extra: true }]);
+        added.push(`${key}, ${columns(n)} (fits ${m.fits} blocks)`);
+      });
+    });
+  });
+}
 
 mkdirSync(join(OUT, 'blocks'), { recursive: true });
 const manifest = [];

@@ -6,7 +6,8 @@
  * description. The words come from the blocks' code (blocks/<block>/<block>.js and .css).
  * labels: per template row index ('item' for multi blocks) a list per cell of labels by position;
  * fields without one are named by their kind (compose.mjs defaultLabels); columnLabels: an
- * item's cells are columns ("Column 1", "Column 2, line 2").
+ * item's cells are columns ("Column 1", "Column 2, line 2"); byColumns: each entry names its
+ * column count, and build-library.mjs --columns adds one per further column count the pages use.
  */
 
 export const SPEC = {
@@ -87,6 +88,9 @@ export const SPEC = {
     tags: 'Spalten, Zitat, Porträt, quote, columns',
     variants: {
       quote: ['quote beside a portrait', 'A quote with the portrait of the person beside it, one row per quote'],
+      'text, contacts': ['grid of contact entries', 'Columns of contact entries, the Eurex contact grid'],
+      facts: ['product facts on a navy band', 'The facts row of a Eurex product page: its section becomes a navy band with a green title'],
+      text: ['two columns of text', 'Two half-width columns of text, top-aligned, stacked on phones'],
     },
   },
   'content-api': {
@@ -115,6 +119,14 @@ export const SPEC = {
       '': ['year and month calendar of events', 'An interactive calendar with year and month views; one row per event with start, end (dd.MM.yyyy HH:mm), title, links and an optional calendar file'],
     },
   },
+  fragment: {
+    title: 'Fragment',
+    tags: 'Fragment, Baustein, wiederverwenden, einbinden, include',
+    labels: { 0: [['Fragment link']] },
+    variants: {
+      '': ['content of another document', 'Shows the content of another document, from its link'],
+    },
+  },
   'further-information': {
     title: 'Further information',
     tags: 'Weitere Informationen, Links, Linkliste, related links',
@@ -123,6 +135,7 @@ export const SPEC = {
       '': ['grey box with a list of links', 'The Weitere Informationen box: a heading and a list of links with arrows'],
       links: ['plain link list in the text', 'A heading and a list of links between grey rules, in the running text'],
       band: ['full-width grey band with a white link box', 'The article pages\' further-information row: a grey band across the page with the heading on it and the links in a white box'],
+      contents: ['overview of the article\'s parts', 'The Overview of content box: a navy title and the article\'s parts in two columns, the part on this page in green'],
       'band, compact': ['grey band with a smaller heading', 'The listing pages\' further-information row: the same band with a smaller heading'],
     },
   },
@@ -273,6 +286,8 @@ export const SPEC = {
       'inline, 5': ['slider in the text column, five seconds per slide', 'A slider inside the content column with the text over the picture, changing slides every 5 seconds'],
       headline: ['page title on a picture', 'The one-slide title stage of a landing page: the page title and a short text on the picture'],
       inline: ['slider in the text column', 'A slider inside the content column with the text over the picture'],
+      0: ['picture under the header, no autoplay', 'The Eurex picture stage under the header, 549 px high, with the page title; slides do not change by themselves'],
+      '0, large': ['tall picture under the header, no autoplay', 'The full-size Eurex stage of the home and market pages, 770 px high; slides do not change by themselves'],
     },
   },
   'sub-navigation': {
@@ -287,15 +302,18 @@ export const SPEC = {
     title: 'Table',
     multi: true,
     columnLabels: true,
+    byColumns: true,
     tags: 'Tabelle, Daten, Zeilen, Spalten, table',
     variants: {
-      '': ['table with striped rows', 'A data table with grey and white rows; one block row per table row, one cell per column'],
+      '': ['striped rows', 'A data table with grey and white rows; one block row per table row, one cell per column'],
       spaced: ['striped table with space below', 'The striped table with an empty line of space before the next block'],
       'styling-2': ['striped table, second source style', 'The striped table as the source\'s second table style; looks like the default'],
       'spaced, styling-2': ['striped table, second source style, space below', 'The second source style with an empty line of space after the table'],
       'col-blue-2': ['striped table with the second column in light blue', 'The striped table with its second column painted light blue, as in the monthly figures'],
       wide: ['wide table that scrolls sideways on phones', 'A table that keeps its desktop width on phones and scrolls sideways instead of wrapping its cells'],
       'spaced, wide': ['wide table that scrolls sideways, space below', 'The wide table with an empty line of space after it'],
+      'head-navy': ['navy header row', 'A Eurex table whose first row is navy with white text'],
+      'head-navy, cells-grey': ['navy header row, grey cells', 'A Eurex table with a navy first row and its other filled cells on grey'],
     },
   },
   tabs: {
@@ -307,6 +325,7 @@ export const SPEC = {
       panels: ['tabs that switch the sections below', 'In-page tabs: one row per tab label; the sections after the block, one per tab, become its panels'],
       '': ['tab strip linking to sibling pages', 'A tab strip of a page family: the current tab in bold, the others linking to their own pages'],
       'panels, vertical': ['tabs in a column left of the panels', 'In-page tabs with the labels in a column left of the panel from 769 px'],
+      'panels, vertical, hub': ['resource hub tabs on a navy band', 'The Eurex Resource Hub: on a navy band, white tab labels in a column beside the panel, each entry a dark card'],
     },
   },
   'teaser-grid': {
@@ -325,6 +344,35 @@ export const SPEC = {
       'cols-4, natural': ['pictures at their own size, four per row', 'Cards that show only a picture at its own size, such as key figure graphics, four per row'],
       'cols-2, contact, light-blue': ['contact boxes, the first on light blue', 'Contact boxes, two per row, the first on a light blue ground'],
       'cols-3, media, carousel': ['media albums as a strip with arrows', 'Media library albums as a strip of three with arrows and dots'],
+      'cols-1, results': ['result cards, one per row', 'Grey result cards, one per row, as on the Eurex search and list pages'],
+      'cols-1, special, blue': ['navy box across the column', 'A navy box with white heading and text across the content column'],
+      'cols-1, special': ['grey box across the column', 'A grey box with heading and text across the content column'],
+      'cols-1': ['one card per row', 'Cards one per row across the content column'],
+      'cols-1, special, shape-1': ['grey box with corner shapes', 'A grey box across the column with the decorative shapes in its lower right corner'],
+      'cols-2, special': ['grey boxes, two per row', 'Grey boxes with heading, text and links, two per row'],
+      'cols-2, highlight-1': ['two cards, the first navy', 'Two cards per row, the first on navy, the second grey'],
+      'cols-1, contact, results': ['contact card as a result', 'A grey contact card, one per row, as on the Eurex search and list pages'],
+      'cols-2, bg-1, bg-2': ['two cards filled with pictures', 'Two cards per row, each with a picture filling the card behind its text'],
+      'cols-2, highlight-2': ['two cards, the second navy', 'Two cards per row, the second on navy, the first grey'],
+      'cols-3': ['three cards per row', 'Cards, three per row'],
+      'cols-4, contact': ['contact cards, four per row', 'Plain contact cards with name, phone and mail, four per row'],
+      'cols-3, highlight-1, highlight-3': ['three cards, first and third navy', 'Three cards per row, the first and third on navy, the second grey'],
+      'cols-2, highlight-2, bg-1': ['a picture card beside a navy card', 'Two cards: the first filled with a picture, the second on navy'],
+      'cols-1, special, blue, shape-1': ['navy box with corner shapes', 'A navy box across the column with the decorative shapes in its lower right corner'],
+      'cols-2, special, shape-1, shape-2': ['two grey boxes with corner shapes', 'Two grey boxes per row, each with the decorative shapes in its corner'],
+      'cols-3, highlight-2, shape-1, shape-2, shape-3': ['three cards with corner shapes, the second navy', 'Three cards per row with the decorative shapes in their corners, the second on navy'],
+      'cols-2, bg-1': ['a picture card and a grey card', 'Two cards per row, the first filled with a picture'],
+      'cols-3, special': ['grey boxes, three per row', 'Grey boxes with heading, text and links, three per row'],
+      'cols-2, highlight-1, bg-2': ['a navy card beside a picture card', 'Two cards: the first on navy, the second filled with a picture'],
+      'cols-3, highlight-1, highlight-3, shape-1, shape-2, shape-3': ['three cards with corner shapes, first and third navy', 'Three cards per row with the decorative shapes in their corners, the first and third on navy'],
+      'cols-3, highlight-2': ['three cards, the second navy', 'Three cards per row, the second on navy'],
+      'cols-2, highlight-1, shape-1, shape-2': ['two cards with corner shapes, the first navy', 'Two cards per row with the decorative shapes in their corners, the first on navy'],
+      'cols-3, highlight-2, shape-2, shape-3': ['three cards, the second navy, shapes on two', 'Three cards per row, the second on navy, the second and third with the decorative shapes'],
+      'cols-5, stats': ['five statistics tiles', 'Five tiles, each a large bold number over its label, such as event statistics'],
+      'cols-3, special, shape-1, shape-2, shape-3': ['grey boxes with corner shapes, three per row', 'Three grey boxes per row, each with the decorative shapes in its corner'],
+      'cols-3, bg-1, bg-3': ['three cards, first and third filled with pictures', 'Three cards per row, the first and third filled with a picture'],
+      'cols-3, special, blue': ['navy boxes, three per row', 'Navy boxes with white heading and text, three per row'],
+      'cols-2, bg-2': ['a grey card and a picture card', 'Two cards per row, the second filled with a picture'],
     },
   },
   teaser: {
@@ -332,6 +380,7 @@ export const SPEC = {
     tags: 'Teaser, Banner, Bild, Hinweis, call to action',
     variants: {
       background: ['picture behind the text', 'The picture fills the band behind the heading, text and button'],
+      shapes: ['navy band with corner shapes', 'The Eurex teaser band on navy before the footer, with the decorative shapes'],
       '': ['picture left, text on a dark panel right', 'A picture on the left and a dark panel with heading, text and button on the right'],
     },
   },

@@ -269,3 +269,104 @@ export function pickEntry(entries, block, multi) {
   return entries.map((e) => ({ e, fit: entryFit(e, block, multi) }))
     .reduce((best, x) => (!best || x.fit > best.fit ? x : best), null)?.e || null;
 }
+
+/**
+ * The field types a set of cells shares: of the cells whose first field has the most common
+ * type, the longest run of types they all have (at least one field).
+ */
+function cellModel(cells) {
+  const counts = new Map();
+  cells.forEach((fields) => counts.set(fields[0]?.type, (counts.get(fields[0]?.type) || 0) + 1));
+  const top = [...counts].sort((a, b) => b[1] - a[1])[0][0];
+  const own = cells.filter((fields) => fields[0]?.type === top);
+  const types = [top];
+  const same = (i) => own.every((f) => f[i] && f[i].type === own[0][i].type);
+  for (let i = 1; same(i); i += 1) types.push(own[0][i].type);
+  return types;
+}
+
+/** whether a row resolves against a row model (per cell the field types) */
+const rowFits = (types, row) => row.cells.length === types.length
+  && types.every((t, ci) => {
+    const fields = matchFieldCount(row.cells[ci].fields, t.length);
+    return fields.length >= t.length && t.every((type, fi) => fields[fi].type === type);
+  });
+
+const modelSize = (model) => model.flat(2).length;
+
+/**
+ * The model of a variant's page blocks (lh-com tools/library/structure.mjs chooseModels, for the
+ * a3133e0 rules): multi, one item row, the cell count of the item rows whose model the most blocks
+ * fit with every row; otherwise the blocks' most common rows-and-cells shape, per cell the types
+ * its blocks share. Returns { model: per row per cell the field count, types, fits: blocks that
+ * resolve, sample: the first of them }; ties go to the model with more fields.
+ */
+export function chooseModel(blocks, multi) {
+  const described = blocks.map((b) => ({ b, d: describeBlockDiv(b, { normalize: true }) }));
+  const candidates = [];
+  if (multi) {
+    const counts = [...new Set(described.flatMap(({ d }) => d.rows.map((r) => r.cells.length)))];
+    counts.forEach((n) => {
+      const rows = described.flatMap(({ d }) => d.rows.filter((r) => r.cells.length === n));
+      const types = [rows[0].cells.map((_, ci) => cellModel(rows.map((r) => r.cells[ci].fields)))];
+      candidates.push({
+        types,
+        fit: ({ d }) => d.rows.length > 0 && d.rows.every((r) => rowFits(types[0], r)),
+      });
+    });
+  } else {
+    const shape = (d) => d.rows.map((r) => r.cells.length).join(',');
+    [...new Set(described.map(({ d }) => shape(d)))].forEach((s) => {
+      const group = described.filter(({ d }) => shape(d) === s);
+      const types = group[0].d.rows.map((row, ri) => row.cells
+        .map((_, ci) => cellModel(group.map(({ d }) => d.rows[ri].cells[ci].fields))));
+      candidates.push({
+        types,
+        fit: ({ d }) => d.rows.length === types.length
+          && d.rows.every((r, ri) => rowFits(types[ri], r)),
+      });
+    });
+  }
+  const best = candidates.map((c) => ({ ...c, fits: described.filter(c.fit) }))
+    .sort((a, b) => (b.fits.length - a.fits.length)
+      || (modelSize(b.types) - modelSize(a.types)))[0];
+  return {
+    model: best.types.map((row) => row.map((t) => t.length)),
+    types: best.types,
+    fits: best.fits.length,
+    blocks: best.fits.map(({ b }) => b),
+    sample: best.fits[0]?.b || blocks[0],
+  };
+}
+
+/**
+ * chooseModel, then again for the blocks the models so far leave (a table's other column counts),
+ * while the next model fits at least `min` blocks; at most `max` models.
+ */
+export function chooseModels(blocks, multi, { min = 3, max = 6 } = {}) {
+  const models = [];
+  let rest = blocks;
+  while (rest.length && models.length < max) {
+    const m = chooseModel(rest, multi);
+    if (m.fits < min || (models.length && !m.fits)) break;
+    models.push(m);
+    rest = rest.filter((b) => !m.blocks.includes(b));
+  }
+  return models;
+}
+
+/**
+ * A copy of a sample block, its cells as the DA editor stores them, cut to a model: every cell to
+ * its field count (multi: the first item's cells, and at most `rows` rows).
+ */
+export function trimToModel(block, model, multi, { rows = 6 } = {}) {
+  const copy = block.cloneNode(true);
+  [...copy.children].forEach((row) => [...row.children].forEach(normalizeCell));
+  if (multi) [...copy.children].slice(rows).forEach((row) => row.remove());
+  const trimmed = multi ? [...copy.children].slice(0, 1) : [...copy.children];
+  trimmed.forEach((row, ri) => [...row.children].forEach((cell, ci) => {
+    const n = model[ri]?.[ci];
+    if (n && !cell.querySelector(':scope > blockquote')) [...cell.children].slice(n).forEach((el) => el.remove());
+  }));
+  return copy;
+}
