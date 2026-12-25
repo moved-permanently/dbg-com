@@ -139,6 +139,7 @@ test('plan rows: state, last run with ok or error, summary, file date, next run,
     summary: '5,557 checked · 1 new · 0 changed · 1 removed',
     fileDate: 'file of 30 Nov 2026',
     next: '1 Dec, 02:52',
+    results: [{ text: 'Product search', href: 'https://deutsche-boerse.goeslive.today/dbg-en/product-search' }],
     canRun: true,
     error: '',
   });

@@ -459,7 +459,8 @@ showcase, so a list item links to our page once it is live.
      (`https://deutsche-boerse.goeslive.today/migration-status/import-center`, the same sign-in as
      the status pages).
   2. Under "Hand an announcement back to editors", paste the announcement's address on the showcase
-     or on www, or its path, and choose **Hand back**. The answer names the path. From now on the
+     or on www, or its path (or **Use** one of the three newest listed there), and choose
+     **Hand back**. The answer names the path. From now on the
      overlay answers 404 there, and the plan never copies the path again (state `released`).
   3. Open the DA document at that path ("Open the DA document"; create it there if it does not
      exist yet), then **Preview** and **Publish** it in DA or with the Sidekick. Until you do, the
@@ -650,7 +651,8 @@ newest) the figures are www's as before, `figures: { source: 'www' }`, no note.
 The monitor offers `sr<YYYYMMDD>.txt` beside the drop (`GET /api/import/sample/eurex-trading-report`)
 for the last completed trading day. It is built from the Eurex futures figures the Worker already
 read for the futures table (kept in D1 `futures_seen`, at most once in 10 minutes per product):
-volume and open interest per contract month as www.eurex.com showed them, last as www's. The rest
+volume and open interest per contract month as www.eurex.com showed them, last as www's (figures
+without any volume, as www shows them before a trading day starts, never replace kept ones). The rest
 is invented and the file says so in a Testdaten line, which its pages show: trades, open, high and
 low, two options products (OTST1, OTST2), the product groups, the Index Information row. Every
 check holds. It makes no www read of its own; before the futures table was read once it answers

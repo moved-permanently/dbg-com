@@ -34,7 +34,10 @@ const SEEN_TABLE = `CREATE TABLE IF NOT EXISTS futures_seen (product TEXT PRIMAR
 const SEEN_EVERY_MS = 10 * 60000;
 const seenAt = new WeakMap();
 
-/** keeps www's figures of a product (expiry, volume, open interest, last, settlement) */
+/**
+ * keeps www's figures of a product (expiry, volume, open interest, last, settlement). Before a
+ * trading day starts www shows no volume at all: such figures never replace kept ones.
+ */
 export async function keepFuturesSeen(env, product, expiries, now = Date.now()) {
   const db = env?.IMPORTS;
   if (!db || typeof db !== 'object') return;
@@ -49,10 +52,12 @@ export async function keepFuturesSeen(env, product, expiries, now = Date.now()) 
     last: e.last ?? null,
     settlement: e.settlement ?? null,
   }));
+  const conflict = rows.some((r) => r.volume > 0)
+    ? 'DO UPDATE SET at = excluded.at, expiries = excluded.expiries' : 'DO NOTHING';
   try {
     await db.prepare(SEEN_TABLE).run();
     await db.prepare(`INSERT INTO futures_seen (product, at, expiries) VALUES (?, ?, ?)
-      ON CONFLICT(product) DO UPDATE SET at = excluded.at, expiries = excluded.expiries`)
+      ON CONFLICT(product) ${conflict}`)
       .bind(product, new Date(now).toISOString(), JSON.stringify(rows)).run();
   } catch {
     // a help for the showcase file, never a reason to fail the quotes

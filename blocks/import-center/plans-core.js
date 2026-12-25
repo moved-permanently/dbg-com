@@ -5,6 +5,7 @@
  * Unit tests: test/import-center-plans.test.mjs.
  */
 import { errorView, callJson } from './import-core.js';
+import { resultLinks } from './results-core.js';
 import { countText } from '../../scripts/counts.js';
 
 export const PLANS_SHEET_URL = 'https://da.live/sheet#/moved-permanently/dbg-com/import-plans';
@@ -74,6 +75,7 @@ export function planRows(answer) {
       summary: planSummary(last?.summary),
       fileDate: fileDateLabel(last?.summary?.fileDate),
       next: nextText(item),
+      results: resultLinks({ target: item.target, feed: item.feed }),
       canRun: !item.error && Boolean(item.plan) && item.state !== 'drop',
       error: item.error || '',
     };

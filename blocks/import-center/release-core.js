@@ -6,11 +6,17 @@
  * API: GET and POST /api/import/announcements (docs/feeds.md). Same-origin, signed in.
  * Unit tests: test/import-center-release.test.mjs.
  */
-import { errorView, callJson } from './import-core.js';
+import { HOST, errorView, callJson } from './import-core.js';
 import { frankfurtTime } from './plans-core.js';
 
 export const DA_EDIT = 'https://da.live/edit#/moved-permanently/dbg-com';
 const API = '/api/import/announcements';
+/** the announcements to choose from: the newest notifications of major holdings */
+export const SUGGESTIONS_URL = '/api/news?source=dbg-voting-rights&lang=en&limit=10';
+const SUGGESTIONS_MAX = 3;
+const day = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+});
 
 /** { url, init } for POST /api/import/announcements { path, undo } */
 export function releaseRequest(path, { undo = false } = {}) {
@@ -66,4 +72,21 @@ export async function release(path, { undo = false } = {}, fetchFn = defaultFetc
 export async function loadReleased(fetchFn = defaultFetch) {
   const r = await callJson(API, { credentials: 'include', headers: { accept: 'application/json' } }, fetchFn);
   return r.ok ? { rows: releasedRows(r.body) } : { error: refusal(r.status, r.body) };
+}
+
+/** the announcements that have a page on the showcase: [{ title, date, path }] */
+export function suggestionRows(answer) {
+  return (Array.isArray(answer?.items) ? answer.items : [])
+    .filter((i) => String(i.showcaseUrl || '').startsWith(`https://${HOST}/`))
+    .map((i) => ({
+      title: String(i.title || ''),
+      date: day.format(new Date(i.date)),
+      path: new URL(i.showcaseUrl).pathname,
+    }));
+}
+
+/** the newest announcements to choose from; [] when the news route does not answer */
+export async function loadSuggestions(fetchFn = defaultFetch) {
+  const r = await callJson(SUGGESTIONS_URL, { headers: { accept: 'application/json' } }, fetchFn);
+  return r.ok ? suggestionRows(r.body).slice(0, SUGGESTIONS_MAX) : [];
 }

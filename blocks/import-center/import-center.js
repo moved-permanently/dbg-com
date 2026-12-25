@@ -10,7 +10,10 @@ import {
 import {
   dropSummary, runDrop, runRetry, keptText,
 } from './drop-core.js';
-import { release, loadReleased, releaseOutcome } from './release-core.js';
+import { resultLinks, NOTHING_PUBLISHED, CACHE_NOTE } from './results-core.js';
+import {
+  release, loadReleased, releaseOutcome, loadSuggestions,
+} from './release-core.js';
 import { pollWhileVisible } from '../../scripts/market.js';
 
 /*
@@ -236,6 +239,16 @@ function buildPanel(feed, live, deps, ctx) {
   return section;
 }
 
+/** "See the result": the pages an import changed, or that a test plan publishes nothing */
+function resultsNode(result) {
+  const links = resultLinks(result);
+  if (!links.length) return [el('p', { class: 'ic-index-note' }, NOTHING_PUBLISHED)];
+  return [
+    el('div', { class: 'ic-results' }, el('h3', {}, 'See the result'), el('ul', {}, links.map((l) => el('li', {}, pageLink(l.href, l.text))))),
+    el('p', { class: 'ic-index-note' }, CACHE_NOTE),
+  ];
+}
+
 function planResult(r, plan) {
   const nodes = [];
   if (r.error) nodes.push(errorNode(r.error, 'to run import plans.'));
@@ -247,8 +260,8 @@ function planResult(r, plan) {
     if (r.ok) verb = 'Done';
     else if (!r.error) verb = 'Finished with problems';
     const line = el('p', { class: 'ic-result' }, `${plan}: ${verb} after ${seconds(r.result.totalMs)}${text ? ` · ${text}` : ''}`);
-    if (r.result.url) line.append(' · ', pageLink(r.result.url, 'Open in the product search'));
     nodes.push(line);
+    if (r.ok) nodes.push(...resultsNode(r.result));
   }
   return nodes;
 }
@@ -267,10 +280,15 @@ function buildDrop(live, deps, ctx) {
     el('p', { class: 'ic-panel-text' }, 'Drop a file named HHMMSS_<plan number>_<name>.<ext>, for example 072122_9900_testdaten.csv. The plan number routes it to that plan of the sheet, whose connector reads it (CSV, a ZIP of CSV files, Excel, a PDF kept as it is, or a host print report). One bad row refuses the whole file and nothing is written.'),
     // order 209: names without a plan number route by a plan's file-name pattern
     el('p', { class: 'ic-panel-text' }, 'A file without a plan number in its name, like the Eurex report sr20261209.txt, routes by the file-name pattern of a plan (column "pattern" of the sheet, here sr<YYYYMMDD>.txt for plan 9620), which also gives its business date. A name with a plan number always goes to that plan; a name two patterns match is refused.'),
-    // order 202: stored in R2 and read from there; the sizes and the retention
-    el('p', { class: 'ic-panel-text' }, 'Up to 100 MB go in one request; a larger file is sent in parts of 64 MiB. CSV and ZIP files of any size are read in parts; Excel and PDF files up to 10 MB. The file is stored while it is imported: deleted once its import finished ok, otherwise kept 7 days for a retry.'),
-    // order 205: the Worker's clock stands still while it only computes
-    el('p', { class: 'ic-panel-text' }, 'For a large file the step times and "Done after" are lower bounds: they count the Worker\'s clock, which stands still while the Worker only computes (unpacking, reading rows). The real time and CPU time of each request are in Workers Observability.'),
+    el(
+      'details',
+      { class: 'ic-drop-details' },
+      el('summary', {}, 'File sizes, storage and timing'),
+      // order 202: stored in R2 and read from there; the sizes and the retention
+      el('p', { class: 'ic-panel-text' }, 'Up to 100 MB go in one request; a larger file is sent in parts of 64 MiB. CSV and ZIP files of any size are read in parts; Excel and PDF files up to 10 MB. The file is stored while it is imported: deleted once its import finished ok, otherwise kept 7 days for a retry.'),
+      // order 205: the Worker's clock stands still while it only computes
+      el('p', { class: 'ic-panel-text' }, 'For a large file the step times and "Done after" are lower bounds: they count the Worker\'s clock, which stands still while the Worker only computes (unpacking, reading rows). The real time and CPU time of each request are in Workers Observability.'),
+    ),
   );
   // order 162: DBG's formats as files to drop, built from public data (invented numbers)
   const sample = (file, label) => el('a', { href: `/api/import/sample/${file}`, download: '' }, label);
@@ -325,7 +343,7 @@ function buildDrop(live, deps, ctx) {
     if (r.result?.steps) outcome.append(timelineNode(r.result.steps));
     if (r.result?.plan) outcome.append(el('p', { class: 'ic-index-note' }, dropSummary(r.result)));
     if (r.ok) {
-      outcome.append(el('p', { class: 'ic-result' }, `Done after ${seconds(r.result.totalMs)}${r.result.title ? `: ${r.result.title}` : ''}`));
+      outcome.append(el('p', { class: 'ic-result' }, `Done after ${seconds(r.result.totalMs)}${r.result.title ? `: ${r.result.title}` : ''}`), ...resultsNode(r.result));
     } else {
       outcome.append(errorNode(r.error, 'to drop a file.'));
       if (r.result || r.error?.kind === 'input') outcome.append(el('p', { class: 'ic-index-note' }, NOTHING_WRITTEN));
@@ -371,24 +389,36 @@ function buildRelease(live, deps) {
     'section',
     { class: 'ic-drop ic-release', 'aria-labelledby': `${id}-h` },
     el('h2', { id: `${id}-h` }, 'Hand an announcement back to editors'),
-    el('p', { class: 'ic-panel-text' }, 'Plan 9600 copies the IR announcements (ad-hoc, voting rights, other regulatory) from www and serves them ahead of Document Authoring. To take one over in DA: hand its path back here, then preview and publish the DA document at that path. The plan never copies it again; Undo makes it the plan\'s again.'),
+    el('p', { class: 'ic-panel-text' }, 'Plan 9600 copies the investor relations announcements from www, and the site shows that copy even if an editor writes a document at the same path. If an editor has to take one over, hand it back here first. The plan then leaves it alone, and the editor creates, previews and publishes the document in Document Authoring. Undo gives it back to the plan.'),
   );
   if (!live) return section;
   const fetchFn = deps.fetchFn || undefined;
   const input = el('input', {
-    type: 'text', id: `${id}-path`, class: 'ic-release-input', placeholder: '/dbg-de/investor-relations/mitteilungen-und-services/…', autocomplete: 'off', spellcheck: 'false',
+    type: 'text', id: `${id}-path`, class: 'ic-release-input', placeholder: '/dbg-en/investor-relations/announcements-and-services/…', autocomplete: 'off', spellcheck: 'false',
   });
   const button = el('button', { type: 'submit', class: 'button' }, 'Hand back');
   const form = el(
     'form',
     { class: 'ic-release-form' },
-    el('label', { for: `${id}-path` }, 'Announcement: its address on the showcase or on www, or its path'),
+    el('label', { for: `${id}-path` }, 'Address of the announcement: copy it from the browser, on the showcase or on www'),
     input,
     el('div', { class: 'ic-actions' }, button),
   );
   const outcome = el('div', { class: 'ic-outcome', 'aria-live': 'polite' });
   const list = el('div', { class: 'ic-release-list' });
-  section.append(form, outcome, list);
+  const suggestions = el('div', { class: 'ic-suggestions' });
+  section.append(form, suggestions, outcome, list);
+  loadSuggestions(fetchFn).then((rows) => {
+    if (!rows.length) return;
+    suggestions.append(el('h3', {}, 'Or choose one of the newest notifications of major holdings'), el('ul', {}, rows.map((row) => {
+      const use = el('button', { type: 'button', class: 'button secondary', 'aria-label': `Use ${row.title}` }, 'Use');
+      use.addEventListener('click', () => {
+        input.value = row.path;
+        input.focus();
+      });
+      return el('li', {}, pageLink(row.path, row.title), ` · ${row.date} `, use);
+    })));
+  });
   const show = async () => {
     const r = await loadReleased(fetchFn);
     if (r.error) {
@@ -450,7 +480,7 @@ function buildPlans(live, deps, ctx) {
 
   const status = el('p', { class: 'ic-runs-status', 'aria-live': 'polite' }, 'Loading …');
   const tbody = el('tbody');
-  const heads = ['Plan', 'Feed', 'Every', 'Active', 'State', 'Last run', 'Summary', 'Next run'];
+  const heads = ['Plan', 'Feed', 'Every', 'Active', 'State', 'Last run', 'Summary', 'Next run', 'Result'];
   const table = el(
     'table',
     { class: 'ic-runs-table ic-plans-table' },
@@ -492,6 +522,7 @@ function buildPlans(live, deps, ctx) {
         last,
         summary,
         el('td', { class: 'ic-time' }, row.next),
+        el('td', {}, row.results.length ? row.results.map((l) => pageLink(l.href, l.text)) : '–'),
       );
     }));
     if (focused) tbody.querySelector(`[data-plan="${CSS.escape(focused)}"]`)?.focus();
