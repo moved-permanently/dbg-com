@@ -288,7 +288,7 @@ export function rowView(item, lang) {
     decided,
     links: item.status === 'approved' ? {
       live: pageHref(item),
-      audit: `/migration-status/audit?path=${path}`,
+      audit: `/migration-status/${lang === 'en' ? 'change-log' : 'audit'}?path=${path}`,
       versions: `/dbg-de/demo/seitenarchiv?path=${path}`,
     } : null,
   };
