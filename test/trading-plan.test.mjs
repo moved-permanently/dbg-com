@@ -15,6 +15,7 @@ import { planRows, runPlan } from '../tools/workers/dbg-edge/src/plans.js';
 import { TRADING_PATHS, tradingPagePath } from '../tools/workers/dbg-edge/src/import/trading-pages.js';
 import { parseTradingReport } from '../tools/workers/dbg-edge/src/import/trading-report.js';
 import { futures, parseOrderBook } from '../tools/workers/dbg-edge/src/api/eurex.js';
+import { futuresSeen, keepFuturesSeen } from '../tools/workers/dbg-edge/src/api/trading-figures.js';
 import { showcaseTradingReport, tradingShowcase } from '../tools/workers/dbg-edge/src/import/showcase-trading.js';
 import { reportParts, reportText } from './fixtures/print-report-testdaten.mjs';
 
@@ -192,4 +193,17 @@ test('the showcase file: sr<YYYYMMDD>.txt for the last completed trading day, fr
   assert.match(head[4], /^Total of {2,}\d+ contracts in {2,}\d+ series\.$/);
   assert.equal(parseTradingReport(built.text, { date: '2026-12-09', name: built.name }).futures[0].volume, 900);
   await assert.rejects(tradingShowcase(env(), new Date('2026-12-10T08:00:00Z')), /no Eurex futures figures/);
+});
+
+test('futures_seen: figures without any volume (before a trading day starts) never replace figures with volume', async () => {
+  const e = env();
+  const day = 24 * 3600000;
+  const at = Date.parse('2026-12-10T16:00:00Z');
+  await keepFuturesSeen(e, 'FGBL', [{ expiry: '2027-03', volume: 900, openInterest: 1500, last: 128.25 }], at);
+  await keepFuturesSeen(e, 'FGBL', [{ expiry: '2027-03', volume: 0, openInterest: 1510, last: 128.25 }], at + day);
+  assert.equal((await futuresSeen(e))[0].expiries[0].volume, 900);
+  await keepFuturesSeen(e, 'FGBL', [{ expiry: '2027-03', volume: 40, openInterest: 1520, last: 128.5 }], at + 2 * day);
+  assert.equal((await futuresSeen(e))[0].expiries[0].volume, 40);
+  await keepFuturesSeen(e, 'FBEU', [{ expiry: '2027-03', volume: 0, openInterest: 56, last: null }], at);
+  assert.equal((await futuresSeen(e))[0].product, 'FBEU', 'a product without figures yet is kept as it comes');
 });
