@@ -140,6 +140,7 @@ test('row view: page link, times, decision and, once approved, live, audit and v
     audit: '/migration-status/audit?path=%2Fdbg-en%2Fmedia',
     versions: '/dbg-de/demo/seitenarchiv?path=%2Fdbg-en%2Fmedia',
   });
+  assert.equal(rowView(APPROVED, 'en').links.audit, '/migration-status/change-log?path=%2Fdbg-en%2Fmedia');
   assert.equal(rowView({ ...APPROVED, status: 'failed' }).links, null);
   assert.equal(rowView({ ...PENDING, url: 'javascript:x', path: '/dbg-de/x' }).href, 'https://deutsche-boerse.goeslive.today/dbg-de/x');
 });
