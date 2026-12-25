@@ -201,7 +201,7 @@ says so.
 | 367 | `<time>_367_iproduct.csv` | `csv` | `md-products` | `ID=id; IPRODUCT=name; SORTORDER=sort` | `drop` |
 | 250 | `<time>_250_ip_vendorlist.csv` | `csv` | `md-vendors` | `ID_VENDOR=vendor; ID_IPRODUCT=product` | `drop` |
 | 394 | `<time>_394_Web_Sus_Announcement_<yymmdd>_<n>.xls` | `xls` (sheet `Meta data`) | `suspensions` | `Nr.=nr; ISIN=isin; Name=name; Marktsegment=segment; Wertpapierart=type; Antragstyp=request` | `drop` |
-| 9394 | the daily notice PDF | `pdf-as-is` | `file-as-is` | none | since order 210 the FWB notices list `https://www.cashmarket.deutsche-boerse.com/cash-de/Informieren/fwb-bekanntmachungen/fwb-bekanntmachungen` with link `Sus_Announcement.pdf`, every `1d` (before: one notice's fixed blob URL) |
+| 9394 | the daily notice PDF | `pdf-as-is` | `file-as-is` | none | since order 210 the FWB notices list with link `Sus_Announcement.pdf`, every `1d` (before: one notice's fixed blob URL); since 25 Dec 2026 the list's own search for "Aussetzung" (below) |
 
 ### Market data vendor list (plans 367 and 250)
 
@@ -310,6 +310,17 @@ never replaces it; every run is recorded as a check (D1 `file_checks`), so `/api
 gives `pdf.checked` beside `pdf.read` (when it last changed) and the readiness line says
 "unchanged at www since …, checked …" instead of warning when only the notice stayed the same,
 and "not read for N days" when the plan did not look.
+
+**Since 25 Dec 2026: the list's search as source.** The FWB notices list holds every kind of notice
+(about 211,000) and shows the newest 10. After the 23 Dec batch of admissions and delistings no
+suspension was among the 10, and every run failed ("links no file ending in
+Sus_Announcement.pdf"). The source is now the search form of the same page, for "Aussetzung", 50
+results, newest day first:
+`https://www.cashmarket.deutsche-boerse.com/cash-de/Informieren/fwb-bekanntmachungen/fwb-bekanntmachungen/4312342!search?query=Aussetzung&hitsPerPage=50&sort=sDate%20desc`.
+It lists the suspensions of earlier days too, so a day without a new one keeps the last notice and
+counts as a check. 50 results, because within a day the search does not sort by blob id: on 25 Dec
+the newest notice was the 16th result.
+
 ## Order 167: IR announcement details (plan 9600)
 
 The three IR lists (ad-hoc, voting rights notifications, other regulatory announcements), in German
