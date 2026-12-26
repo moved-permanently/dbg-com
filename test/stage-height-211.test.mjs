@@ -64,15 +64,15 @@ test('slideIndexAt: the slide a scroll position shows, for keeping it aligned on
   assert.equal(slideIndexAt(500, 0, 6), 0);
 });
 
-// a demo branch edits the .stage .stage-slide rule by its line number (lines 24 to 29)
-test('stage.css: the .stage .stage-slide rule stays at lines 24 to 29', () => {
+// a demo branch edits the .stage .stage-slide rule by its line number (line 28): the rule starts at
+// line 24 and keeps its lines, a branch may add declarations below line 27
+test('stage.css: the .stage .stage-slide rule starts at line 24 and keeps its lines', () => {
   const lines = readFileSync(new URL('../blocks/stage/stage.css', import.meta.url), 'utf8').split('\n');
-  assert.deepEqual(lines.slice(23, 29), [
+  assert.deepEqual(lines.slice(23, 27), [
     '.stage .stage-slide {',
     '  position: relative;',
     '  flex: 0 0 100%;',
     '  scroll-snap-align: start;',
-    '  background-color: #f5f5f5;',
-    '}',
   ]);
+  assert.ok(lines.slice(27, lines.indexOf('}', 27)).includes('  background-color: #f5f5f5;'));
 });
