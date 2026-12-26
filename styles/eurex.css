@@ -516,6 +516,41 @@ body.eurex main .stage .btn-row a.button:any-link {
     font-size: 40px;
     line-height: 46px;
   }
+
+  /* order 213: the picture under the title block as on www (.dbx-stage-module__image, a
+     background 250% auto at 70% 50%): 490 px high for the small stage, 397 px for the full-size
+     one (360 and 390: ours 214); from 576 px (36rem) 180% of the width, the full-size one 628 px */
+  body.eurex main .stage .stage-media {
+    position: relative;
+    height: 490px;
+    min-height: 0;
+    max-height: none;
+  }
+
+  body.eurex main .stage.large .stage-media {
+    height: 397px;
+  }
+
+  body.eurex main .stage .stage-media img {
+    position: absolute;
+    top: 50%;
+    left: -105%;
+    width: 250%;
+    height: auto;
+    min-height: 0;
+    transform: translateY(-50%);
+  }
+}
+
+@media (576px <= width < 769px) {
+  body.eurex main .stage.large .stage-media {
+    height: 628px;
+  }
+
+  body.eurex main .stage .stage-media img {
+    left: -56%;
+    width: 180%;
+  }
 }
 
 body.eurex main .stage .stage-bullets,
@@ -550,7 +585,9 @@ body.eurex main .stage .stage-arrows {
 /* order 211: between 769 and 1023 px www stacks its stage as on phones: a navy title block (the
    headline 186 px below its 84 px header, 60 px under the copy; 994 x 1013: 664 px with the part
    under the header), then the picture, 628 px high, at 180 % of the width, 70 % / 50 %
-   (background-size 180% auto, background-position 70% 50%); no copy laid over a 100vh picture */
+   (background-size 180% auto, background-position 70% 50%); no copy laid over a 100vh picture.
+   Order 213: 628 px is the full-size stage's; the small stage keeps 490 px (www Support, 800 and
+   994) */
 @media (769px <= width < 1024px) {
   body.eurex main .stage .stage-slide {
     display: flex;
@@ -567,9 +604,13 @@ body.eurex main .stage .stage-arrows {
 
   body.eurex main .stage .stage-media {
     position: relative;
-    height: 628px;
+    height: 490px;
     min-height: 0;
     max-height: none;
+  }
+
+  body.eurex main .stage.large .stage-media {
+    height: 628px;
   }
 
   body.eurex main .stage .stage-media img {
