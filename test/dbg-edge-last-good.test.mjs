@@ -161,3 +161,46 @@ test('only the data APIs keep a last good answer: the import and search routes a
   await get(e, '/api/market/index/DE0008469008');
   assert.ok([...e.LAST_GOOD.store.keys()].every((k) => k.includes('/__last-good/api/market/')));
 });
+
+test('futures: an order book without a price row counts as a failed answer: one retry past the cache, then the last good quotes', async () => {
+  const FUTURES = '/api/market/eurex/futures/FDAX';
+  const EMPTY = '<div class="order-book"><table><tbody></tbody></table></div>';
+  const book = () => new Response(fixture('eurex-fdax-fullorderbook.html'));
+  const stats = () => new Response(fixture('eurex-fdax-overallstatistics.json'));
+  const inits = [];
+  const answer = (books) => {
+    inits.length = 0;
+    globalThis.fetch = async (req, init = {}) => {
+      const url = typeof req === 'string' ? req : req.url;
+      if (!url.includes('!fullOrderBook')) return url.includes('overallstatistics') ? stats() : new Response('', { status: 404 });
+      inits.push(init);
+      return books.length > 1 ? books.shift()() : books[0]();
+    };
+  };
+  const e = env();
+  // empty once: the retry skips Cloudflare's cache, where the empty answer may still be
+  answer([() => new Response(EMPTY), book]);
+  const good = await (await get(e, FUTURES)).json();
+  assert.equal(good.expiries.length, 12);
+  assert.equal(good.meta.stale, undefined);
+  assert.equal(inits.length, 2);
+  assert.equal(inits[1].cache, 'no-store');
+  assert.equal(inits[1].cf, undefined, 'no cache settings beside no-store');
+  // empty twice: the last good quotes, marked stale; the empty answer never becomes the last good one
+  e.tick(10 * 60000);
+  answer([() => new Response(EMPTY)]);
+  for (let i = 0; i < 2; i += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    const res = await get(e, FUTURES);
+    assert.equal(res.headers.get('x-last-good'), 'stale');
+    // eslint-disable-next-line no-await-in-loop
+    const body = await res.json();
+    assert.equal(body.expiries.length, 12);
+    assert.equal(body.meta.asOf, good.meta.asOf);
+    e.tick(2 * 60000);
+  }
+  // no good answer yet: an error that says what was wrong, so the block shows its note
+  const none = await get(env(), FUTURES);
+  assert.equal(none.status, 502);
+  assert.match((await none.json()).message, /without the expected content: www\.eurex\.com/);
+});
