@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  isImportHost, importRequest, timeline, seconds, errorView, runRows, defaultMonth,
-  runImport, loadRuns, loadSample, SIGN_IN,
+  isImportHost, timeline, seconds, duration, errorView, runRows, loadRuns, SIGN_IN,
 } from '../blocks/import-center/import-core.js';
 
 /* answers in the contract shape (docs/api/README.md, "Feed import") */
@@ -51,30 +50,19 @@ test('imports run only on the group brand host (the sign-in cookie lives there)'
   assert.equal(isImportHost('deutsche-boerse.goeslive.today.evil.example'), false);
 });
 
-test('importRequest: relative same-origin POST with credentials; figures carry the month', () => {
-  const eqs = importRequest('eqs', '{"headline":"x"}');
-  assert.equal(eqs.url, '/api/import/eqs');
-  assert.equal(eqs.init.method, 'POST');
-  assert.equal(eqs.init.credentials, 'include');
-  assert.equal(eqs.init.headers['content-type'], 'application/json');
-  assert.equal(eqs.init.body, '{"headline":"x"}');
-  const fig = importRequest('figures', 'section,label,current,previous', '2026-11');
-  assert.equal(fig.url, '/api/import/figures?month=2026-11');
-  assert.equal(fig.init.headers['content-type'], 'text/csv');
-  assert.throws(() => importRequest('figures', 'x', '11/2026'), /month/i);
-  assert.throws(() => importRequest('news', 'x'), /feed/i);
-});
-
-test('defaultMonth is this month in Frankfurt', () => {
-  assert.equal(defaultMonth(new Date('2026-11-30T22:59:00Z')), '2026-11');
-  assert.equal(defaultMonth(new Date('2026-11-30T23:01:00Z')), '2026-12');
-});
-
 test('seconds: total in seconds with one decimal', () => {
   assert.equal(seconds(5893), '5.9 s');
   assert.equal(seconds(0), '0.0 s');
   assert.equal(seconds(12345), '12.3 s');
   assert.equal(seconds(undefined), '–');
+});
+
+test('duration: one decimal below 10 s, then whole seconds, then minutes', () => {
+  assert.equal(duration(400), '0.4 s');
+  assert.equal(duration(12400), '12 s');
+  assert.equal(duration(72000), '1 min 12 s');
+  assert.equal(duration(150000), '2 min 30 s');
+  assert.equal(duration(undefined), '–');
 });
 
 test('timeline: one entry per step with label, ms, share of the total, failed flag', () => {
@@ -131,36 +119,24 @@ test('runRows: time, feed, linked title, total, ok, by; tolerant of missing fiel
   assert.equal(runRows([{ url: ['javascript', 'x'].join(':'), path: '/a', title: 't' }])[0].href, 'https://deutsche-boerse.goeslive.today/a');
 });
 
-test('runImport against stubbed answers: success, 502 with steps, 401, 400, 503, offline', async () => {
-  const ok = stub(200, OK);
-  const r = await runImport('eqs', '{}', { fetchFn: ok.fn });
-  assert.equal(r.ok, true);
-  assert.equal(r.result.title, OK.title);
-  assert.equal(ok.calls[0].url, '/api/import/eqs');
-  assert.equal(ok.calls[0].init.credentials, 'include');
-
-  const bad = await runImport('figures', 'csv', { month: '2026-11', fetchFn: stub(502, FAILED).fn });
-  assert.equal(bad.ok, false);
-  assert.equal(bad.error.kind, 'step');
-  assert.equal(bad.result.steps.length, 4, 'the steps of a failed run are kept for the timeline');
-
-  assert.equal((await runImport('eqs', '', { fetchFn: stub(401, { error: 'unauthorized' }).fn })).error.kind, 'signin');
-  assert.equal((await runImport('eqs', '{', { fetchFn: stub(400, { error: 'bad-feed', message: 'the EQS item is not JSON' }).fn })).error.message, 'the EQS item is not JSON');
-  assert.equal((await runImport('eqs', '', { fetchFn: stub(503, { error: 'unavailable' }).fn })).error.kind, 'unavailable');
-  assert.equal((await runImport('eqs', '', { fetchFn: stub('offline').fn })).error.kind, 'network');
-  assert.equal((await runImport('eqs', '', { fetchFn: stub(504, '<html>timeout</html>').fn })).error.kind, 'other');
-  const month = await runImport('figures', 'csv', { month: 'Nov', fetchFn: stub(200, OK).fn });
-  assert.equal(month.error.kind, 'input');
-});
-
-test('loadRuns and loadSample read the lists with credentials; errors map like imports', async () => {
+test('loadRuns reads the list with credentials; errors map like imports', async () => {
   const runs = stub(200, { items: [OK, FAILED] });
   const r = await loadRuns({ fetchFn: runs.fn });
   assert.equal(r.items.length, 2);
   assert.equal(runs.calls[0].url, '/api/import/runs');
   assert.equal(runs.calls[0].init.credentials, 'include');
   assert.equal((await loadRuns({ fetchFn: stub(401, {}).fn })).error.kind, 'signin');
-  const sample = await loadSample('figures', { fetchFn: stub(200, { feed: 'figures', contentType: 'text/csv', body: 'a,b' }).fn });
-  assert.equal(sample.body, 'a,b');
-  assert.equal((await loadSample('eqs', { fetchFn: stub('offline').fn })).error.kind, 'network');
+  assert.equal((await loadRuns({ fetchFn: stub('offline').fn })).error.kind, 'network');
+});
+
+test('runRows: searchable after from indexedMs; instrument runs link to the product search', () => {
+  const url = 'https://deutsche-boerse.goeslive.today/dbg-de/produktsuche?q=QZ00TPBXE2A4';
+  const rows = runRows([
+    { ...OK, indexedMs: 34900 },
+    { feed: 'figures', path: '/dbg-de/feeds/figures/2026-11', ok: true, totalMs: 4000, indexedMs: null },
+    { feed: 'instruments', path: '/dbg-de/produktsuche?q=QZ00TPBXE2A4', url, title: '3 Instrumente (Demo-Feed)', ok: true, totalMs: 400, indexedMs: null },
+  ]);
+  assert.deepEqual(rows.map((r) => r.searchable), ['35 s', '', '']);
+  assert.equal(rows[2].feed, 'Instruments (CSV)');
+  assert.equal(rows[2].href, url);
 });
