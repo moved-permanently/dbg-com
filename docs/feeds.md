@@ -461,8 +461,8 @@ showcase, so a list item links to our page once it is live.
   2. Under "Editorial override: take a page out of the feed", choose **Browse pages**, a folder and
      the page (the six lists in both languages, their pages from the query index with the dates of
      `/api/news`, newest first, with a filter), or paste its address on the showcase or on www.
-     Then choose **Take out of the feed**. The page goes through the Adobe sign-in for a moment and
-     comes back with the result:
+     Then choose **Take out of the feed**. Adobe asks you to sign in first, because the document is
+     created in your name. The page then comes back with the result:
      - The full announcement is now a document in DA at the same path, made from the stored copy:
        headline, text, tables, links, sign-up teaser and metadata.
      - If DA already has a document there, it is kept unchanged, and the result says so.

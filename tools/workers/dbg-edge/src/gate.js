@@ -170,8 +170,12 @@ async function serveGated(request, cfg, serve) {
   return resp;
 }
 
-/** the IMS address of a sign-in and its state cookie; `task`: a signed task for the callback */
-function authorization(cfg, origin, target, { task = '', prompt = false } = {}) {
+/**
+ * the IMS address of a sign-in and its state cookie; `task`: a signed task for the callback,
+ * `user`: the person's email when it is known. IMS fills it in, and with adobe.com alone it goes
+ * straight to Adobe's company sign-in, without the email page and the choice of an account.
+ */
+function authorization(cfg, origin, target, { task = '', prompt = false, user = '' } = {}) {
   const state = b64url(crypto.getRandomValues(new Uint8Array(16)));
   const authorize = new URL(`${cfg.ims}/ims/authorize/v2`);
   authorize.search = new URLSearchParams({
@@ -181,6 +185,7 @@ function authorization(cfg, origin, target, { task = '', prompt = false } = {}) 
     response_type: 'code',
     state,
     ...(prompt ? { prompt: 'login' } : {}),
+    ...(user.includes('@') ? { puser: user.endsWith('@adobe.com') ? 'adobe.com' : user } : {}),
   }).toString();
   const value = `${state}.${b64url(enc.encode(target))}${task && `.${task}`}`;
   return {
@@ -198,17 +203,19 @@ function login(request, cfg) {
 }
 
 /**
- * a sign-in that runs `task` ({ task: <name>, … }) in its callback and returns to `target`:
- * { location, stateCookie }, or null when the gate is not set up
+ * a sign-in of `user` that runs `task` ({ task: <name>, … }) in its callback and returns to
+ * `target`: { location, stateCookie }, or null when the gate is not set up
  */
-export async function signIn(request, env, target, task) {
+export async function signIn(request, env, target, task, user) {
   const cfg = config(env);
   if (!cfg) return null;
   const signed = await signSession(
     { ...task, exp: Math.floor(Date.now() / 1000) + STATE_SECONDS },
     cfg.cookieKey,
   );
-  return authorization(cfg, new URL(request.url).origin, safeReturn(target), { task: signed });
+  return authorization(cfg, new URL(request.url).origin, safeReturn(target), {
+    task: signed, user,
+  });
 }
 
 function claims(idToken) {

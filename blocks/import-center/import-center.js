@@ -219,7 +219,7 @@ function buildRelease(live, deps) {
     { class: 'ic-drop ic-release', 'aria-labelledby': `${id}-h` },
     el('h2', { id: `${id}-h` }, 'Editorial override: take a page out of the feed'),
     el('p', { class: 'ic-panel-text' }, 'The investor relations announcements come from a feed: plan 9600 copies them from www. As long as a page is in the feed, the feed decides what is online, and an editor\'s version in Document Authoring is ignored.'),
-    el('p', { class: 'ic-panel-text' }, 'An override cuts one page off from the feed. The feed stops updating it, even if the announcement changes on www. The full announcement becomes a document in Document Authoring, where editors change and publish it. The page online stays as it is until then. All other pages stay in the feed.'),
+    el('p', { class: 'ic-panel-text' }, 'An override cuts one page off from the feed. The feed stops updating it, even if the announcement changes on www. The full announcement becomes a document in Document Authoring, where editors change and publish it. Adobe asks you to sign in first, because the document is created in your name. The page online stays as it is until then. All other pages stay in the feed.'),
     el('p', { class: 'ic-panel-text' }, 'You can reconnect the page at any time. The feed\'s version then replaces what is online, and the document is kept.'),
   );
   if (!live) return section;
@@ -313,7 +313,7 @@ function buildRelease(live, deps) {
   if (result) {
     document.cookie = `${RESULT_COOKIE}=; Path=/migration-status; Max-Age=0; Secure; SameSite=Lax`;
     showOutcome(result);
-    show().then(() => section.scrollIntoView());
+    show().then(() => outcome.scrollIntoView({ block: 'center' }));
   } else show();
   return section;
 }

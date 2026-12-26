@@ -293,7 +293,7 @@ export async function importApi(request, env) {
         return reply(await releaseAnnouncement(env, body.path, by, { undo: true }));
       }
       if (by === TOKEN_CALLER) throw new ApiError(403, 'forbidden', 'the document is created in an editor\'s name: sign in to the import center to take a page out');
-      const start = await startTakeOut(request, env, body.path);
+      const start = await startTakeOut(request, env, body.path, by);
       const resp = reply(start.body);
       resp.headers.append('set-cookie', start.stateCookie);
       return resp;

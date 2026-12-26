@@ -26,11 +26,11 @@ const PAGE = '/migration-status/import-center';
 const RESULT_COOKIE = 'dbg_override';
 const SOURCE = 'https://admin.da.live/source/moved-permanently/dbg-com';
 
-/** the first step: { body: { path, signIn }, stateCookie } */
-export async function startTakeOut(request, env, input) {
+/** the first step, for the signed-in `user`: { body: { path, signIn }, stateCookie } */
+export async function startTakeOut(request, env, input, user) {
   const path = announcementPathOf(input);
   if (!path) throw new ApiError(400, 'refused', 'not an IR announcement detail: give its showcase or www address, or its path');
-  const to = await signIn(request, env, PAGE, { task: TAKE_OUT, path });
+  const to = await signIn(request, env, PAGE, { task: TAKE_OUT, path }, user);
   if (!to) throw new ApiError(503, 'unavailable', 'the sign-in is not set up');
   return { body: { path, signIn: to.location }, stateCookie: to.stateCookie };
 }
