@@ -452,28 +452,29 @@ showcase, so a list item links to our page once it is live.
   versions a cron run, so it keeps up with 25 every 15 minutes). The change feed (`/api/changes`)
   lists each publish as `type: announcement`, which since order 167b is out of its default view
   (`type=page`): `type=announcement` shows them, `type=all` both.
-- **Handing a page back to editors** (order 167b). The plan's copy is served by the overlay,
+- **Editorial override: taking a page out of the feed** (order 167b). The plan's copy is served by the overlay,
   which the admin service asks before DA. So a DA document at the same path is not what a preview
   takes, as long as the copy is there. To take one announcement over in DA:
   1. Sign in on the showcase and open the import monitor
      (`https://deutsche-boerse.goeslive.today/migration-status/import-center`, the same sign-in as
      the status pages).
-  2. Under "Hand an announcement back to editors", paste the announcement's address on the showcase
-     or on www, or its path (or **Use** one of the three newest listed there), and choose
-     **Hand back**. The answer names the path. From now on the
+  2. Under "Editorial override: take a page out of the feed", choose **Browse pages**, a folder and
+     the page (the six lists in both languages, their pages from the query index with the dates of
+     `/api/news`, newest first, with a filter), or paste its address on the showcase or on www.
+     Then choose **Take out of the feed**. The answer names the path. From now on the
      overlay answers 404 there, and the plan never copies the path again (state `released`).
-  3. Open the DA document at that path ("Open the DA document"; create it there if it does not
+  3. Open the DA document at that path ("Open the page in Document Authoring"; create it there if it does not
      exist yet), then **Preview** and **Publish** it in DA or with the Sidekick. Until you do, the
      preview and the live site keep the plan's last copy; nothing is previewed, published or
-     unpublished by the hand back itself.
-  4. Changed your mind? **Undo** next to the path in the list "Handed back" makes the copy the
-     plan's again; its next run copies it anew from www and publishes it over the DA document's
+     unpublished by the override itself.
+  4. Changed your mind? **Reconnect to the feed** next to the path in the list "Pages
+     out of the feed" makes the copy the plan's again; its next run copies it anew from www and publishes it over the DA document's
      preview. Without a copy stored the path is forgotten, and the next run copies it unless the
      site already has a page there.
   The same as an API, signed in or with the import token: `GET /api/import/announcements` lists the
-  paths handed back (`path`, `by`, `at`); `POST /api/import/announcements` with `{ "path": "…" }`
-  hands one back, with `{ "path": "…", "undo": true }` takes it back (400 for a path that is no IR
-  announcement detail, 409 for an undo of a path not handed back). `/api/status`
+  paths out of the feed (`path`, `by`, `at`); `POST /api/import/announcements` with `{ "path": "…" }`
+  takes one out, with `{ "path": "…", "undo": true }` puts it back (400 for a path that is no IR
+  announcement detail, 409 for an undo of a path not out of the feed). `/api/status`
   `importPlans.announcements.released` counts them; the readiness line names them.
 - **Tests:** `test/announcements.test.mjs`, `test/announcement-plan.test.mjs`,
   `test/site-search-announcements.test.mjs`, `test/order167-readiness.test.mjs`,

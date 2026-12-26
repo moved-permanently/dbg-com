@@ -648,7 +648,7 @@ export async function releaseAnnouncement(env, input, by, { undo = false, now = 
   const at = new Date(now).toISOString();
   const row = await db.prepare('SELECT state FROM announcement_pages WHERE path = ?').bind(path).first();
   if (undo) {
-    if (row?.state !== 'released') throw new ApiError(409, 'conflict', `${path} was not handed back`);
+    if (row?.state !== 'released') throw new ApiError(409, 'conflict', `${path} is not out of the feed`);
     const copy = await db.prepare('SELECT path FROM docs WHERE path = ? AND feed = ?').bind(path, 'announcement-released').first();
     await db.batch(copy ? [
       db.prepare('UPDATE docs SET feed = ? WHERE path = ? AND feed = ?').bind('announcement', path, 'announcement-released'),

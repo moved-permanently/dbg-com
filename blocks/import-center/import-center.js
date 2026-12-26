@@ -11,9 +11,8 @@ import {
   dropSummary, runDrop, runRetry, keptText,
 } from './drop-core.js';
 import { resultLinks, NOTHING_PUBLISHED, CACHE_NOTE } from './results-core.js';
-import {
-  release, loadReleased, releaseOutcome, loadSuggestions,
-} from './release-core.js';
+import { release, loadReleased, releaseOutcome } from './release-core.js';
+import pathBrowser from './path-browser.js';
 import { pollWhileVisible } from '../../scripts/market.js';
 
 /*
@@ -26,8 +25,8 @@ import { pollWhileVisible } from '../../scripts/market.js';
  * product search, with a "Try a faulty file" button. Then the import plans of the DA sheet
  * /import-plans (refreshed every 30 s while visible) with "Run now" per valid plan, and since
  * order 161 the file drop: a file named HHMMSS_<plan number>_<name>.<ext> goes to that plan's
- * connector, with the same timed steps (drop-core.js), and since order 167b "Hand an announcement
- * back to editors" (release-core.js). Below: recent imports.
+ * connector, with the same timed steps (drop-core.js), and since order 167b "Editorial
+ * override" (release-core.js, path-browser.js). Below: recent imports.
  * Authored content in the block (any rows) is shown under the panels.
  * The import needs the sign-in cookie of the status pages, which exists only on HOST: everywhere
  * else (aem.page previews, localhost) the block shows a note with the link instead of the buttons.
@@ -380,61 +379,76 @@ function buildDrop(live, deps, ctx) {
 }
 
 /**
- * order 167b: hand one IR announcement copied by plan 9600 back to editors (the overlay answers
- * 404 for it, the DA document is served after its preview), or take it back (release-core.js)
+ * the editorial override (order 167b): take one IR announcement copied by plan 9600 out of the
+ * feed (the overlay answers 404 for it, the DA document is served after its preview), or put it
+ * back (release-core.js); the page is chosen in the path browser (path-browser.js) or pasted
  */
 function buildRelease(live, deps) {
   const id = `ic-release-${Math.random().toString(36).slice(2, 7)}`;
   const section = el(
     'section',
     { class: 'ic-drop ic-release', 'aria-labelledby': `${id}-h` },
-    el('h2', { id: `${id}-h` }, 'Hand an announcement back to editors'),
-    el('p', { class: 'ic-panel-text' }, 'Plan 9600 copies the investor relations announcements from www, and the site shows that copy even if an editor writes a document at the same path. If an editor has to take one over, hand it back here first. The plan then leaves it alone, and the editor creates, previews and publishes the document in Document Authoring. Undo gives it back to the plan.'),
+    el('h2', { id: `${id}-h` }, 'Editorial override: take a page out of the feed'),
+    el('p', { class: 'ic-panel-text' }, 'The investor relations announcements come from a feed: plan 9600 copies them from www. As long as a page is in the feed, the feed decides what is online, and an editor\'s version in Document Authoring is ignored.'),
+    el('p', { class: 'ic-panel-text' }, 'An override cuts one page off from the feed. The feed stops updating it, even if the announcement changes on www, and from then on editors write and publish the page in Document Authoring. All other pages stay in the feed. You can reconnect the page at any time.'),
   );
   if (!live) return section;
   const fetchFn = deps.fetchFn || undefined;
   const input = el('input', {
     type: 'text', id: `${id}-path`, class: 'ic-release-input', placeholder: '/dbg-en/investor-relations/announcements-and-services/…', autocomplete: 'off', spellcheck: 'false',
   });
-  const button = el('button', { type: 'submit', class: 'button' }, 'Hand back');
+  const browse = el('button', { type: 'button', class: 'button secondary', 'aria-expanded': 'false' }, 'Browse pages');
+  const button = el('button', { type: 'submit', class: 'button' }, 'Take out of the feed');
+  const chosen = el('p', { class: 'ic-index-note', 'aria-live': 'polite' });
+  let out = new Set();
+  let browser;
+  const toggle = (open) => {
+    browse.setAttribute('aria-expanded', String(open));
+    browse.textContent = open ? 'Close' : 'Browse pages';
+    if (open) browser.open();
+    else browser.close();
+  };
+  browser = pathBrowser(el, {
+    fetchFn,
+    isOut: (path) => out.has(path),
+    onChoose: (page) => {
+      input.value = page.path;
+      chosen.replaceChildren('Chosen: ', pageLink(page.path, page.title), page.date ? `, ${page.date}` : '');
+      toggle(false);
+      button.focus();
+    },
+  });
+  browse.addEventListener('click', () => toggle(browser.node.hidden));
+  input.addEventListener('input', () => chosen.replaceChildren());
   const form = el(
     'form',
     { class: 'ic-release-form' },
-    el('label', { for: `${id}-path` }, 'Address of the announcement: copy it from the browser, on the showcase or on www'),
-    input,
+    el('label', { for: `${id}-path` }, 'Page: browse for it, or paste its address'),
+    el('div', { class: 'ic-release-path' }, input, browse),
+    browser.node,
+    chosen,
     el('div', { class: 'ic-actions' }, button),
   );
   const outcome = el('div', { class: 'ic-outcome', 'aria-live': 'polite' });
   const list = el('div', { class: 'ic-release-list' });
-  const suggestions = el('div', { class: 'ic-suggestions' });
-  section.append(form, suggestions, outcome, list);
-  loadSuggestions(fetchFn).then((rows) => {
-    if (!rows.length) return;
-    suggestions.append(el('h3', {}, 'Or choose one of the newest notifications of major holdings'), el('ul', {}, rows.map((row) => {
-      const use = el('button', { type: 'button', class: 'button secondary', 'aria-label': `Use ${row.title}` }, 'Use');
-      use.addEventListener('click', () => {
-        input.value = row.path;
-        input.focus();
-      });
-      return el('li', {}, pageLink(row.path, row.title), ` · ${row.date} `, use);
-    })));
-  });
+  section.append(form, outcome, list);
   const show = async () => {
     const r = await loadReleased(fetchFn);
     if (r.error) {
-      list.replaceChildren(errorNode(r.error, 'to see the announcements handed back.'));
+      list.replaceChildren(errorNode(r.error, 'to see the pages out of the feed.'));
       return;
     }
+    out = new Set(r.rows.map((row) => row.path));
     if (!r.rows.length) {
-      list.replaceChildren(el('p', { class: 'ic-index-note' }, 'No announcement has been handed back.'));
+      list.replaceChildren(el('p', { class: 'ic-index-note' }, 'No overrides: every page is in the feed.'));
       return;
     }
-    list.replaceChildren(el('h3', {}, 'Handed back'), el('ul', {}, ...r.rows.map((row) => {
-      const undo = el('button', { type: 'button', class: 'button secondary' }, 'Undo');
+    list.replaceChildren(el('h3', {}, 'Pages out of the feed'), el('ul', {}, ...r.rows.map((row) => {
+      const undo = el('button', { type: 'button', class: 'button secondary', 'aria-label': `Reconnect ${row.path} to the feed` }, 'Reconnect to the feed');
       undo.addEventListener('click', async () => {
         undo.disabled = true;
         const u = await release(row.path, { undo: true }, fetchFn);
-        outcome.replaceChildren(u.ok ? el('p', { class: 'ic-result' }, releaseOutcome(u.result)) : errorNode(u.error, 'to take it back.'));
+        outcome.replaceChildren(u.ok ? el('p', { class: 'ic-result' }, releaseOutcome(u.result)) : errorNode(u.error, 'to reconnect the page.'));
         await show();
       });
       return el(
@@ -454,12 +468,13 @@ function buildRelease(live, deps) {
     button.disabled = false;
     if (r.ok) {
       input.value = '';
+      chosen.replaceChildren();
       outcome.replaceChildren(
         el('p', { class: 'ic-result' }, releaseOutcome(r.result)),
-        el('p', { class: 'ic-index-note' }, el('a', { href: `https://da.live/edit#/moved-permanently/dbg-com${r.result.path}`, target: '_blank', rel: 'noopener' }, 'Open the DA document')),
+        el('p', { class: 'ic-index-note' }, el('a', { href: `https://da.live/edit#/moved-permanently/dbg-com${r.result.path}`, target: '_blank', rel: 'noopener' }, 'Open the page in Document Authoring'), ' (a new page starts empty)'),
       );
     } else {
-      outcome.replaceChildren(errorNode(r.error, 'to hand it back.'));
+      outcome.replaceChildren(errorNode(r.error, 'to take the page out of the feed.'));
     }
     await show();
   });
