@@ -198,8 +198,11 @@ main > .section.values-brands-container {
     line-height: 24px;
   }
 
+  /* two columns of at most 280 px that share the half's width, as on www (800 and 994: 158 px,
+     1200: 253, from 1280: 280; two fixed 280 px columns scrolled the page sideways by 196 px
+     at 800 and 99 at 994, order 213) */
   .values-brands .brand-grid {
-    grid-template-columns: repeat(2, 280px);
+    grid-template-columns: repeat(2, minmax(0, 280px));
   }
 
   .values-brands .brand-grid li {
