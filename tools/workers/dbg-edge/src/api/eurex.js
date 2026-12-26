@@ -96,7 +96,11 @@ export async function futures(code, env, ctx = null) {
     throw new ApiError(404, 'unknown-product', `unknown product ${code}; known: ${known}`);
   }
   const [html, stats] = await Promise.all([
-    upstream(`${BASE}${product.fragment}!fullOrderBook`, 60, { accept: 'text/html' }),
+    // an order book without a row is a failed answer (26 Dec 2026: FBEU and FGBL had no expiries
+    // here for a while when www showed them)
+    upstream(`${BASE}${product.fragment}!fullOrderBook`, 60, {
+      accept: 'text/html', valid: (answer) => parseOrderBook(answer).rows.length > 0,
+    }),
     upstream(`${BASE}/api/v1/overallstatistics/${product.id}?filtertype=overview`, 600, { accept: 'application/json', as: 'json' }),
   ]);
   const book = parseOrderBook(html);

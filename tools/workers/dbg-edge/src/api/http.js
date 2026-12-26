@@ -39,13 +39,15 @@ export const UPSTREAM = { timeoutMs: 4000 };
 /**
  * GET an upstream URL with Cloudflare's cache (ttl seconds) and a browser user agent, one retry
  * on failure or when an attempt takes longer than timeoutMs; throws ApiError 502 'upstream'
- * when the retry fails too.
+ * when the retry fails too. valid(body): whether a 200 has the content it should have; one that
+ * has not counts as failed, and its retry skips the cache, which may hold that same answer.
  */
 export async function upstream(url, ttl, {
   accept = '*/*', as = 'text', notFound = false, timeoutMs = UPSTREAM.timeoutMs,
+  valid = () => true, fresh = false,
 } = {}, tries = 2) {
-  const again = () => upstream(url, ttl, {
-    accept, as, notFound, timeoutMs,
+  const again = (more = {}) => upstream(url, ttl, {
+    accept, as, notFound, timeoutMs, valid, ...more,
   }, tries - 1);
   const { host, pathname } = new URL(url);
   const gone = (e) => new ApiError(502, 'upstream', e?.name === 'TimeoutError'
@@ -59,7 +61,9 @@ export async function upstream(url, ttl, {
         'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
       },
       // only good answers are cached: an error must not stick for the whole ttl
-      cf: { cacheTtlByStatus: { '200-299': tries > 1 ? ttl : 0, '300-599': 0 }, cacheEverything: true },
+      ...(fresh ? { cache: 'no-store' } : {
+        cf: { cacheTtlByStatus: { '200-299': tries > 1 ? ttl : 0, '300-599': 0 }, cacheEverything: true },
+      }),
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (e) {
@@ -73,11 +77,15 @@ export async function upstream(url, ttl, {
     if (retry) return again();
     throw new ApiError(502, 'upstream', `upstream answered ${resp.status}: ${host}${pathname}`);
   }
+  let body;
   try {
-    return await (as === 'json' ? resp.json() : resp.text());
+    body = await (as === 'json' ? resp.json() : resp.text());
   } catch (e) {
     // the body stopped arriving (the timeout covers it too)
     if (tries > 1) return again();
     throw gone(e);
   }
+  if (valid(body)) return body;
+  if (tries > 1) return again({ fresh: true });
+  throw new ApiError(502, 'upstream', `upstream answered without the expected content: ${host}${pathname}`);
 }

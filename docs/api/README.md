@@ -246,6 +246,8 @@ Example: `test/fixtures/api/eurex-futures-FDAX.json`
   "meta": { ... } }
 ```
 The quote time of all expiries is `meta.asOf` (Eurex publishes one time per order book page).
+An order book without a price row counts as a failed answer: one retry past the cache, then the
+last good quotes (`meta.stale`), else 502.
 
 ## Search
 
