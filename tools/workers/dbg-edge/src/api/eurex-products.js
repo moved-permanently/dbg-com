@@ -106,13 +106,11 @@ export function productRows(sheet) {
 const RETRY_S = 30; // after a failed read, the next attempt
 let cache = null; // { at, products } of the last good read
 let failedAt = 0; // the last failed read
-let reading = null; // the read in flight, shared
 
 /** for tests: forget the list read */
 export function resetProducts() {
   cache = null;
   failedAt = 0;
-  reading = null;
 }
 
 /** the product list: the sheet's when set and readable, else the last good one, else the code's */
@@ -122,20 +120,14 @@ export async function productList(env, now = Date.now()) {
   if (cache && now - cache.at < SHEET_TTL_S * 1000) return cache.products;
   // a read failed a moment ago: no new read for RETRY_S (the sheet's host is not asked per request)
   if (now - failedAt < RETRY_S * 1000) return cache ? cache.products : PRODUCTS;
-  if (!reading) {
-    reading = (async () => {
-      try {
-        const { products } = productRows(await upstream(url, SHEET_TTL_S, { accept: 'application/json', as: 'json' }));
-        if (Object.keys(products).length) cache = { at: now, products };
-        else failedAt = now;
-      } catch (e) {
-        // unreadable: the last good list stays (stale), or the fallback below
-        failedAt = now;
-      } finally {
-        reading = null;
-      }
-    })();
+  // no read shared with other requests: its promise settles only while its own request runs
+  try {
+    const { products } = productRows(await upstream(url, SHEET_TTL_S, { accept: 'application/json', as: 'json' }));
+    if (Object.keys(products).length) cache = { at: now, products };
+    else failedAt = now;
+  } catch (e) {
+    // unreadable: the last good list stays (stale), or the fallback below
+    failedAt = now;
   }
-  await reading;
   return cache ? cache.products : PRODUCTS;
 }

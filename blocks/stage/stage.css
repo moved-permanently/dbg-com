@@ -265,9 +265,61 @@ main > .section.stage-container {
   .stage .stage-arrows {
     top: 330px;
   }
+
+  /* order 211: the plain stage is as high as its tallest slide's picture at its own ratio (a
+     video 16:9; --stage-ratio, set by stage.js from the width and height attributes), capped at
+     100vh - 190px (the max-height above); at least 189 px (280 from 1261), the picture at least
+     280 px — as www's stage-teaser-media-container (994 x 1013: 3500 x 2472 -> 701 px). The
+     variants inline and headline, the Eurex stage and the theme detail-wide keep their heights.
+     The arrows sit in the vertical middle (www: top 474 = 148 + 701 / 2 - 25). */
+  body:not(.eurex, .detail-wide) .stage:not(.inline, .headline) .stage-media {
+    height: auto;
+    min-height: 189px;
+    aspect-ratio: var(--stage-ratio, auto);
+  }
+
+  body:not(.eurex, .detail-wide) .stage:not(.inline, .headline) .stage-arrows {
+    top: calc(50% - 25px);
+  }
+
+  /* the copy fit (source chunk 11) in CSS for the plain stage, from its first frame (a fit made
+     by script after the section shows counts as a layout shift): the copy hangs below a spacer
+     that starts at the default top margin (100 px, 180 from 1261) and shrinks to 10 px, the copy
+     and its 90 px bottom margin do not shrink — max(slideH - copyH - 90, 10) when the copy does
+     not fit, else the default margin; stage.js leaves it alone (--stage-fit: css) */
+  body:not(.eurex, .detail-wide) .stage:not(.inline, .headline) .stage-content .inner {
+    flex-direction: column;
+    align-self: stretch;
+  }
+
+  body:not(.eurex, .detail-wide) .stage:not(.inline, .headline) .stage-content.right .inner {
+    justify-content: flex-start;
+    align-items: flex-end;
+  }
+
+  body:not(.eurex, .detail-wide) .stage:not(.inline, .headline) .stage-content .inner::before {
+    content: "";
+    flex: 0 1 100px;
+    min-height: 10px;
+  }
+
+  body:not(.eurex, .detail-wide) .stage:not(.inline, .headline) .stage-copy {
+    --stage-fit: css;
+
+    flex-shrink: 0;
+    margin-top: 0;
+  }
 }
 
 @media (width >= 1261px) {
+  body:not(.eurex, .detail-wide) .stage:not(.inline, .headline) .stage-media {
+    min-height: 280px;
+  }
+
+  body:not(.eurex, .detail-wide) .stage:not(.inline, .headline) .stage-content .inner::before {
+    flex-basis: 180px;
+  }
+
   .stage .stage-copy {
     gap: 24px;
     margin-top: 180px;

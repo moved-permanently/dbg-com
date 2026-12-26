@@ -401,20 +401,23 @@ async function showcaseIndex(url, env) {
   return { index, plans, hosts: { ...SHOWCASE_HOSTS, ...own } };
 }
 
-// per D1 binding (else per env): { at, promise }; a background refresh's env is a copy of the
+// per D1 binding (else per env): { at, showcase }; a background refresh's env is a copy of the
 // request's, with the same binding
 const showcaseMemo = new WeakMap();
 
-/** the links' lookup, at most once per SHOWCASE_MEMO_MS per Worker instance, shared in flight */
-export function servedShowcase(url, env = {}) {
+/**
+ * the links' lookup, kept SHOWCASE_MEMO_MS per Worker instance; a running one is not shared with
+ * other requests (its promise settles only while its own request runs)
+ */
+export async function servedShowcase(url, env = {}) {
   const clock = env.NEWS_CLOCK || Date.now;
   const key = env.IMPORTS && typeof env.IMPORTS === 'object' ? env.IMPORTS : env;
   const now = clock();
   const kept = showcaseMemo.get(key);
-  if (kept && now - kept.at < SHOWCASE_MEMO_MS) return kept.promise;
-  const promise = showcaseIndex(url, env).catch(() => null);
-  showcaseMemo.set(key, { at: now, promise });
-  return promise;
+  if (kept && now - kept.at < SHOWCASE_MEMO_MS) return kept.showcase;
+  const showcase = await showcaseIndex(url, env).catch(() => null);
+  showcaseMemo.set(key, { at: now, showcase });
+  return showcase;
 }
 
 /**

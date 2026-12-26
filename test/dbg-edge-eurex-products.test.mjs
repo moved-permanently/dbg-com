@@ -98,17 +98,23 @@ test('productList: without EUREX_PRODUCTS_SHEET the code\'s three, nothing fetch
   assert.equal(calls.length, 0);
 });
 
-test('productList: the sheet, read once per cache period; concurrent requests share the read', async () => {
+test('productList: the sheet, read once per cache period', async () => {
   const calls = withFetch(() => Response.json(sheet([row()])));
   const now = Date.now();
-  const [a, b] = await Promise.all([productList(env, now), productList(env, now)]);
-  assert.deepEqual(Object.keys(a), ['FBEU']);
-  assert.equal(a, b);
+  assert.deepEqual(Object.keys(await productList(env, now)), ['FBEU']);
   await productList(env, now + (SHEET_TTL_S - 1) * 1000);
   assert.equal(calls.length, 1, 'one read of the sheet');
   assert.equal(calls[0], SHEET);
   await productList(env, now + (SHEET_TTL_S + 1) * 1000);
   assert.equal(calls.length, 2, 'read again after the period');
+});
+
+test('productList: a read whose request has ended holds no other request', async () => {
+  let reads = 0;
+  withFetch(() => { reads += 1; return reads === 1 ? new Promise(() => {}) : Response.json(sheet([row()])); });
+  productList(env);
+  const second = await Promise.race([productList(env), new Promise((r) => { setTimeout(() => r(null), 200); })]);
+  assert.deepEqual(Object.keys(second || {}), ['FBEU'], 'from a read of its own');
 });
 
 test('productList: an unreadable sheet keeps the last good list; never read: the code\'s three', async () => {

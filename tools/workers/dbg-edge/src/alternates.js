@@ -14,8 +14,11 @@
  * Each map is read from its brand's origin through the Cloudflare cache (5 minutes, as the search
  * reads it) and kept in the isolate 5 minutes. A page waits for it at most LANGUAGE_MAP_BUDGET_MS
  * (300 ms); a read that takes longer finishes in the background for the next page, and a failed
- * read leaves the page as it is. While a map has no rows (Eurex until its German pages land),
- * nothing changes. Tests: test/dbg-edge-alternates.test.mjs, test/dbg-edge-eurex-de.test.mjs.
+ * read leaves the page as it is. Requests share the rows, never a running read: the runtime
+ * settles a promise only while the request that created it runs, so one shared read of a request
+ * that had ended (a 404, a visitor gone) made every later page of the isolate a 500. While a
+ * map has no rows (Eurex until its German pages land), nothing changes. Tests:
+ * test/dbg-edge-alternates.test.mjs, test/dbg-edge-eurex-de.test.mjs.
  */
 /* eslint-disable import/no-relative-packages -- a relative path the bundler resolves (wrangler) */
 import { languagePair, normalizePath, indexPath } from '../../../../blocks/header/lang-switch.js';
@@ -65,12 +68,11 @@ export function folderPair(rows, pagePath, prefix) {
 const pairOf = (brand, rows, path) => (brand === 'dbg' ? languagePair(rows, path) : folderPair(rows, path, SITES[brand].prefix));
 
 const memos = new Map(); // brand -> { rows, at, ok }
-const pendings = new Map(); // brand -> the read under way
+const pendings = new WeakMap(); // a request's ctx -> brand -> its read under way
 
 /** for the tests: forget the isolate's copies */
 export function resetLanguageMap() {
   memos.clear();
-  pendings.clear();
 }
 
 const siteOf = (env, brand) => brands(env).find((b) => b.brand === brand) || null;
@@ -93,36 +95,35 @@ async function readRows(env, brand) {
 
 /**
  * a brand's language map rows: the isolate's copy (5 minutes; a failed read is tried again after
- * 30 s), else one read shared by every request of the isolate; [] when it failed. `budgetMs`
- * bounds the wait: when the read takes longer, null now, and ctx.waitUntil keeps the read going.
+ * 30 s), else one read per request, which ctx.waitUntil keeps going after the answer; [] when it
+ * failed. `budgetMs` bounds the wait: when the read takes longer, null now.
  */
 export async function languageRows(env, ctx, budgetMs = null, brand = 'dbg') {
   const now = Date.now();
   const memo = memos.get(brand);
   if (memo && now - memo.at < (memo.ok ? KEEP_MS : RETRY_MS)) return memo.rows;
-  if (!pendings.has(brand)) {
-    pendings.set(brand, readRows(env, brand).then((rows) => {
+  const own = (ctx && pendings.get(ctx)) || new Map();
+  if (ctx) pendings.set(ctx, own);
+  if (!own.has(brand)) {
+    own.set(brand, readRows(env, brand).then((rows) => {
       // a failed read keeps an older good copy (another 5 minutes), else [] for 30 s
       const old = memos.get(brand);
       const kept = old?.ok ? old.rows : [];
       const next = { rows: rows || kept, at: Date.now(), ok: Boolean(rows) || Boolean(old?.ok) };
       memos.set(brand, next);
-      pendings.delete(brand);
+      own.delete(brand);
       return next.rows;
     }));
+    ctx?.waitUntil?.(own.get(brand));
   }
-  const read = pendings.get(brand);
+  const read = own.get(brand);
   // an older copy answers at once while a new one is read
-  if (memo?.ok) {
-    ctx?.waitUntil?.(read);
-    return memo.rows;
-  }
+  if (memo?.ok) return memo.rows;
   if (budgetMs === null) return read;
   let timer;
   const late = new Promise((resolve) => { timer = setTimeout(() => resolve(null), budgetMs); });
   const rows = await Promise.race([read, late]);
   clearTimeout(timer);
-  if (rows === null) ctx?.waitUntil?.(read);
   return rows;
 }
 
