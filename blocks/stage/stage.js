@@ -18,6 +18,9 @@
 
 import { pageLabel } from '../../scripts/labels.js';
 import { addLinkContext } from '../../scripts/link-context.js';
+import {
+  sizeFromAttributes, tallestRatio, copyMarginTop, slideIndexAt,
+} from './stage-core.js';
 
 function wrapNode(node, className) {
   const w = document.createElement('div');
@@ -121,18 +124,71 @@ function readOptions(cells) {
   };
 }
 
-/* stage copy fit (source chunk 11): when a slide's copy does not fit below the default
-   top margin, the top margin becomes max(slideH - copyH - marginBottom, 10px) */
-function fitCopy(block) {
-  block.querySelectorAll('.stage-copy').forEach((c) => {
-    c.style.marginTop = '';
-    const box = c.closest('.stage-content');
-    const cs = getComputedStyle(c);
-    const h = box.clientHeight;
-    const n = c.offsetHeight;
-    const mt = parseFloat(cs.marginTop);
-    const mb = parseFloat(cs.marginBottom);
-    if (h < n + mt + mb) c.style.marginTop = `${Math.max(h - n - mb, 10)}px`;
+/* stage copy fit (source chunk 11): when a slide's copy laid over the picture does not fit
+   below the default top margin, the top margin becomes max(slideH - copyH - marginBottom, 10px).
+   Order 211: it follows the sizes of the slide and of the copy (a ResizeObserver: the copy's
+   margin changes neither the copy's box nor the absolutely placed content box, so no loop),
+   not only decoration, fonts and window resizes; a hidden section (height 0) is not measured.
+   The plain stage does the same in CSS from 769 px; this fits the variants and Eurex. */
+function fitCopy(copy) {
+  const box = copy.closest('.stage-content');
+  const before = copy.style.marginTop;
+  copy.style.marginTop = '';
+  const cs = getComputedStyle(copy);
+  // the plain stage fits its copy in CSS from 769 (stage.css: a shrinking spacer, no shift)
+  if (cs.getPropertyValue('--stage-fit').trim() === 'css') return;
+  const value = copyMarginTop({
+    overlay: getComputedStyle(box).position === 'absolute',
+    boxHeight: box.clientHeight,
+    copyHeight: copy.offsetHeight,
+    marginTop: parseFloat(cs.marginTop),
+    marginBottom: parseFloat(cs.marginBottom),
+  });
+  copy.style.marginTop = value || (box.clientHeight > 0 ? '' : before);
+}
+
+function watchCopyFit(block) {
+  const copies = [...block.querySelectorAll('.stage-copy')];
+  const fitAll = () => copies.forEach(fitCopy);
+  fitAll();
+  if ('ResizeObserver' in window) {
+    const ro = new ResizeObserver(fitAll);
+    copies.forEach((c) => {
+      ro.observe(c);
+      ro.observe(c.closest('.stage-content'));
+    });
+  } else {
+    window.addEventListener('resize', fitAll);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll);
+}
+
+/* order 211: from 769 the plain stage is as high as its tallest slide's picture at its own ratio
+   (a video 16:9), capped at 100vh - 190px in the CSS (--stage-ratio). The ratio comes from the
+   pictures' width and height attributes, so nothing shifts while they load; a picture without
+   them counts once it has loaded (and is named in the console). */
+function setStageRatio(block, slides) {
+  const visual = (slide) => {
+    const media = slide.querySelector('.stage-media');
+    if (media.classList.contains('is-video')) return 'video';
+    const img = media.querySelector('img');
+    if (!img) return null;
+    const loaded = img.complete && img.naturalWidth;
+    return sizeFromAttributes(img.getAttribute('width'), img.getAttribute('height'))
+      || (loaded ? sizeFromAttributes(img.naturalWidth, img.naturalHeight) : null);
+  };
+  const apply = () => {
+    const size = tallestRatio(slides.map(visual));
+    if (size) block.style.setProperty('--stage-ratio', `${size.width} / ${size.height}`);
+  };
+  apply();
+  slides.forEach((slide) => {
+    const img = slide.querySelector('.stage-media:not(.is-video) img');
+    if (img && !sizeFromAttributes(img.getAttribute('width'), img.getAttribute('height'))) {
+      // eslint-disable-next-line no-console
+      console.warn('stage: a picture without width and height sets the height once loaded', img.currentSrc || img.src);
+      img.addEventListener('load', apply, { once: true });
+    }
   });
 }
 
@@ -155,6 +211,18 @@ function setupCarousel(block, track, slideCount) {
     }
     bullets.forEach((b, j) => b.classList.toggle('active', j === idx));
   };
+  // order 211: when the width changes, the slide in view stays aligned with the left edge (the
+  // old scroll offset would show part of two slides); the slide in view is the one the last
+  // width showed (also after a swipe)
+  if (!rotate && slideCount > 1 && 'ResizeObserver' in window) {
+    let width = track.clientWidth;
+    new ResizeObserver(() => {
+      if (track.clientWidth === width || !track.clientWidth) return;
+      const shown = width ? slideIndexAt(track.scrollLeft, width, slideCount) : idx;
+      width = track.clientWidth;
+      track.scrollTo({ left: shown * width, behavior: 'instant' });
+    }).observe(track);
+  }
   if (slideCount > 1) {
     const arrows = wrapNode(null, 'stage-arrows');
     const prev = el('button', { type: 'button', class: 'prev', 'aria-label': pageLabel('previous') });
@@ -240,8 +308,7 @@ export default function decorate(block) {
   });
   block.replaceChildren(track);
   if (siteFunctions) block.append(wrapNode(wrapNode(siteFunctions, 'inner page-header'), 'stage-site-functions'));
+  setStageRatio(block, [...track.children]);
   setupCarousel(block, track, rows.length);
-  fitCopy(block);
-  window.addEventListener('resize', () => fitCopy(block));
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitCopy(block));
+  watchCopyFit(block);
 }

@@ -388,8 +388,18 @@ body.eurex header .nav-primary a[aria-expanded="true"] {
     max-height: none;
   }
 
+  /* order 211: www's full-size stage is 80vh, at least 770 px (1580 x 1607: 1286; 1920 x 1080:
+     864), its headline 240 px below the stage top at every height (ours sat at the bottom) */
   body.eurex main > .section:first-child > .stage-wrapper:first-child .stage.large :is(.stage-media, .stage-media img) {
-    height: 770px;
+    height: max(80vh, 770px);
+  }
+
+  body.eurex main > .section:first-child > .stage-wrapper:first-child .stage.large .stage-content {
+    align-items: flex-start;
+  }
+
+  body.eurex main > .section:first-child > .stage-wrapper:first-child .stage.large .stage-copy {
+    margin-top: calc(240px - var(--nav-height));
   }
 
   body.eurex main > .section:first-child > .stage-wrapper:first-child .stage .stage-content {
@@ -534,6 +544,42 @@ body.eurex main .stage .stage-arrows {
   body.eurex main .stage .stage-text p {
     font-size: 24px;
     line-height: 28px;
+  }
+}
+
+/* order 211: between 769 and 1023 px www stacks its stage as on phones: a navy title block (the
+   headline 186 px below its 84 px header, 60 px under the copy; 994 x 1013: 664 px with the part
+   under the header), then the picture, 628 px high, at 180 % of the width, 70 % / 50 %
+   (background-size 180% auto, background-position 70% 50%); no copy laid over a 100vh picture */
+@media (769px <= width < 1024px) {
+  body.eurex main .stage .stage-slide {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  body.eurex main .stage .stage-content {
+    position: static;
+  }
+
+  body.eurex main .stage .stage-copy {
+    margin: 186px 0 60px;
+  }
+
+  body.eurex main .stage .stage-media {
+    position: relative;
+    height: 628px;
+    min-height: 0;
+    max-height: none;
+  }
+
+  body.eurex main .stage .stage-media img {
+    position: absolute;
+    top: 50%;
+    left: -56%;
+    width: 180%;
+    height: auto;
+    min-height: 0;
+    transform: translateY(-50%);
   }
 }
 
