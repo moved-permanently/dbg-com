@@ -118,8 +118,17 @@ test('the click: nothing is written yet, the answer is the Adobe sign-in with th
   assert.equal(to.origin + to.pathname, 'https://ims-na1.adobelogin.com/ims/authorize/v2');
   assert.equal(to.searchParams.get('scope'), 'openid,AdobeID,read_organizations', 'the gate\'s own sign-in, no further scope');
   assert.match(cookieOf(res, 'dbg_gate_state'), /; Path=\/_dbg-auth; .*HttpOnly/);
+  assert.equal(to.searchParams.get('puser'), 'redaktion@testdaten.example', 'the signed-in person is known: no email to type');
   assert.equal(w.calls.length, 0);
   assert.equal(feedOf(e), 'announcement');
+});
+
+test('an Adobe employee goes straight to the company sign-in: puser adobe.com skips the email page and the account choice', async () => {
+  const e = env();
+  world();
+  const user = await signSession({ user: 'testdaten@adobe.com', orgs: [`${ORG}@AdobeOrg`], exp: Math.floor(Date.now() / 1000) + 600 }, e.GATE_COOKIE_KEY);
+  const { signIn } = await (await post(e, { path: PATH }, { cookie: `dbg_gate=${user}` })).json();
+  assert.equal(new URL(signIn).searchParams.get('puser'), 'adobe.com');
 });
 
 test('the import token cannot take a page out: the document is created in an editor\'s name', async () => {
