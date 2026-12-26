@@ -11,7 +11,9 @@ import {
   dropSummary, runDrop, runRetry, keptText,
 } from './drop-core.js';
 import { resultLinks, NOTHING_PUBLISHED, CACHE_NOTE } from './results-core.js';
-import { release, loadReleased, releaseOutcome } from './release-core.js';
+import {
+  release, loadReleased, releaseOutcome, overrideResult, RESULT_COOKIE, DA_EDIT,
+} from './release-core.js';
 import pathBrowser from './path-browser.js';
 import { pollWhileVisible } from '../../scripts/market.js';
 
@@ -381,7 +383,8 @@ function buildDrop(live, deps, ctx) {
 /**
  * the editorial override (order 167b): take one IR announcement copied by plan 9600 out of the
  * feed (the overlay answers 404 for it, the DA document is served after its preview), or put it
- * back (release-core.js); the page is chosen in the path browser (path-browser.js) or pasted
+ * back (release-core.js); the page is chosen in the path browser (path-browser.js) or pasted.
+ * Taking out goes through the Adobe sign-in, which creates the DA document and returns here.
  */
 function buildRelease(live, deps) {
   const id = `ic-release-${Math.random().toString(36).slice(2, 7)}`;
@@ -390,7 +393,8 @@ function buildRelease(live, deps) {
     { class: 'ic-drop ic-release', 'aria-labelledby': `${id}-h` },
     el('h2', { id: `${id}-h` }, 'Editorial override: take a page out of the feed'),
     el('p', { class: 'ic-panel-text' }, 'The investor relations announcements come from a feed: plan 9600 copies them from www. As long as a page is in the feed, the feed decides what is online, and an editor\'s version in Document Authoring is ignored.'),
-    el('p', { class: 'ic-panel-text' }, 'An override cuts one page off from the feed. The feed stops updating it, even if the announcement changes on www, and from then on editors write and publish the page in Document Authoring. All other pages stay in the feed. You can reconnect the page at any time.'),
+    el('p', { class: 'ic-panel-text' }, 'An override cuts one page off from the feed. The feed stops updating it, even if the announcement changes on www. The full announcement becomes a document in Document Authoring, where editors change and publish it. The page online stays as it is until then. All other pages stay in the feed.'),
+    el('p', { class: 'ic-panel-text' }, 'You can reconnect the page at any time. The feed\'s version then replaces what is online, and the document is kept.'),
   );
   if (!live) return section;
   const fetchFn = deps.fetchFn || undefined;
@@ -432,6 +436,10 @@ function buildRelease(live, deps) {
   const outcome = el('div', { class: 'ic-outcome', 'aria-live': 'polite' });
   const list = el('div', { class: 'ic-release-list' });
   section.append(form, outcome, list);
+  const showOutcome = (r) => outcome.replaceChildren(...[
+    el('p', { class: r.state === 'failed' ? 'ic-error' : 'ic-result' }, releaseOutcome(r)),
+    r.state === 'released' && el('p', { class: 'ic-index-note' }, el('a', { href: `${DA_EDIT}${r.path}`, target: '_blank', rel: 'noopener' }, 'Open the page in Document Authoring')),
+  ].filter(Boolean));
   const show = async () => {
     const r = await loadReleased(fetchFn);
     if (r.error) {
@@ -448,7 +456,8 @@ function buildRelease(live, deps) {
       undo.addEventListener('click', async () => {
         undo.disabled = true;
         const u = await release(row.path, { undo: true }, fetchFn);
-        outcome.replaceChildren(u.ok ? el('p', { class: 'ic-result' }, releaseOutcome(u.result)) : errorNode(u.error, 'to reconnect the page.'));
+        if (u.ok) showOutcome(u.result);
+        else outcome.replaceChildren(errorNode(u.error, 'to reconnect the page.'));
         await show();
       });
       return el(
@@ -465,20 +474,21 @@ function buildRelease(live, deps) {
     if (!input.value.trim()) return;
     button.disabled = true;
     const r = await release(input.value, {}, fetchFn);
-    button.disabled = false;
     if (r.ok) {
-      input.value = '';
-      chosen.replaceChildren();
-      outcome.replaceChildren(
-        el('p', { class: 'ic-result' }, releaseOutcome(r.result)),
-        el('p', { class: 'ic-index-note' }, el('a', { href: `https://da.live/edit#/moved-permanently/dbg-com${r.result.path}`, target: '_blank', rel: 'noopener' }, 'Open the page in Document Authoring'), ' (a new page starts empty)'),
-      );
-    } else {
-      outcome.replaceChildren(errorNode(r.error, 'to take the page out of the feed.'));
+      outcome.replaceChildren(el('p', { class: 'ic-index-note' }, 'Creating the document in Document Authoring …'));
+      window.location.assign(r.result.signIn);
+      return;
     }
-    await show();
+    button.disabled = false;
+    outcome.replaceChildren(errorNode(r.error, 'to take the page out of the feed.'));
   });
-  show();
+  // back from the sign-in: its result, shown once
+  const result = overrideResult(document.cookie);
+  if (result) {
+    document.cookie = `${RESULT_COOKIE}=; Path=/migration-status; Max-Age=0; Secure; SameSite=Lax`;
+    showOutcome(result);
+    show().then(() => section.scrollIntoView());
+  } else show();
   return section;
 }
 

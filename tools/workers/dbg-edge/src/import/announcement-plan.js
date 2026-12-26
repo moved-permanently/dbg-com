@@ -629,12 +629,13 @@ export async function announcementStatus(env) {
 }
 
 /**
- * hands one copied announcement back to editors, or takes it back (order 167b; the import monitor,
- * signed in, or the import token): { path, state, copy, by, at }.
+ * hands one copied announcement back to editors, or takes it back (order 167b): { path, state,
+ * copy, by, at }. The hand-back runs after its DA document is there (take-out.js).
  * Hand back: the path's state becomes released (the plan never takes it again) and the stored copy
  * is marked announcement-released, so the overlay answers 404 for the path and the admin service
  * previews the DA document there. Nothing is previewed, published or unpublished here: the editor
  * previews and publishes the DA document; until then the last preview and live stay as they are.
+ * Undo leaves the DA document alone.
  * Undo: the copy is the plan's again (feed announcement) at page version 0, so the next run copies
  * it anew from www; without a stored copy the path is forgotten and the next run decides (a page
  * of the site there counts as exists and is never written).

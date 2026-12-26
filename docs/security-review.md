@@ -56,7 +56,10 @@ Worker checks its session, Cloudflare zone settings (WAF, analytics), the headle
   replaces `fetch()` in all 14 modules; it allows https only, without credentials or port, the
   three www hosts (deutsche-boerse.com, eurex.com, cashmarket.deutsche-boerse.com), the two brand
   origins and their preview tier, the two brand hosts (status probes), `ims-na1.adobelogin.com`
-  under `/ims/`, and `admin.hlx.page` only under `/{op}/moved-permanently/dbg-com|dbg-eurex/`. It
+  under `/ims/`, `admin.hlx.page` only under `/{op}/moved-permanently/dbg-com|dbg-eurex/`, and
+  since the editorial override creates documents `admin.da.live` only under
+  `/source/moved-permanently/dbg-com/`, with the signed-in editor's own token, which is used in the
+  sign-in callback and never stored (docs/feeds.md). It
   checks the URL as the runtime sends it (after normalisation, so an encoded traversal cannot
   leave an allowed path) and follows redirects itself (at most 3, GET and HEAD, allowed hosts only);
   the page proxy keeps `redirect: 'manual'`. A refused URL is a 502 `upstream` before anything is

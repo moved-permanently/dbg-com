@@ -25,6 +25,8 @@ export const ALLOWED_UPSTREAMS = [
   { host: 'main--dbg-eurex--moved-permanently.aem.page' },
   // the admin API: status, preview, live, log … of dbg-com and dbg-eurex, nothing else
   { host: 'admin.hlx.page', path: new RegExp(`^/[a-z]+/moved-permanently/${SITES}(/|$)`) },
+  // the DA documents of dbg-com (import/take-out.js, with the editor's own token)
+  { host: 'admin.da.live', path: /^\/source\/moved-permanently\/dbg-com\// },
   // the sign-in (gate.js)
   { host: 'ims-na1.adobelogin.com', path: /^\/ims\// },
   // the brand hosts themselves (status probes of the published pages)

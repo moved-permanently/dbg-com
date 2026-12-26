@@ -285,6 +285,15 @@ export function withSignupTeaser(html, lang) {
 }
 
 /**
+ * a stored copy as a Document Authoring document: the same main (sections, blocks, metadata) in
+ * DA's body with an empty header and footer; null for a copy without main
+ */
+export function daDocument(html) {
+  const main = /<main>[\s\S]*<\/main>/.exec(String(html || ''));
+  return main ? `<body><header></header>${main[0]}<footer></footer></body>` : null;
+}
+
+/**
  * which copies a run refreshes (order 190): copied by a page version from `from` (its text is
  * current) up to before `to`, the sitemap items first, then the list items, each newest first by
  * www id; at most perRun, and the cap (the pilot) counts every copy ever refreshed.

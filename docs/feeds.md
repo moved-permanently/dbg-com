@@ -461,22 +461,41 @@ showcase, so a list item links to our page once it is live.
   2. Under "Editorial override: take a page out of the feed", choose **Browse pages**, a folder and
      the page (the six lists in both languages, their pages from the query index with the dates of
      `/api/news`, newest first, with a filter), or paste its address on the showcase or on www.
-     Then choose **Take out of the feed**. The answer names the path. From now on the
-     overlay answers 404 there, and the plan never copies the path again (state `released`).
-  3. Open the DA document at that path ("Open the page in Document Authoring"; create it there if it does not
-     exist yet), then **Preview** and **Publish** it in DA or with the Sidekick. Until you do, the
-     preview and the live site keep the plan's last copy; nothing is previewed, published or
-     unpublished by the override itself.
+     Then choose **Take out of the feed**. The page goes through the Adobe sign-in for a moment and
+     comes back with the result:
+     - The full announcement is now a document in DA at the same path, made from the stored copy:
+       headline, text, tables, links, sign-up teaser and metadata.
+     - If DA already has a document there, it is kept unchanged, and the result says so.
+     - If the plan has no stored copy of the page, the result says that the editor starts empty.
+     - If DA does not take the document (no write access, no answer), the page stays in the feed,
+       and the result says why.
+
+     Once the document is there, the overlay answers 404 for the path, and the plan never copies it
+     again (state `released`).
+  3. Open the document ("Open the page in Document Authoring"), change it, then **Preview** and
+     **Publish** it in DA or with the Sidekick. Until you do, the preview and the live site keep the
+     plan's last copy; nothing is previewed, published or unpublished by the override itself.
   4. Changed your mind? **Reconnect to the feed** next to the path in the list "Pages
-     out of the feed" makes the copy the plan's again; its next run copies it anew from www and publishes it over the DA document's
-     preview. Without a copy stored the path is forgotten, and the next run copies it unless the
-     site already has a page there.
-  The same as an API, signed in or with the import token: `GET /api/import/announcements` lists the
-  paths out of the feed (`path`, `by`, `at`); `POST /api/import/announcements` with `{ "path": "…" }`
-  takes one out, with `{ "path": "…", "undo": true }` puts it back (400 for a path that is no IR
-  announcement detail, 409 for an undo of a path not out of the feed). `/api/status`
+     out of the feed" makes the copy the plan's again; its next run copies it anew from www, and
+     that version replaces what is online. The DA document is kept. Without a copy stored the path
+     is forgotten, and the next run copies it unless the site already has a page there.
+
+  The document is written with the editor's own Adobe sign-in (`import/take-out.js`): the callback
+  of the sign-in gate gets a fresh access token, creates the document with it and forgets it. The
+  Worker stores no token and needs no key for DA. DA checks the editor's write access to the site,
+  and the document's history names the editor.
+
+  The same as an API: `GET /api/import/announcements` lists the paths out of the feed (`path`,
+  `by`, `at`), signed in or with the import token. `POST /api/import/announcements` with
+  `{ "path": "…" }`, signed in, answers with `signIn`, the address the browser goes to; the
+  callback returns to the import center with the result in the cookie `dbg_override` (`state`
+  `released` or `failed`, `document` `created`, `kept` or `none`, `message`). The import token
+  gets 403, as it has no editor. `{ "path": "…", "undo": true }` puts a path back, signed in or
+  with the import token (400 for a path that is no IR announcement detail, 409 for an undo of a
+  path not out of the feed). `/api/status`
   `importPlans.announcements.released` counts them; the readiness line names them.
 - **Tests:** `test/announcements.test.mjs`, `test/announcement-plan.test.mjs`,
+  `test/announcement-take-out.test.mjs`,
   `test/site-search-announcements.test.mjs`, `test/order167-readiness.test.mjs`,
   `test/import-center-release.test.mjs`, `test/dbg-edge-changes-type.test.mjs` (the change feed's
   `type`, see docs/api/README.md).

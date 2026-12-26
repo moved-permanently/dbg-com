@@ -2,7 +2,9 @@
  * import-center "Editorial override" core, no DOM (order 167b): import plan 9600 copies the IR
  * announcement details from www and its overlay answers for them, ahead of a DA document at the
  * same path. An override takes the path out of the feed: the overlay answers 404 there and the plan
- * never copies it again, so the DA document is what the next preview takes. Undo puts it back.
+ * never copies it again, so the DA document is what the next preview takes. The Worker creates that
+ * document from the stored copy first, with the editor's own sign-in: the answer to a take-out is
+ * the sign-in address, and the result comes back in a cookie. Undo puts the path back.
  * API: GET and POST /api/import/announcements (docs/feeds.md). Same-origin, signed in.
  * Unit tests: test/import-center-release.test.mjs.
  */
@@ -25,15 +27,30 @@ export function releaseRequest(path, { undo = false } = {}) {
   };
 }
 
-/** the sentence after an answer: what happened and the editor's next step */
+const DOCUMENT = {
+  created: 'The full announcement is now a document in Document Authoring, ready to edit. The page online stays as it is until you publish the document.',
+  kept: 'Document Authoring already had a document for this page, and it was kept unchanged. Compare it with the page online before you publish it.',
+  none: 'The feed has no stored copy of this page, so the editor starts empty.',
+};
+
+/** the sentence after a result: what happened and the editor's next step */
 export function releaseOutcome(r) {
-  if (r.state === 'released') {
-    return r.copy
-      ? `Out of the feed: ${r.path}. The feed no longer updates this page. Its last copy stays online until you publish your own version in Document Authoring.`
-      : `Out of the feed: ${r.path}. The feed had not copied this page yet and never will. Write and publish it in Document Authoring.`;
+  if (r.state === 'failed') return `Still in the feed: ${r.path}. ${r.message}`;
+  if (r.state === 'released') return `Out of the feed: ${r.path}. ${DOCUMENT[r.document]}`;
+  if (r.state === 'copied') return `Back in the feed: ${r.path}. At its next run, within 15 minutes, the feed copies the page from www again, and its version replaces what is online. The document in Document Authoring is kept.`;
+  return `Back in the feed: ${r.path}. At its next run the feed copies the page, unless the site already has a page of its own there. A document in Document Authoring is kept.`;
+}
+
+/** taking a page out ends in a sign-in; its callback leaves the result in this cookie, or null */
+export const RESULT_COOKIE = 'dbg_override';
+export function overrideResult(cookies) {
+  const value = String(cookies || '').split('; ').find((c) => c.startsWith(`${RESULT_COOKIE}=`));
+  if (!value) return null;
+  try {
+    return JSON.parse(decodeURIComponent(value.slice(RESULT_COOKIE.length + 1)));
+  } catch {
+    return null;
   }
-  if (r.state === 'copied') return `Back in the feed: ${r.path}. At its next run, within 15 minutes, the feed copies the page from www again and replaces what is online.`;
-  return `Back in the feed: ${r.path}. At its next run the feed copies the page, unless the site already has a page of its own there.`;
 }
 
 /** rows of the pages out of the feed: { path, by, at (Frankfurt), da (the DA document) } */
@@ -55,7 +72,10 @@ function refusal(status, body) {
   return text ? { kind: 'other', message: text } : errorView(status, body);
 }
 
-/** take one path out of the feed (or put it back with { undo: true }): { ok, result?, error? } */
+/**
+ * take one path out of the feed (result.signIn: where to go on), or put it back with
+ * { undo: true }: { ok, result?, error? }
+ */
 export async function release(path, { undo = false } = {}, fetchFn = defaultFetch) {
   const req = releaseRequest(path, { undo });
   const r = await callJson(req.url, req.init, fetchFn);

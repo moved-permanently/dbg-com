@@ -189,7 +189,10 @@ test('DA refuses or fails: the page stays in the feed, the answer says why', asy
     assert.equal(result.state, 'failed');
     assert.equal(result.path, PATH);
     assert.match(result.message, why);
-    assert.deepEqual([stateOf(e), feedOf(e)], [undefined, 'announcement']);
+    // eslint-disable-next-line no-await-in-loop
+    const list = await worker.fetch(new Request(`${HOST}/api/import/announcements`, { headers: { cookie: await session(e) } }), e);
+    // eslint-disable-next-line no-await-in-loop
+    assert.deepEqual([(await list.json()).released, feedOf(e)], [[], 'announcement']);
   }
 });
 

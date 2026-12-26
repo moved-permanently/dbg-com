@@ -15,8 +15,9 @@
  * /api/import/approvals four-eyes publishing (../approvals.js),
  * GET /api/import/indexed?path= says whether the published page is in the
  * query index yet (so the site search finds it) and keeps how long that took after the run.
- * GET /api/import/announcements lists the IR announcements handed back to editors, POST
- * { path, undo } hands one back or takes it back (order 167b, announcement-plan.js).
+ * GET /api/import/announcements lists the IR announcements handed back to editors, POST { path }
+ * answers with the sign-in that hands one back (take-out.js), POST { path, undo: true } takes it
+ * back (order 167b, announcement-plan.js).
  * Since order 167 the overlay also answers for the IR announcement details plan 9600 copied (only
  * docs rows of feed announcement: a handed-back copy is announcement-released, so 404).
  */
@@ -39,6 +40,7 @@ import { bearerOk } from '../secrets.js';
 import { showcaseFile, SHOWCASE_FILES } from './showcase-download.js';
 import { announcementKind } from './announcements.js';
 import { releaseAnnouncement, releasedAnnouncements } from './announcement-plan.js';
+import { startTakeOut } from './take-out.js';
 import { circularKind } from './circulars.js';
 import { tradingVolumeKind } from './trading-pages.js';
 import { tradingShowcase } from './showcase-trading.js';
@@ -109,10 +111,12 @@ export async function overlay(request, env) {
   });
 }
 
+const TOKEN_CALLER = 'import token';
+
 /** Who calls: the import token, or the user of a valid sign-in session; null otherwise. */
 async function caller(request, env) {
   if (env.IMPORT_TOKEN && await bearerOk(request, env.IMPORT_TOKEN)) {
-    return 'import token';
+    return TOKEN_CALLER;
   }
   const cookie = (request.headers.get('cookie') || '').split(';').map((c) => c.trim())
     .find((c) => c.startsWith('dbg_gate='));
@@ -285,7 +289,14 @@ export async function importApi(request, env) {
       if (request.method === 'GET') return reply({ released: await releasedAnnouncements(env) });
       if (request.method !== 'POST') return reply(errorBody('method-not-allowed', 'GET or POST'), 405);
       const body = await request.json().catch(() => ({}));
-      return reply(await releaseAnnouncement(env, body.path, by, { undo: body.undo === true }));
+      if (body.undo === true) {
+        return reply(await releaseAnnouncement(env, body.path, by, { undo: true }));
+      }
+      if (by === TOKEN_CALLER) throw new ApiError(403, 'forbidden', 'the document is created in an editor\'s name: sign in to the import center to take a page out');
+      const start = await startTakeOut(request, env, body.path);
+      const resp = reply(start.body);
+      resp.headers.append('set-cookie', start.stateCookie);
+      return resp;
     }
     if (what === 'drop' || what === 'drops') {
       // order 161: a dropped file, routed by the plan number in its name; order 202: stored in R2

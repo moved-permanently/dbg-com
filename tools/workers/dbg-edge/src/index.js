@@ -22,6 +22,7 @@ import { syncPageText } from './page-text.js';
 import api from './api/index.js';
 import { conditional } from './api/conditional.js';
 import { overlay, importApi } from './import/index.js';
+import { TAKE_OUT, takeOutTask } from './import/take-out.js';
 import { originFor, brands } from './origins.js';
 import { runSchedule } from './schedule.js';
 import { captureArchive, archivePage } from './archive.js';
@@ -145,7 +146,9 @@ async function handle(request, env, ctx) {
   // the hreflang alternates of a group page and of the sitemap (order 134): the language map is
   // read while the origin answers, and waited for at most its budget (alternates.js)
   const rows = alternatesFor(request, env, ctx);
-  const resp = await gate(request, env, (req) => proxy(req, origin, env));
+  const resp = await gate(request, env, (req) => proxy(req, origin, env), {
+    [TAKE_OUT]: takeOutTask,
+  });
   return withAlternates(request, resp, env, ctx, rows);
 }
 

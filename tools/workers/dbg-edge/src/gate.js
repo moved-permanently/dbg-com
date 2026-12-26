@@ -10,6 +10,10 @@ import { outbound } from './outbound.js';
  *   GET /_dbg-auth/callback  code -> token -> the user's orgs; allowed: cookie + 302 back; else 403
  *   GET /_dbg-auth/logout    clears the session cookie
  *
+ * A sign-in can carry one task (signIn, e.g. import/take-out.js): it is signed into the state
+ * cookie, the callback runs it with the fresh access token of the user, puts its result into a
+ * cookie the page reads, and forgets the token. The token is never stored.
+ *
  * Config: vars IMS_CLIENT_ID, GATE_ALLOWED_ORGS (comma list of <id>@AdobeOrg), optional IMS_BASE;
  * secrets IMS_CLIENT_SECRET (Developer Console credential) and GATE_COOKIE_KEY (HMAC key).
  * Without them the gated paths answer 503: the gate never serves a page it cannot check.
@@ -31,6 +35,7 @@ const SESSION_COOKIE = 'dbg_gate';
 const STATE_COOKIE = 'dbg_gate_state';
 const SESSION_SECONDS = 8 * 60 * 60;
 const STATE_SECONDS = 10 * 60;
+const RESULT_SECONDS = 2 * 60;
 const SCOPES = 'openid,AdobeID,read_organizations';
 
 const enc = new TextEncoder();
@@ -165,22 +170,45 @@ async function serveGated(request, cfg, serve) {
   return resp;
 }
 
-function login(request, cfg) {
-  const url = new URL(request.url);
+/** the IMS address of a sign-in and its state cookie; `task`: a signed task for the callback */
+function authorization(cfg, origin, target, { task = '', prompt = false } = {}) {
   const state = b64url(crypto.getRandomValues(new Uint8Array(16)));
-  const target = safeReturn(url.searchParams.get('return'));
   const authorize = new URL(`${cfg.ims}/ims/authorize/v2`);
   authorize.search = new URLSearchParams({
     client_id: cfg.clientId,
-    redirect_uri: `${url.origin}${AUTH_PREFIX}callback`,
+    redirect_uri: `${origin}${AUTH_PREFIX}callback`,
     scope: SCOPES,
     response_type: 'code',
     state,
-    ...(url.searchParams.get('prompt') === 'login' ? { prompt: 'login' } : {}),
+    ...(prompt ? { prompt: 'login' } : {}),
   }).toString();
-  return redirect(authorize.toString(), {
-    'set-cookie': cookie(STATE_COOKIE, `${state}.${b64url(enc.encode(target))}`, STATE_SECONDS, AUTH_PREFIX.slice(0, -1)),
+  const value = `${state}.${b64url(enc.encode(target))}${task && `.${task}`}`;
+  return {
+    location: authorize.toString(),
+    stateCookie: cookie(STATE_COOKIE, value, STATE_SECONDS, AUTH_PREFIX.slice(0, -1)),
+  };
+}
+
+function login(request, cfg) {
+  const url = new URL(request.url);
+  const to = authorization(cfg, url.origin, safeReturn(url.searchParams.get('return')), {
+    prompt: url.searchParams.get('prompt') === 'login',
   });
+  return redirect(to.location, { 'set-cookie': to.stateCookie });
+}
+
+/**
+ * a sign-in that runs `task` ({ task: <name>, … }) in its callback and returns to `target`:
+ * { location, stateCookie }, or null when the gate is not set up
+ */
+export async function signIn(request, env, target, task) {
+  const cfg = config(env);
+  if (!cfg) return null;
+  const signed = await signSession(
+    { ...task, exp: Math.floor(Date.now() / 1000) + STATE_SECONDS },
+    cfg.cookieKey,
+  );
+  return authorization(cfg, new URL(request.url).origin, safeReturn(target), { task: signed });
 }
 
 function claims(idToken) {
@@ -191,9 +219,9 @@ function claims(idToken) {
   }
 }
 
-async function callback(request, cfg) {
+async function callback(request, env, cfg, tasks) {
   const url = new URL(request.url);
-  const [state, target64] = (cookies(request)[STATE_COOKIE] || '').split('.');
+  const [state, target64, ...signed] = (cookies(request)[STATE_COOKIE] || '').split('.');
   const clearState = cookie(STATE_COOKIE, '', 0, AUTH_PREFIX.slice(0, -1));
   const again = `<a href="${GATED_PREFIX}">Try again</a>`;
   if (!state || url.searchParams.get('state') !== state) {
@@ -203,9 +231,11 @@ async function callback(request, cfg) {
   try {
     target = safeReturn(new TextDecoder().decode(fromB64url(target64)));
   } catch { /* default */ }
+  const task = await verifySession(signed.join('.'), cfg.cookieKey);
+  const unchanged = task ? ' The page stays as it was.' : '';
   const code = url.searchParams.get('code');
   if (!code) {
-    return page(403, 'Not signed in', `<h1>Not signed in</h1><p>The Adobe sign-in did not complete. ${again}.</p>`, { 'set-cookie': clearState });
+    return page(403, 'Not signed in', `<h1>Not signed in</h1><p>The Adobe sign-in did not complete.${unchanged} ${again}.</p>`, { 'set-cookie': clearState });
   }
   const tokenRes = await outbound(`${cfg.ims}/ims/token/v3`, {
     method: 'POST',
@@ -217,7 +247,7 @@ async function callback(request, cfg) {
   if (!tokenRes.ok) {
     // eslint-disable-next-line no-console
     console.error('gate: token exchange failed', tokenRes.status);
-    return page(502, 'Sign-in failed', `<h1>Sign-in failed</h1><p>Adobe did not accept the sign-in. ${again}.</p>`, { 'set-cookie': clearState });
+    return page(502, 'Sign-in failed', `<h1>Sign-in failed</h1><p>Adobe did not accept the sign-in.${unchanged} ${again}.</p>`, { 'set-cookie': clearState });
   }
   const token = await tokenRes.json();
   const orgsRes = await outbound(`${cfg.ims}/ims/organizations/v5`, { headers: { authorization: `Bearer ${token.access_token}` } });
@@ -234,7 +264,7 @@ async function callback(request, cfg) {
     const other = `${AUTH_PREFIX}login?prompt=login&amp;return=${encodeURIComponent(target)}`;
     return page(403, 'No access', `<h1>No access</h1>
 <p>You are signed in to Adobe as ${escape(user)}. This page is only for the Deutsche Börse showcase team, and none of
-this account's organizations (${names}) has access.</p>
+this account's organizations (${names}) has access.${unchanged}</p>
 <p>If you have several Adobe profiles, <a href="${other}">sign in with a different profile</a>.</p>`, { 'set-cookie': clearState });
   }
   const value = await signSession({
@@ -246,6 +276,13 @@ this account's organizations (${names}) has access.</p>
   const headers = new Headers({ location: target, 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' });
   headers.append('set-cookie', cookie(SESSION_COOKIE, value, SESSION_SECONDS));
   headers.append('set-cookie', clearState);
+  if (task && tasks[task.task]) {
+    const { cookie: name, result } = await tasks[task.task](env, task, {
+      user, token: token.access_token,
+    });
+    // read once by the page the sign-in returns to
+    headers.append('set-cookie', `${name}=${encodeURIComponent(JSON.stringify(result))}; Path=${GATED_PREFIX}; Max-Age=${RESULT_SECONDS}; Secure; SameSite=Lax`);
+  }
   return new Response(null, { status: 302, headers });
 }
 
@@ -255,9 +292,10 @@ const logout = () => page(200, 'Signed out', `<h1>Signed out</h1><p><a href="${G
 
 /**
  * The gate in front of serve(request): auth routes and gated paths are answered here,
- * everything else goes straight to serve.
+ * everything else goes straight to serve. `tasks`: { name: (env, task, { user, token }) =>
+ * { cookie, result } }, what a sign-in may run in its callback.
  */
-export async function gate(request, env, serve) {
+export async function gate(request, env, serve, tasks = {}) {
   const { pathname } = new URL(request.url);
   const gated = pathname.startsWith(GATED_PREFIX);
   const auth = pathname.startsWith(AUTH_PREFIX);
@@ -266,7 +304,7 @@ export async function gate(request, env, serve) {
   if (!cfg) return notConfigured();
   if (gated) return serveGated(request, cfg, serve);
   if (pathname === `${AUTH_PREFIX}login`) return login(request, cfg);
-  if (pathname === `${AUTH_PREFIX}callback`) return callback(request, cfg);
+  if (pathname === `${AUTH_PREFIX}callback`) return callback(request, env, cfg, tasks);
   if (pathname === `${AUTH_PREFIX}logout`) return logout();
   return page(404, 'Not found', '<h1>Not found</h1>');
 }
