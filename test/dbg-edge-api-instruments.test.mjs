@@ -383,7 +383,7 @@ test('a missed search answers before the cache has stored it (the store runs in 
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('x-search-cache'), 'miss');
   assert.equal(released, false, 'answered while the store was still running');
-  assert.equal(waits.length, 1, 'the store was handed to waitUntil');
+  assert.equal(waits.length, 2, 'the search and its store were handed to waitUntil');
   await Promise.all(waits);
   assert.equal(cache.store.size, 1);
 });

@@ -8,7 +8,9 @@
  *   they are one indexed lookup, and the import checks each new ISIN through them.
  * - Lifetime: 60 s (the Cache API of the Cloudflare location, `cache-control: max-age=60`), so a
  *   cached answer is at most a minute old. Only 200 answers are kept.
- * - Identical searches arriving while one is running share its answer (per Worker instance).
+ * - Identical searches arriving while one is running share its answer (per Worker instance). The
+ *   running one is kept alive when its visitor leaves; if it is lost all the same (a promise
+ *   settles only while the request that created it runs), the waiting search runs itself.
  * - Imports: searchChanged() gives the data a new version (in memory and in the Cache API of the
  *   location of the import), so word searches there skip what was cached before the import. The
  *   six-hourly plan does the same; in other locations a cached answer can be up to 60 s old.
@@ -107,7 +109,12 @@ export async function cachedSearch(url, env, compute, started = Date.now(), ctx 
   // registered before the first await, so searches arriving in the same moment find it
   const flight = `${url.origin}?${key}`;
   if (inflight.has(flight)) {
-    return answer((await inflight.get(flight)).saved, 'shared', started);
+    const shared = inflight.get(flight);
+    const result = await shared.catch(() => null);
+    if (result?.error) throw result.error;
+    if (result) return answer(result.saved, 'shared', started);
+    if (inflight.get(flight) === shared) inflight.delete(flight);
+    return cachedSearch(url, env, compute, started, ctx);
   }
   const running = (async () => {
     // the version and the answer under the last version seen are read together; only when the
@@ -122,7 +129,12 @@ export async function cachedSearch(url, env, compute, started = Date.now(), ctx 
     const id = idOf(current);
     const hit = current === guess ? early : await cache.match(id).catch(() => null);
     if (hit) return { saved: await save(hit), source: 'hit' };
-    const saved = await save(await compute());
+    let saved;
+    try {
+      saved = await save(await compute());
+    } catch (error) {
+      return { error }; // the search itself failed: for everyone who shares it
+    }
     if (saved.status === 200) {
       const kept = new Response(saved.text, { status: 200, headers: saved.headers });
       // stored after the answer has gone out (identical searches meanwhile share this one)
@@ -135,10 +147,12 @@ export async function cachedSearch(url, env, compute, started = Date.now(), ctx 
     return { saved, source: 'miss' };
   })();
   inflight.set(flight, running);
+  ctx?.waitUntil?.(running.catch(() => {}));
   let storing = null;
   try {
     const result = await running;
     storing = result.storing || null;
+    if (result.error) throw result.error;
     return answer(result.saved, result.source, started);
   } finally {
     if (!storing) inflight.delete(flight);
