@@ -35,12 +35,15 @@ test('allowedUpstream: the intended upstreams only; the admin API only for dbg-c
     'https://www.cashmarket.deutsche-boerse.com/cash-en/trading/Tradable-Instruments-Xetra/Downloads',
     'https://main--dbg-com--moved-permanently.aem.live/query-index.json', 'https://main--dbg-eurex--moved-permanently.aem.page/x',
     'https://admin.hlx.page/status/moved-permanently/dbg-com/main/dbg-de', 'https://admin.hlx.page/log/moved-permanently/dbg-eurex/main?from=x',
+    'https://admin.da.live/source/moved-permanently/dbg-com/dbg-de/x.html',
     'https://ims-na1.adobelogin.com/ims/token/v3', 'https://deutsche-boerse.goeslive.today/dbg-de', 'https://eurex.goeslive.today/ex-en']
     .forEach((u) => assert.equal(allowedUpstream(u), true, u));
   ['https://evil.example/x', 'https://www.deutsche-boerse.com.evil.example/x', 'https://www.eurex.com@evil.example/',
     'http://www.deutsche-boerse.com/x', 'https://127.0.0.1/', 'https://localhost/', 'https://169.254.169.254/latest/meta-data',
     'https://admin.hlx.page/status/moved-permanently/other-site/main/x', 'https://admin.hlx.page/status/aemcoder/baa7a5a1/main/x',
     'https://admin.hlx.page/status/moved-permanently/dbg-com/main/%2e%2e/%2e%2e/%2e%2e/other/main/x',
+    'https://admin.da.live/source/moved-permanently/other-site/x.html', 'https://admin.da.live/config/moved-permanently/dbg-com/',
+    'https://admin.da.live/source/moved-permanently/dbg-com/%2e%2e/other-site/x.html',
     'https://main--other--moved-permanently.aem.live/', 'file:///etc/passwd', 'not a url']
     .forEach((u) => assert.equal(allowedUpstream(u), false, u));
   assert.ok(ALLOWED_UPSTREAMS.length >= 8);

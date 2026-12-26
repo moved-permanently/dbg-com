@@ -8,7 +8,8 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { SCHEMA } from '../tools/workers/dbg-edge/src/import/index.js';
 import {
-  writeAnnouncements, announcementStatus, ANNOUNCEMENT_GAP_MS, ANNOUNCEMENT_VERSION, ANNOUNCEMENT_TEXT_VERSION,
+  writeAnnouncements, announcementStatus, releaseAnnouncement, ANNOUNCEMENT_GAP_MS, ANNOUNCEMENT_VERSION,
+  ANNOUNCEMENT_TEXT_VERSION,
 } from '../tools/workers/dbg-edge/src/import/announcement-plan.js';
 import { signupTeaser } from '../tools/workers/dbg-edge/src/import/announcements.js';
 
@@ -211,11 +212,10 @@ test('hand a copied announcement back to editors (order 167b), an invented path:
     method: body ? 'POST' : 'GET', headers: { authorization: auth, 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}),
   }), e);
   assert.equal((await api({ path: path(7) }, 'Bearer wrong')).status, 401, 'signed in or the import token only');
-  assert.equal((await api({ path: '/dbg-de/media/testdaten-1' })).status, 400);
-  // the editor pastes the showcase address
-  const handed = await api({ path: `https://deutsche-boerse.goeslive.today${path(7)}` });
-  assert.equal(handed.status, 200);
-  assert.deepEqual(await handed.json().then((b) => [b.path, b.state, b.copy, b.by]), [path(7), 'released', true, 'import token']);
+  assert.equal((await api({ path: '/dbg-de/media/testdaten-1', undo: true })).status, 400);
+  // the page leaves the feed (its way through DA: test/announcement-take-out.test.mjs)
+  const handed = await releaseAnnouncement(e, `https://deutsche-boerse.goeslive.today${path(7)}`, 'Testdaten Redaktion');
+  assert.deepEqual([handed.path, handed.state, handed.copy, handed.by], [path(7), 'released', true, 'Testdaten Redaktion']);
   assert.equal((await overlay(path(7))).status, 404, 'the DA document is served after its preview');
   const listed = await (await api()).json();
   assert.deepEqual(listed.released.map((r) => r.path), [path(7)]);

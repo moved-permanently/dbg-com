@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  releaseRequest, releaseOutcome, releasedRows, release, DA_EDIT,
+  releaseRequest, releaseOutcome, releasedRows, release, overrideResult, DA_EDIT,
 } from '../blocks/import-center/release-core.js';
 
 const PATH = '/dbg-de/investor-relations/mitteilungen-und-services/ad-hoc-meldungen/testdaten-ag-1';
@@ -18,11 +18,21 @@ test('releaseRequest: POST /api/import/announcements with the path (trimmed) and
   assert.deepEqual(JSON.parse(releaseRequest(PATH, { undo: true }).init.body), { path: PATH, undo: true });
 });
 
-test('releaseOutcome: what the override did and the editor\'s next step, and what reconnecting does', () => {
-  assert.equal(releaseOutcome({ path: PATH, state: 'released', copy: true }), `Out of the feed: ${PATH}. The feed no longer updates this page. Its last copy stays online until you publish your own version in Document Authoring.`);
-  assert.equal(releaseOutcome({ path: PATH, state: 'released', copy: false }), `Out of the feed: ${PATH}. The feed had not copied this page yet and never will. Write and publish it in Document Authoring.`);
-  assert.equal(releaseOutcome({ path: PATH, state: 'copied', copy: true }), `Back in the feed: ${PATH}. At its next run, within 15 minutes, the feed copies the page from www again and replaces what is online.`);
-  assert.equal(releaseOutcome({ path: PATH, state: 'new', copy: false }), `Back in the feed: ${PATH}. At its next run the feed copies the page, unless the site already has a page of its own there.`);
+test('releaseOutcome: what the override did with the document, what stays online, and what reconnecting does', () => {
+  const out = { path: PATH, state: 'released', copy: true };
+  assert.equal(releaseOutcome({ ...out, document: 'created' }), `Out of the feed: ${PATH}. The full announcement is now a document in Document Authoring, ready to edit. The page online stays as it is until you publish the document.`);
+  assert.equal(releaseOutcome({ ...out, document: 'kept' }), `Out of the feed: ${PATH}. Document Authoring already had a document for this page, and it was kept unchanged. Compare it with the page online before you publish it.`);
+  assert.equal(releaseOutcome({ ...out, copy: false, document: 'none' }), `Out of the feed: ${PATH}. The feed has no stored copy of this page, so the editor starts empty.`);
+  assert.equal(releaseOutcome({ path: PATH, state: 'failed', message: 'Document Authoring answered 500.' }), `Still in the feed: ${PATH}. Document Authoring answered 500.`);
+  assert.equal(releaseOutcome({ path: PATH, state: 'copied', copy: true }), `Back in the feed: ${PATH}. At its next run, within 15 minutes, the feed copies the page from www again, and its version replaces what is online. The document in Document Authoring is kept.`);
+  assert.equal(releaseOutcome({ path: PATH, state: 'new', copy: false }), `Back in the feed: ${PATH}. At its next run the feed copies the page, unless the site already has a page of its own there. A document in Document Authoring is kept.`);
+});
+
+test('overrideResult: the result the sign-in callback leaves in the cookie dbg_override, null without one or when it is not readable', () => {
+  const result = { path: PATH, state: 'released', document: 'created' };
+  assert.deepEqual(overrideResult(`a=1; dbg_override=${encodeURIComponent(JSON.stringify(result))}; b=2`), result);
+  assert.equal(overrideResult('a=1'), null);
+  assert.equal(overrideResult('dbg_override=%7Bbroken'), null);
 });
 
 test('releasedRows: path, who, when (Frankfurt), the DA document to preview', () => {
@@ -34,11 +44,11 @@ test('releasedRows: path, who, when (Frankfurt), the DA document to preview', ()
   assert.deepEqual(releasedRows(null), []);
 });
 
-test('release: the answer, or the API\'s refusal in its own words (400 not an announcement, 409 not out of the feed), sign-in on 401', async () => {
+test('release: the sign-in to go to, or the API\'s refusal in its own words (400 not an announcement, 409 not out of the feed), sign-in on 401', async () => {
   const answer = (status, body) => async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-  const ok = await release(PATH, {}, answer(200, { path: PATH, state: 'released', copy: true }));
+  const ok = await release(PATH, {}, answer(200, { path: PATH, signIn: 'https://ims.example/authorize' }));
   assert.equal(ok.ok, true);
-  assert.equal(ok.result.state, 'released');
+  assert.equal(ok.result.signIn, 'https://ims.example/authorize');
   const bad = await release('/dbg-de/media/x', {}, answer(400, { error: 'refused', message: 'not an IR announcement detail: give its showcase or www address, or its path' }));
   assert.deepEqual([bad.ok, bad.error.message], [false, 'not an IR announcement detail: give its showcase or www address, or its path']);
   const conflict = await release(PATH, { undo: true }, answer(409, { error: 'conflict', message: `${PATH} is not out of the feed` }));
