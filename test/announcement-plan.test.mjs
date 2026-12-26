@@ -236,7 +236,9 @@ test('hand a copied announcement back to editors (order 167b), an invented path:
     rows: [row(7)], plan: plan(), step: step(), fetcher: w3.fetcher, sleep: w3.sleep, clock: w3.clock,
   });
   assert.equal(r3.summary.added, 1, 'read from www again and republished (its own copy, not a page of the site)');
-  assert.equal((await api({ path: path(7), undo: true })).status, 409, 'not handed back now');
+  const again = await api({ path: path(7), undo: true });
+  assert.equal(again.status, 409, 'in the feed again');
+  assert.match((await again.json()).message, /is not out of the feed/);
 });
 
 test('a list read only partly (order 184): the run record names it, the counts hold the last full read, nothing of the missing items is touched, the next full read restores it', async () => {

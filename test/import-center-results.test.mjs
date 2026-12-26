@@ -1,10 +1,8 @@
 /* the import monitor says where an import's result shows: the links per target of a plan (the page
-   a run published first), none for a test plan, and the announcements to choose from in "Hand an
-   announcement back to editors". Invented titles. */
+   a run published first), none for a test plan. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resultLinks, NOTHING_PUBLISHED } from '../blocks/import-center/results-core.js';
-import { suggestionRows, loadSuggestions, SUGGESTIONS_URL } from '../blocks/import-center/release-core.js';
 import { planRows } from '../blocks/import-center/plans-core.js';
 import { TARGETS } from '../tools/workers/dbg-edge/src/import/plan-targets.js';
 import '../tools/workers/dbg-edge/src/plans.js';
@@ -56,28 +54,4 @@ test('planRows: every plan carries the links to its results', () => {
   assert.deepEqual(drop.results.map((l) => l.text), ['Suspension of price determination']);
   assert.deepEqual(list.results.map((l) => l.text), ['Product search']);
   assert.deepEqual(none.results, []);
-});
-
-test('suggestionRows: the newest announcements with a page on the showcase, by path', () => {
-  const page = `${DBG}/dbg-en/investor-relations/announcements-and-services/notifications-of-major-holdings/testdaten-ag-1`;
-  assert.deepEqual(suggestionRows({
-    items: [
-      { date: '2026-12-17', title: 'Testdaten AG', showcaseUrl: page },
-      { date: '2026-12-16', title: 'Not copied yet' },
-      { date: '2026-12-15', title: 'Elsewhere', showcaseUrl: 'https://www.example.com/a' },
-    ],
-  }), [{ title: 'Testdaten AG', date: '17 Dec 2026', path: new URL(page).pathname }]);
-  assert.deepEqual(suggestionRows(null), []);
-});
-
-test('loadSuggestions: three at most from the news route, none when it fails', async () => {
-  const calls = [];
-  const items = [1, 2, 3, 4].map((n) => ({ date: '2026-12-17', title: `Testdaten ${n}`, showcaseUrl: `${DBG}/dbg-en/a/${n}` }));
-  const rows = await loadSuggestions(async (url) => {
-    calls.push(url);
-    return new Response(JSON.stringify({ items }), { status: 200, headers: { 'content-type': 'application/json' } });
-  });
-  assert.deepEqual(calls, [SUGGESTIONS_URL]);
-  assert.deepEqual(rows.map((r) => r.path), ['/dbg-en/a/1', '/dbg-en/a/2', '/dbg-en/a/3']);
-  assert.deepEqual(await loadSuggestions(async () => { throw new TypeError('Failed to fetch'); }), []);
 });
