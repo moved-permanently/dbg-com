@@ -161,6 +161,20 @@ test('a slow language map does not hold the page beyond the budget; the read fin
   assert.equal(calls.filter((u) => u.endsWith('/language-map.json')).length, 1, 'one read for both');
 });
 
+test('a map read whose request has ended holds no other request: the runtime never settles its promise', async () => {
+  resetLanguageMap();
+  let reads = 0;
+  origins({ map: async () => { reads += 1; return reads === 1 ? new Promise(() => {}) : Response.json({ data: ROWS }); } });
+  const env = { ORIGINS };
+  const kept = [];
+  const nope = await worker.fetch(new Request(`${G}/dbg-de/nope`), env, { waitUntil: (p) => kept.push(p) });
+  assert.equal(nope.status, 404, 'answered without waiting for the map');
+  assert.equal(kept.length, 1, 'its read is kept alive after the answer');
+  const res = await worker.fetch(new Request(`${G}/dbg-de/ueber-uns`), env, { waitUntil() {} });
+  assert.equal(res.status, 200);
+  assert.equal(links(await headOf(res)).length, 3, 'from a read of its own');
+});
+
 test('the map is read the way the language switch and the search read it: from the group origin through the Cloudflare cache, kept 300 s', async () => {
   resetLanguageMap();
   const seen = [];

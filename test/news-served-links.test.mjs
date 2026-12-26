@@ -94,7 +94,7 @@ function d1() {
   return { prepare: (sql) => statement(sql), sql: db, queries };
 }
 
-test('servedShowcase: the query indexes and one D1 query, at most once a minute per instance; shared while in flight', async () => {
+test('servedShowcase: the query indexes and one D1 query, at most once a minute per instance', async () => {
   assert.equal(SHOWCASE_MEMO_MS, 60000);
   const db = d1();
   db.sql.exec(`INSERT INTO circular_pages VALUES ('/ex-de/ressourcen/rundschreiben/circular-1002', 'copied'), ('/ex-en/find/circulars/circular-9', 'failed');
@@ -110,8 +110,7 @@ test('servedShowcase: the query indexes and one D1 query, at most once a minute 
   let now = Date.parse('2026-12-04T14:00:00Z');
   const env = { ORIGINS, IMPORTS: db, NEWS_CLOCK: () => now };
   const u = new URL('https://deutsche-boerse.goeslive.today/api/news?source=eurex-circulars&limit=300');
-  const [a, b] = await Promise.all([servedShowcase(u, env), servedShowcase(u, env)]);
-  assert.equal(a, b, 'one lookup in flight');
+  const a = await servedShowcase(u, env);
   assert.ok(a.index.eurex.has('/ex-en/find/circulars/circular-1001'));
   assert.ok(a.plans.eurex.has('/ex-de/ressourcen/rundschreiben/circular-1002'));
   assert.ok(!a.plans.eurex.has('/ex-en/find/circulars/circular-9'), 'only copied pages');
@@ -125,6 +124,17 @@ test('servedShowcase: the query indexes and one D1 query, at most once a minute 
   await servedShowcase(u, env);
   assert.equal(reads.length, 4, 'read again after a minute');
   assert.equal(db.queries.length, 2);
+});
+
+test('servedShowcase: a lookup whose request has ended holds no other request', async () => {
+  let ended = true;
+  globalThis.fetch = async () => (ended ? new Promise(() => {}) : Response.json({ data: [{ path: '/ex-en/find/circulars/circular-1001' }] }));
+  const u = new URL('https://deutsche-boerse.goeslive.today/api/news?source=eurex-circulars');
+  const env = { ORIGINS };
+  servedShowcase(u, env);
+  ended = false;
+  const s = await Promise.race([servedShowcase(u, env), new Promise((r) => { setTimeout(() => r(null), 200); })]);
+  assert.ok(s?.index.eurex.has('/ex-en/find/circulars/circular-1001'), 'from a lookup of its own');
 });
 
 test('servedShowcase: without D1 the query indexes only; when no index answers and no D1: null', async () => {
